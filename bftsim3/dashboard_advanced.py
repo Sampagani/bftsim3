@@ -734,7 +734,8 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                         format_func=lambda x: "sans plafond" if x == 0 else f"{x} %",
                         help="Floc mangé au maximum, en % de la ration de granulés (f_floc_diet_max). "
                              "C'est lui qui limite le broutage dans le modèle : il fixe presque seul "
-                             "la part de floc dans l'énergie. Valeur du modèle : 40 %, non mesurée. "
+                             "la part de floc dans l'énergie. Valeur du modèle : 40 %, non mesurée ; "
+                             "plage tirée de la littérature : 30 à 60 % (calcul approché). "
                              "Attention : à 0, le modèle ne met AUCUN plafond (floc illimité), il "
                              "ne supprime pas le floc.")
                     v["ration_ft"] = st.checkbox("Ration modulée par T° (ration_ft_on)", dv["ration_ft"])

@@ -137,7 +137,11 @@ def test_pages_calculs(db, params):
 
 def test_plafond_du_floc_zero_veut_dire_illimite():
     """fish.py : f_floc_diet_max = 0 supprime le plafond. Aucune plage proposée ne doit y aller."""
+    from bftsim3 import catalogue as cat
     from bftsim3 import comparaison as cmp
     assert cmp.VARIABLES_VARIANTE["floc_cap"][1] > 0
     floc = next(c for c in etudes.candidats() if c["cle"] == "fish.f_floc_diet_max")
     assert floc["bas"] > 0
+    ligne = next(r for r in cat.parametres() if r["cle_yaml"] == "fish.f_floc_diet_max")
+    assert (ligne["plage_min"], ligne["plage_max"]) == ("0.3", "0.6")
+    assert ligne["source_plage"].startswith("littérature")

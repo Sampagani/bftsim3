@@ -112,7 +112,8 @@ SENSIBILITE: dict[str, tuple[float, float, float, float, str]] = {
     "fish.cp_scale": (0.85, 1.15, 398.9, 512.3, "NO3 final 419 → 646 ; NaHCO3 ×1,9"),
     "fish.a_ED": (4.3, 6.4, 498.5, 444.4, "incertain : à caler (point 8)"),
     "fish.V_filt_max": (0.06, 0.10, 476.9, 476.9, "AUCUN effet : ne pas caler"),
-    "fish.f_floc_diet_max": (0.30, 0.50, 444.6, 504.8, "incertain : à caler (point 8)"),
+    "fish.f_floc_diet_max": (0.30, 0.60, 442.9, 533.4,
+                             "plage tirée de la littérature ; incertain : à caler (point 8)"),
     "fish.ADC_P_pellet": (0.82, 0.94, 447.2, 497.6, "incertain : à mesurer"),
     "bio.mu_max_AOB": (0.64, 1.06, 477.1, 476.7, "TAN moyen 0,175 → 0,095"),
     "bio.k_H_XF": (1.0, 10.0, 468.5, 477.4, "plage plausible pour la fibre : 0,3–1"),
@@ -131,6 +132,17 @@ _CONDUITE = {
     "bio.probiotic_interval_d", "bio.probiotic_dose_cfu_ml",
     "fish.feed_frac", "fish.cp_scale", "fish.meals_per_day", "fish.meal_hours",
     "fish.feed_plan_on", "fish.ration_const", "fish.cp_const",
+}
+
+# Plages tirées de la littérature (prioritaires sur les curseurs du tableau de bord).
+# f_floc_diet_max : floc mangé / ration de granulés. Ordre de grandeur calculé à partir de
+# l'absorption de floc mesurée à l'azote 15 sur tilapia de 107 g (Avnimelech : 0,29 g de
+# protéine de floc par poisson et par jour), en supposant une ration de 1,5 à 2,5 % du poids
+# à 30 % de protéine et un floc à 30-40 % de protéine. Cohérent avec Burford et al. 2004
+# (crevette : 18-29 % de l'azote retenu) et Azim & Little 2008 (tilapia : 24 % de protéine
+# suffit en biofloc). Calcul approché, à confirmer par calage.
+PLAGES_LITTERATURE: dict[str, tuple[float, float, str]] = {
+    "fish.f_floc_diet_max": (0.30, 0.60, "littérature (calcul approché, azote 15 sur tilapia)"),
 }
 
 # Paramètres à caler sur des mesures (incertains, effet démontré ou non mesuré).
@@ -369,6 +381,7 @@ DESCRIPTIONS: dict[str, str] = {
     'fish.W_vis': 'Poids au-delà duquel la capture visuelle disparaît (g)',
     'fish.R_stom_max': "Capacité de l'estomac (g d'aliment/g de poisson)",
     'fish.f_floc_diet_max': 'Floc mangé au maximum, en part de la ration ; à caler (point 8). '
+                            'Plage littérature : 0,3 à 0,6 (calcul approché). '
                             'Attention : 0 = aucun plafond (floc illimité), pas « sans floc »',
     'fish.edibilite_ALG': 'Part des algues consommable',
     'fish.K_refuge_ALG': "Concentration d'algues sous laquelle elles échappent au broutage",
@@ -534,6 +547,8 @@ def parametres() -> list[dict[str, Any]]:
             source = ""
             if typ == "on/off":
                 source = "on / off"
+            elif cle in PLAGES_LITTERATURE:
+                pmin, pmax, source = PLAGES_LITTERATURE[cle]
             elif cle in _PLAGES_TABLEAU:
                 pmin, pmax = _PLAGES_TABLEAU[cle]
                 source = "curseur du tableau de bord"
