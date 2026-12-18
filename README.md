@@ -43,14 +43,25 @@ Le menu de gauche dépend du rôle :
 | Rôle | Pages | Réglages de simulation |
 |---|---|---|
 | Opérateur | Simulation, Saisie terrain, Mesures, Check-list terrain, Catalogue | durée et conduite seulement ; le reste vient du scénario choisi ; ne peut pas enregistrer de scénario ni supprimer de mesures |
-| Chercheur | idem | tous les réglages ; enregistre des scénarios ; supprime des mesures |
-| Administrateur | idem + Comptes et rôles, Journal d'activité | tous |
+| Chercheur | idem + Comparer des scénarios | tous les réglages ; enregistre des scénarios ; supprime des mesures |
+| Administrateur | idem + Comparer, Comptes et rôles, Journal d'activité | tous |
 
 Les comptes et le journal (connexions, simulations lancées, scénarios enregistrés, changements de comptes) sont dans un fichier SQLite : `data/bftsim.db`, ou le chemin de la variable `BFTSIM_DB`. Sauvegarder ce fichier suffit.
 
 **Mode local** (par défaut) : sans connexion configurée, pas d'identification ; le rôle vient de `BFTSIM_ROLE_LOCAL` (`admin` par défaut) et un administrateur peut « voir comme » un autre rôle. Ce mode ne protège rien : ne l'exposez pas sur un réseau.
 
 **Avec connexion** (Google ou Microsoft, via `st.login`) : copier `.streamlit/secrets.toml.exemple` en `.streamlit/secrets.toml` et le remplir. Chaque personne se connecte avec son compte ; seuls les comptes ajoutés dans « Comptes et rôles » ont accès. Le premier administrateur se déclare avec `BFTSIM_ADMINS=adresse@exemple.org` (plusieurs adresses séparées par des virgules).
+
+## Comparer des scénarios
+
+Page **Comparer des scénarios** (chercheur et administrateur) : jusqu'à 4 scénarios enregistrés ou **variantes** (un scénario dont on change une seule valeur sans l'enregistrer : ration, densité, O₂ visé, MES cible, température, C:N, protéines, plafond du floc, k_La, poids initial, volume).
+
+- Durée et précision du solveur communes (par défaut), pour comparer à conditions égales.
+- Tableau de 18 indicateurs (poids, FCR, survie, marge, coût/kg, kWh/kg, O₂ min, NH₃ libre max, NO₂ max, NO₃ final, alcalinité min, intrants, eau), écart en % au premier scénario et scénario le meilleur par indicateur ; export CSV.
+- Courbes superposées, en moyenne par jour (désactivable pour voir les minima de nuit).
+- Liste des réglages qui diffèrent, pour vérifier que la comparaison ne mélange pas plusieurs effets.
+
+Le modèle n'étant pas calé, lire les écarts entre scénarios plutôt que les valeurs absolues.
 
 ## Mesures de terrain
 

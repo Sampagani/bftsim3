@@ -8,7 +8,7 @@ Trois rôles, du plus limité au plus large :
 
 * ``operateur`` : saisit les mesures de terrain, lance une simulation avec les seuls réglages de
   conduite, voit les résultats, le catalogue et la check-list terrain ;
-* ``chercheur`` : tous les réglages, enregistre des scénarios, supprime des mesures ;
+* ``chercheur`` : tous les réglages, enregistre et compare des scénarios, supprime des mesures ;
 * ``admin`` : tout, plus la gestion des comptes et la lecture du journal.
 """
 
@@ -28,10 +28,11 @@ LIBELLE_ROLE = {"operateur": "Opérateur", "chercheur": "Chercheur", "admin": "A
 DROITS: dict[str, frozenset[str]] = {
     "operateur": frozenset({"simuler", "catalogue", "terrain", "saisie_terrain"}),
     "chercheur": frozenset({"simuler", "catalogue", "terrain", "saisie_terrain",
-                            "corriger_mesures", "reglages_experts", "enregistrer_scenario"}),
+                            "corriger_mesures", "reglages_experts", "enregistrer_scenario",
+                            "comparer"}),
     "admin": frozenset({"simuler", "catalogue", "terrain", "saisie_terrain",
                         "corriger_mesures", "reglages_experts", "enregistrer_scenario",
-                        "administrer"}),
+                        "comparer", "administrer"}),
 }
 
 _ROOT = Path(__file__).resolve().parents[1]

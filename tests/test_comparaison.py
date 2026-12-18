@@ -1,0 +1,89 @@
+"""Comparaison de scénarios (étape 3 de l'interface)."""
+
+from __future__ import annotations
+
+import math
+
+import pytest
+
+from bftsim3 import comparaison as cmp
+from bftsim3 import store
+
+
+@pytest.fixture()
+def db(tmp_path, monkeypatch):
+    monkeypatch.setenv("BFTSIM_DB", str(tmp_path / "c.db"))
+
+
+def test_variante_ne_change_qu_une_valeur_et_indicateurs():
+    import bftsim3.dashboard_advanced as dash
+    variantes = [{"nom": "ration 0,9", "base": dash.DEFAULT_SCENARIO, "cle": "ration",
+                  "valeur": 0.9, "avant": 0.82}]
+    demande = dash._params_compares([dash.DEFAULT_SCENARIO], variantes, 10, "Rapide")
+    ecarts = cmp.ecarts_reglages(demande)
+    assert set(ecarts["réglage"]) == {"sections.fish.feed_frac", "sections.pilot.feed_frac_base"}
+    assert all(p["top"]["duration_d"] == 10.0 for _, p in demande)
+
+    res = []
+    for nom, params in demande:
+        data, cfgp = dash._simulate(params, params["yaml"])
+        res.append((nom, cmp.indicateurs(data, cfgp)))
+    for _, ind in res:
+        assert set(ind) == {k for k, *_ in cmp.INDICATEURS}
+        assert ind["w_final"] > 10.0 and 0.0 < ind["survie"] <= 100.0
+    assert res[1][1]["aliment"] > res[0][1]["aliment"]           # plus de ration = plus d'aliment
+
+    df = cmp.tableau_indicateurs(res)
+    ligne = df[df["indicateur"].str.startswith("Aliment")].iloc[0]
+    attendu = 100.0 * (res[1][1]["aliment"] - res[0][1]["aliment"]) / res[0][1]["aliment"]
+    assert ligne["écart ration 0,9 (%)"] == pytest.approx(attendu)
+
+
+def test_meilleur_et_egalites():
+    a = {k: 1.0 for k, *_ in cmp.INDICATEURS}
+    b = dict(a, w_final=2.0, fcr=0.5)
+    best = cmp.meilleur([("A", a), ("B", b)])
+    assert best == {"w_final": "B", "fcr": "B"}                  # égalités : pas de gagnant
+    assert math.isnan(cmp.tableau_indicateurs([("A", dict(a, marge=0.0)),
+                                               ("B", b)]).iloc[5]["écart B (%)"])
+
+
+def test_page_comparer(db):
+    from streamlit.testing.v1 import AppTest
+
+    def page():
+        import streamlit as st
+
+        import bftsim3.dashboard_advanced as dash
+        st.session_state["_acces"] = ("ch@x.org", "chercheur")
+        dash._comparer_page()
+
+    at = AppTest.from_function(page, default_timeout=180)
+    at.run()
+    assert not at.exception, at.exception
+    at.number_input(key="var_val::ration").set_value(0.9)
+    next(b for b in at.button if b.label == "Ajouter la variante").click()
+    at.run()
+    assert len(at.session_state["variantes"]) == 1
+    at.select_slider[0].set_value(10)
+    at.select_slider[1].set_value("Rapide")
+    next(b for b in at.button if b.label.startswith("Comparer")).click()
+    at.run()
+    assert not at.exception, at.exception
+    assert len(at.dataframe) == 2                                 # indicateurs + écarts
+    assert store.lire_journal()[0]["action"] == "comparaison"
+
+
+def test_operateur_sans_comparaison():
+    assert "comparer" not in store.DROITS["operateur"]
+    assert "comparer" in store.DROITS["chercheur"]
+
+
+def test_moyenne_journaliere_et_couleurs():
+    import numpy as np
+    t = np.append(np.arange(0, 3, 1 / 24), 3.0)                 # + instant final isolé
+    y = 5 + np.sin(2 * np.pi * t)                                # cycle jour/nuit pur
+    tj, yj = cmp.moyenne_journaliere(t, y)
+    assert list(tj) == [0.5, 1.5, 2.5] and np.allclose(yj, 5.0)
+    spec = cmp.spec_superposee([("A", t, y), ("B", t, y)], "", journalier=True)
+    assert len(spec["series"][0]["data"]) == 3 and len(set(spec["color"])) == 4

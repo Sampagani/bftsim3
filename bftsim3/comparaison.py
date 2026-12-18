@@ -1,0 +1,213 @@
+"""Comparaison de scénarios : indicateurs, écarts de réglages et courbes superposées.
+
+Fonctions pures (sans Streamlit) appelées par la page « Comparer » du tableau de bord. Elles
+prennent le dictionnaire ``data`` et la configuration ``cfgp`` que renvoie
+``dashboard_advanced._simulate``.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+# (clé, libellé, unité, chiffres, sens : +1 = plus haut est mieux, -1 = plus bas, 0 = neutre)
+INDICATEURS: tuple[tuple[str, str, str, int, int], ...] = (
+    ("w_final", "Poids final", "g", 0, +1),
+    ("biomasse", "Biomasse finale", "kg", 0, +1),
+    ("fcr", "FCR ingéré", "", 3, -1),
+    ("survie", "Survie", "%", 1, +1),
+    ("aliment", "Aliment distribué", "kg", 0, 0),
+    ("marge", "Marge", "u. éco.", 0, +1),
+    ("cout_kg", "Coût par kg de poisson", "u. éco./kg", 2, -1),
+    ("kwh_kg", "Électricité par kg", "kWh/kg", 2, -1),
+    ("o2_min", "O₂ minimum", "mg/L", 2, +1),
+    ("nh3_max", "NH₃ libre maximum", "mg N/L", 3, -1),
+    ("no2_max", "Nitrite maximum", "mg N/L", 2, -1),
+    ("no3_final", "Nitrate final", "mg N/L", 0, -1),
+    ("tss_moy", "MES moyennes", "mg/L", 0, 0),
+    ("alk_min", "Alcalinité titrée minimum", "mg CaCO₃/L", 0, +1),
+    ("carbone", "Carbone ajouté (produit)", "kg", 0, -1),
+    ("bicarbonate", "Tampon ajouté", "kg", 1, -1),
+    ("eau", "Eau renouvelée et purgée", "m³", 1, -1),
+    ("purges", "Nombre de purges", "", 0, 0),
+)
+LIBELLES = {k: lab for k, lab, *_ in INDICATEURS}
+
+# Courbes proposées : colonne de data["frame"] -> libellé avec unité
+COURBES: dict[str, str] = {
+    "w": "Poids moyen (g)", "biomass": "Biomasse (kg)", "fcr": "FCR cumulé",
+    "surv": "Survie (%)", "density": "Densité (kg/m³)", "o2": "O₂ (mg/L)",
+    "tan": "TAN (mg N/L)", "nh3": "NH₃ libre (mg N/L)", "no2": "Nitrite (mg N/L)",
+    "no3": "Nitrate (mg N/L)", "ph": "pH", "alk_caco3": "Alcalinité titrée (mg CaCO₃/L)",
+    "tss": "MES (mg/L)", "po4": "Phosphate (mg P/L)", "temp": "Température (°C)",
+}
+
+# Réglages qu'on peut changer pour créer une variante sans enregistrer de scénario.
+# clé du tableau de bord -> (libellé, minimum, maximum, pas)
+VARIABLES_VARIANTE: dict[str, tuple[str, float, float, float]] = {
+    "ration": ("Ration nominale", 0.60, 1.00, 0.01),
+    "n_fish": ("Nombre de poissons", 100.0, 20000.0, 100.0),
+    "do": ("Consigne O₂ (mg/L)", 3.0, 7.0, 0.25),
+    "tss": ("MES cible de purge (mg/L)", 300.0, 650.0, 10.0),
+    "t_c": ("Température (°C)", 23.0, 32.0, 0.5),
+    "ratio_cn": ("Ratio C:N du dosage", 8.0, 25.0, 0.1),
+    "cp_scale": ("Échelle protéines aliment", 0.85, 1.15, 0.01),
+    "floc_cap": ("Plafond du floc dans la ration (%)", 0.0, 100.0, 5.0),
+    "kla": ("k_La à 20 °C (1/h)", 1.0, 15.0, 0.5),
+    "w0": ("Poids initial (g)", 1.0, 200.0, 1.0),
+    "volume": ("Volume (m³)", 1.0, 2000.0, 1.0),
+}
+
+
+def _f(x: Any) -> float:
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return float("nan")
+    return v if math.isfinite(v) else float("nan")
+
+
+def _max(frame: pd.DataFrame, col: str) -> float:
+    return _f(frame[col].max()) if col in frame else float("nan")
+
+
+def _min(frame: pd.DataFrame, col: str) -> float:
+    return _f(frame[col].min()) if col in frame else float("nan")
+
+
+def indicateurs(data: Mapping[str, Any], cfgp: Mapping[str, Any]) -> dict[str, float]:
+    """Indicateurs de fin de cycle d'un run du tableau de bord."""
+    s, eco, frame, u = data["stats"], data["eco"], data["frame"], data["inputs"]
+    c_per_eq = _f(((cfgp.get("bio") or {}).get("C_per_eq")))
+    kg_par_eq = 0.084007 if (c_per_eq > 0.0) else 0.037046   # NaHCO3 ou Ca(OH)2, cf. economics
+    return {
+        "w_final": _f(s.get("w_mean_g")),
+        "biomasse": _f(s.get("biomass_kg")),
+        "fcr": _f(s.get("fcr_eaten")),
+        "survie": _f(s.get("survival_pct")),
+        "aliment": _f(s.get("feed_kg")),
+        "marge": _f(eco.get("net_margin")),
+        "cout_kg": _f(eco.get("cost_per_kg_fish")),
+        "kwh_kg": _f(eco.get("kwh_per_kg_fish")),
+        "o2_min": _min(frame, "o2"),
+        "nh3_max": _max(frame, "nh3"),
+        "no2_max": _max(frame, "no2"),
+        "no3_final": _f(frame["no3"].iloc[-1]) if "no3" in frame else float("nan"),
+        "tss_moy": _f(frame["tss"].mean()) if "tss" in frame else float("nan"),
+        "alk_min": _min(frame, "alk_caco3"),
+        "carbone": _f(u.get("carbon_product_g", 0.0)) / 1000.0,
+        "bicarbonate": _f(u.get("alk_eq", 0.0)) * kg_par_eq,
+        "eau": _f(u.get("water_m3", 0.0)) + _f(u.get("purged_water_m3", 0.0))
+        + _f(u.get("exchanged_water_m3", 0.0)),
+        "purges": _f(data["meta"].get("purges")),
+    }
+
+
+def tableau_indicateurs(resultats: Sequence[tuple[str, Mapping[str, float]]]) -> pd.DataFrame:
+    """Une ligne par indicateur, une colonne par scénario, puis l'écart (%) de chaque scénario
+    au premier, qui sert de référence."""
+    noms = [n for n, _ in resultats]
+    lignes = []
+    for cle, lab, unite, _, _ in INDICATEURS:
+        ligne: dict[str, Any] = {"indicateur": f"{lab} ({unite})" if unite else lab}
+        ref = resultats[0][1].get(cle, float("nan"))
+        for nom, ind in resultats:
+            ligne[nom] = ind.get(cle, float("nan"))
+        for nom, ind in resultats[1:]:
+            v = ind.get(cle, float("nan"))
+            ligne[f"écart {nom} (%)"] = (100.0 * (v - ref) / abs(ref)
+                                         if math.isfinite(v) and math.isfinite(ref)
+                                         and abs(ref) > 1e-12 else float("nan"))
+        lignes.append(ligne)
+    df = pd.DataFrame(lignes)
+    return df[["indicateur"] + noms + [c for c in df.columns if c.startswith("écart ")]]
+
+
+def meilleur(resultats: Sequence[tuple[str, Mapping[str, float]]]) -> dict[str, str]:
+    """Pour chaque indicateur orienté, le nom du scénario le meilleur (égalité : aucun)."""
+    out: dict[str, str] = {}
+    for cle, _, _, chiffres, sens in INDICATEURS:
+        if sens == 0:
+            continue
+        vals = [(round(ind.get(cle, float("nan")), chiffres), nom) for nom, ind in resultats]
+        vals = [(v, n) for v, n in vals if math.isfinite(v)]
+        if len(vals) < 2:
+            continue
+        best = max(v for v, _ in vals) if sens > 0 else min(v for v, _ in vals)
+        gagnants = [n for v, n in vals if v == best]
+        if len(gagnants) == 1 and len({v for v, _ in vals}) > 1:
+            out[cle] = gagnants[0]
+    return out
+
+
+def _aplatir(d: Mapping[str, Any], prefixe: str = "") -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for k, v in d.items():
+        cle = f"{prefixe}{k}"
+        if isinstance(v, Mapping):
+            out.update(_aplatir(v, cle + "."))
+        elif isinstance(v, (list, tuple)):
+            out[cle] = repr([list(x) if isinstance(x, (list, tuple)) else x for x in v])
+        else:
+            out[cle] = v
+    return out
+
+
+def ecarts_reglages(params: Sequence[tuple[str, Mapping[str, Any]]]) -> pd.DataFrame:
+    """Réglages qui diffèrent entre scénarios (format de paramètres du tableau de bord).
+
+    Sert à vérifier qu'une comparaison est « toutes choses égales par ailleurs »."""
+    plats = [(nom, _aplatir(p)) for nom, p in params]
+    cles = sorted(set().union(*(set(p) for _, p in plats)))
+    lignes = []
+    for cle in cles:
+        vals = [p.get(cle) for _, p in plats]
+        if len({repr(v) for v in vals}) > 1:
+            lignes.append({"réglage": cle, **{nom: p.get(cle) for nom, p in plats}})
+    return pd.DataFrame(lignes, columns=["réglage"] + [n for n, _ in params])
+
+
+# Quatre teintes nettement distinctes (aussi pour les daltonismes courants).
+PALETTE = ("#2563EB", "#EA580C", "#059669", "#9333EA")
+
+
+def moyenne_journaliere(t: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Moyenne par jour entier (efface le cycle jour/nuit) ; t = milieu du jour.
+
+    Les jours incomplets sont retirés."""
+    t, y = np.asarray(t, dtype=float), np.asarray(y, dtype=float)
+    g = pd.DataFrame({"j": np.floor(t + 1e-9), "y": y}).groupby("j")["y"].agg(["mean", "size"])
+    # Un jour avec moins de la moitié des points habituels (dernier instant isolé) n'a pas de
+    # moyenne journalière : il est retiré.
+    g = g[g["size"] >= 0.5 * g["size"].median()]
+    return g.index.to_numpy() + 0.5, g["mean"].to_numpy()
+
+
+def spec_superposee(series: Sequence[tuple[str, np.ndarray, np.ndarray]], titre_y: str,
+                    *, points_max: int = 600, journalier: bool = False) -> dict[str, Any]:
+    """Graphique ECharts : une courbe par scénario, axe x en jours (grilles de temps libres)."""
+    traces = []
+    for nom, t, y in series:
+        t, y = np.asarray(t, dtype=float), np.asarray(y, dtype=float)
+        if journalier:
+            t, y = moyenne_journaliere(t, y)
+        pas = max(1, len(t) // points_max)
+        data = [[round(float(a), 4), None if not math.isfinite(b) else round(float(b), 6)]
+                for a, b in zip(t[::pas], y[::pas])]
+        traces.append({"name": nom, "type": "line", "showSymbol": False, "data": data,
+                       "connectNulls": True, "lineStyle": {"width": 1.8}})
+    return {
+        "animation": False,
+        "color": list(PALETTE),
+        "tooltip": {"trigger": "axis", "valueFormatter": "%,.3g"},
+        "legend": {"top": 0, "type": "scroll", "itemWidth": 14, "itemHeight": 8},
+        "grid": {"left": 12, "right": 18, "top": 36, "bottom": 28, "containLabel": True},
+        "xAxis": {"type": "value", "name": "jours", "nameLocation": "end", "min": 0},
+        "yAxis": {"type": "value", "name": titre_y, "nameLocation": "end", "nameGap": 10,
+                  "scale": True},
+        "series": traces,
+    }

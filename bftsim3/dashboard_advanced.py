@@ -31,6 +31,7 @@ import yaml
 
 from bftsim3.advisor import FarmCheckInput, audit_farm_observations
 from bftsim3 import catalogue as cat
+from bftsim3 import comparaison as cmp
 from bftsim3 import store
 from bftsim3 import terrain
 from bftsim3.biology import CARBON_SOURCES
@@ -1724,6 +1725,9 @@ def main() -> None:
             st.Page(_mesures_page, title="Mesures", icon=":material/monitoring:"),
             st.Page(_terrain_page, title="Check-list terrain", icon=":material/checklist:"),
         ],
+        "Recherche": [
+            st.Page(_comparer_page, title="Comparer des scénarios", icon=":material/compare:"),
+        ] if "comparer" in droits else [],
         "Documentation": [
             st.Page(_catalogue_page, title="Catalogue", icon=":material/menu_book:"),
         ],
@@ -1733,7 +1737,7 @@ def main() -> None:
             st.Page(_comptes_page, title="Comptes et rôles", icon=":material/group:"),
             st.Page(_journal_page, title="Journal d'activité", icon=":material/history:"),
         ]
-    st.navigation(pages).run()
+    st.navigation({k: v for k, v in pages.items() if v}).run()
 
 
 def _acces() -> tuple[str, frozenset[str]]:
@@ -1779,6 +1783,184 @@ def _simulation_page() -> None:
 def _terrain_page() -> None:
     st.title("Check-list terrain", icon=":material/checklist:", anchor=False)
     _field_checklist()
+
+
+# --------------------------------------------------------------------------- comparer
+_MAX_COMPARES = 4
+
+
+def _reglages_scenario(nom: str) -> tuple[dict[str, Any], str, ScenarioConfig]:
+    """Valeurs des curseurs d'un scénario enregistré (ou « Défaut »), comme la barre latérale."""
+    if nom == DEFAULT_SCENARIO:
+        yaml_path, saved = DEFAULT_YAML, None
+        base = _base_config(yaml_path)
+    else:
+        saved = load_scenario(nom)
+        yaml_path = saved["yaml"]
+        base = _apply(_base_config(yaml_path), saved)
+    return _widget_defaults(base, saved), yaml_path, base
+
+
+def _params_compares(choix: list[str], variantes: list[dict[str, Any]],
+                     duree: int | None, precision: str | None) -> list[tuple[str, dict[str, Any]]]:
+    out = []
+    demandes = [(n, n, None, None) for n in choix] + [
+        (v["nom"], v["base"], v["cle"], v["valeur"]) for v in variantes]
+    for nom, base_nom, cle, valeur in demandes:
+        dv, yaml_path, base = _reglages_scenario(base_nom)
+        if cle is not None:
+            dv[cle] = valeur
+        if duree is not None:
+            dv["duration"] = duree
+        if precision is not None:
+            dv["precision"] = precision
+        out.append((nom, _build_params(dv, yaml_path, base)))
+    return out
+
+
+def _comparer_page() -> None:
+    email, droits = _acces()
+    if "comparer" not in droits:
+        st.error("Page réservée aux chercheurs et administrateurs.", icon=":material/lock:")
+        return
+    st.title("Comparer des scénarios", icon=":material/compare:", anchor=False)
+    st.caption("Jusqu'à 4 scénarios côte à côte. Le modèle n'est pas encore calé sur vos "
+               "mesures : fiez-vous aux **écarts entre scénarios** plutôt qu'aux valeurs "
+               "absolues. Le modèle est déterministe : un seul run par scénario suffit.")
+
+    noms = [DEFAULT_SCENARIO] + [n for n in list_scenarios() if not _is_default_name(n)]
+    variantes: list[dict[str, Any]] = st.session_state.setdefault("variantes", [])
+
+    with st.container(border=True):
+        st.markdown("**1. Scénarios enregistrés**")
+        choix = st.multiselect("Scénarios", noms, default=[DEFAULT_SCENARIO],
+                               max_selections=_MAX_COMPARES, key="cmp_choix",
+                               label_visibility="collapsed")
+
+        st.markdown("**2. Variantes** : un scénario dont on change une seule valeur, "
+                    "sans l'enregistrer")
+        c1, c2, c3 = st.columns([2, 2, 1], vertical_alignment="bottom")
+        base_nom = c1.selectbox("Partir de", noms, key="var_base")
+        cle = c2.selectbox("Changer", list(cmp.VARIABLES_VARIANTE),
+                           format_func=lambda k: cmp.VARIABLES_VARIANTE[k][0], key="var_cle")
+        lab, lo, hi, pas = cmp.VARIABLES_VARIANTE[cle]
+        valeur = c3.number_input("Nouvelle valeur", lo, hi, None, pas, key=f"var_val::{cle}",
+                                 placeholder=f"{lo:g}–{hi:g}")
+        if st.button("Ajouter la variante", icon=":material/add:"):
+            if valeur is None:
+                st.warning("Indiquez la nouvelle valeur.", icon=":material/info:")
+            elif len(choix) + len(variantes) >= _MAX_COMPARES:
+                st.warning(f"{_MAX_COMPARES} scénarios au plus : retirez-en un.",
+                           icon=":material/info:")
+            else:
+                dv, _, _ = _reglages_scenario(base_nom)
+                nom = f"{base_nom} · {lab.split(' (')[0].lower()} {valeur:g}"
+                if any(v["nom"] == nom for v in variantes):
+                    st.warning("Cette variante existe déjà.", icon=":material/info:")
+                else:
+                    variantes.append({"nom": nom, "base": base_nom, "cle": cle,
+                                      "valeur": float(valeur), "avant": dv[cle]})
+                    st.rerun()
+        for i, v in enumerate(list(variantes)):
+            with st.container(horizontal=True, vertical_alignment="center"):
+                st.markdown(f"- **{v['nom']}** (au lieu de {v['avant']:g})")
+                if st.button("Retirer", key=f"retirer::{i}", icon=":material/close:",
+                             type="tertiary"):
+                    variantes.pop(i)
+                    st.rerun()
+
+        st.markdown("**3. Conditions communes**")
+        c1, c2 = st.columns(2)
+        meme_duree = c1.toggle("Même durée pour tous", True)
+        duree = c1.select_slider("Durée (jours)", [10, 30, 60, 90, 120, 150, 180], 180,
+                                 disabled=not meme_duree)
+        meme_prec = c2.toggle("Même précision du solveur", True)
+        precision = c2.select_slider("Précision", list(PRECISIONS), "Standard",
+                                     disabled=not meme_prec)
+        total = len(choix) + len(variantes)
+        lancer = st.button(f"Comparer ({total} scénario{'s' if total > 1 else ''})",
+                           type="primary", icon=":material/play_arrow:",
+                           disabled=total < 2 or total > _MAX_COMPARES)
+        if total < 2:
+            st.caption("Choisissez au moins deux scénarios ou variantes.")
+        elif total > _MAX_COMPARES:
+            st.caption(f"{total} sélectionnés : {_MAX_COMPARES} au plus.")
+        else:
+            secondes = total * (duree if meme_duree else 180) * PRECISIONS[
+                precision if meme_prec else "Standard"][2]
+            st.caption(f"≈ {secondes:.0f} s de calcul la première fois ; ensuite instantané "
+                       "(résultats gardés en mémoire).")
+
+    if lancer:
+        st.session_state["cmp_demande"] = _params_compares(
+            choix, variantes, duree if meme_duree else None, precision if meme_prec else None)
+        _journaliser(email, "comparaison",
+                     " | ".join(n for n, _ in st.session_state["cmp_demande"]))
+    demande: list[tuple[str, dict[str, Any]]] | None = st.session_state.get("cmp_demande")
+    if not demande:
+        return
+
+    resultats: list[tuple[str, dict[str, Any], dict[str, Any]]] = []
+    with st.status("Simulations…", expanded=False) as statut:
+        for i, (nom, params) in enumerate(demande, 1):
+            statut.update(label=f"Simulation {i}/{len(demande)} : {nom}")
+            try:
+                data, cfgp = _cached_simulate(params, params["yaml"],
+                                              _yaml_signature(params["yaml"]))
+            except Exception as exc:
+                statut.update(label=f"Échec sur « {nom} »", state="error")
+                st.error(f"« {nom} » : {type(exc).__name__}: {exc}", icon=":material/error:")
+                return
+            resultats.append((nom, data, cfgp))
+        statut.update(label=f"{len(resultats)} simulations prêtes", state="complete")
+
+    for nom, data, _ in resultats:
+        if data["meta"]["nan"]:
+            st.error(f"« {nom} » : simulation interrompue (valeurs non finies), ne pas conclure.",
+                     icon=":material/error:")
+    inds = [(nom, cmp.indicateurs(data, cfgp)) for nom, data, cfgp in resultats]
+
+    st.subheader("Indicateurs", anchor=False)
+    st.caption(f"Écarts en % par rapport au premier scénario, « {inds[0][0]} ». "
+               "La colonne « Meilleur » ne tient compte que de cet indicateur.")
+    df = cmp.tableau_indicateurs(inds)
+    best = cmp.meilleur(inds)
+    df["Meilleur"] = [best.get(k, "") for k, *_ in cmp.INDICATEURS]
+    config: dict[str, Any] = {"indicateur": st.column_config.TextColumn("Indicateur", pinned=True)}
+    for nom, _ in inds:
+        config[nom] = st.column_config.NumberColumn(nom, format="%.4g")
+    for c in df.columns:
+        if c.startswith("écart "):
+            config[c] = st.column_config.NumberColumn(c, format="%+.1f %%")
+    st.dataframe(df, hide_index=True, width="stretch", column_config=config,
+                 height=36 * (len(df) + 1) + 4)
+    st.download_button("Télécharger le tableau (CSV)", _csv(df), "comparaison.csv",
+                       "text/csv", icon=":material/download:")
+
+    st.subheader("Courbes", anchor=False)
+    dispo = [c for c in cmp.COURBES if all(c in d["frame"] for _, d, _ in resultats)]
+    courbes = st.multiselect("Grandeurs", dispo, default=[c for c in ("w", "o2", "no2", "tss")
+                                                          if c in dispo],
+                             format_func=cmp.COURBES.get, key="cmp_courbes")
+    journalier = st.toggle("Moyenne par jour", True, key="cmp_jour",
+                           help="Efface le cycle jour/nuit (O₂, pH, nitrite oscillent chaque "
+                                "jour) pour lire la tendance. Désactivez pour voir les minima.")
+    cols = st.columns(2)
+    for i, col in enumerate(courbes):
+        spec = cmp.spec_superposee([(nom, d["frame"]["t"].to_numpy(), d["frame"][col].to_numpy())
+                                    for nom, d, _ in resultats], "", journalier=journalier)
+        with cols[i % 2]:
+            with _panel(cmp.COURBES[col]):
+                st.echarts_chart(spec, height=280, alt=cmp.COURBES[col])
+
+    st.subheader("Ce qui diffère entre les scénarios", anchor=False)
+    ecarts = cmp.ecarts_reglages([(nom, params) for nom, params in demande])
+    if ecarts.empty:
+        st.info("Tous les réglages sont identiques.", icon=":material/info:")
+    else:
+        st.caption("Vérifiez que seuls les réglages que vous voulez comparer changent : "
+                   "sinon l'écart mélange plusieurs effets.")
+        st.dataframe(ecarts.astype(str), hide_index=True, width="stretch")
 
 
 # --------------------------------------------------------------------------- terrain
