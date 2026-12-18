@@ -38,3 +38,14 @@ def test_bug2_salage_garde_le_chlorure_de_la_salinite():
     assert cl >= 0.55 * sal - 1e-9
     # NO2 au moment du salage = NO2 de fin de pas (salage appliqué après l'intégration)
     assert cl >= ratio * res.y[i, S.NO2] - 1e-9
+
+
+def test_point3_meme_defaut_run_v2_et_scenarioconfig():
+    import numpy as np
+    from bftsim3.economics import run_from_config
+    from bftsim3.scenario import ScenarioConfig
+    cfg = ScenarioConfig(duration_d=2.0)
+    a = run_v2(duration_d=2.0)
+    b = run_from_config(cfg)
+    assert np.allclose(a.y, b.y, rtol=1e-9, atol=1e-9)
+    assert a.fish_stats["w_mean_g"] == pytest.approx(b.fish_stats["w_mean_g"], rel=1e-12)

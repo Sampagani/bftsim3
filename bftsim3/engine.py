@@ -187,7 +187,7 @@ def run_v2(
     env_params: EnvParams | None = None,
     fish_params: FishParams | None = None,
     pilot_cfg: PilotConfig | None = None,
-    n_fish: float = 5600.0,            # défaut 5600 -> ~30 kg/m³ à ~556 g
+    n_fish: float = 5600.0,            # défaut 5600 -> ~26 kg/m³ à 180 j (477 g, survie 96 %)
     w0_g: float = 10.0,                # défaut 10 g ; FCR >= 0.93 pour 10-100 g en 180 j
     purge_tss_cible: float | None = 550.0,
     purge_c_conc: float = 4.5,
@@ -267,7 +267,8 @@ def run_v2(
     src = carbon_source(bp.carbon_source)
 
     fish = CohortsL0(fp, n_fish, w0_g, volume_m3) if n_fish > 0 else None
-    pilot = AdaptivePilot(pilot_cfg or PilotConfig(enabled=False), bp)
+    # Même défaut que ScenarioConfig (CLI, tableau de bord) : pilote actif.
+    pilot = AdaptivePilot(pilot_cfg if pilot_cfg is not None else PilotConfig(), bp)
     pilot.reset()
 
     y = np.zeros(S.N_STATES, dtype=float)
