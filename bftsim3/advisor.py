@@ -179,6 +179,13 @@ class AdaptivePilot:
         if tss > 150.0 and org_cod > 1e-6:
             self.max_alg_share = max(self.max_alg_share, max(0.0, v[S.XALG]) / org_cod)
 
+        # Suivi des limitations réelles : actif que le pilote agisse ou non (sinon le
+        # diagnostic restait « indéterminé » avec le pilote désactivé).
+        bio_kg_m3 = 0.0
+        if fish is not None:
+            bio_kg_m3 = (fish.N * fish.W) / (1000.0 * max(1e-9, volume))
+            self._track_limits(o2, uia, bio_kg_m3, fish)
+
         if not cfg.enabled or fish is None:
             return {"feed_frac": cfg.feed_frac_base, "carbon_scale": 1.0, "do_cible": self.bio_p.DO_cible}
 
@@ -213,13 +220,16 @@ class AdaptivePilot:
             carbon_scale = 1.0
 
         # 3. Aération prédictive
-        bio_kg_m3 = (fish.N * fish.W) / (1000.0 * max(1e-9, volume))
         ff_boost = cfg.ff_boost * min(1.0, bio_kg_m3 / cfg.bio_ref_kg_m3)
         do_cible = cfg.target_do + ff_boost
         if h2s_free > cfg.h2s_free_alert or co2_mg_l > cfg.co2_free_alert_mg_l:
             do_cible = max(do_cible, cfg.target_do + cfg.do_margin_ff)
 
-        # Suivi des limitations réelles
+        return {"feed_frac": feed_frac, "carbon_scale": carbon_scale, "do_cible": do_cible}
+
+    def _track_limits(self, o2: float, uia: float, bio_kg_m3: float, fish: CohortsL0) -> None:
+        """Compte le facteur qui limite la croissance à ce pas (O2, UIA, densité, protéines, énergie)."""
+        cfg = self.cfg
         dens_lim = (bio_kg_m3 / max(1e-6, fish.p.DENS_50)) ** fish.p.DENS_n
         if o2 < cfg.o2_hypoxia:
             self.limit_counts["do"] += 1
@@ -235,8 +245,6 @@ class AdaptivePilot:
                 dw_p = fish._last_flux.get("dw_protein", 0.0)
                 dw_e = fish._last_flux.get("dw_energy", 0.0)
                 self.limit_counts["protein" if dw_p <= dw_e else "energy"] += 1
-
-        return {"feed_frac": feed_frac, "carbon_scale": carbon_scale, "do_cible": do_cible}
 
     def summarize(
         self,
