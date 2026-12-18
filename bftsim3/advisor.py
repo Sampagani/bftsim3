@@ -419,7 +419,7 @@ def audit_farm_observations(obs: FarmCheckInput) -> list[str]:
     if obs.feed_mold_or_rancid:
         alerts.append("[TERRAIN/STOCK] Aliment moisi ou rance détecté : écarter le lot immédiatement (risque aflatoxines/entérite).")
     if obs.size_cv_pct is not None and obs.size_cv_pct > 30.0:
-        alerts.append(f"[TERRAIN/CHEPETEL] Forte hétérogénéité (CV={obs.size_cv_pct:.0f}% > 30%) : planifier calibrage/tri des poissons.")
+        alerts.append(f"[TERRAIN/CHEPTEL] Forte hétérogénéité (CV={obs.size_cv_pct:.0f}% > 30%) : planifier calibrage/tri des poissons.")
     if obs.off_flavor_geosmin:
         alerts.append("[TERRAIN/RÉCOLTE] Goût de vase (géosmine/MIB) détecté : prévoir dégorgement en eau claire aérée 24-72 h avant vente.")
 

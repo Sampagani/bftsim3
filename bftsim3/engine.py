@@ -622,7 +622,9 @@ def run_v2(
                 if cl_target > cl_now:
                     d_cl = cl_target - cl_now
                     d_nacl_g_m3 = d_cl * (1.0 + _MOLAR_NA_OVER_CL)
-                    y[S.CL] = float(y[S.CL]) + d_cl
+                    # Repart du chlorure effectif (CL, ou 0,55 x SAL si CL n'est pas suivi) :
+                    # sinon la part issue de la salinité était perdue au premier salage.
+                    y[S.CL] = cl_now + d_cl
                     y[S.SAL] = float(y[S.SAL]) + d_nacl_g_m3
                     nacl_kg = d_nacl_g_m3 * volume_m3 / 1000.0
                     salt_added_kg += nacl_kg

@@ -23,3 +23,18 @@ def test_bug1_diagnostic_limites_pilote_desactive():
     assert diag is not None
     assert diag.dominant_limit != "indéterminé"
     assert math.isclose(sum(diag.limit_shares_pct.values()), 100.0, rel_tol=1e-9)
+
+
+def test_bug2_salage_garde_le_chlorure_de_la_salinite():
+    sal, no2, ratio = 20.0, 2.0, 8.0           # 0,55 x 20 = 11 mg Cl/L ; cible 16
+    # Sans nitrifiants, le NO2 reste stable et le salage se déclenche au premier pas.
+    res = run_v2(duration_d=1.0 / 24.0, dt_max_min=15.0, record_min=15.0, n_fish=0,
+                 init={S.SAL: sal, S.NO2: no2, S.XNOB: 0.0, S.XAOB: 0.0}, salt_no2_cible_ratio=ratio)
+    salts = [a for a in res.action_log if a["kind"] == "salt"]
+    assert salts, "le salage aurait dû se déclencher"
+    i = 1                                      # premier enregistrement (fin du premier pas)
+    cl = res.y[i, S.CL]
+    # Le chlorure enregistré ne peut pas être inférieur à celui apporté par la salinité initiale
+    assert cl >= 0.55 * sal - 1e-9
+    # NO2 au moment du salage = NO2 de fin de pas (salage appliqué après l'intégration)
+    assert cl >= ratio * res.y[i, S.NO2] - 1e-9
