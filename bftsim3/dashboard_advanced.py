@@ -1,0 +1,1516 @@
+r"""Tableau de bord BFTSim v2 : conduite, bilans exacts, diagnostic terrain et export.
+
+Lancement (depuis la racine du dépôt) :
+    .\.venv\Scripts\streamlit.exe run bftsim3\dashboard_advanced.py
+
+Auto-vérification hors Streamlit :
+    python -m bftsim3.dashboard_advanced --selftest
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+from datetime import datetime
+from dataclasses import fields, is_dataclass, replace
+from pathlib import Path
+from typing import Any, Sequence
+
+# `streamlit run bftsim3/...` n'ajoute que le dossier du script au sys.path :
+# la racine du dépôt doit l'être pour importer le paquet bftsim3.
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+
+import numpy as np
+import pandas as pd
+import streamlit as st
+import yaml
+
+from bftsim3.advisor import FarmCheckInput, audit_farm_observations
+from bftsim3.biology import CARBON_SOURCES
+from bftsim3.chemistry import co2_sat_weiss, o2_sat_bk, pka_h2s, pka_nh4, speciate_newton
+from bftsim3.economics import compute_economics, run_from_config
+from bftsim3.scenario import ScenarioConfig, load_scenario_v2
+from bftsim3.states import PARTICULATE_COD, S, tss_gMS_m3
+
+DEFAULT_YAML = "scenario_bftsim (2).yaml"
+# Tolérance du solveur -> (rtol, atol, secondes de calcul par jour simulé, mesurées sur 2 cœurs).
+PRECISIONS: dict[str, tuple[float, float, float]] = {
+    "Rapide": (1e-3, 1e-6, 0.07),
+    "Standard": (1e-4, 1e-7, 0.15),
+    "Référence": (1e-5, 1e-8, 0.40),
+}
+
+
+# --------------------------------------------------------------------------- scénarios enregistrés
+SCENARIO_DIR = _ROOT / "scenarios"
+SCENARIO_SCHEMA = "bftsim3-dashboard/1"
+DRAIN_MODES = ["Total MS (g MS/m²)", "Organique seul (g COD/m²)"]
+
+
+def _slug(name: str) -> str:
+    """Nom de fichier sûr : lettres (accents compris), chiffres, espace, - et _."""
+    clean = "".join(c if (c.isalnum() or c in " -_") else "_" for c in name.strip())
+    clean = " ".join(clean.split())[:80].strip(" ._")
+    if not clean:
+        raise ValueError("Nom de scénario vide")
+    return clean
+
+
+def list_scenarios(folder: Path = SCENARIO_DIR) -> list[str]:
+    """Noms des scénarios enregistrés (fichiers YAML au format du tableau de bord)."""
+    if not folder.is_dir():
+        return []
+    names = []
+    for f in sorted(folder.glob("*.yaml"), key=lambda x: x.stem.lower()):
+        try:
+            raw = yaml.safe_load(f.read_text(encoding="utf-8"))
+        except (OSError, yaml.YAMLError):
+            continue
+        if isinstance(raw, dict) and raw.get("schema") == SCENARIO_SCHEMA:
+            names.append(f.stem)
+    return names
+
+
+def save_scenario(name: str, params: dict[str, Any], folder: Path = SCENARIO_DIR) -> Path:
+    """Écrit tous les réglages du tableau de bord ; renvoie le chemin du fichier."""
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{_slug(name)}.yaml"
+    body = {"schema": SCENARIO_SCHEMA, "name": name.strip(),
+            "saved_at": datetime.now().isoformat(timespec="seconds"),
+            "params": _plain(params)}
+    path.write_text(yaml.safe_dump(body, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    return path
+
+
+def load_scenario(name: str, folder: Path = SCENARIO_DIR) -> dict[str, Any]:
+    """Relit un scénario enregistré et rétablit les types attendus par le moteur."""
+    raw = yaml.safe_load((folder / f"{_slug(name)}.yaml").read_text(encoding="utf-8"))
+    if not isinstance(raw, dict) or raw.get("schema") != SCENARIO_SCHEMA:
+        raise ValueError(f"{name} : ce n'est pas un scénario du tableau de bord")
+    params = dict(raw["params"])
+    for key in ("top", "sections", "engine_opts", "eco_opts"):
+        params[key] = dict(params.get(key) or {})
+    params["sections"] = {k: dict(v or {}) for k, v in params["sections"].items()}
+    params["top"]["outages"] = tuple(tuple(float(x) for x in o)
+                                     for o in params["top"].get("outages") or ())
+    params["yaml"] = str(params.get("yaml") or "")
+    return params
+
+
+# --------------------------------------------------------------------------- config
+def _base_config(path: str) -> ScenarioConfig:
+    p = Path(path)
+    if p.is_file():
+        return load_scenario_v2(p.resolve(), force_smart_pilot=True)
+    return ScenarioConfig()
+
+
+def _apply(cfg: ScenarioConfig, params: dict[str, Any]) -> ScenarioConfig:
+    """Applique {top: {...}, sections: {nom: {...}}} sans code par champ."""
+    top = dict(params.get("top") or {})
+    for sec, vals in (params.get("sections") or {}).items():
+        top[sec] = replace(getattr(cfg, sec), **vals)
+    return replace(cfg, **top)
+
+
+def _plain(o: Any) -> Any:
+    if is_dataclass(o):
+        return {f.name: _plain(getattr(o, f.name)) for f in fields(o)}
+    if isinstance(o, dict):
+        return {str(k): _plain(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_plain(v) for v in o]
+    if isinstance(o, np.ndarray):
+        return o.tolist()
+    if isinstance(o, (np.floating, np.integer, np.bool_)):
+        return o.item()
+    return o
+
+
+def _clamp(val: float, lo: float, hi: float) -> float:
+    return float(min(hi, max(lo, float(val))))
+
+
+# --------------------------------------------------------------------------- moteur
+def _simulate(params: dict[str, Any], yaml_path: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Run complet, séries dérivées et tableau d'affichage. Sans appel Streamlit."""
+    cfg = _apply(_base_config(yaml_path), params)
+    engine_opts = dict(params.get("engine_opts") or {})
+    eco_opts = dict(params.get("eco_opts") or {})
+    res = run_from_config(cfg, **engine_opts)
+    eco = compute_economics(res, cfg, **eco_opts)
+    bio = cfg.bio
+
+    t = np.asarray(res.t, dtype=float)
+    y = np.asarray(res.y, dtype=float)
+    states = {S(i).name: y[:, i].copy() for i in range(S.N_STATES)}
+    tss = np.array([tss_gMS_m3(row, bio.conv_COD_VSS, bio.conv_COD_MS, bio.xmin_on)
+                    for row in y], dtype=float)
+    sal = y[:, int(S.SAL)] * 1e-3
+    temp = y[:, int(S.TEMP)]
+    pka = np.array([pka_nh4(tc, s) for tc, s in zip(temp, sal)])
+    uia = states["TAN"] / (1.0 + 10.0 ** (pka - res.ph))
+    pka_s = np.array([pka_h2s(tc, s) for tc, s in zip(temp, sal)])
+    h2s_free = states["H2S"] / (1.0 + 10.0 ** (res.ph - pka_s))
+    o2sat = np.array([o2_sat_bk(tc, s, bio.P_atm_kPa) for tc, s in zip(temp, sal)])
+    co2sat = np.array([co2_sat_weiss(tc, s, bio.P_atm_kPa, bio.co2_ppm)
+                       for tc, s in zip(temp, sal)])
+    co2free = np.array([
+        speciate_newton(a, d, tc, s, po4_gP_m3=p, borate=True).co2_free_gC_m3
+        for a, d, tc, s, p in zip(states["ALK"], states["DIC"], temp, sal, states["PO4"])
+    ])
+    tn = states["TAN"] + states["NO2"] + states["NO3"] + states["N2"] + states["UREA"]
+    conv_org = bio.conv_COD_VSS if bio.xmin_on else bio.conv_COD_MS
+    xsed_ms_m2 = (conv_org * states["XSED"] + states["XSED_MIN"]) * y[:, int(S.DEPTH)]
+
+    w = np.asarray(res.w_mean_ts, dtype=float) if res.w_mean_ts is not None else None
+    n = np.asarray(res.n_ts, dtype=float) if res.n_ts is not None else None
+    feed_cum = np.asarray(res.feed_ts, dtype=float) / 1000.0 if res.feed_ts is not None else None
+    biomass = fcr = feed_rate = density = survival = None
+    if w is not None and n is not None and feed_cum is not None:
+        biomass = n * w / 1000.0
+        gain = biomass - biomass[0]
+        fcr = np.full_like(gain, np.nan)
+        np.divide(feed_cum, gain, out=fcr, where=gain > 1e-6)
+        dt = np.diff(t, prepend=t[0] - (t[1] - t[0] if len(t) > 1 else 1.0))
+        feed_rate = np.diff(feed_cum, prepend=feed_cum[0]) / np.maximum(dt, 1e-9)
+        density = biomass / max(1e-9, cfg.volume_m3)
+        survival = 100.0 * n / max(1e-9, n[0])
+
+    frame = pd.DataFrame({
+        "t": t, "ph": np.asarray(res.ph, dtype=float),
+        "temp": temp, "o2": states["O2"], "o2sat": o2sat,
+        "tan": states["TAN"], "no2": states["NO2"],
+        "no3": states["NO3"], "nh3": uia, "tn": tn,
+        "alk": states["ALK"], "dic": states["DIC"],
+        "co2": co2free, "co2sat": co2sat, "po4": states["PO4"],
+        "sal": sal, "cl": states["CL"], "tss": tss,
+        "h2s_free": h2s_free, "xsed_ms_m2": xsed_ms_m2,
+    })
+    frame["o2pct"] = 100.0 * frame["o2"] / np.maximum(1e-9, o2sat)
+    for key in ("XH", "XS", "XALG", "XEPS", "XI"):
+        frame[key.lower()] = states[key]
+    frame["xmin"] = states["XMIN"]
+    frame["h2s"] = states["H2S"]
+    frame["so4"] = states["SO4"]
+    frame["xsed"] = states["XSED"]
+    frame["xsedmin"] = states["XSED_MIN"]
+    prob = (np.asarray(res.probiotic_ts, dtype=float)
+            if getattr(res, "probiotic_ts", None) is not None else np.full(len(t), np.nan))
+    frame["probiotic"] = prob
+    for key, arr in (("w", w), ("biomass", biomass), ("n", n), ("density", density),
+                     ("feed", feed_cum), ("fcr", fcr), ("feed_rate", feed_rate),
+                     ("surv", survival)):
+        if arr is not None:
+            frame[key] = arr
+
+    data = {
+        "t": t, "frame": frame, "ph": frame["ph"], "w": w, "n": n,
+        "biomass": biomass, "feed_kg": feed_cum, "fcr": fcr, "feed_rate": feed_rate,
+        "density": density, "tss": tss, "uia": uia, "h2s_free": h2s_free,
+        "xsed_ms_m2": xsed_ms_m2, "o2sat": o2sat, "co2sat": co2sat,
+        "co2free": co2free, "tn": tn, "states": states,
+        "stats": dict(res.fish_stats), "eco": eco, "inputs": dict(res.inputs_used),
+        "diag": None if res.diagnostic is None else {
+            "dominant": res.diagnostic.dominant_limit,
+            "shares": dict(res.diagnostic.limit_shares_pct),
+            "min_o2": res.diagnostic.min_o2_mg_L,
+            "max_uia": res.diagnostic.max_uia_mgN_L,
+            "max_no2": res.diagnostic.max_no2_mgN_L,
+            "max_h2s": res.diagnostic.max_h2s_mgS_L,
+            "max_h2s_free": res.diagnostic.max_h2s_free_mgS_L,
+            "recs": list(res.diagnostic.recommendations),
+        },
+        "drift": dict(res.drift_max), "closure": dict(res.closure_residual),
+        "clipped_fish_flux": dict(res.clipped_fish_flux),
+        "solver": dict(res.solver_stats),
+        "gas": {} if res.gas_flux is None else {k: np.asarray(v, dtype=float)
+                                                for k, v in res.gas_flux.items()},
+        "actions": [dict(a) for a in res.action_log],
+        "probiotic": prob,
+        "outages": [tuple(map(float, o)) for o in cfg.outages],
+        "meta": {"elapsed_s": float(res.elapsed_s), "purges": int(res.n_purges),
+                 "exchanges": int(res.n_exchanges), "drains": int(res.n_drains),
+                 "nan": int(res.nan_count), "n_ts": int(len(t)),
+                 "duration_d": float(cfg.duration_d)},
+        "warnings": list(cfg.warnings),
+    }
+    return data, _plain(cfg)
+
+
+_cached_simulate = st.cache_data(
+    show_spinner="Simulation en cours…", max_entries=4, persist="disk"
+)(_simulate)
+
+
+def _bilans(d: dict[str, Any], cfgp: dict[str, Any]) -> dict[str, float | None]:
+    """Bilans matière et intrants exacts du cycle (kg, kWh)."""
+    s, ins = d["stats"], d["inputs"]
+    vol = float(cfgp.get("volume_m3") or 0.0)
+    gain = None
+    if d["biomass"] is not None and len(d["biomass"]):
+        gain = float(d["biomass"][-1] - d["biomass"][0])
+    bio = cfgp.get("bio") or {}
+    conv = (bio.get("conv_COD_VSS", 1.0 / 1.42) if bio.get("xmin_on", True)
+            else bio.get("conv_COD_MS", 0.873))
+    st_ = d["states"]
+
+    def org(i: int) -> float:
+        return conv * sum(float(st_[s.name][i]) for s in PARTICULATE_COD)
+
+    floc_net = (org(-1) - org(0)) * vol / 1000.0
+    purged = float(ins.get("purged_ms_kg", 0.0))
+    drained = float(ins.get("drained_ms_kg", 0.0))
+    grazed = s.get("grazed_ms_kg")
+    de_p, de_f = s.get("de_pellet_mj"), s.get("de_floc_mj")
+    share = None
+    if de_p is not None and de_f is not None and (de_p + de_f) > 1e-9:
+        share = de_f / (de_p + de_f)
+    return {
+        "Aliment distribué (kg)": s.get("feed_nominal_kg"),
+        "Aliment ingéré (kg)": s.get("feed_kg"),
+        "Floc produit (kg MS, approx.)": (None if grazed is None
+                                          else grazed + floc_net + purged),
+        "Floc ingéré (kg MS)": grazed,
+        "Floc purgé (kg MS)": purged,
+        "Boues curées (kg MS)": drained,
+        "Variation du stock de floc (kg MS)": floc_net,
+        "Croissance attribuée au floc (kg)": (None if gain is None or share is None
+                                             else gain * share),
+        "Part du floc dans l'énergie digestible (%)": (None if share is None
+                                                       else 100.0 * share),
+        "Source carbonée — produit (kg)": ins.get("carbon_product_g", 0.0) / 1000.0,
+        "Source carbonée — COD (kg)": ins.get("smel_g", 0.0) / 1000.0,
+        "Sel NaCl ajouté (kg)": ins.get("salt_added_kg", 0.0),
+        "Énergie d'aération (kWh)": ins.get("kwh_aer"),
+    }
+
+
+# --------------------------------------------------------------------------- rendu
+def _fmt(v: Any, unit: str = "", digits: int = 1) -> str:
+    try:
+        fv = float(v)
+    except (TypeError, ValueError):
+        return "—"
+    if not np.isfinite(fv):
+        return "—"
+    return f"{fv:,.{digits}f}{unit}".replace(",", " ")
+
+
+def _line(df: pd.DataFrame, series: Sequence[tuple[str, str]], *, ylabel: str,
+          ylabel2: str = "", axis2: Sequence[str] = (), area: bool = False,
+          stack: bool = False, log: bool = False, thresholds: Sequence[tuple[float, str]] = (),
+          bands: Sequence[tuple[float, float, str]] = (),
+          windows: Sequence[tuple[float, float, str]] = (), zoom: bool = True,
+          fmt: str = "%,.2f") -> dict[str, Any]:
+    traces: list[dict[str, Any]] = []
+    for label, col in series:
+        trace: dict[str, Any] = {
+            "name": label, "type": "line", "showSymbol": False, "connectNulls": True,
+            "encode": {"x": "t", "y": col},
+            "lineStyle": {"width": 2.0 if len(series) == 1 else 1.5},
+        }
+        if area or stack:
+            trace["areaStyle"] = {"opacity": 0.5 if stack else 0.15}
+        if stack:
+            trace["stack"] = "total"
+        if label in axis2:
+            trace["yAxisIndex"] = 1
+        traces.append(trace)
+
+    if thresholds:
+        traces[0]["markLine"] = {
+            "symbol": "none", "silent": True,
+            "lineStyle": {"type": "dashed", "width": 1, "color": "#DC2626"},
+            "data": [{"yAxis": value,
+                      "label": {"formatter": text, "position": "insideEndTop", "fontSize": 11}}
+                     for value, text in thresholds],
+        }
+    areas = [[{"yAxis": y0, "itemStyle": {"color": "rgba(21,128,61,0.10)"},
+               "label": {"formatter": text, "position": "insideTopLeft", "fontSize": 11}},
+              {"yAxis": y1}] for y0, y1, text in bands]
+    areas += [[{"xAxis": x0, "itemStyle": {"color": "rgba(100,116,139,0.18)"},
+                "label": {"formatter": text, "position": "insideTop", "fontSize": 11}},
+               {"xAxis": x1}] for x0, x1, text in windows]
+    if areas:
+        traces[0]["markArea"] = {"silent": True, "data": areas}
+
+    yaxis: list[dict[str, Any]] = [{"type": "log" if log else "value", "name": ylabel,
+                                    "nameLocation": "end", "nameGap": 10, "scale": True}]
+    if axis2:
+        yaxis.append({"type": "value", "name": ylabel2, "nameLocation": "end",
+                      "nameGap": 10, "scale": True, "splitLine": {"show": False}})
+    spec: dict[str, Any] = {
+        "animation": False,
+        "dataset": {"source": df},
+        "tooltip": {"trigger": "axis", "valueFormatter": fmt,
+                    "axisPointer": {"type": "line"}},
+        "legend": {"top": 0, "type": "scroll", "itemWidth": 14, "itemHeight": 8},
+        "grid": {"left": 12, "right": 18, "top": 36,
+                 "bottom": 52 if zoom else 28, "containLabel": True},
+        "xAxis": {"type": "value", "name": "jours", "nameLocation": "end", "min": 0},
+        "yAxis": yaxis if axis2 else yaxis[0],
+        "series": traces,
+    }
+    if zoom:
+        spec["dataZoom"] = [{"type": "inside"},
+                            {"type": "slider", "height": 16, "bottom": 6,
+                             "borderColor": "transparent"}]
+    return spec
+
+
+def _bars(df: pd.DataFrame, cat: str, val: str, *, horizontal: bool = False,
+          log: bool = False, fmt: str = "%,.2f") -> dict[str, Any]:
+    category = {"type": "category", "data": df[cat].tolist(), "inverse": True,
+                "axisLabel": {"width": 130, "overflow": "truncate"}}
+    value = {"type": "log" if log else "value", "scale": not log}
+    axis = {"xAxis": value, "yAxis": category} if horizontal else \
+           {"xAxis": {**category, "inverse": False}, "yAxis": value}
+    return {
+        "animation": False,
+        "dataset": {"source": df},
+        "tooltip": {"trigger": "axis", "valueFormatter": fmt},
+        "grid": {"left": 12, "right": 24, "top": 16, "bottom": 8, "containLabel": True},
+        "series": [{"type": "bar", "encode": {"x": val, "y": cat} if horizontal
+                    else {"x": cat, "y": val},
+                    "label": {"show": True, "formatter": fmt, "fontSize": 11,
+                              "position": "right" if horizontal else "top"}}],
+        **axis,
+    }
+
+
+def _panel(title: str, caption: str | None = None):
+    box = st.container(border=True)
+    with box:
+        st.markdown(f"**{title}**")
+        if caption:
+            st.caption(caption)
+    return box
+
+
+def _chart(df: pd.DataFrame, series: Sequence[tuple[str, str]], title: str, *,
+           caption: str | None = None, height: int = 300, alt: str | None = None,
+           **kwargs: Any) -> None:
+    with _panel(title, caption):
+        st.echarts_chart(_line(df, series, **kwargs), height=height,
+                         alt=alt or title)
+
+
+def _bar_chart(df: pd.DataFrame, cat: str, val: str, title: str, *,
+               caption: str | None = None, height: int = 300,
+               alt: str | None = None, **kwargs: Any) -> None:
+    with _panel(title, caption):
+        st.echarts_chart(_bars(df, cat, val, **kwargs), height=height,
+                         alt=alt or title)
+
+
+def _spark(arr: Any, points: int = 90) -> Any:
+    a = np.asarray(arr, dtype=float)
+    a = a[np.isfinite(a)]
+    if a.size == 0:
+        return None
+    if a.size <= points:
+        return a
+    return a[:: max(1, a.size // points)]
+
+
+def _metric(label: str, value: str, *, help: str | None = None, spark: Any = None) -> None:
+    st.metric(label, value, help=help, border=True,
+              chart_data=spark, chart_type="line")
+
+
+# --------------------------------------------------------------------------- contrôles
+DEFAULT_SCENARIO = "Défaut"
+
+
+def _is_default_name(name: str) -> bool:
+    try:
+        return _slug(name).casefold() in {"défaut", "defaut", "default"}
+    except ValueError:
+        return False
+
+
+def _widget_defaults(base: ScenarioConfig, saved: dict[str, Any] | None) -> dict[str, Any]:
+    """Valeurs initiales de chaque curseur (mêmes types que ce que renvoient les widgets)."""
+    eng = (saved or {}).get("engine_opts") or {}
+    eco_o = (saved or {}).get("eco_opts") or {}
+    dur_choices = [10, 30, 60, 90, 120, 150, 180]
+    src_list = list(CARBON_SOURCES)
+    drain_cod_only = (base.sludge_target_gCOD_m2 is not None
+                      and base.sludge_target_ms_gMS_m2 is None)
+    return {
+        "duration": min(dur_choices, key=lambda x: abs(x - base.duration_d)),
+        "n_fish": _clamp(base.n_fish, 100.0, 20000.0),
+        "w0": _clamp(base.w0_g, 1.0, 200.0),
+        "volume": _clamp(base.volume_m3, 1.0, 2000.0),
+        "depth": _clamp(base.depth_m, 0.3, 4.0),
+        "t_c": _clamp(base.t_c, 23.0, 32.0),
+        "temp_amp": _clamp(eng.get("temp_amp_c") or 0.0, 0.0, 6.0),
+        "ration": round(_clamp(base.pilot.feed_frac_base if base.pilot.enabled
+                               else base.fish.feed_frac, 0.60, 1.00), 2),
+        "do": _clamp(base.pilot.target_do, 3.0, 7.0),
+        "purge_on": base.purge_tss_cible is not None,
+        "tss": int(_clamp(base.purge_tss_cible or base.pilot.tss_cible, 300.0, 650.0) // 10 * 10),
+        "c_conc": _clamp(base.purge_c_conc, 1.0, 20.0),
+        "interval": _clamp(base.purge_interval_d, 1.0, 7.0),
+        "carbon": base.bio.carbon_source if base.bio.carbon_source in src_list else src_list[0],
+        "ratio_cn": _clamp(base.bio.carbon_ratio, 8.0, 25.0),
+        "kla": _clamp(base.bio.k_La_20, 1.0, 15.0),
+        "alpha": _clamp(base.bio.alpha_aer, 0.3, 1.0),
+        "alpha_tss": _clamp(base.bio.alpha_tss_k, 0.0, 5e-4),
+        "cp_scale": _clamp(base.fish.cp_scale, 0.85, 1.15),
+        "floc_cap": int(round(100.0 * _clamp(base.fish.f_floc_diet_max, 0.0, 1.0) / 5.0) * 5),
+        "ration_ft": bool(base.fish.ration_ft_on),
+        "ne_on": bool(base.fish.ne_on),
+        "f_price": float(base.eco.fish_per_kg),
+        "fee_price": float(base.eco.feed_per_kg),
+        "kwh_price": float(base.eco.kwh),
+        "water_price": float(base.eco.water_per_m3),
+        "fing_price": _clamp(eco_o.get("fingerling_price") or 0.0, 0.0, 2.0),
+        "fixed_day": _clamp(eco_o.get("fixed_cost_per_d") or 0.0, 0.0, 200.0),
+        "exch_on": base.exchange_no3_cible is not None,
+        "exch_no3": int(_clamp(base.exchange_no3_cible or 150, 50, 250)),
+        "exch_int": _clamp(base.exchange_interval_d, 1.0, 14.0),
+        "salt_on": eng.get("salt_no2_cible_ratio") is not None,
+        "salt_ratio": _clamp(eng.get("salt_no2_cible_ratio") or 8.0, 4.0, 12.0),
+        "po4_on": eng.get("po4_min_cible") is not None,
+        "po4_min": _clamp(eng.get("po4_min_cible") or 0.05, 0.02, 0.20),
+        "drain_on": (base.sludge_target_gCOD_m2 is not None
+                     or base.sludge_target_ms_gMS_m2 is not None),
+        "drain_mode": DRAIN_MODES[1] if drain_cod_only else DRAIN_MODES[0],
+        "drain_load_ms": None if drain_cod_only
+        else int(_clamp(base.sludge_target_ms_gMS_m2 or 200, 50, 400)),
+        "drain_load_cod": int(_clamp(base.sludge_target_gCOD_m2 or 60, 20, 150))
+        if drain_cod_only else None,
+        "drain_load_ms_def": int(_clamp(base.sludge_target_ms_gMS_m2 or 200, 50, 400)),
+        "drain_load_cod_def": int(_clamp(base.sludge_target_gCOD_m2 or 60, 20, 150)),
+        "drain_int": _clamp(base.sludge_interval_d, 1.0, 14.0),
+        "outages": pd.DataFrame(list(base.outages),
+                                columns=["debut_j", "fin_j", "aer_mult"], dtype=float),
+        "probiotic": base.bio.probiotic_interval_d > 0.0,
+        "prob_prot": int(round(100.0 * base.fish.probiotic_uia_protection)),
+        "precision": next((k for k, v in PRECISIONS.items()
+                           if v[0] == eng.get("solver_rtol")), "Standard"),
+        "dt_max": int(base.dt_max_min) if base.dt_max_min in (5, 15, 30) else 15,
+        "record": int(base.record_min) if base.record_min in (30, 60, 120) else 60,
+        "pilot_on": bool(base.pilot.enabled),
+        "ff_min": _clamp(base.pilot.feed_frac_min, 0.40, 0.80),
+        "hypoxia": _clamp(base.pilot.o2_hypoxia, 1.5, 5.0),
+        "uia_alert": _clamp(base.pilot.uia_alert, 0.02, 0.30),
+        "fcr_max": _clamp(base.pilot.fcr_target_max, 1.10, 1.60),
+    }
+
+
+def _build_params(v: dict[str, Any], yaml_path: str, base: ScenarioConfig) -> dict[str, Any]:
+    """Traduit les valeurs des curseurs en paramètres de simulation (format enregistré)."""
+    drain_ms = v["drain_load_ms"] if v["drain_mode"] == DRAIN_MODES[0] else None
+    drain_cod = v["drain_load_cod"] if v["drain_mode"] == DRAIN_MODES[1] else None
+    return {
+        "yaml": yaml_path,
+        "top": {
+            "duration_d": float(v["duration"]), "n_fish": float(v["n_fish"]),
+            "w0_g": float(v["w0"]), "volume_m3": float(v["volume"]),
+            "depth_m": float(v["depth"]), "t_c": float(v["t_c"]),
+            "purge_tss_cible": float(v["tss"]) if v["purge_on"] else None,
+            "purge_c_conc": float(v["c_conc"]), "purge_interval_d": float(v["interval"]),
+            "exchange_no3_cible": float(v["exch_no3"]) if v["exch_on"] else None,
+            "exchange_interval_d": float(v["exch_int"]),
+            "sludge_target_gCOD_m2": float(drain_cod) if (v["drain_on"] and drain_cod is not None) else None,
+            "sludge_target_ms_gMS_m2": float(drain_ms) if (v["drain_on"] and drain_ms is not None) else None,
+            "sludge_interval_d": float(v["drain_int"]),
+            "dt_max_min": float(v["dt_max"]),
+            "record_min": float(max(v["record"], v["dt_max"])),
+            "outages": tuple(
+                (max(0.0, float(r.debut_j)), float(r.fin_j),
+                 _clamp(float(r.aer_mult), 0.0, 1.0))
+                for r in v["outages"].copy()
+                .assign(aer_mult=lambda df: df["aer_mult"].fillna(0.0))
+                .dropna(subset=["debut_j", "fin_j"]).itertuples()
+                if float(r.fin_j) > max(0.0, float(r.debut_j))
+            ),
+        },
+        "sections": {
+            "bio": {"DO_cible": float(v["do"]), "k_La_20": float(v["kla"]),
+                    "alpha_aer": float(v["alpha"]), "alpha_tss_k": float(v["alpha_tss"]),
+                    "carbon_source": v["carbon"], "carbon_ratio": float(v["ratio_cn"]),
+                    "probiotic_interval_d": 15.0 if v["probiotic"] else 0.0,
+                    "probiotic_cfu_ml": float(base.bio.probiotic_cfu_ml
+                                              if v["probiotic"] else base.bio.probiotic_ref_cfu)},
+            "fish": {"feed_frac": float(v["ration"]), "cp_scale": float(v["cp_scale"]),
+                     # Garder ed_inc_const du YAML s'il est renseigne ; 6,0 seulement
+                     # pour le mode NE sans valeur explicite (limite : NE + formule
+                     # allometrique ed_inc_const=0 reste impossible depuis l'interface).
+                     "ne_on": bool(v["ne_on"]),
+                     "ed_inc_const": ((float(base.fish.ed_inc_const)
+                                       if base.fish.ed_inc_const > 0.0
+                                       else 6.0) if v["ne_on"] else 0.0),
+                     "ration_ft_on": bool(v["ration_ft"]),
+                     "f_floc_diet_max": float(v["floc_cap"]) / 100.0,
+                     # Sans probiotique, le niveau reste au fond (efficacité 0) : sans effet.
+                     "probiotic_uia_protection": float(v["prob_prot"]) / 100.0},
+            "pilot": {"enabled": bool(v["pilot_on"]), "target_do": float(v["do"]),
+                      "tss_cible": float(v["tss"]), "feed_frac_base": float(v["ration"]),
+                      "feed_frac_min": float(v["ff_min"]), "o2_hypoxia": float(v["hypoxia"]),
+                      "uia_alert": float(v["uia_alert"]), "fcr_target_max": float(v["fcr_max"])},
+            "eco": {"fish_per_kg": float(v["f_price"]), "feed_per_kg": float(v["fee_price"]),
+                    "kwh": float(v["kwh_price"]), "water_per_m3": float(v["water_price"])},
+        },
+        "engine_opts": {
+            "solver_rtol": PRECISIONS[v["precision"]][0],
+            "solver_atol": PRECISIONS[v["precision"]][1],
+            "temp_amp_c": float(v["temp_amp"]),
+            "salt_no2_cible_ratio": float(v["salt_ratio"]) if v["salt_on"] else None,
+            "po4_min_cible": float(v["po4_min"]) if v["po4_on"] else None,
+        },
+        "eco_opts": {
+            "fingerling_price": float(v["fing_price"]),
+            "fixed_cost_per_d": float(v["fixed_day"]),
+        },
+    }
+
+
+def _sidebar() -> dict[str, Any] | None:
+    with st.sidebar:
+        st.header("Scénario", icon=":material/tune:")
+        toast = st.session_state.pop("_toast", None)
+        if toast:
+            st.toast(toast, icon=":material/save:")
+        if "_pending_choice" in st.session_state:
+            st.session_state["scen_choice"] = st.session_state.pop("_pending_choice")
+        saved_names = [n for n in list_scenarios() if not _is_default_name(n)]
+        choice = st.selectbox("Scénario", [DEFAULT_SCENARIO] + saved_names, key="scen_choice",
+                              help="« Défaut » = valeurs du moteur, toujours disponible et "
+                                   f"jamais modifié. Les autres sont dans {SCENARIO_DIR}.")
+        saved: dict[str, Any] | None = None
+        if choice != DEFAULT_SCENARIO:
+            try:
+                saved = load_scenario(choice)
+            except Exception as exc:  # fichier modifié à la main, YAML cassé...
+                st.error(f"Impossible de lire « {choice} » : {exc}", icon=":material/error:")
+        if saved is not None:
+            yaml_path = saved["yaml"]
+        else:
+            with st.expander("YAML de base (avancé)", icon=":material/description:"):
+                yaml_path = st.text_input("Fichier (vide = valeurs du moteur)", DEFAULT_YAML,
+                                          key="yaml_default")
+        if yaml_path.strip() and not Path(yaml_path).is_file():
+            st.caption(f"`{yaml_path}` introuvable : valeurs par défaut du moteur.")
+        base = _base_config(yaml_path)
+        if saved is not None:
+            try:
+                base = _apply(base, saved)
+            except Exception as exc:
+                st.error(f"Réglages incompatibles dans « {choice} » : {exc}",
+                         icon=":material/error:")
+        dv = _widget_defaults(base, saved)
+        reference = _build_params(dv, yaml_path, base)
+
+        last = st.session_state.get("params_origin")
+        if last and last["choice"] == choice and last["modified"]:
+            st.info(f"Réglages modifiés par rapport à « {choice} », **non enregistrés**. "
+                    "Donne-leur un nom en bas puis « Enregistrer et lancer ».",
+                    icon=":material/edit_note:")
+
+        v: dict[str, Any] = {}
+        with st.form(f"scenario::{choice}", border=False):
+            v["duration"] = st.select_slider("Durée (jours)", [10, 30, 60, 90, 120, 150, 180],
+                                             dv["duration"])
+
+            with st.expander("Conduite", expanded=True, icon=":material/water:"):
+                c1, c2 = st.columns(2)
+                v["n_fish"] = c1.number_input("Poissons", 100.0, 20000.0, dv["n_fish"], 100.0)
+                v["w0"] = c2.number_input("Poids initial (g)", 1.0, 200.0, dv["w0"], 1.0)
+                v["volume"] = c1.number_input("Volume (m³)", 1.0, 2000.0, dv["volume"], 1.0)
+                v["depth"] = c2.number_input("Profondeur (m)", 0.3, 4.0, dv["depth"], 0.1)
+                v["t_c"] = st.slider("Température (°C)", 23.0, 32.0, dv["t_c"], 0.5)
+                v["temp_amp"] = st.slider("Amplitude thermique diurne (°C)", 0.0, 6.0,
+                                          dv["temp_amp"], 0.5,
+                                          help="0 = température fixe ; >0 = cycle jour/nuit en serre ou extérieur.")
+                v["ration"] = st.slider("Ration nominale (pilote)", 0.60, 1.00, dv["ration"], 0.01,
+                                        help="Écrit fish.feed_frac ET pilot.feed_frac_base.")
+                v["do"] = st.slider("Consigne O₂ (mg/L)", 3.0, 7.0, dv["do"], 0.25)
+                v["purge_on"] = st.checkbox("Purge active", dv["purge_on"])
+                v["tss"] = st.slider("TSS cible de purge (g MS/m³)", 300, 650, dv["tss"], 10,
+                                     help="450 ≈ 45 mL/L au cône Imhoff.")
+                v["c_conc"] = st.slider("Concentration du floc purgé (×)", 1.0, 20.0, dv["c_conc"], 0.5)
+                v["interval"] = st.slider("Intervalle de purge (j)", 1.0, 7.0, dv["interval"], 1.0)
+                src_list = list(CARBON_SOURCES)
+                v["carbon"] = st.selectbox("Source de carbone", src_list,
+                                           index=src_list.index(dv["carbon"]),
+                                           format_func=lambda k: CARBON_SOURCES[k].label)
+                v["ratio_cn"] = st.slider("Ratio C:N du dosage (g COD/g N)", 8.0, 25.0,
+                                          dv["ratio_cn"], 0.1)
+
+            with st.expander("Système, aliment, économie", icon=":material/eco:"):
+                v["kla"] = st.slider("k_La à 20 °C (1/h)", 1.0, 15.0, dv["kla"], 0.5)
+                v["alpha"] = st.slider("α eau chargée / eau propre", 0.3, 1.0, dv["alpha"], 0.01)
+                v["alpha_tss"] = st.number_input("α — atténuation par TSS (m³/g MS)",
+                                                 0.0, 5e-4, dv["alpha_tss"], 1e-5, format="%.5f")
+                v["cp_scale"] = st.slider("Échelle protéines aliment (table FAO)",
+                                          0.85, 1.15, dv["cp_scale"], 0.01)
+                v["floc_cap"] = st.slider(
+                    "Plafond du floc dans la ration (%)", 0, 100, dv["floc_cap"], 5,
+                    help="Floc mangé au maximum, en % de la ration de granulés (f_floc_diet_max). "
+                         "C'est lui qui limite le broutage dans le modèle : il fixe presque seul "
+                         "la part de floc dans l'énergie. Valeur du modèle : 40 %, non mesurée.")
+                v["ration_ft"] = st.checkbox("Ration modulée par T° (ration_ft_on)", dv["ration_ft"])
+                v["ne_on"] = st.checkbox("Énergie nette (NE + ed_inc 6,0)", dv["ne_on"],
+                                         help="Les deux vont ensemble : NE seule donne FCR 1,339.")
+                v["f_price"] = st.number_input("Prix poisson (u. éco./kg)", 0.0, 20.0, dv["f_price"], 0.05)
+                v["fee_price"] = st.number_input("Prix aliment (u. éco./kg)", 0.0, 10.0, dv["fee_price"], 0.05)
+                v["kwh_price"] = st.number_input("Prix électricité (u. éco./kWh)", 0.0, 1.0, dv["kwh_price"], 0.01)
+                v["water_price"] = st.number_input("Prix eau (u. éco./m³)", 0.0, 5.0, dv["water_price"], 0.05)
+                v["fing_price"] = st.number_input("Prix alevin (u. éco./poisson)", 0.0, 2.0,
+                                                  dv["fing_price"], 0.01)
+                v["fixed_day"] = st.number_input("Charges fixes / main-d'œuvre (u. éco./j)",
+                                                 0.0, 200.0, dv["fixed_day"], 1.0)
+
+            with st.expander("Eau, sel, PO₄, sédiment, pannes", icon=":material/valve:"):
+                v["exch_on"] = st.checkbox("Échange d'eau sur NO₃", dv["exch_on"])
+                v["exch_no3"] = st.slider("NO₃ cible (g N/m³)", 50, 250, dv["exch_no3"], 10)
+                v["exch_int"] = st.slider("Intervalle d'échange (j)", 1.0, 14.0, dv["exch_int"], 1.0)
+                v["salt_on"] = st.checkbox("Protection sel auto sur NO₂ (Cl⁻/NO₂⁻)", dv["salt_on"])
+                v["salt_ratio"] = st.slider("Ratio Cl⁻ / NO₂⁻ cible", 4.0, 12.0, dv["salt_ratio"], 0.5)
+                v["po4_on"] = st.checkbox("Maintien plancher PO₄ (mg P/L)", dv["po4_on"])
+                v["po4_min"] = st.slider("Seuil déclenchement PO₄ (mg P/L)", 0.02, 0.20,
+                                         dv["po4_min"], 0.01)
+                v["drain_on"] = st.checkbox("Curage du sédiment", dv["drain_on"])
+                v["drain_mode"] = st.radio("Critère de curage", DRAIN_MODES,
+                                           index=DRAIN_MODES.index(dv["drain_mode"]),
+                                           horizontal=True)
+                if v["drain_mode"] == DRAIN_MODES[0]:
+                    v["drain_load_ms"] = st.slider(
+                        "Charge sédimentaire totale cible (g MS/m²)", 50, 400,
+                        dv["drain_load_ms_def"], 10,
+                        help="Plafonne le sédiment organique + minéral (XSED_MIN inclus).")
+                    v["drain_load_cod"] = None
+                else:
+                    v["drain_load_cod"] = st.slider(
+                        "Charge benthique organique cible (g COD/m²)", 20, 150,
+                        dv["drain_load_cod_def"], 5)
+                    v["drain_load_ms"] = None
+                v["drain_int"] = st.slider("Intervalle de curage (j)", 1.0, 14.0, dv["drain_int"], 1.0)
+                v["outages"] = st.data_editor(
+                    dv["outages"], num_rows="dynamic", key=f"outages::{choice}",
+                    column_config={
+                        "debut_j": st.column_config.NumberColumn(
+                            "Début (j)", min_value=0.0, format="%.2f"),
+                        "fin_j": st.column_config.NumberColumn(
+                            "Fin (j)", min_value=0.0, format="%.2f"),
+                        "aer_mult": st.column_config.NumberColumn(
+                            "Facteur air", min_value=0.0, max_value=1.0,
+                            default=0.0, format="%.2f"),
+                    },
+                )
+                v["probiotic"] = st.checkbox(
+                    "Probiotique tous les 15 j", dv["probiotic"],
+                    help="Effets modélisés : bactéries hétérotrophes plus rapides (max +24 %) et "
+                         "mortalité due au NH₃ réduite. Pas d'effet sur la mortalité de fond, la "
+                         "digestibilité ni le NO₂ (non significatif ou sans données).")
+                v["prob_prot"] = st.slider(
+                    "Protection NH₃ du probiotique (%)", 0, 100, dv["prob_prot"], 5,
+                    help="Baisse de la mortalité due au NH₃ libre, à pleine dose. 65 % = Liao et "
+                         "al. 2023 (mortalité au challenge NH₃ aigu 25 % → 8,75 %). Ne joue que si "
+                         "le NH₃ libre dépasse le seuil de mortalité (0,15 mg N/L).")
+
+            with st.expander("Expert", icon=":material/science:"):
+                v["precision"] = st.select_slider(
+                    "Précision du solveur", list(PRECISIONS), dv["precision"],
+                    help="Rapide ≈ 5× plus vite que Référence, écart < 0,01 % sur poids, FCR, "
+                         "O₂ min et NO₃ (validé sur 180 j). Référence = ancien réglage.")
+                v["dt_max"] = st.select_slider("Pas macro (min)", [5, 15, 30], dv["dt_max"])
+                v["record"] = st.select_slider("Pas d'enregistrement (min)", [30, 60, 120], dv["record"])
+                v["pilot_on"] = st.checkbox("Pilote adaptatif", dv["pilot_on"])
+                v["ff_min"] = st.slider("Ration plancher", 0.40, 0.80, dv["ff_min"], 0.01)
+                v["hypoxia"] = st.slider("Seuil hypoxie (mg/L)", 1.5, 5.0, dv["hypoxia"], 0.1)
+                v["uia_alert"] = st.slider("Seuil NH₃ libre du pilote (mg N/L)", 0.02, 0.30,
+                                           dv["uia_alert"], 0.01)
+                v["fcr_max"] = st.slider("FCR cible max", 1.10, 1.60, dv["fcr_max"], 0.01)
+
+            submitted = st.form_submit_button("Lancer la simulation", type="primary",
+                                              icon=":material/play_arrow:", width="stretch")
+            st.divider()
+            save_name = st.text_input(
+                "Nom du nouveau scénario" if saved is None else "Nom du scénario",
+                "" if saved is None else choice,
+                placeholder="ex. Bassin 2 été 2027",
+                help="« Défaut » ne peut pas être remplacé. Garder le nom d'un scénario "
+                     "enregistré le met à jour ; un autre nom crée une copie.")
+            save_clicked = st.form_submit_button("Enregistrer et lancer",
+                                                 icon=":material/save:", width="stretch")
+        st.caption(f"≈ {v['duration'] * PRECISIONS[v['precision']][2]:.0f} s estimées pour "
+                   f"{v['duration']} j (précision {v['precision'].lower()}).")
+
+    if save_clicked and not save_name.strip():
+        st.sidebar.error("Donne un nom au scénario avant d'enregistrer.", icon=":material/error:")
+        save_clicked = False
+    if save_clicked and _is_default_name(save_name):
+        st.sidebar.error("« Défaut » est protégé : choisis un autre nom.", icon=":material/lock:")
+        save_clicked = False
+    if submitted or save_clicked:
+        params = _build_params(v, yaml_path, base)
+        st.session_state["params"] = params
+        st.session_state["params_origin"] = {
+            "choice": choice, "modified": (params != reference) and not save_clicked}
+        if save_clicked:
+            existed = (SCENARIO_DIR / f"{_slug(save_name)}.yaml").is_file()
+            path = save_scenario(save_name, params)
+            st.session_state["_toast"] = f"Scénario {'mis à jour' if existed else 'enregistré'} : {path.stem}"
+            st.session_state["params_origin"] = {"choice": path.stem, "modified": False}
+            if path.stem != choice:
+                st.session_state["_pending_choice"] = path.stem
+            st.rerun()  # rafraîchit aussi la bannière « modifié » (même nom écrasé)
+        else:
+            st.rerun()  # rafraîchit le bandeau « modifié » de la barre latérale
+    return st.session_state.get("params")
+
+
+# --------------------------------------------------------------------------- vues
+def _kpis(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
+    s, eco = d["stats"], d["eco"]
+    frame = d["frame"]
+    cols = st.columns(4)
+    with cols[0]:
+        _metric("Poids final", _fmt(s.get("w_mean_g"), " g"),
+                help="Moyenne de cohorte à la fin du cycle",
+                spark=_spark(frame.get("w")))
+    with cols[1]:
+        _metric("Biomasse", _fmt(s.get("biomass_kg"), " kg"),
+                help="Effectif × poids moyen", spark=_spark(frame.get("biomass")))
+    with cols[2]:
+        _metric("FCR ingéré", _fmt(s.get("fcr_eaten"), "", 3),
+                help="Aliment ingéré / gain de biomasse", spark=_spark(frame.get("fcr")))
+    with cols[3]:
+        _metric("Survie", _fmt(s.get("survival_pct"), " %"),
+                help="Effectif final / effectif initial", spark=_spark(frame.get("surv")))
+
+    m = d["meta"]
+    st.caption(f"{m['duration_d']:.0f} j simulés · {m['n_ts']} points · "
+               f"{m['elapsed_s']:.2f} s de calcul · {m['purges']} purges · "
+               f"{m['exchanges']} échanges · {m['drains']} curages · "
+               f"marge nette {_fmt(eco.get('net_margin'), '', 0)}")
+    if m["nan"]:
+        st.error(f"Simulation interrompue sur {m['nan']} valeur(s) non finie(s) : "
+                 "résultats tronqués, ne pas conclure.")
+    if d["solver"].get("fallback", 0):
+        st.warning(f"{d['solver']['fallback']} repli(s) du solveur "
+                   f"({d['solver'].get('fallback_lost_d', 0.0):.3f} j de temps perdu) : "
+                   "dynamique localement dégradée.")
+    for warning in d["warnings"]:
+        st.warning(warning)
+
+
+def _overview(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
+    frame = d["frame"]
+    left, right = st.columns([3, 2])
+    with left:
+        if d["w"] is not None:
+            _chart(frame, [("Poids moyen (g)", "w")], "Croissance et biomasse",
+                   ylabel="g / poisson", height=320,
+                   alt="Poids moyen par poisson, croissant sur le cycle")
+        else:
+            _chart(frame, [("TSS (g MS/m³)", "tss")], "Solides en suspension",
+                   ylabel="g MS/m³", height=320)
+    with right:
+        diag = d["diag"]
+        pilot_on = bool((cfgp.get("pilot") or {}).get("enabled", False))
+        if diag and diag["shares"] and pilot_on:
+            shares = pd.DataFrame({"Facteur": list(diag["shares"]),
+                                   "Part": list(diag["shares"].values())})
+            _bar_chart(shares, "Facteur", "Part", "Limite dominante",
+                       caption=f"Facteur dominant : {diag['dominant']}",
+                       horizontal=True, height=320,
+                       alt=f"Temps passé sous chaque facteur limitant, dominant : "
+                           f"{diag['dominant']}")
+        else:
+            with _panel("Limite dominante"):
+                st.caption("Pilote adaptatif désactivé : diagnostic de limitation non affiché.")
+
+    left, right = st.columns(2)
+    with left:
+        if d["feed_kg"] is not None:
+            _chart(frame, [("Ingéré cumulé (kg)", "feed")], "Aliment distribué",
+                   ylabel="kg cumulés", height=300,
+                   alt="Aliment ingéré cumulé sur le cycle")
+    with right:
+        if d["fcr"] is not None:
+            cible = float((cfgp.get("pilot") or {}).get("fcr_target_max", 1.30))
+            _chart(frame, [("FCR cumulé (kg/kg)", "fcr")], "Évolution du FCR",
+                   caption="Ingéré cumulé / gain de biomasse depuis le début.",
+                   ylabel="kg aliment / kg gain",
+                   thresholds=((cible, f"cible {cible:.2f}"),), height=300,
+                   alt=f"FCR cumulé, comparé à la cible de {cible:.2f}")
+    _bilans_block(d, cfgp)
+
+
+def _bilans_block(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
+    b = _bilans(d, cfgp)
+    with st.container(border=True):
+        st.markdown("**Bilans matière et intrants**")
+        rows = [
+            ("Aliment distribué", _fmt(b["Aliment distribué (kg)"], " kg"),
+             "Ration offerte sur le cycle"),
+            ("Aliment ingéré", _fmt(b["Aliment ingéré (kg)"], " kg"),
+             "Réellement consommé"),
+            ("Floc produit (approx.)", _fmt(b["Floc produit (kg MS, approx.)"], " kg MS"),
+             "Floc brouté + variation du floc organique + MS purgée (minéral compris)"),
+            ("Floc purgé", _fmt(b["Floc purgé (kg MS)"], " kg MS"),
+             "Masse sèche exportée par les purges TSS"),
+            ("Boues curées", _fmt(b["Boues curées (kg MS)"], " kg MS"),
+             "Masse sèche retirée du fond par les curages"),
+            ("Énergie d'aération", _fmt(b["Énergie d'aération (kWh)"], " kWh"),
+             "Cumul soufflante sur le cycle"),
+        ]
+        for start in (0, 3):
+            for col, (label, value, tip) in zip(st.columns(3), rows[start:start + 3]):
+                with col:
+                    _metric(label, value, help=tip)
+
+        eco = d["eco"]
+        for col, (label, value, tip) in zip(st.columns(4), [
+            ("Marge nette", _fmt(eco.get("net_margin"), "", 0), "Revenu poisson − coûts"),
+            ("Coût / kg", _fmt(eco.get("cost_per_kg_fish"), "", 2), "Coût total / biomasse"),
+            ("kWh / kg", _fmt(eco.get("kwh_per_kg_fish"), "", 2), "Énergie / biomasse"),
+            ("Part du floc", _fmt(b["Part du floc dans l'énergie digestible (%)"], " %"),
+             "Part de l'énergie digestible d'origine floc"),
+        ]):
+            with col:
+                _metric(label, value, help=tip)
+
+        with st.expander("Détail et définitions", icon=":material/menu_book:"):
+            st.dataframe(pd.DataFrame({"Grandeur": list(b),
+                                       "Valeur": [_fmt(v, "", 3) for v in b.values()]}),
+                         hide_index=True, width="stretch",
+                         alt="Bilans matière et intrants du cycle")
+            st.caption(
+                "**Distribué** = ration offerte, **ingéré** = réellement consommé. "
+                "**Floc produit (approx.)** = floc consommé + variation du stock organique "
+                "(PARTICULATE_COD) + masse sèche purgée (minéral compris). "
+                "**Boues curées** = sédiment organique + minéral évacué du fond. "
+                "**Croissance via le floc** = gain × (DE floc / DE total) : une estimation, pas une mesure.")
+
+
+def _production(d: dict[str, Any]) -> None:
+    frame, s = d["frame"], d["stats"]
+    if d["w"] is None:
+        st.caption("Run sans poisson : pas de série de production.")
+        return
+    left, right = st.columns(2)
+    with left:
+        _chart(frame, [("Poids moyen (g)", "w")], "Poids moyen par poisson",
+               ylabel="g", height=300)
+    with right:
+        _chart(frame, [("Effectif", "n"), ("Densité (kg/m³)", "density")],
+               "Effectif et densité", ylabel="poissons / kg/m³",
+               axis2=["Densité (kg/m³)"], ylabel2="kg/m³", height=300)
+    left, right = st.columns(2)
+    with left:
+        _chart(frame, [("Ingéré (kg/j)", "feed_rate")], "Ingéré journalier",
+               ylabel="kg/j", area=True, height=300, fmt="%,.3f")
+    with right:
+        _chart(frame, [("FCR cumulé", "fcr")], "FCR cumulé", ylabel="kg/kg",
+               thresholds=((s.get("fcr_eaten", float("nan")), "FCR final"),),
+               height=300)
+
+    left, right = st.columns([2, 3])
+    with left:
+        cp = pd.DataFrame({"Origine": ["Plateau (besoin)", "CP servi (cycle)"],
+                           "CP (%)": [s.get("cp_plateau_pct", np.nan),
+                                      s.get("cp_feed_mean_pct", np.nan)]})
+        _bar_chart(cp, "Origine", "CP (%)", "Protéines : besoin vs servi",
+                   height=300, alt="Besoin protéique du plateau comparé au CP servi")
+    with right:
+        rows = {"Poids final (g)": s.get("w_mean_g"), "Biomasse (kg)": s.get("biomass_kg"),
+                "Ingéré nominal (kg)": s.get("feed_nominal_kg"),
+                "Ingéré réel (kg)": s.get("feed_kg"),
+                "Brouté (kg MS)": s.get("grazed_ms_kg"), "Morts (kg)": s.get("dead_kg"),
+                "FCR bio": s.get("fcr_bio"), "FCR ingéré": s.get("fcr_eaten"),
+                "FCR nominal": s.get("fcr_nominal")}
+        with _panel("Indicateurs de production"):
+            st.dataframe(pd.DataFrame({"Indicateur": list(rows),
+                                       "Valeur": [_fmt(v, "", 3) for v in rows.values()]}),
+                         hide_index=True, width="stretch",
+                         alt="Indicateurs de production du cycle")
+    gap = s.get("plateau_gap_pct")
+    if gap is not None and np.isfinite(gap):
+        verdict = ("protéine limitante sur ce cycle." if gap > 0
+                   else "excès protéique : azote et coût sans gain.")
+        st.caption(f"Écart plateau − servi : **{gap:+.1f} pt** — {verdict}")
+
+
+def _oxygen(d: dict[str, Any]) -> None:
+    frame, diag = d["frame"], d["diag"]
+    _chart(frame, [("O₂ dissous (mg/L)", "o2"), ("Saturation (%)", "o2pct")],
+           "Oxygène dissous et saturation", ylabel="mg/L",
+           axis2=["Saturation (%)"], ylabel2="%", height=340,
+           thresholds=((3.0, "hypoxie 3,0"), (1.2, "anoxie 1,2")),
+           windows=[(o[0], o[1], "panne") for o in d["outages"]],
+           alt="Oxygène dissous et taux de saturation, seuils d'hypoxie et d'anoxie")
+    g = d["gas"]
+    left, right = st.columns(2)
+    with left:
+        if g:
+            with _panel("Flux d'oxygène"):
+                flux = pd.DataFrame({"t": d["t"],
+                                     "Produit": g.get("o2_prod"),
+                                     "Consommé": g.get("o2_cons"),
+                                     "Apporté": g.get("o2_aer")})
+                st.echarts_chart(_line(flux, [("Produit", "Produit"),
+                                              ("Consommé", "Consommé"),
+                                              ("Apporté", "Apporté")],
+                                       ylabel="g O₂/m³/j", zoom=False),
+                                 height=300, alt="Flux d'oxygène produits et consommés")
+        else:
+            with _panel("Flux d'oxygène"):
+                st.caption("Flux gazeux indisponibles.")
+    with right:
+        if g:
+            with _panel("Carbone inorganique dissous"):
+                dic = pd.DataFrame({"t": d["t"], "Produit": g.get("dic_prod"),
+                                    "Consommé": g.get("dic_cons"),
+                                    "Dégazé": g.get("dic_gas")})
+                st.echarts_chart(_line(dic, [("Produit", "Produit"),
+                                             ("Consommé", "Consommé"),
+                                             ("Dégazé", "Dégazé")],
+                                       ylabel="g C/m³/j", zoom=False),
+                                 height=300, alt="Flux de carbone inorganique dissous")
+
+    cols = st.columns(4)
+    eco = d["eco"]
+    with cols[0]:
+        _metric("Énergie aération", _fmt(d["inputs"].get("kwh_aer"), " kWh"))
+    with cols[1]:
+        _metric("kWh / kg poisson", _fmt(eco.get("kwh_per_kg_fish"), "", 2))
+    with cols[2]:
+        _metric("O₂ minimum", _fmt(diag["min_o2"] if diag else None, "", 2))
+    with cols[3]:
+        _metric("O₂ moyen", _fmt(float(np.mean(frame["o2"])), "", 2))
+    st.caption("L'énergie est comptée au débit nominal de la soufflante : c'est un "
+               "majorant, pas une mesure.")
+
+
+def _water(d: dict[str, Any]) -> None:
+    frame = d["frame"]
+    _chart(frame, [("TAN (mg N/L)", "tan"), ("NO₂ (mg N/L)", "no2"),
+                   ("NH₃ libre (mg N/L)", "nh3")],
+           "Azote ammoniacal et nitrite", ylabel="mg N/L (échelle log)", log=True,
+           thresholds=((0.08, "alerte 0,08"), (0.15, "mortalité 0,15")), height=340,
+           alt="TAN, nitrite et ammoniac libre en échelle logarithmique, seuils de toxicité")
+    left, right = st.columns(2)
+    with left:
+        _chart(frame, [("NO₃ (g N/m³)", "no3"), ("N total (g N/m³)", "tn")],
+               "Nitrate et azote total", ylabel="g N/m³",
+               axis2=["N total (g N/m³)"], ylabel2="g N/m³", height=300)
+    with right:
+        _chart(frame, [("pH", "ph"), ("Température (°C)", "temp")], "pH et température",
+               ylabel="pH", axis2=["Température (°C)"], ylabel2="°C",
+               bands=((6.5, 9.0, "fenêtre nitrification"),), height=300)
+    left, right = st.columns(2)
+    with left:
+        _chart(frame, [("CO₂ libre (g C/m³)", "co2"), ("CO₂ saturé (g C/m³)", "co2sat")],
+               "CO₂ dissous", ylabel="g C/m³", height=300)
+    with right:
+        _chart(frame, [("Phosphate (g P/m³)", "po4"), ("Chlorures (g Cl/m³)", "cl")],
+               "Phosphate et chlorures", ylabel="g P/m³",
+               axis2=["Chlorures (g Cl/m³)"], ylabel2="g Cl/m³", height=300)
+
+
+def _floc(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
+    frame = d["frame"]
+    cible = cfgp.get("purge_tss_cible")
+    _chart(frame, [("TSS (g MS/m³)", "tss")], "Solides en suspension",
+           ylabel="g MS/m³",
+           thresholds=tuple([(float(cible), f"cible {float(cible):.0f}")] if cible else [])
+           + ((600.0, "colmatage 600"),), height=320,
+           alt="TSS du bassin, cible de purge et seuil de colmatage")
+    _chart(frame, [("Hétérotrophes", "xh"), ("Substrat", "xs"), ("Algues", "xalg"),
+                   ("EPS", "xeps"), ("Inertes", "xi")],
+           "Composition particulaire (COD)", ylabel="g COD/m³", stack=True,
+           area=True, height=320,
+           alt="Composition du floc : hétérotrophes, substrat, algues, EPS et inertes")
+    left, right = st.columns(2)
+    with left:
+        _chart(frame, [("Minéraux (g/m³)", "xmin")], "Fraction minérale",
+               ylabel="g/m³", height=280)
+    with right:
+        _chart(frame, [("H₂S total (g S/m³)", "h2s"), ("H₂S libre (mg S/L)", "h2s_free"),
+                       ("Sulfate (g S/m³)", "so4")],
+               "Soufre et H₂S libre", ylabel="g S/m³",
+               axis2=["Sulfate (g S/m³)"], ylabel2="g S/m³", height=280)
+    left, right = st.columns(2)
+    with left:
+        _chart(frame, [("Sédiment organique", "xsed"), ("Sédiment minéral", "xsedmin")],
+               "Sédiment du fond (concentrations)", ylabel="g/m³", height=280)
+    with right:
+        cible_ms = cfgp.get("sludge_target_ms_gMS_m2")
+        _chart(frame, [("Charge totale fond (g MS/m²)", "xsed_ms_m2")],
+               "Charge sédimentaire surfacique", ylabel="g MS/m²",
+               thresholds=((float(cible_ms), f"cible {float(cible_ms):.0f} g MS/m²"),) if cible_ms else (),
+               height=280)
+
+
+def _audit(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
+    s = d["stats"]
+    left, right = st.columns(2)
+    with left:
+        energy = pd.DataFrame({"Énergie": ["GE", "DE calculée", "DE utilisée", "NE"],
+                               "MJ/kg": [s.get("ge_mj_kg"), s.get("de_calc_mj_kg"),
+                                         s.get("de_mj_kg"), s.get("ne_mj_kg")]})
+        _bar_chart(energy, "Énergie", "MJ/kg", "Énergie de l'aliment", height=280,
+                   alt="Énergie brute, digestible et nette de l'aliment")
+    with right:
+        dpde = pd.DataFrame({"Indicateur": ["DP/DE"], "g/MJ": [s.get("dp_de_g_mj")]})
+        _bar_chart(dpde, "Indicateur", "g/MJ", "Protéines digestibles par MJ",
+                   caption="Repères 17 et 22 g/MJ", height=280,
+                   alt="Protéines digestibles par mégajoule d'énergie digestible")
+    left, right = st.columns(2)
+    with left:
+        ne_on = bool(s.get("ne_on"))
+        maint_val = s.get("maint_real_kj_kg08_d")
+        if maint_val is None:
+            maint_val = s.get("fhp_kj_kg08_d") if ne_on else s.get("maint_kj_kg08_d")
+        maint = pd.DataFrame({"Indicateur": ["Entretien réel"],
+                              "kJ/kg⁰·⁸/j": [maint_val]})
+        _bar_chart(maint, "Indicateur", "kJ/kg⁰·⁸/j", "Entretien énergétique",
+                   caption="Repères NE 25 et 60" if ne_on else "Repères DE 45 et 83",
+                   height=260)
+    with right:
+        gain = pd.DataFrame({"Origine": ["ed_inc", "gain attendu"],
+                             "kJ/g": [s.get("ed_inc_kj_g"), s.get("ed_gain_expected_kj_g")]})
+        _bar_chart(gain, "Origine", "kJ/g", "Énergie du gain", height=260)
+
+    cols = st.columns(5)
+    for col, (label, value, tip) in zip(cols, [
+        ("NE active", "oui" if s.get("ne_on") else "non", "Énergie nette du modèle"),
+        ("Écart ed_inc", _fmt(s.get("ed_inc_gap_pct"), " %"), "vs composition corporelle"),
+        ("Azote excrété", _fmt(s.get("n_excr_mg_kg08_d"), "", 1), "mg N/kg⁰·⁸/j"),
+        ("CP ingéré", _fmt(s.get("cp_feed_mean_pct"), " %"), "Moyenne du cycle"),
+        ("Plateau CP", _fmt(s.get("cp_plateau_pct"), " %"), "Besoin protéique"),
+    ]):
+        with col:
+            _metric(label, value, help=tip)
+
+    left, right = st.columns(2)
+    with left:
+        drift = pd.DataFrame({"Élément": list(d["drift"]),
+                              "Drift": [max(float(v), 1e-18) for v in d["drift"].values()]})
+        _bar_chart(drift, "Élément", "Drift", "Bilan élémentaire (drift)",
+                   caption="Comptabilité interne, pas une preuve physique. ≤ 1e-11 attendu.",
+                   log=True, height=280, fmt="scientific")
+    with right:
+        if d["actions"]:
+            counts = (pd.DataFrame(d["actions"]).groupby("kind").size()
+                      .reset_index(name="nombre").rename(columns={"kind": "Action"}))
+            _bar_chart(counts, "Action", "nombre", "Actions du moteur",
+                       horizontal=True, height=280, fmt="%,d")
+        else:
+            with _panel("Actions du moteur"):
+                st.caption("Aucune action journalisée.")
+
+    with st.container(border=True):
+        st.markdown("**Solveur et résidus**")
+        c1, c2 = st.columns(2)
+        with c1:
+            st.dataframe(pd.DataFrame({"Indicateur": list(d["solver"]),
+                                       "Valeur": list(d["solver"].values())}),
+                         hide_index=True, width="stretch",
+                         alt="Statistiques du solveur")
+        with c2:
+            st.dataframe(pd.DataFrame({"Élément": list(d["closure"]),
+                                       "Résidu final": [f"{v:.2e}"
+                                                        for v in d["closure"].values()]}),
+                         hide_index=True, width="stretch",
+                         alt="Résidus de fermeture élémentaire")
+
+    _probiotic_panel(d)
+
+    if d["diag"] and d["diag"]["recs"]:
+        with _panel("Recommandations du pilote"):
+            for rec in d["diag"]["recs"]:
+                st.markdown(f"- {rec}")
+
+    eco = d["eco"]
+    costs = {k: v for k, v in eco.get("costs", {}).items() if not k.startswith("feed:")}
+    if costs:
+        table = pd.DataFrame({"Poste": list(costs), "Coût": list(costs.values())})
+        _bar_chart(table, "Poste", "Coût", "Postes de coût", horizontal=True,
+                   height=60 + 30 * len(costs), fmt="%,.0f",
+                   alt="Coût du cycle par poste")
+
+
+def _probiotic_panel(d: dict[str, Any]) -> None:
+    s = d["stats"]
+    doses = [a for a in d["actions"] if a.get("kind") == "probiotic"]
+    with st.container(border=True):
+        st.markdown("**Probiotique**")
+        if not doses:
+            fond = float(d["probiotic"][0]) if len(d["probiotic"]) else float("nan")
+            niveau = f"{fond:.0e} UFC/mL" if np.isfinite(fond) else "niveau de fond"
+            st.caption(f"Aucune dose programmée (niveau initial : {niveau}).")
+            return
+        left, right = st.columns([3, 2])
+        with left:
+            st.echarts_chart(_line(d["frame"], [("Probiotique (UFC/mL)", "probiotic")],
+                                   ylabel="UFC/mL (échelle log)", log=True, zoom=False,
+                                   fmt="%.2e"),
+                             height=240, alt="Niveau de probiotique dans l'eau au cours du cycle")
+        with right:
+            c1, c2 = st.columns(2)
+            with c1:
+                _metric("Doses", f"{len(doses)}", help="Une dose tous les 15 j, demi-vie 7 j")
+                _metric("Poissons épargnés", _fmt(s.get("probiotic_saved_fish"), "", 0),
+                        help="Mortalité due au NH₃ évitée grâce à la protection")
+            with c2:
+                _metric("Protection NH₃", _fmt(100.0 * float(s.get("probiotic_uia_protection") or 0.0), " %", 0),
+                        help="À pleine dose ; baisse avec le niveau dans l'eau")
+                _metric("Bactéries", "+24 % max", help="Vitesse de croissance des hétérotrophes à 10⁸ UFC/mL")
+        st.caption("D'après la littérature (Liao 2023, Zabidi 2021, Oliveira 2025, Maas 2021) : pas d'effet "
+                   "significatif sur la survie ni la croissance en biofloc stable, mais une meilleure "
+                   "résistance aux crises (NH₃, pathogènes). Si « Poissons épargnés » vaut 0, le NH₃ "
+                   "n'a jamais atteint le seuil de mortalité : c'est attendu dans un bassin bien conduit.")
+
+
+def _field_checklist() -> None:
+    """Onglet Check-list Terrain : relie les observations opérateur à advisor.py."""
+    st.markdown("**Audit des observations terrain (hors capteurs du simulateur)**")
+    st.caption("Cochez les anomalies constatées sur la ferme pour obtenir les actions correctives "
+               "immédiates générées par `audit_farm_observations()`.")
+
+    c1, c2, c3, c4 = st.columns(4)
+    with c1:
+        st.markdown("**Matériel & Eau brute**")
+        blower_hi = st.checkbox("Pression soufflante haute / colmatage")
+        dead_zones = st.checkbox("Zones mortes visibles dans le bassin")
+        gen_ok = st.checkbox("Groupe électrogène & ATS OK", True)
+        o2_ok = st.checkbox("O₂ de secours disponible", True)
+        probes_ok = st.checkbox("Sondes pH / O₂ étalonnées", True)
+        cl_raw = st.number_input("Chlore eau brute (mg/L)", 0.0, 5.0, 0.0, 0.05)
+        leak = st.checkbox("Fuite géomembrane suspectée")
+    with c2:
+        st.markdown("**Floc & Microscopie**")
+        imhoff = st.number_input("Cône d'Imhoff (mL/L)", 0.0, 120.0, 25.0, 1.0)
+        floc_col = st.selectbox("Couleur du floc", ["brown", "green", "dark_grey"],
+                                format_func=lambda x: {"brown": "Brun/doré (sain)",
+                                                       "green": "Vert (algues)",
+                                                       "dark_grey": "Gris/noir (anoxie)"}[x])
+        odor_h2s = st.checkbox("Odeur d'œuf pourri (H₂S)")
+        foam = st.checkbox("Mousse blanche épaisse tenace")
+        bulking = st.checkbox("Bulking filamenteux au microscope")
+    with c3:
+        st.markdown("**Santé & Biosécurité**")
+        mort_pct = st.number_input("Mortalité du jour (%)", 0.0, 20.0, 0.0, 0.1)
+        piping = st.checkbox("Pipage en surface / nage erratique")
+        exopht = st.checkbox("Exophtalmie / ulcères cutanés")
+        gills = st.checkbox("Branchies pâles ou brunes")
+        parasites = st.checkbox("Parasites au frottis (Trichodina...)")
+        biosec = st.checkbox("Écart biosécurité (pédiluve/matériel)")
+    with c4:
+        st.markdown("**Aliment & Récolte**")
+        refusal = st.checkbox("Refus alimentaires observés")
+        mold = st.checkbox("Aliment moisi ou rance")
+        cv_pct = st.number_input("CV des tailles (%)", 0.0, 80.0, 15.0, 1.0)
+        geosmin = st.checkbox("Goût de vase (géosmine) pré-récolte")
+
+    obs = FarmCheckInput(
+        blower_pressure_high=blower_hi, dead_zones_observed=dead_zones,
+        generator_ats_ok=gen_ok, backup_o2_ok=o2_ok, probes_calibrated_ok=probes_ok,
+        raw_water_chlorine_mg_l=cl_raw, liner_leak_suspected=leak,
+        imhoff_ml_l=imhoff, floc_color=floc_col, rotten_egg_odor=odor_h2s,
+        heavy_white_foam=foam, filamentous_bulking=bulking,
+        daily_mortality_pct=mort_pct, abnormal_swimming_or_piping=piping,
+        exophthalmia_or_ulcers=exopht, pale_or_brown_gills=gills,
+        parasites_on_smear=parasites, biosecurity_breach=biosec,
+        feed_refusal_observed=refusal, feed_mold_or_rancid=mold,
+        size_cv_pct=cv_pct, off_flavor_geosmin=geosmin,
+    )
+    alerts = audit_farm_observations(obs)
+    if alerts:
+        for al in alerts:
+            st.error(al, icon=":material/warning:")
+    else:
+        st.success("Contrôles terrain conformes : aucune anomalie signalée.", icon=":material/check_circle:")
+
+
+def _export(d: dict[str, Any], cfgp: dict[str, Any], cfg_hash: str,
+            params: dict[str, Any]) -> None:
+    csv_b = _csv_bytes(d)
+    json_b = _json_bytes(d, cfgp)
+    yaml_txt = yaml.safe_dump(cfgp, allow_unicode=True, sort_keys=False)
+    md_txt = _md_bytes(d, cfgp)
+
+    left, right = st.columns(2)
+    with left:
+        st.download_button("Séries temporelles (CSV)", csv_b,
+                           f"bftsim3_series_{cfg_hash}.csv", "text/csv",
+                           icon=":material/table_view:", width="stretch")
+        st.download_button("Rapport complet (JSON)", json_b,
+                           f"bftsim3_rapport_{cfg_hash}.json", "application/json",
+                           icon=":material/data_object:", width="stretch")
+    with right:
+        st.download_button("Scénario rechargeable (YAML)",
+                           yaml.safe_dump({"schema": SCENARIO_SCHEMA, "name": f"export {cfg_hash}",
+                                           "params": _plain(params)},
+                                          allow_unicode=True, sort_keys=False).encode("utf-8"),
+                           f"scenario_{cfg_hash}.yaml", "text/yaml",
+                           icon=":material/save:", width="stretch",
+                           help="À copier dans le dossier « scenarios » pour le retrouver dans la liste.")
+        st.download_button("Configuration complète (lecture seule)",
+                           yaml_txt.encode("utf-8"),
+                           f"bftsim3_config_{cfg_hash}.yaml", "text/yaml",
+                           icon=":material/settings:", width="stretch",
+                           help="Tous les paramètres du moteur, pour archive. Pas rechargeable.")
+        st.download_button("Synthèse (Markdown)", md_txt.encode("utf-8"),
+                           f"bftsim3_synthese_{cfg_hash}.md", "text/markdown",
+                           icon=":material/description:", width="stretch")
+
+    st.caption("Le CSV contient les 39 états, les dérivés (TSS, NH₃ libre, H₂S libre, "
+               "charge sédimentaire, saturation) et les séries de production.")
+    with st.expander("Aperçu du CSV", icon=":material/table_view:"):
+        st.dataframe(pd.DataFrame(_csv_columns(d)).head(8), width="stretch",
+                     alt="Aperçu des huit premières lignes du CSV")
+    with st.expander("Configuration complète (lecture seule)", icon=":material/settings:"):
+        st.code(yaml_txt, language="yaml")
+
+
+# --------------------------------------------------------------------------- exports
+def _csv_columns(d: dict[str, Any]) -> dict[str, Any]:
+    cols: dict[str, Any] = {"t_j": d["t"], "ph": d["ph"]}
+    cols.update({f"state.{k}": v for k, v in d["states"].items()})
+    cols.update({"tss_gMS_m3": d["tss"], "uia_mgN_L": d["uia"],
+                 "h2s_free_mgS_L": d["h2s_free"],
+                 "xsed_ms_m2": d["xsed_ms_m2"],
+                 "o2_sat_mg_L": d["o2sat"], "co2_free_gC_m3": d["co2free"],
+                 "co2_sat_gC_m3": d["co2sat"], "n_total_gN_m3": d["tn"]})
+    for key, name in (("w", "poids_g"), ("biomass", "biomasse_kg"),
+                      ("n", "effectif"), ("feed_kg", "ingere_kg_cum"),
+                      ("fcr", "fcr_cum"), ("feed_rate", "ingere_kg_j"),
+                      ("density", "densite_kg_m3")):
+        if d[key] is not None:
+            cols[name] = d[key]
+    if d.get("probiotic") is not None:
+        cols["probiotique_ufc_ml"] = d["probiotic"]
+    return cols
+
+
+def _csv_bytes(d: dict[str, Any]) -> bytes:
+    return pd.DataFrame(_csv_columns(d)).to_csv(index=False).encode("utf-8")
+
+
+def _json_bytes(d: dict[str, Any], cfgp: dict[str, Any]) -> bytes:
+    payload = {
+        "meta": d["meta"], "fish_stats": d["stats"], "economics": d["eco"],
+        "inputs": d["inputs"], "diagnostic": d["diag"], "solver": d["solver"],
+        "drift": d["drift"], "closure": d["closure"], "warnings": d["warnings"],
+        "clipped_fish_flux": d.get("clipped_fish_flux", {}),
+        "actions": d["actions"], "outages": d["outages"], "bilans": _bilans(d, cfgp),
+        "config": cfgp,
+    }
+    return json.dumps(_plain(payload), ensure_ascii=False, indent=2).encode("utf-8")
+
+
+def _md_bytes(d: dict[str, Any], cfgp: dict[str, Any]) -> str:
+    s, eco, diag = d["stats"], d["eco"], d["diag"]
+    lines = ["# BFTSim v2 — synthèse de run", "",
+             f"- Durée : {d['meta']['duration_d']:.0f} j "
+             f"({d['meta']['n_ts']} points, {d['meta']['elapsed_s']:.2f} s de calcul)",
+             f"- Config : volume {cfgp.get('volume_m3')} m³, "
+             f"{cfgp.get('n_fish'):.0f} poissons, poids initial {cfgp.get('w0_g')} g, "
+             f"{cfgp.get('t_c')} °C",
+             f"- Purge TSS : {cfgp.get('purge_tss_cible')} g MS/m³ "
+             f"tous les {cfgp.get('purge_interval_d')} j",
+             f"- Curage sédiment : COD={cfgp.get('sludge_target_gCOD_m2')} g COD/m², "
+             f"MS={cfgp.get('sludge_target_ms_gMS_m2')} g MS/m² "
+             f"tous les {cfgp.get('sludge_interval_d')} j", "",
+             "## Production", "",
+             "| Indicateur | Valeur |", "|---|---:|",
+             f"| Poids final | {_fmt(s.get('w_mean_g'), ' g')} |",
+             f"| Biomasse | {_fmt(s.get('biomass_kg'), ' kg')} |",
+             f"| Survie | {_fmt(s.get('survival_pct'), ' %')} |",
+             f"| FCR ingéré | {_fmt(s.get('fcr_eaten'), '', 3)} |",
+             f"| CP servi / plateau | {_fmt(s.get('cp_feed_mean_pct'), ' %')} / "
+             f"{_fmt(s.get('cp_plateau_pct'), ' %')} |", "",
+             "## Eau", "",
+             "| Indicateur | Valeur |", "|---|---:|",
+             f"| O₂ min | {_fmt(diag['min_o2'] if diag else None, '', 2)} mg/L |",
+             f"| NH₃ libre max | {_fmt(diag['max_uia'] if diag else None, '', 3)} mg N/L |",
+             f"| NO₂ max | {_fmt(diag['max_no2'] if diag else None, '', 2)} mg N/L |",
+             f"| H₂S total max | {_fmt(diag['max_h2s'] if diag else None, '', 3)} mg S/L |",
+             f"| H₂S libre max | {_fmt(diag.get('max_h2s_free') if diag else None, '', 3)} mg S/L |",
+             f"| TSS max | {_fmt(np.nanmax(d['tss']), '', 0)} g MS/m³ |", "",
+             "## Bilans matière et intrants", "",
+             "| Grandeur | Valeur |", "|---|---:|",
+             *[f"| {k} | {_fmt(v, '', 3)} |" for k, v in _bilans(d, cfgp).items()], "",
+             "La croissance attribuée au floc est une estimation (part de l'énergie "
+             "digestible), pas une mesure.", "",
+             "## Économie", "",
+             f"- Chiffre d'affaires : {_fmt(eco.get('revenue'), '', 0)}",
+             f"- Coût total : {_fmt(eco.get('total_cost'), '', 0)}",
+             f"- Marge nette : {_fmt(eco.get('net_margin'), '', 0)}",
+             f"- kWh/kg : {_fmt(eco.get('kwh_per_kg_fish'), '', 2)}", "",
+             "## Réserves", "",
+             "Simulation, pas une mesure : une cohorte agrégée, oxygène dissous résultat "
+             "et non consigne. Le drift est une comptabilité interne."]
+    if d["warnings"]:
+        lines += ["", "## Avertissements", ""] + [f"- {w}" for w in d["warnings"]]
+    if diag and diag["recs"]:
+        lines += ["", "## Recommandations du pilote", ""] + \
+                 [f"- {r}" for r in diag["recs"]]
+    return "\n".join(lines) + "\n"
+
+
+# --------------------------------------------------------------------------- page
+def _dashboard(d: dict[str, Any], cfgp: dict[str, Any], params: dict[str, Any]) -> None:
+    _kpis(d, cfgp)
+    tabs = st.tabs(["Synthèse", "Production", "Oxygène", "Eau & azote",
+                    "Floc & solides", "Audit", "Terrain", "Export"],
+                   key="vues", on_change="rerun")
+    flags = [t.open for t in tabs]
+    if all(f is None for f in flags):
+        flags = [i == 0 for i in range(len(tabs))]
+    for tab, is_open in zip(tabs, flags):
+        if not is_open:
+            continue
+        with tab:
+            if tab is tabs[0]:
+                _overview(d, cfgp)
+            elif tab is tabs[1]:
+                _production(d)
+            elif tab is tabs[2]:
+                _oxygen(d)
+            elif tab is tabs[3]:
+                _water(d)
+            elif tab is tabs[4]:
+                _floc(d, cfgp)
+            elif tab is tabs[5]:
+                _audit(d, cfgp)
+            elif tab is tabs[6]:
+                _field_checklist()
+            else:
+                digest = hashlib.sha256(
+                    json.dumps(_plain(params), sort_keys=True,
+                               ensure_ascii=False).encode("utf-8")).hexdigest()[:10]
+                _export(d, cfgp, digest, params)
+
+
+def main() -> None:
+    st.set_page_config(page_title="BFTSim v2 — tableau de bord",
+                       page_icon=":material/water_drop:", layout="wide",
+                       initial_sidebar_state="expanded")
+    with st.container(horizontal=True, vertical_alignment="center"):
+        st.title("BFTSim v2", icon=":material/water_drop:", anchor=False)
+        st.badge("bassin à floc", icon=":material/science:", color="blue")
+        st.badge("résultats simulés", icon=":material/query_stats:", color="gray")
+    st.caption("Une cohorte agrégée, oxygène dissous en résultat : "
+               "toutes les valeurs sortent du modèle, aucune n'est mesurée.")
+
+    params = _sidebar()
+    slot = st.container()
+    if params is None:
+        with slot:
+            st.info("Choisis un scénario dans la barre latérale, puis "
+                    "**Lancer la simulation**.", icon=":material/tune:")
+        return
+
+    try:
+        with slot:
+            with st.skeleton(height=420):
+                data, cfgp = _cached_simulate(params, params["yaml"])
+                _dashboard(data, cfgp, params)
+    except Exception as exc:
+        st.error(f"Échec de la simulation : {type(exc).__name__}: {exc}",
+                 icon=":material/error:")
+    st.caption("Modèle BFTSim v2 · une simulation n'est pas une mesure : "
+               "valider sur pilote avant décision d'investissement.")
+
+
+# --------------------------------------------------------------------------- test
+def _selftest() -> int:
+    """Chaîne complète hors Streamlit : run 2 j, curage MS, terrain, exports."""
+    params = {
+        "top": {
+            "duration_d": 2.0, "n_fish": 500.0, "volume_m3": 20.0,
+            "sludge_target_ms_gMS_m2": 0.2, "sludge_interval_d": 1.0,
+        },
+        "sections": {},
+        "engine_opts": {"temp_amp_c": 1.0, "salt_no2_cible_ratio": 8.0, "po4_min_cible": 0.05},
+        "eco_opts": {"fingerling_price": 0.05, "fixed_cost_per_d": 10.0},
+    }
+    data, cfgp = _simulate(params, DEFAULT_YAML)
+    t = data["t"]
+    assert len(t) >= 2, "run trop court"
+    for name, arr in data["states"].items():
+        assert len(arr) == len(t), f"série {name} désalignée"
+    for key in ("tss", "uia", "h2s_free", "xsed_ms_m2", "o2sat", "co2free", "co2sat", "tn",
+                "feed_kg", "fcr", "feed_rate", "w", "biomass"):
+        assert len(data[key]) == len(t), f"série {key} désalignée"
+    assert np.isfinite(data["tss"]).all(), "TSS non fini"
+    assert max(data["drift"].values()) <= 1e-11, f"drift trop élevé : {data['drift']}"
+    assert data["meta"]["drains"] >= 1, "curage MS non déclenché"
+    assert data["inputs"]["drained_ms_kg"] > 0.0, "masse curée non comptabilisée"
+    # B2/B14 : entretien réel exporté ; B9 : H2S libre exposé
+    assert data["stats"].get("maint_real_kj_kg08_d", 0.0) > 0.0
+    assert data["diag"] is not None and "max_h2s_free" in data["diag"]
+
+    bil = _bilans(data, cfgp)
+    assert abs(bil["Aliment distribué (kg)"] - data["stats"]["feed_nominal_kg"]) < 1e-9
+    assert "Floc produit (kg MS, approx.)" in bil
+    assert bil["Floc purgé (kg MS)"] >= 0.0
+    assert audit_farm_observations(FarmCheckInput()) == []
+
+    frame = data["frame"]
+    spec = _line(frame, [("Poids", "w"), ("FCR", "fcr")], ylabel="g",
+                 thresholds=((1.3, "cible"),), bands=((0.0, 1.0, "bande"),),
+                 windows=((0.5, 1.0, "panne"),))
+    assert len(spec["series"]) == 2 and "markArea" in spec["series"][0]
+    assert spec["dataset"]["source"] is frame
+    bars = _bars(pd.DataFrame({"a": ["x", "y"], "b": [1.0, 2.0]}), "a", "b")
+    assert bars["series"][0]["type"] == "bar"
+    assert _spark(np.arange(400, dtype=float)) is not None
+
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        full = dict(params, yaml="", top=dict(params["top"], outages=((1.0, 1.25, 0.0),),
+                                              purge_tss_cible=420.0, exchange_no3_cible=120.0),
+                    sections={"bio": {"k_La_20": 9.0}, "pilot": {"target_do": 5.5}})
+        save_scenario("Bassin 2 été", full, Path(tmp))
+        assert list_scenarios(Path(tmp)) == ["Bassin 2 été"]
+        back = load_scenario("Bassin 2 été", Path(tmp))
+        assert back == full, f"aller-retour du scénario non fidèle : {back} != {full}"
+        cfg_back = _apply(ScenarioConfig(), back)
+        assert cfg_back.purge_tss_cible == 420.0 and cfg_back.exchange_no3_cible == 120.0
+        assert cfg_back.outages == ((1.0, 1.25, 0.0),) and cfg_back.bio.k_La_20 == 9.0
+        assert "/" not in _slug("../../etc/passwd") and "\\" not in _slug("a\\b")
+
+    # Défaut -> enregistré -> rechargé : mêmes curseurs, donc « non modifié »
+    base0 = ScenarioConfig()
+    ref0 = _build_params(_widget_defaults(base0, None), "", base0)
+    with tempfile.TemporaryDirectory() as tmp:
+        save_scenario("Essai", ref0, Path(tmp))
+        back = load_scenario("Essai", Path(tmp))
+        base1 = _apply(ScenarioConfig(), back)
+        assert _build_params(_widget_defaults(base1, back), "", base1) == ref0
+    assert _is_default_name("défaut") and _is_default_name(" Default ") and not _is_default_name("Essai")
+    outs2 = ((1.0, 1.1, 0.0), (1.5, 1.6, 0.5))
+    cfg_multi = replace(ScenarioConfig(), outages=outs2)
+    p_multi = _build_params(_widget_defaults(cfg_multi, None), "", cfg_multi)
+    assert p_multi["top"]["outages"] == outs2
+
+    csv_b, json_b = _csv_bytes(data), _json_bytes(data, cfgp)
+    yaml_b = yaml.safe_dump(cfgp, allow_unicode=True, sort_keys=False).encode()
+    md_b = _md_bytes(data, cfgp).encode()
+    assert all(len(b) > 200 for b in (csv_b, json_b, yaml_b, md_b)), "export vide"
+    assert b"tss_gMS_m3" in csv_b and b"xsed_ms_m2" in csv_b and b"h2s_free_mgS_L" in csv_b
+    print(f"selftest OK : {len(t)} points, {len(frame.columns)} colonnes, "
+          f"drains={data['meta']['drains']}, elapsed={data['meta']['elapsed_s']:.3f}s, "
+          f"CSV {len(csv_b) / 1024:.1f} Ko")
+    return 0
+
+
+if __name__ == "__main__":
+    if "--selftest" in sys.argv:
+        raise SystemExit(_selftest())
+    main()
+
