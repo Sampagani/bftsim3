@@ -107,6 +107,13 @@ class ScenarioConfig:
     makeup: dict[S, float] = field(default_factory=dict)
     outages: tuple[tuple[float, float, float], ...] = ()
     farm_checks: FarmCheckInput | None = None
+    # Réglages moteur (mêmes défauts que run_v2) : lisibles depuis le YAML racine
+    temp_amp_c: float = 0.0                     # amplitude thermique diurne (°C)
+    carbon_interval_d: float = 1.0              # <= 1 : dosage continu ; > 1 : impulsions
+    salt_no2_cible_ratio: float | None = None   # ex. 8.0 : maintient Cl-/NO2- via NaCl
+    salt_no2_trigger: float = 1.0               # mg N/L déclenchant le salage
+    po4_min_cible: float | None = None          # mg P/L déclenchant un apport P
+    po4_dose_target: float = 0.30               # mg P/L visé après apport
     warnings: list[str] = field(default_factory=list)
 
 
@@ -406,6 +413,19 @@ def load_scenario_v2(path: str | Path, *, force_smart_pilot: bool = False) -> Sc
         cfg.farm_checks = _parse_farm_checks(raw["farm_checks"], cfg.warnings)
     elif raw.get("farm_checks") is not None:
         cfg.warnings.append("farm_checks ignore : dictionnaire attendu")
+
+    cfg.temp_amp_c = _pos_finite(raw.get("temp_amp_c", cfg.temp_amp_c), "temp_amp_c", allow_zero=True)
+    cfg.carbon_interval_d = _pos_finite(raw.get("carbon_interval_d", cfg.carbon_interval_d), "carbon_interval_d")
+    salt = raw.get("salt_dosing") or {}
+    if salt.get("enabled", False):
+        cfg.salt_no2_cible_ratio = _pos_finite(salt.get("cl_no2_ratio", 8.0), "salt_dosing.cl_no2_ratio")
+        cfg.salt_no2_trigger = _pos_finite(salt.get("no2_trigger", 1.0), "salt_dosing.no2_trigger", allow_zero=True)
+    po4 = raw.get("po4_dosing") or {}
+    if po4.get("enabled", False):
+        cfg.po4_min_cible = _pos_finite(po4.get("min", 0.05), "po4_dosing.min")
+        cfg.po4_dose_target = _pos_finite(po4.get("target", 0.30), "po4_dosing.target")
+        if cfg.po4_dose_target <= cfg.po4_min_cible:
+            raise ValueError("po4_dosing.target doit être > po4_dosing.min")
 
     if isinstance(raw.get("economics"), Mapping):
         _apply_matching_fields(cfg.eco, raw["economics"], warnings=cfg.warnings, label="economics")

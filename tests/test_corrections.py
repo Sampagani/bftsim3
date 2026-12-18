@@ -49,3 +49,28 @@ def test_point3_meme_defaut_run_v2_et_scenarioconfig():
     b = run_from_config(cfg)
     assert np.allclose(a.y, b.y, rtol=1e-9, atol=1e-9)
     assert a.fish_stats["w_mean_g"] == pytest.approx(b.fish_stats["w_mean_g"], rel=1e-12)
+
+
+def test_point4_reglages_lus_depuis_le_yaml(tmp_path):
+    from bftsim3.economics import run_from_config
+    from bftsim3.scenario import load_scenario_v2
+    f = tmp_path / "sc.yaml"
+    f.write_text(
+        "duration_d: 1.0\n"
+        "n_fish: 0\n"
+        "temp_amp_c: 2.0\n"
+        "carbon_interval_d: 2.0\n"
+        "salt_dosing: {enabled: true, cl_no2_ratio: 10.0, no2_trigger: 0.5}\n"
+        "po4_dosing: {enabled: true, min: 0.1, target: 0.4}\n"
+        "init: {water.po4: 0.0, water.no2: 3.0, water.x_nob: 0.0, water.x_aob: 0.0}\n",
+        encoding="utf-8",
+    )
+    cfg = load_scenario_v2(f)
+    assert (cfg.temp_amp_c, cfg.carbon_interval_d) == (2.0, 2.0)
+    assert (cfg.salt_no2_cible_ratio, cfg.salt_no2_trigger) == (10.0, 0.5)
+    assert (cfg.po4_min_cible, cfg.po4_dose_target) == (0.1, 0.4)
+    res = run_from_config(cfg)
+    kinds = {a["kind"] for a in res.action_log}
+    assert {"salt", "po4_dose"} <= kinds
+    temp = res.y[:, S.TEMP]
+    assert temp.max() - temp.min() > 1.0          # amplitude thermique bien appliquée

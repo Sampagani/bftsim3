@@ -131,10 +131,13 @@ def run_from_config(cfg: ScenarioConfig, **run_overrides: Any) -> RunResult:
         "outages": cfg.outages,
         "farm_checks": replace(cfg.farm_checks) if cfg.farm_checks is not None else None,
         "sae_kgO2_kWh": cfg.eco.sae_kgO2_kWh,
+        "temp_amp_c": cfg.temp_amp_c,
+        "carbon_interval_d": cfg.carbon_interval_d,
+        "salt_no2_cible_ratio": cfg.salt_no2_cible_ratio,
+        "salt_no2_trigger": cfg.salt_no2_trigger,
+        "po4_min_cible": cfg.po4_min_cible,
+        "po4_dose_target": cfg.po4_dose_target,
     }
-    for opt in ("temp_amp_c", "carbon_interval_d", "salt_no2_cible_ratio", "po4_min_cible"):
-        if hasattr(cfg, opt):
-            kwargs[opt] = getattr(cfg, opt)
     kwargs.update(run_overrides)
     return run_v2(**kwargs)
 
