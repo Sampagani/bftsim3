@@ -67,7 +67,12 @@ def _apply_purge(
     tss = tss_gMS_m3(y, conv_vss, conv_ms, xmin_on)
     if tss <= tss_cible * (1.0 + 1e-12):
         return y, None, 0.0, 0.0
-    v_purge = volume * (tss - tss_cible) / (c_conc * tss)
+    # Volume purgé : le floc décanté sort concentré ×c_conc, les algues (en suspension) sortent
+    # à la concentration du bassin. TSS_après = TSS_c·(1 − f·c) + TSS_alg·(1 − f) = cible.
+    y_sans_alg = y.copy()
+    y_sans_alg[int(S.XALG)] = 0.0
+    tss_alg = max(0.0, tss - tss_gMS_m3(y_sans_alg, conv_vss, conv_ms, xmin_on))
+    v_purge = volume * (tss - tss_cible) / (c_conc * (tss - tss_alg) + tss_alg)
     if v_purge <= 0.0:
         return y, None, 0.0, 0.0
     frac = v_purge / volume
@@ -746,8 +751,6 @@ def run_v2(
             "fcr_bio": feed_kg / bio_gain_kg if bio_gain_kg > 1e-9 else float("nan"),
             "fcr_eaten": feed_kg / gain_kg if gain_kg > 1e-9 else float("nan"),
             "fcr_nominal": ration_kg / gain_kg if gain_kg > 1e-9 else float("nan"),
-            # FCR économique = aliment distribué / gain de biomasse vivante : identique à fcr_nominal par définition.
-            "fcr_economic": ration_kg / gain_kg if gain_kg > 1e-9 else float("nan"),
             "cp_feed_pct": 100.0 * fish.cp_last,
             "cp_feed_mean_pct": 100.0 * fish.cp_feed_mean,
             "cp_plateau_pct": 100.0 * fish.cp_plateau_mean,

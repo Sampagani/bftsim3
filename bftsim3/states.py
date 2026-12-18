@@ -47,15 +47,15 @@ class S(IntEnum):
     SO4 = 26
     H2S = 27
     XEPS = 28
-    DFLOC = 29
+    DFLOC = 29    # RÉSERVÉ : diamètre de floc, initialisé mais lu par aucun processus
     CXH = 30
     CXS = 31
     CXALG = 32
     CXI = 33
     CXMIN = 34
-    TAIR = 35
-    SOLAR = 36
-    WIND = 37
+    TAIR = 35     # RÉSERVÉ : forcé (cycle jour/nuit) mais lu par aucun processus
+    SOLAR = 36    # RÉSERVÉ : forcé mais lu par aucun processus (les algues n'en dépendent pas)
+    WIND = 37     # RÉSERVÉ : forcé mais lu par aucun processus
     AER_MULT = 38
     # Organique particulaire sans N ni P : fibre et fraction non digestible des fèces et de
     # l'aliment perdu (N et P réels de ces apports suivent la digestibilité, pas XS).

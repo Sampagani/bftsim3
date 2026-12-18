@@ -1,4 +1,4 @@
-"""Économie de cycle exacte (kWh, intrants, marge nette) et optimiseur de conduite."""
+"""Économie de cycle exacte (kWh, intrants, marge) et optimiseur de conduite."""
 
 from __future__ import annotations
 
@@ -90,7 +90,12 @@ def compute_economics(
         "costs": costs,
         "total_cost": total_cost,
         "revenue": revenue,
+        # Clé conservée pour compatibilité ; ce n'est une vraie marge nette que si les alevins
+        # et les frais fixes sont comptés (costs_complete). Afficher margin_label.
         "net_margin": revenue - total_cost,
+        "costs_complete": "fingerlings" in costs and "fixed_labor" in costs,
+        "margin_label": ("Marge nette" if ("fingerlings" in costs and "fixed_labor" in costs)
+                         else "Marge sur coûts variables"),
         "kwh_per_kg_fish": kwh_aer / max(1e-6, harvest_kg),
         "cost_per_kg_fish": total_cost / max(1e-6, harvest_kg),
     }

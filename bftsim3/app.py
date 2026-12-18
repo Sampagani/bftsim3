@@ -48,7 +48,7 @@ def _run_cli() -> None:
     print(f"FCR (ingere)    : {fs['fcr_eaten']:.3f} | FCR (distribue) : {fs['fcr_nominal']:.3f}")
     print(f"Floc broute     : {fs['grazed_ms_kg']:.1f} kg MS | Purges={res.n_purges}")
     print(f"NO3 final       : {res.y[-1, S.NO3]:.1f} mg N/L | pH final={res.ph[-1]:.2f}")
-    print(f"Marge nette     : {eco['net_margin']:.2f} (revenu={eco['revenue']:.2f}, cout={eco['total_cost']:.2f}, {eco['inputs']['electricity_kwh']:.0f} kWh)")
+    print(f"{eco['margin_label']:<16}: {eco['net_margin']:.2f} (revenu={eco['revenue']:.2f}, cout={eco['total_cost']:.2f}, {eco['inputs']['electricity_kwh']:.0f} kWh)")
     print(f"Drift max       : {max(res.drift_max.values()):.2e}")
     if res.diagnostic:
         print(f"Limitation dom. : {res.diagnostic.dominant_limit}")
@@ -67,7 +67,7 @@ def _run_cli() -> None:
         print(f"Optimum ({opt['n_eval']} evals) : feed_frac={opt['feed_frac']:.3f}, "
               f"DO_cible={opt['target_do']:.2f}, TSS_cible={opt['tss_cible']:.0f}")
         print(f"FCR optimise={ro.fish_stats['fcr_eaten']:.3f} | Biomasse={ro.fish_stats['biomass_kg']:.1f} kg | "
-              f"Marge nette={eo['net_margin']:.2f}")
+              f"{eo['margin_label']}={eo['net_margin']:.2f}")
 
 
 def _run_streamlit() -> None:

@@ -52,7 +52,7 @@ class BioParams:
     theta_aer: float = 1.024
     alpha_aer: float = 0.85
     alpha_tss_k: float = 7.71e-5
-    P_atm_kPa: float = 93.76
+    P_atm_kPa: float = 101.325       # niveau de la mer ; altitude du site via `altitude_m` du scénario
     co2_ppm: float = 425.0
     DO_cible: float = 4.5
     kla_boost_max: float = 2.0
@@ -91,8 +91,6 @@ class BioParams:
     k_urea: float = 1.0
     f_XI: float = 0.10
     f_lysis_XS: float = 0.70
-    theta_H: float = 1.07
-    T_ref_H: float = 28.0
     # Nitrification
     mu_max_AOB: float = 0.85
     K_NH4_AOB: float = 0.70
@@ -133,9 +131,11 @@ class BioParams:
     gain_alk_ph: float = 2.0
     tau_dose: float = 1.0 / 24.0
     C_per_eq: float = 12.011
+    # g DCO de carbone / g N de TAN. 16,14 = 1/(0,0875 x Y_H_mel) ignore les EPS (moins riches en N) :
+    # l'assimilation complète demanderait ~18,7 (voir carbon_ratio_assimilation_totale). Avec 16,14,
+    # ~14 % du TAN est volontairement laissé à la nitrification (choix du calage, non modifié).
     carbon_ratio: float = 16.14
     carbon_source: str = "molasses"
-    TAN_seuil: float = 0.5
     DO_min_carbone: float = 2.5
     ramp_o2_carbone: float = 0.5
     ramp_o2_dmin: float = 0.01
@@ -144,6 +144,20 @@ class BioParams:
     conv_COD_VSS: float = 1.0 / 1.42
     conv_COD_MS: float = 0.873
     xmin_on: bool = True
+
+
+def pression_altitude_kpa(altitude_m: float) -> float:
+    """Pression atmosphérique standard (kPa) à une altitude donnée (atmosphère normalisée OACI)."""
+    return 101.325 * (1.0 - 2.25577e-5 * float(altitude_m)) ** 5.25588
+
+
+def carbon_ratio_assimilation_totale(p: BioParams) -> float:
+    """Ratio DCO/N qui ferait assimiler tout le TAN par les hétérotrophes (XH + EPS) sur mélasse."""
+    from bftsim3.states import COMP, ELEMENTS
+    i_n = ELEMENTS.index("N")
+    n_xh = float(COMP[i_n, int(S.XH)])
+    n_eps = float(COMP[i_n, int(S.XEPS)])
+    return 1.0 / (p.Y_H_mel * ((1.0 - p.f_EPS) * n_xh + p.f_EPS * n_eps))
 
 
 def _monod(c: float, k: float) -> float:

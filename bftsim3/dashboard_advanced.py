@@ -834,7 +834,7 @@ def _kpis(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
     st.caption(f"{m['duration_d']:.0f} j simulés · {m['n_ts']} points · "
                f"{m['elapsed_s']:.2f} s de calcul · {m['purges']} purges · "
                f"{m['exchanges']} échanges · {m['drains']} curages · "
-               f"marge nette {_fmt(eco.get('net_margin'), '', 0)}")
+               f"{eco.get('margin_label', 'marge').lower()} {_fmt(eco.get('net_margin'), '', 0)}")
     if m["nan"]:
         st.error(f"Simulation interrompue sur {m['nan']} valeur(s) non finie(s) : "
                  "résultats tronqués, ne pas conclure.")
@@ -914,7 +914,9 @@ def _bilans_block(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
 
         eco = d["eco"]
         for col, (label, value, tip) in zip(st.columns(4), [
-            ("Marge nette", _fmt(eco.get("net_margin"), "", 0), "Revenu poisson − coûts"),
+            (eco.get("margin_label", "Marge"), _fmt(eco.get("net_margin"), "", 0),
+             "Revenu poisson − coûts" + ("" if eco.get("costs_complete") else
+                                         " (sans alevins ni frais fixes)")),
             ("Coût / kg", _fmt(eco.get("cost_per_kg_fish"), "", 2), "Coût total / biomasse"),
             ("kWh / kg", _fmt(eco.get("kwh_per_kg_fish"), "", 2), "Énergie / biomasse"),
             ("Part du floc", _fmt(b["Part du floc dans l'énergie digestible (%)"], " %"),
@@ -1395,7 +1397,7 @@ def _md_bytes(d: dict[str, Any], cfgp: dict[str, Any]) -> str:
              "## Économie", "",
              f"- Chiffre d'affaires : {_fmt(eco.get('revenue'), '', 0)}",
              f"- Coût total : {_fmt(eco.get('total_cost'), '', 0)}",
-             f"- Marge nette : {_fmt(eco.get('net_margin'), '', 0)}",
+             f"- {eco.get('margin_label', 'Marge')} : {_fmt(eco.get('net_margin'), '', 0)}",
              f"- kWh/kg : {_fmt(eco.get('kwh_per_kg_fish'), '', 2)}", "",
              "## Réserves", "",
              "Simulation, pas une mesure : une cohorte agrégée, oxygène dissous résultat "

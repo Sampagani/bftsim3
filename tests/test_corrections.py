@@ -176,3 +176,43 @@ def test_point8_runner_de_calage_croissance():
     x1 = x0.copy()
     x1[0] *= 1.3                                   # a_ED plus élevé -> gain plus coûteux
     assert runner(x1).w_mean_ts[-1] < w_ref
+
+
+def test_point9_purge_atteint_la_cible_avec_des_algues(run_court):
+    from bftsim3.biology import BioParams
+    from bftsim3.engine import _apply_purge
+    from bftsim3.states import tss_gMS_m3
+    bp = BioParams()
+    y = run_court.y[-1].copy()
+    y[S.XALG] = 150.0                              # beaucoup d'algues en suspension
+    args = (bp.conv_COD_VSS, bp.conv_COD_MS, bp.xmin_on)
+    tss = tss_gMS_m3(y, *args)
+    cible = 0.9 * tss
+    y2, _, v_purge, _ = _apply_purge(y, 100.0, cible, 4.5, *args, makeup={})
+    assert v_purge > 0.0
+    assert tss_gMS_m3(y2, *args) == pytest.approx(cible, rel=1e-9)
+
+
+def test_point9_altitude_et_pression(tmp_path):
+    from bftsim3.biology import BioParams
+    from bftsim3.scenario import load_scenario_v2
+    assert BioParams().P_atm_kPa == pytest.approx(101.325)
+    f = tmp_path / "sc.yaml"
+    f.write_text("duration_d: 1.0\naltitude_m: 650\n", encoding="utf-8")
+    assert load_scenario_v2(f).bio.P_atm_kPa == pytest.approx(93.76, abs=0.01)
+
+
+def test_point9_libelle_de_marge_et_parametres_morts():
+    from bftsim3.biology import BioParams, carbon_ratio_assimilation_totale
+    from bftsim3.economics import compute_economics, run_from_config
+    from bftsim3.scenario import ScenarioConfig
+    bp = BioParams()
+    for nom in ("theta_H", "T_ref_H", "TAN_seuil"):
+        assert not hasattr(bp, nom)
+    assert carbon_ratio_assimilation_totale(bp) == pytest.approx(18.68, abs=0.01)
+    cfg = ScenarioConfig(duration_d=1.0)
+    res = run_from_config(cfg)
+    assert "fcr_economic" not in res.fish_stats
+    assert compute_economics(res, cfg)["margin_label"] == "Marge sur coûts variables"
+    eco = compute_economics(res, cfg, fingerling_price=0.05, fixed_cost_per_d=10.0)
+    assert eco["margin_label"] == "Marge nette" and eco["costs_complete"]

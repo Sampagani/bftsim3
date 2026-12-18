@@ -10,7 +10,7 @@ from typing import Any, Mapping
 import yaml
 
 from bftsim3.advisor import FarmCheckInput, PilotConfig
-from bftsim3.biology import BioParams
+from bftsim3.biology import BioParams, pression_altitude_kpa
 from bftsim3.chemistry import alk_modele
 from bftsim3.env import EnvParams
 from bftsim3.fish import FeedSpec, FishParams
@@ -434,6 +434,13 @@ def load_scenario_v2(path: str | Path, *, force_smart_pilot: bool = False) -> Sc
         cfg.warnings.append("farm_checks ignore : dictionnaire attendu")
 
     cfg.temp_amp_c = _pos_finite(raw.get("temp_amp_c", cfg.temp_amp_c), "temp_amp_c", allow_zero=True)
+    # Altitude du site -> pression atmosphérique (saturation O2/CO2/N2), sauf si bio.P_atm_kPa est donné.
+    if raw.get("altitude_m") is not None:
+        alt = _pos_finite(raw["altitude_m"], "altitude_m", allow_zero=True)
+        if "P_atm_kPa" in (raw.get("bio") or {}):
+            cfg.warnings.append("altitude_m ignorée : bio.P_atm_kPa est donné explicitement.")
+        else:
+            cfg.bio.P_atm_kPa = pression_altitude_kpa(alt)
     cfg.carbon_interval_d = _pos_finite(raw.get("carbon_interval_d", cfg.carbon_interval_d), "carbon_interval_d")
     salt = raw.get("salt_dosing") or {}
     if salt.get("enabled", False):
