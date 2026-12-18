@@ -216,3 +216,30 @@ def test_point9_libelle_de_marge_et_parametres_morts():
     assert compute_economics(res, cfg)["margin_label"] == "Marge sur coûts variables"
     eco = compute_economics(res, cfg, fingerling_price=0.05, fixed_cost_per_d=10.0)
     assert eco["margin_label"] == "Marge nette" and eco["costs_complete"]
+
+
+# --- Catalogue et journal des actions -------------------------------------
+
+def test_catalogue_complet_et_decrit():
+    from bftsim3 import catalogue as cat
+    rows = cat.parametres()
+    assert len(rows) > 300
+    for r in rows:
+        assert r["description"], r["cle_yaml"]
+        assert r["utilise"], r["cle_yaml"]
+        if isinstance(r["defaut"], (int, float)) and not isinstance(r["defaut"], bool) \
+                and r["plage_min"] is not None:
+            assert r["plage_min"] <= r["plage_max"], r["cle_yaml"]
+    tables = cat.toutes_les_tables()
+    for nom in ("dispositifs", "actions", "entrees", "sorties"):
+        assert any(nom in k for k in tables), nom
+
+
+def test_journal_actions_purge_vidange_panne_et_pilote():
+    res = run_v2(duration_d=3.0, outages=((1.0, 1.1, 0.0),))
+    kinds = {a["kind"] for a in res.action_log}
+    assert "outage" in kinds
+    assert res.pilot_ts is not None
+    n = len(res.t)
+    for k in ("feed_frac", "do_cible", "carbon_scale"):
+        assert len(res.pilot_ts[k]) == n

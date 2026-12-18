@@ -51,6 +51,8 @@ class RunResult:
     feed_ts: np.ndarray | None = None    # aliment ingéré cumulé (g) au pas de sortie
     gas_flux: Mapping[str, np.ndarray] | None = None  # O2/DIC : prod, cons, transfert (g/m³/j)
     probiotic_ts: np.ndarray | None = None  # probiotique dans l'eau (UFC/mL) au pas de sortie
+    # Consignes du pilote au pas de sortie : feed_frac (ration), do_cible (O2 visé), carbon_scale (0-1)
+    pilot_ts: Mapping[str, np.ndarray] | None = None
     clipped_fish_flux: Mapping[str, float] = field(default_factory=dict)  # flux poisson écrêté au plancher
 
 
@@ -358,6 +360,8 @@ def run_v2(
     floc_added_ms_kg = seed0_ms_kg
     n_floc_added = int(seed0_ms_kg > 0.0)
     action_log: list[dict[str, float | str]] = []
+    for s_d, e_d, m in outages:
+        action_log.append({"t_d": float(s_d), "kind": "outage", "end_d": float(e_d), "aer_mult": float(m)})
     if seed0_ms_kg > 0.0:
         action_log.append({
             "t_d": 0.0, "kind": "floc_seed",
@@ -455,6 +459,9 @@ def run_v2(
     n_ts = [fish.N] if fish is not None else None
     feed_ts = [fish.feed_eaten_g] if fish is not None else None
     prob_ts = [bp.probiotic_cfu_ml]
+    # Décisions du pilote au pas de sortie (dernière consigne appliquée)
+    last_advice = {"feed_frac": fp.feed_frac, "do_cible": bp.DO_cible, "carbon_scale": 1.0}
+    pilot_ts: dict[str, list[float]] = {k: [float(v)] for k, v in last_advice.items()}
     min_y = y.copy()
     nan_count = 0
     drift_max = np.zeros(len(ELEMENTS), dtype=float)
@@ -477,6 +484,8 @@ def run_v2(
             env.clear_cache()
 
             advice = pilot.step_advice(y, fish, volume_m3)
+            last_advice = advice if pilot.cfg.enabled else {
+                "feed_frac": fp.feed_frac, "do_cible": bp.DO_cible, "carbon_scale": 1.0}
             if pilot.cfg.enabled:
                 fp.feed_frac = advice["feed_frac"]
                 bp.DO_cible = advice["do_cible"]
@@ -598,6 +607,7 @@ def run_v2(
                     purged_water_m3 += v_w
                     purged_ms_kg += p_ms
                     n_purges += 1
+                    action_log.append({"t_d": t_next, "kind": "purge", "amount_m3": v_w, "amount_kg_ms": p_ms})
                 next_purge += purge_interval_d
 
             if exchange_no3_cible is not None and t_next + 1e-12 >= next_exch:
@@ -607,6 +617,7 @@ def run_v2(
                     water_used_m3 += v_w
                     exchanged_water_m3 += v_w
                     n_exch += 1
+                    action_log.append({"t_d": t_next, "kind": "exchange", "amount_m3": v_w})
                 next_exch += exchange_interval_d
 
             if drain_enabled and t_next + 1e-12 >= next_drain:
@@ -620,6 +631,7 @@ def run_v2(
                     water_used_m3 += v_w
                     drained_ms_kg += d_ms
                     n_drains += 1
+                    action_log.append({"t_d": t_next, "kind": "sludge_drain", "amount_m3": v_w, "amount_kg_ms": d_ms})
                 next_drain += sludge_interval_d
 
             if salt_no2_cible_ratio is not None and float(y[S.NO2]) > salt_no2_trigger:
@@ -685,6 +697,8 @@ def run_v2(
         ts.append(rec * record_d)
         ys.append(y.copy())
         prob_ts.append(bp.probiotic_cfu_ml)
+        for k in pilot_ts:
+            pilot_ts[k].append(float(last_advice[k]))
         for k, v in _gas_flux(y, ex_vec).items():
             gas_ts[k].append(v)
         if w_ts is not None and fish is not None:
@@ -820,6 +834,7 @@ def run_v2(
         feed_ts=np.asarray(feed_ts, dtype=float) if feed_ts is not None else None,
         gas_flux={k: np.asarray(v, dtype=float) for k, v in gas_ts.items()},
         probiotic_ts=np.asarray(prob_ts, dtype=float),
+        pilot_ts={k: np.asarray(v, dtype=float) for k, v in pilot_ts.items()},
         clipped_fish_flux={e: float(clip_acc[i]) for i, e in enumerate(ELEMENTS)},
     )
 

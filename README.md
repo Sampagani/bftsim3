@@ -25,6 +25,17 @@ streamlit run bftsim3/dashboard_advanced.py
 
 Le tableau de bord cherche `scenario_bftsim.yaml` à la racine du dépôt puis dans `scenarios/`.
 
+Le tableau de bord a deux pages (menu de gauche) :
+
+- **Simulation**, avec un onglet **Actions** : le journal daté de toutes les actions du run (carbone, purges, renouvellements, vidanges de boues, sel, phosphate, ensemencement, probiotique, pannes d'aération), un résumé par type, un filtre, l'export CSV et les décisions du pilote (ration, O₂ visé, carbone autorisé) dans le temps.
+- **Catalogue** : tous les paramètres (défaut, plage, origine de la plage, rôle, effet mesuré, description, lu ou non par le modèle), les interrupteurs on/off et dispositifs activables par YAML, les types d'action, les entrées (état initial) et les sorties. Les plages « exploratoires » ne sont pas validées ; seules celles du tableau de bord et de l'étude de sensibilité ont été choisies ou testées.
+
+Exporter le catalogue en CSV (un fichier par table, séparateur `;`) :
+
+```bash
+python -m bftsim3.catalogue catalogue_csv
+```
+
 ## Tests
 
 ```bash

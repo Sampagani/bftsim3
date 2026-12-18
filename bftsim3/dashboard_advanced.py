@@ -29,6 +29,7 @@ import streamlit as st
 import yaml
 
 from bftsim3.advisor import FarmCheckInput, audit_farm_observations
+from bftsim3 import catalogue as cat
 from bftsim3.biology import CARBON_SOURCES
 from bftsim3.chemistry import MOLAR_MASS_P, co2_sat_weiss, o2_sat_bk, pka_h2s, pka_nh4, speciate_newton
 from bftsim3.economics import compute_economics, run_from_config
@@ -273,6 +274,8 @@ def _simulate(params: dict[str, Any], yaml_path: str,
         "gas": {} if res.gas_flux is None else {k: np.asarray(v, dtype=float)
                                                 for k, v in res.gas_flux.items()},
         "actions": [dict(a) for a in res.action_log],
+        "pilot": ({} if res.pilot_ts is None else
+                  {k: np.asarray(v, dtype=float) for k, v in res.pilot_ts.items()}),
         "probiotic": prob,
         "outages": [tuple(map(float, o)) for o in cfg.outages],
         "meta": {"elapsed_s": float(res.elapsed_s), "purges": int(res.n_purges),
@@ -1101,6 +1104,56 @@ def _floc(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
                height=280)
 
 
+_ACTION_LABELS = {
+    "floc_seed": "Ensemencement en floc", "carbon": "Carbone", "purge": "Purge des boues",
+    "exchange": "Échange d'eau", "sludge_drain": "Curage du sédiment", "salt": "Salage",
+    "po4_dose": "Apport de phosphore", "probiotic": "Probiotique", "outage": "Panne d'aération",
+}
+
+
+def _actions(d: dict[str, Any]) -> None:
+    """Toutes les actions datées du cycle et les décisions continues du pilote."""
+    acts = pd.DataFrame(d["actions"])
+    if acts.empty:
+        st.info("Aucune action pendant ce cycle.", icon=":material/info:")
+    else:
+        acts = acts.sort_values("t_d", kind="stable")
+        acts.insert(1, "action", acts["kind"].map(_ACTION_LABELS).fillna(acts["kind"]))
+        resume = (acts.groupby("action")
+                  .agg(nombre=("t_d", "size"), premier_j=("t_d", "min"), dernier_j=("t_d", "max"))
+                  .reset_index())
+        for col, lab in (("amount_m3", "eau_m3"), ("amount_kg_ms", "boues_kg_ms"),
+                         ("amount_product_g", "produit_g"), ("amount_kg", "sel_kg"),
+                         ("amount_gP", "phosphore_gP")):
+            if col in acts:
+                resume = resume.merge(acts.groupby("action")[col].sum(min_count=1)
+                                      .rename(lab).reset_index(), on="action", how="left")
+        with _panel("Résumé des actions", "Nombre, période et quantités totales par type d'action."):
+            st.dataframe(resume, hide_index=True, width="stretch")
+        kinds = sorted(acts["action"].unique())
+        choix = st.multiselect("Types d'action à afficher", kinds, default=kinds)
+        vue = acts[acts["action"].isin(choix)].drop(columns=["kind"]).rename(columns={"t_d": "jour"})
+        with _panel("Journal complet", f"{len(vue)} actions, dans l'ordre du temps."):
+            st.dataframe(vue, hide_index=True, width="stretch", height=360)
+            st.download_button("Télécharger le journal (CSV)",
+                               vue.to_csv(index=False, sep=";").encode("utf-8-sig"),
+                               "journal_actions.csv", "text/csv", icon=":material/download:")
+    pil = d.get("pilot") or {}
+    if pil and len(pil.get("feed_frac", [])) == len(d["t"]):
+        dfp = pd.DataFrame({"t": d["t"], "ration": pil["feed_frac"], "o2": pil["do_cible"],
+                            "carbone": 100.0 * pil["carbon_scale"]})
+        left, right = st.columns(2)
+        with left:
+            _chart(dfp, [("Ration appliquée (part de la table)", "ration")],
+                   "Décision du pilote : ration", ylabel="part de la table", height=280,
+                   alt="Ration appliquée par le pilote au cours du cycle")
+        with right:
+            _chart(dfp, [("O₂ visé (mg/L)", "o2"), ("Carbone autorisé (%)", "carbone")],
+                   "Décisions du pilote : O₂ visé et carbone", ylabel="mg/L",
+                   axis2=["Carbone autorisé (%)"], ylabel2="%", height=280,
+                   alt="Consigne d'oxygène et part du carbone autorisée par le pilote")
+
+
 def _audit(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
     s = d["stats"]
     left, right = st.columns(2)
@@ -1414,7 +1467,7 @@ def _md_bytes(d: dict[str, Any], cfgp: dict[str, Any]) -> str:
 def _dashboard(d: dict[str, Any], cfgp: dict[str, Any], params: dict[str, Any]) -> None:
     _kpis(d, cfgp)
     tabs = st.tabs(["Synthèse", "Production", "Oxygène", "Eau & azote",
-                    "Floc & solides", "Audit", "Terrain", "Export"],
+                    "Floc & solides", "Actions", "Audit", "Terrain", "Export"],
                    key="vues", on_change="rerun")
     flags = [t.open for t in tabs]
     if all(f is None for f in flags):
@@ -1434,8 +1487,10 @@ def _dashboard(d: dict[str, Any], cfgp: dict[str, Any], params: dict[str, Any]) 
             elif tab is tabs[4]:
                 _floc(d, cfgp)
             elif tab is tabs[5]:
-                _audit(d, cfgp)
+                _actions(d)
             elif tab is tabs[6]:
+                _audit(d, cfgp)
+            elif tab is tabs[7]:
                 _field_checklist()
             else:
                 digest = hashlib.sha256(
@@ -1444,10 +1499,111 @@ def _dashboard(d: dict[str, Any], cfgp: dict[str, Any], params: dict[str, Any]) 
                 _export(d, cfgp, digest, params)
 
 
+@st.cache_data(show_spinner=False)
+def _catalogue_tables() -> dict[str, pd.DataFrame]:
+    return {k: pd.DataFrame(v) for k, v in cat.toutes_les_tables().items()}
+
+
+def _csv(df: pd.DataFrame) -> bytes:
+    return df.to_csv(index=False, sep=";").encode("utf-8-sig")
+
+
+def _catalogue_page() -> None:
+    """Tout ce qui est réglable, activable, enregistré ou produit par le simulateur."""
+    st.title("Catalogue du simulateur", anchor=False)
+    st.caption("Lu directement dans le code : il reste complet quand le modèle change. "
+               "Les plages « exploratoires » ne sont PAS validées ; seules celles du tableau "
+               "de bord et de l'étude de sensibilité ont été choisies ou testées.")
+    t = _catalogue_tables()
+    par = t["parametres"]
+    with st.container(horizontal=True):
+        st.metric("Paramètres", len(par), border=True)
+        st.metric("Interrupteurs on/off", int((par["type"] == "on/off").sum()), border=True)
+        st.metric("Dispositifs activables", len(t["dispositifs"]), border=True)
+        st.metric("Types d'action", len(t["actions"]), border=True)
+        st.metric("Effets mesurés", int((par["effet_mesure"] != "").sum()), border=True)
+    onglets = st.tabs(["Paramètres", "Interrupteurs et dispositifs", "Actions",
+                       "Entrées (état initial)", "Sorties", "Effets mesurés"])
+    with onglets[0]:
+        with st.container(horizontal=True):
+            texte = st.text_input("Rechercher", placeholder="nom ou description, ex. O2, ration…")
+            sections = st.multiselect("Sections", sorted(par["section"].unique()))
+            roles = st.multiselect("Rôle", sorted(par["role"].unique()))
+            types = st.multiselect("Type", sorted(par["type"].unique()))
+        seul_effet = st.toggle("Seulement les paramètres dont l'effet a été mesuré")
+        vue = par
+        if texte:
+            m = (vue["parametre"].str.contains(texte, case=False, regex=False)
+                 | vue["description"].str.contains(texte, case=False, regex=False))
+            vue = vue[m]
+        if sections:
+            vue = vue[vue["section"].isin(sections)]
+        if roles:
+            vue = vue[vue["role"].isin(roles)]
+        if types:
+            vue = vue[vue["type"].isin(types)]
+        if seul_effet:
+            vue = vue[vue["effet_mesure"] != ""]
+        st.caption(f"{len(vue)} paramètre(s) sur {len(par)}.")
+        st.dataframe(
+            vue.drop(columns=["groupe"]), hide_index=True, width="stretch", height=520,
+            column_config={
+                "cle_yaml": st.column_config.TextColumn("Clé YAML", pinned=True),
+                "parametre": None, "section": st.column_config.TextColumn("Section"),
+                "defaut": "Défaut", "plage_min": "Min", "plage_max": "Max",
+                "source_plage": "Origine de la plage", "role": "Rôle",
+                "effet_mesure": st.column_config.TextColumn("Effet mesuré (180 j)", width="large"),
+                "description": st.column_config.TextColumn("Description", width="large"),
+                "utilise": "Lu par le modèle",
+            })
+        st.download_button("Télécharger (CSV)", _csv(vue), "catalogue_parametres.csv",
+                           "text/csv", icon=":material/download:")
+    with onglets[1]:
+        st.markdown("**Dispositifs à activer dans le scénario YAML**")
+        st.dataframe(t["dispositifs"], hide_index=True, width="stretch",
+                     column_config={"yaml": st.column_config.TextColumn("Écriture YAML", width="large")})
+        st.markdown("**Tous les interrupteurs on/off des classes de paramètres**")
+        st.dataframe(par[par["type"] == "on/off"][["cle_yaml", "defaut", "role", "description"]],
+                     hide_index=True, width="stretch")
+    with onglets[2]:
+        st.caption("Chaque action est enregistrée avec son jour dans `res.action_log` "
+                   "(onglet Actions d'une simulation). Les décisions continues du pilote "
+                   "sont dans `res.pilot_ts`.")
+        st.dataframe(t["actions"], hide_index=True, width="stretch")
+    with onglets[3]:
+        st.caption("Clés de la section `init:` du YAML ; une valeur absente prend le défaut.")
+        st.dataframe(t["entrees"], hide_index=True, width="stretch", height=520)
+    with onglets[4]:
+        st.dataframe(t["sorties"], hide_index=True, width="stretch", height=520)
+    with onglets[5]:
+        eff = pd.DataFrame([
+            {"parametre": k, "bas": v[0], "haut": v[1], "poids_bas_g": v[2], "poids_haut_g": v[3],
+             "ecart_g": abs(v[3] - v[2]), "remarque": v[4]}
+            for k, v in cat.SENSIBILITE.items()]).sort_values("ecart_g", ascending=False)
+        st.caption("Étude de sensibilité, un paramètre à la fois, 180 j, référence 477 g. "
+                   "Les paramètres « à caler » pèsent autant que les choix de conduite.")
+        _bar_chart(eff, "parametre", "ecart_g", "Écart de poids final entre bas et haut (g)",
+                   horizontal=True, height=420, fmt="%,.0f")
+        st.dataframe(eff, hide_index=True, width="stretch")
+    st.divider()
+    with st.container(horizontal=True):
+        for nom, df in t.items():
+            st.download_button(f"{nom} (CSV)", _csv(df), f"catalogue_{nom}.csv", "text/csv",
+                               icon=":material/download:")
+
+
 def main() -> None:
     st.set_page_config(page_title="BFTSim v2 — tableau de bord",
                        page_icon=":material/water_drop:", layout="wide",
                        initial_sidebar_state="expanded")
+    pg = st.navigation([
+        st.Page(_simulation_page, title="Simulation", icon=":material/water_drop:", default=True),
+        st.Page(_catalogue_page, title="Catalogue", icon=":material/menu_book:"),
+    ])
+    pg.run()
+
+
+def _simulation_page() -> None:
     with st.container(horizontal=True, vertical_alignment="center"):
         st.title("BFTSim v2", icon=":material/water_drop:", anchor=False)
         st.badge("bassin à floc", icon=":material/science:", color="blue")
