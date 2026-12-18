@@ -211,6 +211,20 @@ def speciate_newton(
     return _solve_newton_core(alk, dic, tc, sal, po4, bor, ph_init)
 
 
+def alk_titree(alk_model_eq_m3: float, po4_gP_m3: float) -> float:
+    """Alcalinité titrée (TA, eq/m³ = meq/L) à partir de l'ALK du modèle.
+
+    Le solveur compte le phosphate à partir de H3PO4 : ALK_modèle = TA + P_total (mol/m³).
+    La titration de terrain (pH 4,5) prend H2PO4- comme référence, d'où TA = ALK - P.
+    """
+    return float(alk_model_eq_m3) - max(0.0, float(po4_gP_m3)) / MOLAR_MASS_P
+
+
+def alk_modele(alk_titree_eq_m3: float, po4_gP_m3: float) -> float:
+    """Inverse de alk_titree : ALK du modèle à partir d'une alcalinité titrée mesurée."""
+    return float(alk_titree_eq_m3) + max(0.0, float(po4_gP_m3)) / MOLAR_MASS_P
+
+
 @lru_cache(maxsize=512)
 def pka_nh4(t_c: float, sal_ppt: float = 0.0) -> float:
     pka = 0.09018 + 2729.92 / (t_c + 273.15)

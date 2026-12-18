@@ -8,7 +8,7 @@ from typing import Mapping
 import numpy as np
 
 from bftsim3.biology import BioParams
-from bftsim3.chemistry import MOLAR_MASS_C, MOLAR_MASS_CO2, pka_h2s, pka_nh4, speciate_newton
+from bftsim3.chemistry import MOLAR_MASS_C, MOLAR_MASS_CO2, alk_titree, pka_h2s, pka_nh4, speciate_newton
 from bftsim3.fish import CohortsL0
 from bftsim3.states import S, tss_gMS_m3
 
@@ -53,7 +53,7 @@ class PilotConfig:
     cl_no2_min_ratio: float = 6.0     # ratio massique Cl- / NO2- protecteur
     h2s_free_alert: float = 0.015     # mg S/L H2S non ionisé
     po4_min_alert: float = 0.05       # mg P/L (risque blocage hétérotrophes/nit.)
-    alk_min_alert: float = 1.6        # eq/m³ (~80 mg CaCO3/L)
+    alk_min_alert: float = 1.6        # eq/m³ d'alcalinité TITRÉE (~80 mg CaCO3/L), comparable au terrain
     co2_free_alert_mg_l: float = 20.0 # mg CO2/L
     tss_gill_alert: float = 550.0     # g MS/m³ (approche colmatage branchial)
     ph_min_alert: float = 6.5
@@ -74,6 +74,7 @@ class CycleDiagnostic:
     max_h2s_mgS_L: float                  # H2S total (nom conservé pour compatibilité)
     recommendations: tuple[str, ...]
     max_h2s_free_mgS_L: float = 0.0       # H2S libre, fraction toxique
+    min_alk_titree_eq_m3: float = float("nan")  # alcalinité titrée minimale (meq/L)
 
 
 @dataclass
@@ -159,7 +160,8 @@ class AdaptivePilot:
         self.max_h2s = max(self.max_h2s, h2s_tot)
         self.max_h2s_free = max(self.max_h2s_free, h2s_free)
         self.min_po4 = min(self.min_po4, po4)
-        self.min_alk = min(self.min_alk, alk)
+        # Alerte sur l'alcalinité titrée (TA = ALK modèle - P total), seule mesurable au terrain
+        self.min_alk = min(self.min_alk, alk_titree(alk, po4))
         self.max_co2_mg_l = max(self.max_co2_mg_l, co2_mg_l)
         self.max_tss = max(self.max_tss, tss)
         self.min_ph = min(self.min_ph, carb.ph)
@@ -278,7 +280,7 @@ class AdaptivePilot:
             recs.append(f"H2S libre toxique ({self.max_h2s_free:.3f} mg S/L) : purger cône central, aérer et éviter pH acide.")
 
         if self.min_alk < cfg.alk_min_alert:
-            recs.append(f"Alcalinité basse ({self.min_alk:.2f} eq/m3 < {cfg.alk_min_alert:.1f}) : tamponner au NaHCO3/CaCO3.")
+            recs.append(f"Alcalinité titrée basse ({self.min_alk:.2f} meq/L = {50.04 * self.min_alk:.0f} mg CaCO3/L < {cfg.alk_min_alert:.1f}) : tamponner au NaHCO3/CaCO3.")
         if self.min_ph < cfg.ph_min_alert or self.max_ph > cfg.ph_max_alert:
             recs.append(f"pH hors plage [{cfg.ph_min_alert:.1f}, {cfg.ph_max_alert:.1f}] ({self.min_ph:.2f}-{self.max_ph:.2f}) : corriger tampon/dégazage.")
         elif np.isfinite(self.min_ph) and (self.max_ph - self.min_ph) > cfg.ph_swing_alert:
@@ -377,6 +379,7 @@ class AdaptivePilot:
             max_h2s_mgS_L=self.max_h2s,
             recommendations=tuple(recs),
             max_h2s_free_mgS_L=self.max_h2s_free,
+            min_alk_titree_eq_m3=self.min_alk if np.isfinite(self.min_alk) else float("nan"),
         )
 
 

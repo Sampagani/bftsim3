@@ -112,3 +112,44 @@ def test_point6_bilans_fermes_avec_aliment_pauvre_en_proteines():
     res = run_v2(duration_d=3.0, fish_params=fp)
     assert max(res.drift_max.values()) < 1e-11
     assert res.y[-1, S.XF] > 0.0
+
+
+def test_point7_conversion_alcalinite_titree():
+    from bftsim3.chemistry import MOLAR_MASS_P, alk_modele, alk_titree
+    assert alk_titree(alk_modele(2.0, 31.0), 31.0) == pytest.approx(2.0)
+    assert alk_modele(2.0, 31.0) == pytest.approx(2.0 + 31.0 / MOLAR_MASS_P)
+
+
+def test_point7_alcalinite_de_terrain_convertie_a_l_entree(tmp_path):
+    from bftsim3.chemistry import MOLAR_MASS_P
+    from bftsim3.scenario import load_scenario_v2
+    f = tmp_path / "sc.yaml"
+    f.write_text("duration_d: 1.0\ninit: {water.alk_mg_caco3: 100.0, water.po4: 31.0}\n",
+                 encoding="utf-8")
+    cfg = load_scenario_v2(f)
+    assert cfg.init[S.ALK] == pytest.approx(100.0 / 50.04 + 31.0 / MOLAR_MASS_P)
+    assert not any("inconnu" in w for w in cfg.warnings)
+
+
+def test_point7_alerte_sur_l_alcalinite_titree():
+    from bftsim3.advisor import PilotConfig
+    from bftsim3.chemistry import MOLAR_MASS_P
+    # ALK modèle 2,5 eq/m³ mais 40 mg P/L : alcalinité titrée ~1,2 meq/L, sous le seuil de 1,6
+    res = run_v2(duration_d=1.0 / 24.0, record_min=15.0,
+                 init={S.ALK: 2.5, S.PO4: 40.0}, pilot_cfg=PilotConfig(enabled=False))
+    ta = res.y[:, S.ALK] - res.y[:, S.PO4] / MOLAR_MASS_P
+    assert res.diagnostic.min_alk_titree_eq_m3 == pytest.approx(ta.min(), abs=0.05)
+    assert any("Alcalinité titrée basse" in r for r in res.diagnostic.recommendations)
+
+
+def test_point7_phosphore_excrete_compense():
+    from bftsim3.chemistry import MOLAR_MASS_P
+    from bftsim3.fish import ALK_PER_N, CohortsL0, FishParams
+    y = run_v2(duration_d=1.0 / 24.0, record_min=60.0, n_fish=0).y[0].copy()
+    for eq, attendu_p in ((1.0, 1.0), (0.0, 0.0)):
+        fish = CohortsL0(FishParams(P_excr_alk_eq_mol=eq), 1000.0, 50.0, 10.0)
+        ex = fish.exchange(y, 15.0 / 1440.0)
+        f = fish._last_flux
+        assert f["p_diss"] > 0.0
+        alk_attendu = (f["tan"] * ALK_PER_N + attendu_p * f["p_diss"] / MOLAR_MASS_P) / fish.V
+        assert ex.rates[S.ALK] == pytest.approx(alk_attendu, rel=1e-12)

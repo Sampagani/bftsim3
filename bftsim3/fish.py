@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from bftsim3.chemistry import MOLAR_MASS_C, pka_h2s, pka_nh4, speciate_newton
+from bftsim3.chemistry import MOLAR_MASS_C, MOLAR_MASS_P, pka_h2s, pka_nh4, speciate_newton
 from bftsim3.states import COMP, S, UREA_C_PER_N
 
 _RATE_TABLE = ((0.1, 0.30), (1.0, 0.10), (5.0, 0.06), (20.0, 0.04),
@@ -131,6 +131,8 @@ class FishParams:
     ADC_DM_feed: float = 0.78
     ADC_P_pellet: float = 0.88
     ADC_phos: float = 0.75           # digestibilité du phosphore de l'aliment (P fécal = (1 - ADC) x P)
+    P_excr_alk_eq_mol: float = 1.0   # eq ALK par mol de P dissous libéré : H2PO4- compensé par un cation
+                                     # (0 = libéré comme H3PO4, comportement v3 d'origine qui acidifie l'eau)
     DE_pellet_sp: float = 14.2
     Q_ox: float = 13.56
     RQ: float = 0.83
@@ -680,7 +682,10 @@ class CohortsL0:
         V = self.V
         rates[S.TAN] = f["tan"] / V
         rates[S.UREA] = f["urea_n"] / V
-        rates[S.ALK] = f["tan"] * ALK_PER_N / V
+        # NH4+ excrété : +1 eq/14 g N ; P dissous excrété sous forme H2PO4- (cation associé) :
+        # le solveur compte le P à partir de H3PO4, donc +P_excr_alk_eq_mol eq/mol P.
+        alk_p_eq = f["p_diss"] * self.p.P_excr_alk_eq_mol / MOLAR_MASS_P   # eq/j
+        rates[S.ALK] = (f["tan"] * ALK_PER_N + alk_p_eq) / V
         rates[S.O2] = -(f["r_o2"] + f["cod_resp_floc"]) / V
         cg = f["cod_grazed"] / V
         rates[S.XS] = (f["cod_fec_xs"] + f["cod_un_xs"] + f["cod_fec_floc"]) / V - cg * f["f_xs"]
@@ -705,7 +710,9 @@ class CohortsL0:
             f["c_eaten"] + f["c_uneaten"],
             f["cod_eaten"] + f["cod_uneaten"],
             f["p_eaten"] + f["p_uneaten"],
-            0.0, 0.0,
+            # Cations minéraux de l'aliment (Ca, K, Na...) qui accompagnent le P dissous excrété :
+            # charge apportée = -ALK ajoutée (l'ALK porte la charge -1 dans COMP).
+            0.0, -alk_p_eq,
         ], dtype=float)
         closure = np.array([0.0, f["c_residual"], f["cod_residual"], 0.0, 0.0, 0.0], dtype=float)
         return FishExchange(

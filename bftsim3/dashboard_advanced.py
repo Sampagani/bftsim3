@@ -30,7 +30,7 @@ import yaml
 
 from bftsim3.advisor import FarmCheckInput, audit_farm_observations
 from bftsim3.biology import CARBON_SOURCES
-from bftsim3.chemistry import co2_sat_weiss, o2_sat_bk, pka_h2s, pka_nh4, speciate_newton
+from bftsim3.chemistry import MOLAR_MASS_P, co2_sat_weiss, o2_sat_bk, pka_h2s, pka_nh4, speciate_newton
 from bftsim3.economics import compute_economics, run_from_config
 from bftsim3.scenario import ScenarioConfig, load_scenario_v2
 from bftsim3.states import PARTICULATE_COD, S, tss_gMS_m3
@@ -226,6 +226,9 @@ def _simulate(params: dict[str, Any], yaml_path: str,
         "tan": states["TAN"], "no2": states["NO2"],
         "no3": states["NO3"], "nh3": uia, "tn": tn,
         "alk": states["ALK"], "dic": states["DIC"],
+        # Alcalinité titrée (comparable au terrain) : ALK modèle - P total
+        "alk_titree": states["ALK"] - states["PO4"] / MOLAR_MASS_P,
+        "alk_caco3": 50.04 * (states["ALK"] - states["PO4"] / MOLAR_MASS_P),
         "co2": co2free, "co2sat": co2sat, "po4": states["PO4"],
         "sal": sal, "cl": states["CL"], "tss": tss,
         "h2s_free": h2s_free, "xsed_ms_m2": xsed_ms_m2,
@@ -1056,6 +1059,10 @@ def _water(d: dict[str, Any]) -> None:
         _chart(frame, [("Phosphate (g P/m³)", "po4"), ("Chlorures (g Cl/m³)", "cl")],
                "Phosphate et chlorures", ylabel="g P/m³",
                axis2=["Chlorures (g Cl/m³)"], ylabel2="g Cl/m³", height=300)
+    _chart(frame, [("Alcalinité titrée (mg CaCO3/L)", "alk_caco3")],
+           "Alcalinité titrée (comparable à une mesure de terrain)", ylabel="mg CaCO3/L",
+           thresholds=((80.0, "alerte 80"),), height=280,
+           alt="Alcalinité titrée du bassin, hors phosphate, avec le seuil d'alerte")
 
 
 def _floc(d: dict[str, Any], cfgp: dict[str, Any]) -> None:

@@ -11,9 +11,18 @@ import yaml
 
 from bftsim3.advisor import FarmCheckInput, PilotConfig
 from bftsim3.biology import BioParams
+from bftsim3.chemistry import alk_modele
 from bftsim3.env import EnvParams
 from bftsim3.fish import FeedSpec, FishParams
 from bftsim3.states import S
+
+# Alcalinité mesurée au terrain (titration à pH 4,5), convertie en ALK du modèle par alk_modele().
+# Valeur = facteur vers meq/L.
+ALK_FIELD_KEYS: Mapping[str, float] = {
+    "water.alk_titree": 1.0,                 # meq/L (= eq/m³)
+    "water.alk_mg_caco3": 1.0 / 50.04,       # mg CaCO3/L
+}
+PO4_INIT_DEFAULT = 1.0  # g P/m³, PO4 initial par défaut de engine.run_v2 (si l'init n'en donne pas)
 
 STATE_NAME_TO_S: Mapping[str, S] = {
     "water.tan": S.TAN,
@@ -153,7 +162,11 @@ def _apply_matching_fields(dc_obj: Any, overrides: Mapping[str, Any],
 def _map_state_dict(raw_map: Mapping[str, Any], label: str,
                     warnings: list[str] | None = None) -> dict[S, float]:
     out: dict[S, float] = {}
+    ta_field: float | None = None
     for k, v in raw_map.items():
+        if k in ALK_FIELD_KEYS:
+            ta_field = _pos_finite(v, f"{label}.{k}", allow_zero=True) * ALK_FIELD_KEYS[k]
+            continue
         if k not in STATE_NAME_TO_S:
             if warnings is not None:
                 warnings.append(f"Etat inconnu ignore dans {label}: {k!r}")
@@ -165,6 +178,11 @@ def _map_state_dict(raw_map: Mapping[str, Any], label: str,
                 f"{label}.{k}={val} est interprete en g/m3 (= {val*1e-3:.3f} ppt). "
                 "Multiplier par 1000 si la valeur est en ppt."
             )
+    if ta_field is not None:
+        # Alcalinité de terrain (titrée) -> ALK du modèle (référence H3PO4) : ALK = TA + P total.
+        if S.ALK in out and warnings is not None:
+            warnings.append(f"{label}: water.alk et une alcalinité titrée sont donnés ; la valeur titrée est retenue.")
+        out[S.ALK] = alk_modele(ta_field, out.get(S.PO4, PO4_INIT_DEFAULT))
     return out
 
 
