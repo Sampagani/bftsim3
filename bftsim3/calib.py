@@ -7,6 +7,7 @@ from typing import Callable, Mapping
 
 import numpy as np
 
+from bftsim3.chemistry import alk_titree
 from bftsim3.engine import RunResult
 from bftsim3.states import S, tss_gMS_m3
 
@@ -65,6 +66,11 @@ def evaluate_observations(
                 if res.w_mean_ts is None:
                     raise ValueError("Observation w_mean_g sans population poisson")
                 mod_v = _interp_strict(res.t, res.w_mean_ts, t_obs)
+            elif k == "alk":
+                # Alcalinité de terrain = titrée : on compare à ALK modèle - P total (cf. point 7)
+                alk_m = _interp_strict(res.t, res.y[:, int(S.ALK)], t_obs)
+                po4_m = _interp_strict(res.t, res.y[:, int(S.PO4)], t_obs)
+                mod_v = alk_titree(alk_m, po4_m)
             elif k == "tss":
                 st = np.array([_interp_strict(res.t, res.y[:, i], t_obs) for i in range(S.N_STATES)])
                 mod_v = tss_gMS_m3(st, conv_vss, conv_ms, xmin_on)
@@ -181,3 +187,31 @@ def calibrate_v2(
         "rmse_fit": rmse_fit,
     }
 
+
+
+GROWTH_PARAMS: tuple[str, ...] = ("a_ED", "b_ED", "V_filt_max", "f_floc_diet_max")
+
+
+def make_fish_runner(cfg, names: tuple[str, ...] = GROWTH_PARAMS) -> Callable[[np.ndarray], RunResult]:
+    """Runner pour calibrate_v2 : vec -> run du scénario `cfg` avec ces champs de FishParams.
+
+    Usage type (point 8, recalage énergie du gain + crédit de floc sur pesées) :
+        runner = make_fish_runner(cfg)
+        x0 = np.array([getattr(cfg.fish, n) for n in GROWTH_PARAMS])
+        calibrate_v2(runner, [{"t_d": 30, "w_mean_g": 112.0}, ...], x0, lo, hi)
+    Il faut au moins 4 pesées étalées sur le cycle et l'aliment réellement distribué
+    (sinon a_ED et le crédit de floc se compensent et ne sont pas identifiables).
+    """
+    from dataclasses import replace
+
+    from bftsim3.economics import run_from_config
+
+    for n in names:
+        if not hasattr(cfg.fish, n):
+            raise ValueError(f"FishParams n'a pas de champ {n!r}")
+
+    def _run(vec: np.ndarray) -> RunResult:
+        fish = replace(cfg.fish, **{n: float(v) for n, v in zip(names, vec)})
+        return run_from_config(replace(cfg, fish=fish))
+
+    return _run

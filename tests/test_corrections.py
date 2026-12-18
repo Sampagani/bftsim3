@@ -153,3 +153,26 @@ def test_point7_phosphore_excrete_compense():
         assert f["p_diss"] > 0.0
         alk_attendu = (f["tan"] * ALK_PER_N + attendu_p * f["p_diss"] / MOLAR_MASS_P) / fish.V
         assert ex.rates[S.ALK] == pytest.approx(alk_attendu, rel=1e-12)
+
+
+def test_point7_calibration_compare_l_alcalinite_titree(run_court):
+    from bftsim3.calib import evaluate_observations
+    from bftsim3.chemistry import alk_titree
+    t = float(run_court.t[-1])
+    ta = alk_titree(run_court.y[-1, S.ALK], run_court.y[-1, S.PO4])
+    _, rmse = evaluate_observations(run_court, [{"t_d": t, "alk": ta}])
+    assert rmse["alk"] == pytest.approx(0.0, abs=1e-9)
+
+
+def test_point8_runner_de_calage_croissance():
+    import numpy as np
+
+    from bftsim3.calib import GROWTH_PARAMS, make_fish_runner
+    from bftsim3.scenario import ScenarioConfig
+    cfg = ScenarioConfig(duration_d=2.0)
+    runner = make_fish_runner(cfg)
+    x0 = np.array([getattr(cfg.fish, n) for n in GROWTH_PARAMS])
+    w_ref = runner(x0).w_mean_ts[-1]
+    x1 = x0.copy()
+    x1[0] *= 1.3                                   # a_ED plus élevé -> gain plus coûteux
+    assert runner(x1).w_mean_ts[-1] < w_ref
