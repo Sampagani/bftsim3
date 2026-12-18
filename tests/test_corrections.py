@@ -74,3 +74,14 @@ def test_point4_reglages_lus_depuis_le_yaml(tmp_path):
     assert {"salt", "po4_dose"} <= kinds
     temp = res.y[:, S.TEMP]
     assert temp.max() - temp.min() > 1.0          # amplitude thermique bien appliquée
+
+
+def test_point5_yaml_introuvable_signale_et_chemin_relatif_racine(tmp_path, monkeypatch):
+    pytest.importorskip("streamlit")
+    from bftsim3 import dashboard_advanced as dash
+    cfg = dash._base_config("n_existe_pas.yaml")
+    assert any("introuvable" in w for w in cfg.warnings)
+    # Un chemin relatif à la racine du projet est trouvé même depuis un autre dossier courant
+    monkeypatch.chdir(tmp_path)
+    assert dash._resolve_yaml("bftsim3/__init__.py") is not None
+    assert dash._yaml_signature("n_existe_pas.yaml") == ""

@@ -35,7 +35,8 @@ from bftsim3.economics import compute_economics, run_from_config
 from bftsim3.scenario import ScenarioConfig, load_scenario_v2
 from bftsim3.states import PARTICULATE_COD, S, tss_gMS_m3
 
-DEFAULT_YAML = "scenario_bftsim (2).yaml"
+# Nom attendu du YAML de base ; l'ancien nom « (2) » reste reconnu (voir _find_default_yaml).
+_DEFAULT_YAML_NAMES = ("scenario_bftsim.yaml", "scenario_bftsim (2).yaml")
 # Tolérance du solveur -> (rtol, atol, secondes de calcul par jour simulé, mesurées sur 2 cœurs).
 PRECISIONS: dict[str, tuple[float, float, float]] = {
     "Rapide": (1e-3, 1e-6, 0.07),
@@ -48,6 +49,35 @@ PRECISIONS: dict[str, tuple[float, float, float]] = {
 SCENARIO_DIR = _ROOT / "scenarios"
 SCENARIO_SCHEMA = "bftsim3-dashboard/1"
 DRAIN_MODES = ["Total MS (g MS/m²)", "Organique seul (g COD/m²)"]
+
+
+def _resolve_yaml(path: str) -> Path | None:
+    """Fichier YAML existant : chemin tel quel, puis relatif à la racine du projet, puis à scenarios/."""
+    if not str(path).strip():
+        return None
+    p = Path(path)
+    for cand in ((p,) if p.is_absolute() else (p, _ROOT / p, SCENARIO_DIR / p)):
+        if cand.is_file():
+            return cand.resolve()
+    return None
+
+
+def _find_default_yaml() -> str:
+    """Premier YAML de base trouvé (scenarios/, racine, dossier courant) ; sinon le nom attendu."""
+    for name in _DEFAULT_YAML_NAMES:
+        for base in (SCENARIO_DIR, _ROOT, Path.cwd()):
+            if (base / name).is_file():
+                return str((base / name).resolve())
+    return _DEFAULT_YAML_NAMES[0]
+
+
+def _yaml_signature(path: str) -> str:
+    """Empreinte du contenu du YAML : le cache disque se renouvelle quand le fichier change."""
+    p = _resolve_yaml(path)
+    return hashlib.sha256(p.read_bytes()).hexdigest() if p is not None else ""
+
+
+DEFAULT_YAML = _find_default_yaml()
 
 
 def _slug(name: str) -> str:
@@ -102,10 +132,16 @@ def load_scenario(name: str, folder: Path = SCENARIO_DIR) -> dict[str, Any]:
 
 # --------------------------------------------------------------------------- config
 def _base_config(path: str) -> ScenarioConfig:
-    p = Path(path)
-    if p.is_file():
-        return load_scenario_v2(p.resolve(), force_smart_pilot=True)
-    return ScenarioConfig()
+    p = _resolve_yaml(path)
+    if p is not None:
+        return load_scenario_v2(p, force_smart_pilot=True)
+    cfg = ScenarioConfig()
+    if str(path).strip():
+        cfg.warnings.append(
+            f"Scénario YAML « {path} » introuvable (dossier courant, racine du projet, "
+            f"{SCENARIO_DIR.name}/) : valeurs par défaut du moteur utilisées."
+        )
+    return cfg
 
 
 def _apply(cfg: ScenarioConfig, params: dict[str, Any]) -> ScenarioConfig:
@@ -135,8 +171,12 @@ def _clamp(val: float, lo: float, hi: float) -> float:
 
 
 # --------------------------------------------------------------------------- moteur
-def _simulate(params: dict[str, Any], yaml_path: str) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Run complet, séries dérivées et tableau d'affichage. Sans appel Streamlit."""
+def _simulate(params: dict[str, Any], yaml_path: str,
+              yaml_sig: str = "") -> tuple[dict[str, Any], dict[str, Any]]:
+    """Run complet, séries dérivées et tableau d'affichage. Sans appel Streamlit.
+
+    yaml_sig ne sert qu'à la clé du cache (contenu du YAML, voir _yaml_signature).
+    """
     cfg = _apply(_base_config(yaml_path), params)
     engine_opts = dict(params.get("engine_opts") or {})
     eco_opts = dict(params.get("eco_opts") or {})
@@ -596,7 +636,7 @@ def _sidebar() -> dict[str, Any] | None:
             with st.expander("YAML de base (avancé)", icon=":material/description:"):
                 yaml_path = st.text_input("Fichier (vide = valeurs du moteur)", DEFAULT_YAML,
                                           key="yaml_default")
-        if yaml_path.strip() and not Path(yaml_path).is_file():
+        if yaml_path.strip() and _resolve_yaml(yaml_path) is None:
             st.caption(f"`{yaml_path}` introuvable : valeurs par défaut du moteur.")
         base = _base_config(yaml_path)
         if saved is not None:
@@ -1417,7 +1457,8 @@ def main() -> None:
     try:
         with slot:
             with st.skeleton(height=420):
-                data, cfgp = _cached_simulate(params, params["yaml"])
+                data, cfgp = _cached_simulate(params, params["yaml"],
+                                              _yaml_signature(params["yaml"]))
                 _dashboard(data, cfgp, params)
     except Exception as exc:
         st.error(f"Échec de la simulation : {type(exc).__name__}: {exc}",
