@@ -1,0 +1,143 @@
+"""Comptes, rôles et journal d'activité du tableau de bord (SQLite, un seul fichier).
+
+Le fichier est ``data/bftsim.db`` à la racine du dépôt, ou le chemin donné par la variable
+d'environnement ``BFTSIM_DB``. Il est créé au premier appel. Sauvegarder ce fichier suffit à
+sauvegarder les comptes et le journal.
+
+Trois rôles, du plus limité au plus large :
+
+* ``operateur`` : lance une simulation avec les seuls réglages de conduite, voit les résultats,
+  le catalogue et la check-list terrain ;
+* ``chercheur`` : tous les réglages, enregistre des scénarios ;
+* ``admin`` : tout, plus la gestion des comptes et la lecture du journal.
+"""
+
+from __future__ import annotations
+
+import os
+import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROLES = ("operateur", "chercheur", "admin")
+LIBELLE_ROLE = {"operateur": "Opérateur", "chercheur": "Chercheur", "admin": "Administrateur"}
+
+# Ce que chaque rôle peut faire. Une seule table : les pages et les réglages la consultent.
+DROITS: dict[str, frozenset[str]] = {
+    "operateur": frozenset({"simuler", "catalogue", "terrain"}),
+    "chercheur": frozenset({"simuler", "catalogue", "terrain", "reglages_experts",
+                            "enregistrer_scenario"}),
+    "admin": frozenset({"simuler", "catalogue", "terrain", "reglages_experts",
+                        "enregistrer_scenario", "administrer"}),
+}
+
+_ROOT = Path(__file__).resolve().parents[1]
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS utilisateurs (
+    email     TEXT PRIMARY KEY,
+    nom       TEXT NOT NULL DEFAULT '',
+    role      TEXT NOT NULL CHECK (role IN ('operateur', 'chercheur', 'admin')),
+    actif     INTEGER NOT NULL DEFAULT 1,
+    cree_le   TEXT NOT NULL,
+    cree_par  TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS journal (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    horodatage  TEXT NOT NULL,
+    email       TEXT NOT NULL,
+    action      TEXT NOT NULL,
+    detail      TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS journal_horodatage ON journal (horodatage);
+"""
+
+
+def chemin_db() -> Path:
+    env = os.environ.get("BFTSIM_DB", "").strip()
+    return Path(env) if env else _ROOT / "data" / "bftsim.db"
+
+
+def _maintenant() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _norm(email: str) -> str:
+    return email.strip().lower()
+
+
+@contextmanager
+def connexion(path: Path | None = None) -> Iterator[sqlite3.Connection]:
+    p = path or chemin_db()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(p)
+    con.row_factory = sqlite3.Row
+    try:
+        con.executescript(_SCHEMA)
+        yield con
+        con.commit()
+    finally:
+        con.close()
+
+
+def admins_initiaux() -> list[str]:
+    """Adresses de ``BFTSIM_ADMINS`` (séparées par des virgules) : toujours administrateurs.
+
+    C'est ainsi qu'on crée le premier compte administrateur, avant qu'il puisse en créer d'autres.
+    """
+    return [_norm(e) for e in os.environ.get("BFTSIM_ADMINS", "").split(",") if e.strip()]
+
+
+def role_de(email: str, path: Path | None = None) -> str | None:
+    """Rôle d'un compte actif, ou None s'il n'existe pas ou est désactivé."""
+    e = _norm(email)
+    if e in admins_initiaux():
+        return "admin"
+    with connexion(path) as con:
+        row = con.execute("SELECT role FROM utilisateurs WHERE email = ? AND actif = 1",
+                          (e,)).fetchone()
+    return row["role"] if row else None
+
+
+def enregistrer_utilisateur(email: str, role: str, *, nom: str = "", actif: bool = True,
+                            par: str = "", path: Path | None = None) -> None:
+    """Crée le compte ou met à jour son rôle, son nom et son état."""
+    e = _norm(email)
+    if "@" not in e:
+        raise ValueError(f"adresse invalide : {email!r}")
+    if role not in ROLES:
+        raise ValueError(f"rôle inconnu : {role!r} (attendu : {', '.join(ROLES)})")
+    with connexion(path) as con:
+        con.execute(
+            "INSERT INTO utilisateurs (email, nom, role, actif, cree_le, cree_par) "
+            "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET "
+            "nom = excluded.nom, role = excluded.role, actif = excluded.actif",
+            (e, nom.strip(), role, int(actif), _maintenant(), _norm(par)))
+
+
+def supprimer_utilisateur(email: str, path: Path | None = None) -> bool:
+    with connexion(path) as con:
+        cur = con.execute("DELETE FROM utilisateurs WHERE email = ?", (_norm(email),))
+    return cur.rowcount > 0
+
+
+def utilisateurs(path: Path | None = None) -> list[dict[str, object]]:
+    with connexion(path) as con:
+        rows = con.execute("SELECT email, nom, role, actif, cree_le, cree_par "
+                           "FROM utilisateurs ORDER BY role DESC, email").fetchall()
+    return [dict(r) for r in rows]
+
+
+def journaliser(email: str, action: str, detail: str = "", path: Path | None = None) -> None:
+    with connexion(path) as con:
+        con.execute("INSERT INTO journal (horodatage, email, action, detail) VALUES (?, ?, ?, ?)",
+                    (_maintenant(), _norm(email) or "inconnu", action, detail))
+
+
+def lire_journal(limite: int = 500, path: Path | None = None) -> list[dict[str, object]]:
+    with connexion(path) as con:
+        rows = con.execute("SELECT horodatage, email, action, detail FROM journal "
+                           "ORDER BY id DESC LIMIT ?", (int(limite),)).fetchall()
+    return [dict(r) for r in rows]

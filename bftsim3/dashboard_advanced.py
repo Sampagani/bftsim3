@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sys
 from datetime import datetime
 from dataclasses import fields, is_dataclass, replace
@@ -30,6 +31,7 @@ import yaml
 
 from bftsim3.advisor import FarmCheckInput, audit_farm_observations
 from bftsim3 import catalogue as cat
+from bftsim3 import store
 from bftsim3.biology import CARBON_SOURCES
 from bftsim3.chemistry import MOLAR_MASS_P, co2_sat_weiss, o2_sat_bk, pka_h2s, pka_nh4, speciate_newton
 from bftsim3.economics import compute_economics, run_from_config
@@ -618,7 +620,28 @@ def _build_params(v: dict[str, Any], yaml_path: str, base: ScenarioConfig) -> di
     }
 
 
-def _sidebar() -> dict[str, Any] | None:
+# Réglages réservés aux rôles « chercheur » et « admin » (sections Système, Eau, Expert).
+_CLES_EXPERTES = (
+    "kla", "alpha", "alpha_tss", "cp_scale", "floc_cap", "ration_ft", "ne_on", "f_price",
+    "fee_price", "kwh_price", "water_price", "fing_price", "fixed_day", "exch_on", "exch_no3",
+    "exch_int", "salt_on", "salt_ratio", "po4_on", "po4_min", "drain_on", "drain_mode",
+    "drain_load_ms", "drain_load_cod", "drain_int", "outages", "probiotic", "prob_prot",
+    "precision", "dt_max", "record", "pilot_on", "ff_min", "hypoxia", "uia_alert", "fcr_max",
+)
+
+
+def _journaliser(email: str, action: str, detail: str = "") -> None:
+    """Le journal ne doit jamais bloquer une simulation : une erreur d'écriture est signalée."""
+    try:
+        store.journaliser(email, action, detail)
+    except Exception as exc:  # disque plein, fichier en lecture seule...
+        st.toast(f"Journal non écrit : {exc}", icon=":material/warning:")
+
+
+def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
+             email: str = "local") -> dict[str, Any] | None:
+    """Barre latérale du scénario. ``expert`` = False : seuls la durée et la conduite sont
+    modifiables, le reste vient du scénario choisi (rôle opérateur)."""
     with st.sidebar:
         st.header("Scénario", icon=":material/tune:")
         toast = st.session_state.pop("_toast", None)
@@ -638,6 +661,8 @@ def _sidebar() -> dict[str, Any] | None:
                 st.error(f"Impossible de lire « {choice} » : {exc}", icon=":material/error:")
         if saved is not None:
             yaml_path = saved["yaml"]
+        elif not expert:
+            yaml_path = DEFAULT_YAML
         else:
             with st.expander("YAML de base (avancé)", icon=":material/description:"):
                 yaml_path = st.text_input("Fichier (vide = valeurs du moteur)", DEFAULT_YAML,
@@ -657,7 +682,9 @@ def _sidebar() -> dict[str, Any] | None:
         last = st.session_state.get("params_origin")
         if last and last["choice"] == choice and last["modified"]:
             st.info(f"Réglages modifiés par rapport à « {choice} », **non enregistrés**. "
-                    "Donne-leur un nom en bas puis « Enregistrer et lancer ».",
+                    + ("Donne-leur un nom en bas puis « Enregistrer et lancer »."
+                       if peut_enregistrer else
+                       "Seul un chercheur ou un administrateur peut les enregistrer."),
                     icon=":material/edit_note:")
 
         v: dict[str, Any] = {}
@@ -690,103 +717,109 @@ def _sidebar() -> dict[str, Any] | None:
                 v["ratio_cn"] = st.slider("Ratio C:N du dosage (g COD/g N)", 8.0, 25.0,
                                           dv["ratio_cn"], 0.1)
 
-            with st.expander("Système, aliment, économie", icon=":material/eco:"):
-                v["kla"] = st.slider("k_La à 20 °C (1/h)", 1.0, 15.0, dv["kla"], 0.5)
-                v["alpha"] = st.slider("α eau chargée / eau propre", 0.3, 1.0, dv["alpha"], 0.01)
-                v["alpha_tss"] = st.number_input("α — atténuation par TSS (m³/g MS)",
-                                                 0.0, 5e-4, dv["alpha_tss"], 1e-5, format="%.5f")
-                v["cp_scale"] = st.slider("Échelle protéines aliment (table FAO)",
-                                          0.85, 1.15, dv["cp_scale"], 0.01)
-                v["floc_cap"] = st.slider(
-                    "Plafond du floc dans la ration (%)", 0, 100, dv["floc_cap"], 5,
-                    help="Floc mangé au maximum, en % de la ration de granulés (f_floc_diet_max). "
-                         "C'est lui qui limite le broutage dans le modèle : il fixe presque seul "
-                         "la part de floc dans l'énergie. Valeur du modèle : 40 %, non mesurée.")
-                v["ration_ft"] = st.checkbox("Ration modulée par T° (ration_ft_on)", dv["ration_ft"])
-                v["ne_on"] = st.checkbox("Énergie nette (NE + ed_inc 6,0)", dv["ne_on"],
-                                         help="Les deux vont ensemble : NE seule donne FCR 1,339.")
-                v["f_price"] = st.number_input("Prix poisson (u. éco./kg)", 0.0, 20.0, dv["f_price"], 0.05)
-                v["fee_price"] = st.number_input("Prix aliment (u. éco./kg)", 0.0, 10.0, dv["fee_price"], 0.05)
-                v["kwh_price"] = st.number_input("Prix électricité (u. éco./kWh)", 0.0, 1.0, dv["kwh_price"], 0.01)
-                v["water_price"] = st.number_input("Prix eau (u. éco./m³)", 0.0, 5.0, dv["water_price"], 0.05)
-                v["fing_price"] = st.number_input("Prix alevin (u. éco./poisson)", 0.0, 2.0,
-                                                  dv["fing_price"], 0.01)
-                v["fixed_day"] = st.number_input("Charges fixes / main-d'œuvre (u. éco./j)",
-                                                 0.0, 200.0, dv["fixed_day"], 1.0)
+            if expert:
+                with st.expander("Système, aliment, économie", icon=":material/eco:"):
+                    v["kla"] = st.slider("k_La à 20 °C (1/h)", 1.0, 15.0, dv["kla"], 0.5)
+                    v["alpha"] = st.slider("α eau chargée / eau propre", 0.3, 1.0, dv["alpha"], 0.01)
+                    v["alpha_tss"] = st.number_input("α — atténuation par TSS (m³/g MS)",
+                                                     0.0, 5e-4, dv["alpha_tss"], 1e-5, format="%.5f")
+                    v["cp_scale"] = st.slider("Échelle protéines aliment (table FAO)",
+                                              0.85, 1.15, dv["cp_scale"], 0.01)
+                    v["floc_cap"] = st.slider(
+                        "Plafond du floc dans la ration (%)", 0, 100, dv["floc_cap"], 5,
+                        help="Floc mangé au maximum, en % de la ration de granulés (f_floc_diet_max). "
+                             "C'est lui qui limite le broutage dans le modèle : il fixe presque seul "
+                             "la part de floc dans l'énergie. Valeur du modèle : 40 %, non mesurée.")
+                    v["ration_ft"] = st.checkbox("Ration modulée par T° (ration_ft_on)", dv["ration_ft"])
+                    v["ne_on"] = st.checkbox("Énergie nette (NE + ed_inc 6,0)", dv["ne_on"],
+                                             help="Les deux vont ensemble : NE seule donne FCR 1,339.")
+                    v["f_price"] = st.number_input("Prix poisson (u. éco./kg)", 0.0, 20.0, dv["f_price"], 0.05)
+                    v["fee_price"] = st.number_input("Prix aliment (u. éco./kg)", 0.0, 10.0, dv["fee_price"], 0.05)
+                    v["kwh_price"] = st.number_input("Prix électricité (u. éco./kWh)", 0.0, 1.0, dv["kwh_price"], 0.01)
+                    v["water_price"] = st.number_input("Prix eau (u. éco./m³)", 0.0, 5.0, dv["water_price"], 0.05)
+                    v["fing_price"] = st.number_input("Prix alevin (u. éco./poisson)", 0.0, 2.0,
+                                                      dv["fing_price"], 0.01)
+                    v["fixed_day"] = st.number_input("Charges fixes / main-d'œuvre (u. éco./j)",
+                                                     0.0, 200.0, dv["fixed_day"], 1.0)
 
-            with st.expander("Eau, sel, PO₄, sédiment, pannes", icon=":material/valve:"):
-                v["exch_on"] = st.checkbox("Échange d'eau sur NO₃", dv["exch_on"])
-                v["exch_no3"] = st.slider("NO₃ cible (g N/m³)", 50, 250, dv["exch_no3"], 10)
-                v["exch_int"] = st.slider("Intervalle d'échange (j)", 1.0, 14.0, dv["exch_int"], 1.0)
-                v["salt_on"] = st.checkbox("Protection sel auto sur NO₂ (Cl⁻/NO₂⁻)", dv["salt_on"])
-                v["salt_ratio"] = st.slider("Ratio Cl⁻ / NO₂⁻ cible", 4.0, 12.0, dv["salt_ratio"], 0.5)
-                v["po4_on"] = st.checkbox("Maintien plancher PO₄ (mg P/L)", dv["po4_on"])
-                v["po4_min"] = st.slider("Seuil déclenchement PO₄ (mg P/L)", 0.02, 0.20,
-                                         dv["po4_min"], 0.01)
-                v["drain_on"] = st.checkbox("Curage du sédiment", dv["drain_on"])
-                v["drain_mode"] = st.radio("Critère de curage", DRAIN_MODES,
-                                           index=DRAIN_MODES.index(dv["drain_mode"]),
-                                           horizontal=True)
-                if v["drain_mode"] == DRAIN_MODES[0]:
-                    v["drain_load_ms"] = st.slider(
-                        "Charge sédimentaire totale cible (g MS/m²)", 50, 400,
-                        dv["drain_load_ms_def"], 10,
-                        help="Plafonne le sédiment organique + minéral (XSED_MIN inclus).")
-                    v["drain_load_cod"] = None
-                else:
-                    v["drain_load_cod"] = st.slider(
-                        "Charge benthique organique cible (g COD/m²)", 20, 150,
-                        dv["drain_load_cod_def"], 5)
-                    v["drain_load_ms"] = None
-                v["drain_int"] = st.slider("Intervalle de curage (j)", 1.0, 14.0, dv["drain_int"], 1.0)
-                v["outages"] = st.data_editor(
-                    dv["outages"], num_rows="dynamic", key=f"outages::{choice}",
-                    column_config={
-                        "debut_j": st.column_config.NumberColumn(
-                            "Début (j)", min_value=0.0, format="%.2f"),
-                        "fin_j": st.column_config.NumberColumn(
-                            "Fin (j)", min_value=0.0, format="%.2f"),
-                        "aer_mult": st.column_config.NumberColumn(
-                            "Facteur air", min_value=0.0, max_value=1.0,
-                            default=0.0, format="%.2f"),
-                    },
-                )
-                v["probiotic"] = st.checkbox(
-                    "Probiotique tous les 15 j", dv["probiotic"],
-                    help="Effets modélisés : bactéries hétérotrophes plus rapides (max +24 %) et "
-                         "mortalité due au NH₃ réduite. Pas d'effet sur la mortalité de fond, la "
-                         "digestibilité ni le NO₂ (non significatif ou sans données).")
-                v["prob_prot"] = st.slider(
-                    "Protection NH₃ du probiotique (%)", 0, 100, dv["prob_prot"], 5,
-                    help="Baisse de la mortalité due au NH₃ libre, à pleine dose. 65 % = Liao et "
-                         "al. 2023 (mortalité au challenge NH₃ aigu 25 % → 8,75 %). Ne joue que si "
-                         "le NH₃ libre dépasse le seuil de mortalité (0,15 mg N/L).")
+                with st.expander("Eau, sel, PO₄, sédiment, pannes", icon=":material/valve:"):
+                    v["exch_on"] = st.checkbox("Échange d'eau sur NO₃", dv["exch_on"])
+                    v["exch_no3"] = st.slider("NO₃ cible (g N/m³)", 50, 250, dv["exch_no3"], 10)
+                    v["exch_int"] = st.slider("Intervalle d'échange (j)", 1.0, 14.0, dv["exch_int"], 1.0)
+                    v["salt_on"] = st.checkbox("Protection sel auto sur NO₂ (Cl⁻/NO₂⁻)", dv["salt_on"])
+                    v["salt_ratio"] = st.slider("Ratio Cl⁻ / NO₂⁻ cible", 4.0, 12.0, dv["salt_ratio"], 0.5)
+                    v["po4_on"] = st.checkbox("Maintien plancher PO₄ (mg P/L)", dv["po4_on"])
+                    v["po4_min"] = st.slider("Seuil déclenchement PO₄ (mg P/L)", 0.02, 0.20,
+                                             dv["po4_min"], 0.01)
+                    v["drain_on"] = st.checkbox("Curage du sédiment", dv["drain_on"])
+                    v["drain_mode"] = st.radio("Critère de curage", DRAIN_MODES,
+                                               index=DRAIN_MODES.index(dv["drain_mode"]),
+                                               horizontal=True)
+                    if v["drain_mode"] == DRAIN_MODES[0]:
+                        v["drain_load_ms"] = st.slider(
+                            "Charge sédimentaire totale cible (g MS/m²)", 50, 400,
+                            dv["drain_load_ms_def"], 10,
+                            help="Plafonne le sédiment organique + minéral (XSED_MIN inclus).")
+                        v["drain_load_cod"] = None
+                    else:
+                        v["drain_load_cod"] = st.slider(
+                            "Charge benthique organique cible (g COD/m²)", 20, 150,
+                            dv["drain_load_cod_def"], 5)
+                        v["drain_load_ms"] = None
+                    v["drain_int"] = st.slider("Intervalle de curage (j)", 1.0, 14.0, dv["drain_int"], 1.0)
+                    v["outages"] = st.data_editor(
+                        dv["outages"], num_rows="dynamic", key=f"outages::{choice}",
+                        column_config={
+                            "debut_j": st.column_config.NumberColumn(
+                                "Début (j)", min_value=0.0, format="%.2f"),
+                            "fin_j": st.column_config.NumberColumn(
+                                "Fin (j)", min_value=0.0, format="%.2f"),
+                            "aer_mult": st.column_config.NumberColumn(
+                                "Facteur air", min_value=0.0, max_value=1.0,
+                                default=0.0, format="%.2f"),
+                        },
+                    )
+                    v["probiotic"] = st.checkbox(
+                        "Probiotique tous les 15 j", dv["probiotic"],
+                        help="Effets modélisés : bactéries hétérotrophes plus rapides (max +24 %) et "
+                             "mortalité due au NH₃ réduite. Pas d'effet sur la mortalité de fond, la "
+                             "digestibilité ni le NO₂ (non significatif ou sans données).")
+                    v["prob_prot"] = st.slider(
+                        "Protection NH₃ du probiotique (%)", 0, 100, dv["prob_prot"], 5,
+                        help="Baisse de la mortalité due au NH₃ libre, à pleine dose. 65 % = Liao et "
+                             "al. 2023 (mortalité au challenge NH₃ aigu 25 % → 8,75 %). Ne joue que si "
+                             "le NH₃ libre dépasse le seuil de mortalité (0,15 mg N/L).")
 
-            with st.expander("Expert", icon=":material/science:"):
-                v["precision"] = st.select_slider(
-                    "Précision du solveur", list(PRECISIONS), dv["precision"],
-                    help="Rapide ≈ 5× plus vite que Référence, écart < 0,01 % sur poids, FCR, "
-                         "O₂ min et NO₃ (validé sur 180 j). Référence = ancien réglage.")
-                v["dt_max"] = st.select_slider("Pas macro (min)", [5, 15, 30], dv["dt_max"])
-                v["record"] = st.select_slider("Pas d'enregistrement (min)", [30, 60, 120], dv["record"])
-                v["pilot_on"] = st.checkbox("Pilote adaptatif", dv["pilot_on"])
-                v["ff_min"] = st.slider("Ration plancher", 0.40, 0.80, dv["ff_min"], 0.01)
-                v["hypoxia"] = st.slider("Seuil hypoxie (mg/L)", 1.5, 5.0, dv["hypoxia"], 0.1)
-                v["uia_alert"] = st.slider("Seuil NH₃ libre du pilote (mg N/L)", 0.02, 0.30,
-                                           dv["uia_alert"], 0.01)
-                v["fcr_max"] = st.slider("FCR cible max", 1.10, 1.60, dv["fcr_max"], 0.01)
+                with st.expander("Expert", icon=":material/science:"):
+                    v["precision"] = st.select_slider(
+                        "Précision du solveur", list(PRECISIONS), dv["precision"],
+                        help="Rapide ≈ 5× plus vite que Référence, écart < 0,01 % sur poids, FCR, "
+                             "O₂ min et NO₃ (validé sur 180 j). Référence = ancien réglage.")
+                    v["dt_max"] = st.select_slider("Pas macro (min)", [5, 15, 30], dv["dt_max"])
+                    v["record"] = st.select_slider("Pas d'enregistrement (min)", [30, 60, 120], dv["record"])
+                    v["pilot_on"] = st.checkbox("Pilote adaptatif", dv["pilot_on"])
+                    v["ff_min"] = st.slider("Ration plancher", 0.40, 0.80, dv["ff_min"], 0.01)
+                    v["hypoxia"] = st.slider("Seuil hypoxie (mg/L)", 1.5, 5.0, dv["hypoxia"], 0.1)
+                    v["uia_alert"] = st.slider("Seuil NH₃ libre du pilote (mg N/L)", 0.02, 0.30,
+                                               dv["uia_alert"], 0.01)
+                    v["fcr_max"] = st.slider("FCR cible max", 1.10, 1.60, dv["fcr_max"], 0.01)
+            else:
+                # Opérateur : ces réglages restent ceux du scénario choisi.
+                v.update({k: dv[k] for k in _CLES_EXPERTES})
 
             submitted = st.form_submit_button("Lancer la simulation", type="primary",
                                               icon=":material/play_arrow:", width="stretch")
-            st.divider()
-            save_name = st.text_input(
-                "Nom du nouveau scénario" if saved is None else "Nom du scénario",
-                "" if saved is None else choice,
-                placeholder="ex. Bassin 2 été 2027",
-                help="« Défaut » ne peut pas être remplacé. Garder le nom d'un scénario "
-                     "enregistré le met à jour ; un autre nom crée une copie.")
-            save_clicked = st.form_submit_button("Enregistrer et lancer",
-                                                 icon=":material/save:", width="stretch")
+            save_name, save_clicked = "", False
+            if peut_enregistrer:
+                st.divider()
+                save_name = st.text_input(
+                    "Nom du nouveau scénario" if saved is None else "Nom du scénario",
+                    "" if saved is None else choice,
+                    placeholder="ex. Bassin 2 été 2027",
+                    help="« Défaut » ne peut pas être remplacé. Garder le nom d'un scénario "
+                         "enregistré le met à jour ; un autre nom crée une copie.")
+                save_clicked = st.form_submit_button("Enregistrer et lancer",
+                                                     icon=":material/save:", width="stretch")
         st.caption(f"≈ {v['duration'] * PRECISIONS[v['precision']][2]:.0f} s estimées pour "
                    f"{v['duration']} j (précision {v['precision'].lower()}).")
 
@@ -801,9 +834,15 @@ def _sidebar() -> dict[str, Any] | None:
         st.session_state["params"] = params
         st.session_state["params_origin"] = {
             "choice": choice, "modified": (params != reference) and not save_clicked}
+        _journaliser(email, "simulation",
+                     f"scénario « {choice} », {v['duration']} j, {v['n_fish']:.0f} poissons, "
+                     f"ration {v['ration']:.2f}"
+                     + ("" if params == reference else ", réglages modifiés"))
         if save_clicked:
             existed = (SCENARIO_DIR / f"{_slug(save_name)}.yaml").is_file()
             path = save_scenario(save_name, params)
+            _journaliser(email, "scénario mis à jour" if existed else "scénario enregistré",
+                         path.stem)
             st.session_state["_toast"] = f"Scénario {'mis à jour' if existed else 'enregistré'} : {path.stem}"
             st.session_state["params_origin"] = {"choice": path.stem, "modified": False}
             if path.stem != choice:
@@ -1592,26 +1631,128 @@ def _catalogue_page() -> None:
                                icon=":material/download:")
 
 
+# --------------------------------------------------------------------------- accès
+def _auth_configuree() -> bool:
+    """Vrai si ``.streamlit/secrets.toml`` contient une section ``[auth]`` (connexion OIDC)."""
+    try:
+        return "auth" in st.secrets
+    except Exception:  # pas de fichier de secrets
+        return False
+
+
+def _fournisseurs() -> list[str]:
+    """Fournisseurs nommés ([auth.google], [auth.microsoft]…) ; vide = un seul, sans nom."""
+    try:
+        return [k for k, v in st.secrets["auth"].items() if hasattr(v, "keys")]
+    except Exception:
+        return []
+
+
+def _role_local() -> str:
+    role = os.environ.get("BFTSIM_ROLE_LOCAL", "admin").strip().lower()
+    return role if role in store.ROLES else "admin"
+
+
+def _identite() -> tuple[str, str] | None:
+    """(email, rôle) de la personne connectée, ou None après avoir affiché l'écran d'accès.
+
+    Sans section ``[auth]`` dans les secrets, l'application est en **mode local** : pas de
+    connexion, rôle donné par ``BFTSIM_ROLE_LOCAL`` (admin par défaut). Ce mode est fait pour un
+    poste personnel ; il ne protège rien s'il est exposé sur un réseau.
+    """
+    if not _auth_configuree():
+        return "local", _role_local()
+    if not st.user.get("is_logged_in", False):
+        st.title("BFTSim", icon=":material/water_drop:", anchor=False)
+        st.write("Connectez-vous pour accéder au simulateur.")
+        noms = _fournisseurs()
+        for nom in noms or [""]:
+            st.button(f"Se connecter avec {nom.capitalize()}" if nom else "Se connecter",
+                      on_click=st.login, args=(nom,) if nom else (), type="primary",
+                      icon=":material/login:", key=f"login::{nom}")
+        return None
+    email = str(st.user.get("email") or "")
+    role = store.role_de(email) if email else None
+    if role is None:
+        st.title("BFTSim", icon=":material/water_drop:", anchor=False)
+        st.error(f"Le compte **{email or 'sans adresse'}** n'a pas accès au simulateur. "
+                 "Demandez à un administrateur de l'ajouter.", icon=":material/lock:")
+        st.button("Se déconnecter", on_click=st.logout, icon=":material/logout:")
+        return None
+    if not st.session_state.get("_connexion_journalisee"):
+        st.session_state["_connexion_journalisee"] = True
+        _journaliser(email, "connexion", store.LIBELLE_ROLE[role])
+    return email, role
+
+
+def _bloc_utilisateur(email: str, role: str) -> str:
+    """Encadré de la barre latérale ; en mode local, un admin peut voir l'app comme un autre rôle."""
+    with st.sidebar:
+        if _auth_configuree():
+            st.caption(f"{email} · **{store.LIBELLE_ROLE[role]}**")
+            st.button("Se déconnecter", on_click=st.logout, icon=":material/logout:",
+                      width="stretch")
+            return role
+        if role == "admin":
+            role = st.selectbox("Mode local : voir comme", store.ROLES, index=2,
+                                format_func=store.LIBELLE_ROLE.get, key="_voir_comme",
+                                help="Sans connexion configurée, ce choix sert à vérifier ce "
+                                     "que voit chaque rôle. Il ne protège rien.")
+        else:
+            st.caption(f"Mode local · **{store.LIBELLE_ROLE[role]}**")
+    return role
+
+
 def main() -> None:
-    st.set_page_config(page_title="BFTSim v2 — tableau de bord",
+    st.set_page_config(page_title="BFTSim — tableau de bord",
                        page_icon=":material/water_drop:", layout="wide",
                        initial_sidebar_state="expanded")
-    pg = st.navigation([
-        st.Page(_simulation_page, title="Simulation", icon=":material/water_drop:", default=True),
-        st.Page(_catalogue_page, title="Catalogue", icon=":material/menu_book:"),
-    ])
-    pg.run()
+    ident = _identite()
+    if ident is None:
+        return
+    email, role = ident
+    role = _bloc_utilisateur(email, role)
+    st.session_state["_acces"] = (email, role)
+    droits = store.DROITS[role]
+
+    pages: dict[str, list[Any]] = {
+        "Bassin": [
+            st.Page(_simulation_page, title="Simulation", icon=":material/water_drop:",
+                    default=True),
+            st.Page(_terrain_page, title="Check-list terrain", icon=":material/checklist:"),
+        ],
+        "Documentation": [
+            st.Page(_catalogue_page, title="Catalogue", icon=":material/menu_book:"),
+        ],
+    }
+    if "administrer" in droits:
+        pages["Administration"] = [
+            st.Page(_comptes_page, title="Comptes et rôles", icon=":material/group:"),
+            st.Page(_journal_page, title="Journal d'activité", icon=":material/history:"),
+        ]
+    st.navigation(pages).run()
+
+
+def _acces() -> tuple[str, frozenset[str]]:
+    email, role = st.session_state.get("_acces", ("local", "operateur"))
+    return email, store.DROITS[role]
 
 
 def _simulation_page() -> None:
+    email, droits = _acces()
+    expert = "reglages_experts" in droits
     with st.container(horizontal=True, vertical_alignment="center"):
         st.title("BFTSim v2", icon=":material/water_drop:", anchor=False)
         st.badge("bassin à floc", icon=":material/science:", color="blue")
         st.badge("résultats simulés", icon=":material/query_stats:", color="gray")
     st.caption("Une cohorte agrégée, oxygène dissous en résultat : "
                "toutes les valeurs sortent du modèle, aucune n'est mesurée.")
+    if not expert:
+        st.caption("Rôle opérateur : vous réglez la durée et la conduite ; le reste vient du "
+                   "scénario choisi, préparé par un chercheur.")
 
-    params = _sidebar()
+    params = _sidebar(expert=expert, peut_enregistrer="enregistrer_scenario" in droits,
+                      email=email)
     slot = st.container()
     if params is None:
         with slot:
@@ -1630,6 +1771,96 @@ def _simulation_page() -> None:
                  icon=":material/error:")
     st.caption("Modèle BFTSim v2 · une simulation n'est pas une mesure : "
                "valider sur pilote avant décision d'investissement.")
+
+
+def _terrain_page() -> None:
+    st.title("Check-list terrain", icon=":material/checklist:", anchor=False)
+    _field_checklist()
+
+
+def _comptes_page() -> None:
+    email, droits = _acces()
+    if "administrer" not in droits:
+        st.error("Page réservée aux administrateurs.", icon=":material/lock:")
+        return
+    st.title("Comptes et rôles", icon=":material/group:", anchor=False)
+    if not _auth_configuree():
+        st.warning(
+            "**Mode local : aucune connexion n'est configurée**, donc ces comptes ne sont pas "
+            "encore appliqués. Pour les activer, ajoutez une section `[auth]` (Google ou "
+            "Microsoft) dans `.streamlit/secrets.toml` : chaque personne se connecte alors avec "
+            "son compte et reçoit le rôle défini ici.", icon=":material/info:")
+    st.caption(f"Base : `{store.chemin_db()}` · Adresses toujours administrateur "
+               f"(variable `BFTSIM_ADMINS`) : {', '.join(store.admins_initiaux()) or 'aucune'}.")
+
+    with st.form("compte", clear_on_submit=True):
+        c1, c2, c3 = st.columns([3, 2, 2])
+        adresse = c1.text_input("Adresse e-mail du compte")
+        nom = c2.text_input("Nom (facultatif)")
+        role = c3.selectbox("Rôle", store.ROLES, format_func=store.LIBELLE_ROLE.get)
+        actif = st.checkbox("Compte actif", True)
+        if st.form_submit_button("Ajouter ou mettre à jour", type="primary",
+                                 icon=":material/person_add:"):
+            if adresse.strip().lower() == email and (role != "admin" or not actif):
+                st.error("Vous ne pouvez pas retirer vos propres droits d'administrateur.",
+                         icon=":material/lock:")
+            else:
+                try:
+                    store.enregistrer_utilisateur(adresse, role, nom=nom, actif=actif, par=email)
+                    _journaliser(email, "compte enregistré",
+                                 f"{adresse.strip().lower()} → {store.LIBELLE_ROLE[role]}"
+                                 + ("" if actif else " (désactivé)"))
+                    st.success(f"Compte {adresse} enregistré.", icon=":material/check:")
+                except ValueError as exc:
+                    st.error(str(exc), icon=":material/error:")
+
+    comptes = store.utilisateurs()
+    if not comptes:
+        st.info("Aucun compte pour l'instant.", icon=":material/group_off:")
+        return
+    df = pd.DataFrame(comptes)
+    df["role"] = df["role"].map(store.LIBELLE_ROLE)
+    df["actif"] = df["actif"].astype(bool)
+    st.dataframe(df, hide_index=True, width="stretch", column_config={
+        "email": "Adresse", "nom": "Nom", "role": "Rôle", "actif": "Actif",
+        "cree_le": "Créé le (UTC)", "cree_par": "Créé par"})
+    with st.container(horizontal=True, vertical_alignment="bottom"):
+        cible = st.selectbox("Supprimer un compte", [c["email"] for c in comptes],
+                             index=None, placeholder="Choisir une adresse")
+        if st.button("Supprimer", icon=":material/delete:", disabled=cible is None):
+            if cible == email:
+                st.error("Vous ne pouvez pas supprimer votre propre compte.",
+                         icon=":material/lock:")
+            elif store.supprimer_utilisateur(str(cible)):
+                _journaliser(email, "compte supprimé", str(cible))
+                st.rerun()
+
+
+def _journal_page() -> None:
+    _, droits = _acces()
+    if "administrer" not in droits:
+        st.error("Page réservée aux administrateurs.", icon=":material/lock:")
+        return
+    st.title("Journal d'activité", icon=":material/history:", anchor=False)
+    st.caption("Connexions, simulations lancées, scénarios enregistrés et changements de "
+               "comptes, du plus récent au plus ancien (heures en UTC).")
+    lignes = store.lire_journal(limite=5000)
+    if not lignes:
+        st.info("Le journal est vide.", icon=":material/history:")
+        return
+    df = pd.DataFrame(lignes)
+    c1, c2 = st.columns(2)
+    actions = c1.multiselect("Actions", sorted(df["action"].unique()))
+    personnes = c2.multiselect("Personnes", sorted(df["email"].unique()))
+    if actions:
+        df = df[df["action"].isin(actions)]
+    if personnes:
+        df = df[df["email"].isin(personnes)]
+    st.dataframe(df, hide_index=True, width="stretch", column_config={
+        "horodatage": "Date et heure (UTC)", "email": "Personne", "action": "Action",
+        "detail": "Détail"})
+    st.download_button("Télécharger (CSV)", _csv(df), "journal_bftsim.csv", "text/csv",
+                       icon=":material/download:")
 
 
 # --------------------------------------------------------------------------- test
