@@ -6,9 +6,9 @@ sauvegarder les comptes et le journal.
 
 Trois rôles, du plus limité au plus large :
 
-* ``operateur`` : lance une simulation avec les seuls réglages de conduite, voit les résultats,
-  le catalogue et la check-list terrain ;
-* ``chercheur`` : tous les réglages, enregistre des scénarios ;
+* ``operateur`` : saisit les mesures de terrain, lance une simulation avec les seuls réglages de
+  conduite, voit les résultats, le catalogue et la check-list terrain ;
+* ``chercheur`` : tous les réglages, enregistre des scénarios, supprime des mesures ;
 * ``admin`` : tout, plus la gestion des comptes et la lecture du journal.
 """
 
@@ -26,11 +26,12 @@ LIBELLE_ROLE = {"operateur": "Opérateur", "chercheur": "Chercheur", "admin": "A
 
 # Ce que chaque rôle peut faire. Une seule table : les pages et les réglages la consultent.
 DROITS: dict[str, frozenset[str]] = {
-    "operateur": frozenset({"simuler", "catalogue", "terrain"}),
-    "chercheur": frozenset({"simuler", "catalogue", "terrain", "reglages_experts",
-                            "enregistrer_scenario"}),
-    "admin": frozenset({"simuler", "catalogue", "terrain", "reglages_experts",
-                        "enregistrer_scenario", "administrer"}),
+    "operateur": frozenset({"simuler", "catalogue", "terrain", "saisie_terrain"}),
+    "chercheur": frozenset({"simuler", "catalogue", "terrain", "saisie_terrain",
+                            "corriger_mesures", "reglages_experts", "enregistrer_scenario"}),
+    "admin": frozenset({"simuler", "catalogue", "terrain", "saisie_terrain",
+                        "corriger_mesures", "reglages_experts", "enregistrer_scenario",
+                        "administrer"}),
 }
 
 _ROOT = Path(__file__).resolve().parents[1]

@@ -13,7 +13,7 @@ import hashlib
 import json
 import os
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from dataclasses import fields, is_dataclass, replace
 from pathlib import Path
 from typing import Any, Sequence
@@ -32,6 +32,7 @@ import yaml
 from bftsim3.advisor import FarmCheckInput, audit_farm_observations
 from bftsim3 import catalogue as cat
 from bftsim3 import store
+from bftsim3 import terrain
 from bftsim3.biology import CARBON_SOURCES
 from bftsim3.chemistry import MOLAR_MASS_P, co2_sat_weiss, o2_sat_bk, pka_h2s, pka_nh4, speciate_newton
 from bftsim3.economics import compute_economics, run_from_config
@@ -1706,7 +1707,7 @@ def _bloc_utilisateur(email: str, role: str) -> str:
 def main() -> None:
     st.set_page_config(page_title="BFTSim — tableau de bord",
                        page_icon=":material/water_drop:", layout="wide",
-                       initial_sidebar_state="expanded")
+                       initial_sidebar_state="auto")
     ident = _identite()
     if ident is None:
         return
@@ -1719,6 +1720,8 @@ def main() -> None:
         "Bassin": [
             st.Page(_simulation_page, title="Simulation", icon=":material/water_drop:",
                     default=True),
+            st.Page(_saisie_page, title="Saisie terrain", icon=":material/edit_note:"),
+            st.Page(_mesures_page, title="Mesures", icon=":material/monitoring:"),
             st.Page(_terrain_page, title="Check-list terrain", icon=":material/checklist:"),
         ],
         "Documentation": [
@@ -1776,6 +1779,226 @@ def _simulation_page() -> None:
 def _terrain_page() -> None:
     st.title("Check-list terrain", icon=":material/checklist:", anchor=False)
     _field_checklist()
+
+
+# --------------------------------------------------------------------------- terrain
+_NOUVEAU_BASSIN = "Nouveau bassin…"
+
+
+def _libelle(m: terrain.Mesure) -> str:
+    return f"{m.libelle} ({m.unite})" if m.unite else m.libelle
+
+
+def _choix_bassin(key: str, *, nouveau: bool) -> str:
+    noms = [b["bassin"] for b in terrain.bassins()]
+    options = noms + ([_NOUVEAU_BASSIN] if nouveau else [])
+    if not options:
+        return ""
+    choix = st.selectbox("Bassin", options, key=key)
+    if choix == _NOUVEAU_BASSIN:
+        return st.text_input("Nom du nouveau bassin", key=f"{key}::nom",
+                             placeholder="ex. Bassin 1").strip()
+    return str(choix)
+
+
+def _saisie_page() -> None:
+    email, droits = _acces()
+    if "saisie_terrain" not in droits:
+        st.error("Saisie non autorisée pour ce rôle.", icon=":material/lock:")
+        return
+    st.title("Saisie terrain", icon=":material/edit_note:", anchor=False)
+    st.caption("Remplissez seulement ce qui a été mesuré : une case vide n'est pas enregistrée. "
+               "Ressaisir une grandeur le même jour remplace l'ancienne valeur.")
+    jour_tab, import_tab = st.tabs(["Mesures du jour", "Import CSV / Excel"])
+
+    with jour_tab:
+        c1, c2 = st.columns(2)
+        with c1:
+            bassin = _choix_bassin("saisie_bassin", nouveau=True)
+        jour = c2.date_input("Date", value=date.today(), max_value=date.today(),
+                             format="DD/MM/YYYY", key="saisie_jour")
+        if not bassin:
+            st.info("Donnez un nom au bassin pour commencer.", icon=":material/water:")
+        else:
+            deja = terrain.tableau(bassin)
+            deja = deja[deja["jour"] == jour] if not deja.empty else deja
+            avant = deja.iloc[0].to_dict() if len(deja) else {}
+            if avant:
+                st.info("Des mesures existent déjà pour ce jour : elles sont pré-remplies et "
+                        "seront remplacées par vos modifications.", icon=":material/history:")
+            with st.form(f"saisie::{bassin}::{jour}"):
+                valeurs: dict[str, float | None] = {}
+                for groupe in terrain.GROUPES:
+                    st.markdown(f"**{groupe}**")
+                    mesures = [m for m in terrain.MESURES if m.groupe == groupe]
+                    cols = st.columns(2)
+                    for i, m in enumerate(mesures):
+                        v0 = avant.get(m.cle)
+                        valeurs[m.cle] = cols[i % 2].number_input(
+                            _libelle(m), min_value=m.mini, max_value=m.maxi, step=m.pas,
+                            value=None if v0 is None or pd.isna(v0) else float(v0),
+                            format="%.2f" if m.pas < 0.1 else ("%.1f" if m.pas < 1 else "%.0f"),
+                            help=m.aide or None)
+                rem0 = avant.get("remarque")
+                remarque = st.text_area("Remarque (observation, incident, traitement…)",
+                                        "" if rem0 is None or pd.isna(rem0) else str(rem0))
+                ok = st.form_submit_button("Enregistrer", type="primary",
+                                           icon=":material/save:", width="stretch")
+            if ok:
+                try:
+                    propres, msgs = terrain.controler(valeurs)
+                    if not propres and not remarque.strip():
+                        st.warning("Aucune valeur saisie.", icon=":material/info:")
+                    else:
+                        n = terrain.enregistrer(bassin, jour, propres, par=email,
+                                                remarque=remarque)
+                        _journaliser(email, "mesures saisies",
+                                     f"{bassin}, {jour:%d/%m/%Y} : {n} valeur(s)")
+                        st.success(f"{n} valeur(s) enregistrée(s) pour {bassin} le "
+                                   f"{jour:%d/%m/%Y}.", icon=":material/check:")
+                        for msg in msgs:
+                            st.warning(msg, icon=":material/warning:")
+                except ValueError as exc:
+                    st.error(str(exc), icon=":material/error:")
+
+    with import_tab:
+        st.write("Une ligne par jour et par bassin, une colonne par grandeur. Les noms de "
+                 "colonnes du modèle ci-dessous sont reconnus, ainsi que les libellés usuels "
+                 "(oxygène, nitrite, alcalinité, MES…). Séparateur `;` ou `,`, dates "
+                 "`2027-03-01` ou `01/03/2027`.")
+        st.download_button("Télécharger le modèle (CSV)", terrain.modele_import(),
+                           "modele_mesures_bftsim.csv", "text/csv",
+                           icon=":material/download:")
+        with st.expander("Colonnes et unités attendues", icon=":material/table_view:"):
+            st.dataframe(pd.DataFrame([{"colonne": m.cle, "grandeur": m.libelle,
+                                        "unité": m.unite, "minimum": m.mini, "maximum": m.maxi}
+                                       for m in terrain.MESURES]),
+                         hide_index=True, width="stretch")
+        noms = [b["bassin"] for b in terrain.bassins()]
+        defaut = st.selectbox("Bassin si le fichier n'a pas de colonne « bassin »",
+                              [""] + noms, key="import_bassin") or st.text_input(
+            "… ou nom d'un nouveau bassin", key="import_bassin_nouveau")
+        fichier = st.file_uploader("Fichier de mesures", type=["csv", "xlsx", "xls"])
+        if fichier is not None:
+            try:
+                df, ignorees = terrain.lire_fichier(fichier.name, fichier.getvalue(),
+                                                    str(defaut))
+            except Exception as exc:
+                st.error(f"Lecture impossible : {exc}", icon=":material/error:")
+                return
+            if ignorees:
+                st.warning("Colonnes ignorées (non reconnues) : " + ", ".join(ignorees),
+                           icon=":material/warning:")
+            st.dataframe(df, hide_index=True, width="stretch")
+            st.caption(f"{len(df)} ligne(s), bassins : {', '.join(sorted(df['bassin'].unique()))}.")
+            if st.button("Importer ces mesures", type="primary", icon=":material/upload:"):
+                n, erreurs = terrain.importer(df, par=email)
+                if erreurs:
+                    st.error("Rien n'a été importé. Corrigez le fichier :\n\n- "
+                             + "\n- ".join(erreurs), icon=":material/error:")
+                else:
+                    _journaliser(email, "mesures importées",
+                                 f"{fichier.name} : {n} valeur(s), {len(df)} ligne(s)")
+                    st.success(f"{n} valeur(s) importée(s).", icon=":material/check:")
+
+
+def _mesures_page() -> None:
+    email, droits = _acces()
+    st.title("Mesures de terrain", icon=":material/monitoring:", anchor=False)
+    bassin = _choix_bassin("mesures_bassin", nouveau=False)
+    if not bassin:
+        st.info("Aucune mesure pour l'instant : commencez par la page « Saisie terrain ».",
+                icon=":material/edit_note:")
+        return
+    info = {b["bassin"]: b for b in terrain.bassins()}[bassin]
+    debut = date.fromisoformat(info["mise_en_eau"]) if info.get("mise_en_eau") else None
+
+    with st.expander("Fiche du bassin" + ("" if debut else " — date de mise en eau à renseigner"),
+                     expanded=debut is None, icon=":material/water:"):
+        with st.form(f"fiche::{bassin}", border=False):
+            c1, c2, c3 = st.columns(3)
+            d = c1.date_input("Mise en eau des poissons (jour 0)", value=debut,
+                              format="DD/MM/YYYY")
+            vol = c2.number_input("Volume (m³)", 0.0, 1e5, info.get("volume_m3"), 1.0)
+            nf = c3.number_input("Poissons empoissonnés", 0.0, 1e7, info.get("n_poissons"), 100.0)
+            if st.form_submit_button("Enregistrer la fiche", icon=":material/save:"):
+                terrain.regler_bassin(bassin, mise_en_eau=d, volume_m3=vol, n_poissons=nf)
+                _journaliser(email, "fiche bassin", f"{bassin} : mise en eau {d}")
+                st.rerun()
+
+    df = terrain.tableau(bassin)
+    if df.empty:
+        st.info("Ce bassin n'a pas encore de mesures.", icon=":material/edit_note:")
+        return
+    ref = debut or df["jour"].min()
+    df.insert(2, "t", [(j - ref).days for j in df["jour"]])
+
+    present = [m for m in terrain.MESURES if m.cle in df.columns and df[m.cle].notna().any()]
+    with st.container(horizontal=True):
+        st.metric("Jours mesurés", len(df))
+        st.metric("Dernière mesure", f"{df['jour'].max():%d/%m/%Y}")
+        if debut:
+            st.metric("Jour du cycle", (date.today() - debut).days)
+        if "poids_moyen" in df.columns and df["poids_moyen"].notna().any():
+            st.metric("Dernier poids moyen", f"{df['poids_moyen'].dropna().iloc[-1]:.0f} g")
+
+    choix = st.multiselect(
+        "Grandeurs à tracer", [m.cle for m in present] + (
+            ["nh3_libre"] if "nh3_libre" in df.columns and df["nh3_libre"].notna().any() else []),
+        default=[c for c in ("o2", "tan", "no2", "poids_moyen") if c in df.columns],
+        format_func=lambda c: _libelle(terrain.PAR_CLE[c]) if c in terrain.PAR_CLE
+        else "NH₃ libre (mg N/L)")
+    cols = st.columns(2)
+    for i, cle in enumerate(choix):
+        lab = _libelle(terrain.PAR_CLE[cle]) if cle in terrain.PAR_CLE else "NH₃ libre (mg N/L)"
+        seuils = [(s, f"{'min' if sens == '<' else 'max'} {s:g}")
+                  for c, (sens, s, _) in terrain.REPERES.items() if c == cle]
+        spec = _line(df[["t", cle]].dropna(), [(lab, cle)], ylabel="",
+                     thresholds=seuils, zoom=False, fmt="%,.3g")
+        spec["series"][0].update({"showSymbol": True, "symbolSize": 6})
+        spec["xAxis"]["name"] = "jour du cycle" if debut else "jours depuis la 1re mesure"
+        spec["xAxis"].pop("min", None)
+        with cols[i % 2]:
+            with _panel(lab):
+                st.echarts_chart(spec, height=240, alt=lab)
+
+    st.subheader("Tableau", anchor=False)
+    config = {m.cle: st.column_config.NumberColumn(_libelle(m)) for m in terrain.MESURES}
+    config.update({"jour": st.column_config.DateColumn("Date", format="DD/MM/YYYY"),
+                   "t": "Jour du cycle" if debut else "Jour (rel.)",
+                   "nh3_libre": st.column_config.NumberColumn("NH₃ libre (mg N/L)",
+                                                              format="%.3f"),
+                   "remarque": "Remarque", "bassin": None})
+    st.dataframe(df, hide_index=True, width="stretch", column_config=config)
+    st.download_button("Télécharger (CSV)", _csv(df), f"mesures_{_slug(bassin)}.csv",
+                       "text/csv", icon=":material/download:")
+
+    if "corriger_mesures" in droits:
+        with st.container(horizontal=True, vertical_alignment="bottom"):
+            j = st.selectbox("Supprimer toutes les mesures d'un jour", list(df["jour"]),
+                             index=None, format_func=lambda x: f"{x:%d/%m/%Y}",
+                             placeholder="Choisir une date")
+            if st.button("Supprimer", icon=":material/delete:", disabled=j is None):
+                n = terrain.supprimer_jour(bassin, j)
+                _journaliser(email, "mesures supprimées", f"{bassin}, {j:%d/%m/%Y} : {n} valeur(s)")
+                st.rerun()
+
+    st.subheader("Pour le calage du modèle", anchor=False)
+    if not debut:
+        st.info("Renseignez la date de mise en eau dans la fiche du bassin : elle fixe le jour 0 "
+                "qui relie vos mesures au temps du modèle.", icon=":material/event:")
+        return
+    obs = terrain.observations_calage(bassin)
+    if not obs:
+        st.info("Aucune mesure utilisable pour le calage.", icon=":material/info:")
+        return
+    st.caption("Vos mesures converties dans les unités du modèle (alcalinité en éq/m³), "
+               "prêtes pour `calibrate_v2`. Imhoff, aliment, morts et apports ne servent pas "
+               "au calage. La page Calage viendra à l'étape 5.")
+    st.dataframe(pd.DataFrame(obs), hide_index=True, width="stretch")
+    st.download_button("Télécharger les observations (JSON)",
+                       json.dumps(obs, indent=1).encode(), f"observations_{_slug(bassin)}.json",
+                       "application/json", icon=":material/download:")
 
 
 def _comptes_page() -> None:

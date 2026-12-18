@@ -1,0 +1,357 @@
+"""Mesures de terrain : définition, contrôle, stockage SQLite, import et lien avec le calage.
+
+Une mesure est une valeur pour un bassin, un jour et une grandeur (``cle``). Saisir de nouveau la
+même grandeur le même jour remplace l'ancienne valeur ; le journal d'activité garde la trace.
+
+Les unités de saisie sont celles du terrain (mg/L, mg CaCO3/L, g, kg…).
+:func:`observations_calage` les convertit dans les unités du modèle et donne des lignes
+directement utilisables par :func:`bftsim3.calib.calibrate_v2`.
+"""
+
+from __future__ import annotations
+
+import io
+import math
+import re
+import unicodedata
+from dataclasses import dataclass
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+import pandas as pd
+
+from bftsim3.chemistry import pka_nh4
+from bftsim3.store import connexion
+
+MG_CACO3_PAR_EQ = 50.04
+
+
+@dataclass(frozen=True)
+class Mesure:
+    cle: str
+    libelle: str
+    unite: str
+    mini: float                     # bornes physiques : hors de [mini, maxi] = refusé (faute de frappe)
+    maxi: float
+    groupe: str
+    pas: float = 0.1
+    cle_calage: str | None = None   # nom de l'observation dans calib.evaluate_observations
+    facteur_calage: float = 1.0     # valeur saisie × facteur = unité du modèle
+    aide: str = ""
+
+
+MESURES: tuple[Mesure, ...] = (
+    Mesure("temp", "Température", "°C", 5.0, 45.0, "Eau", 0.1, "temp"),
+    Mesure("o2", "Oxygène dissous", "mg/L", 0.0, 25.0, "Eau", 0.1, "o2",
+           aide="Mesure du matin avant aération renforcée = la plus basse de la journée."),
+    Mesure("ph", "pH", "", 3.0, 11.0, "Eau", 0.01, "ph"),
+    Mesure("tan", "Azote ammoniacal total (TAN)", "mg N/L", 0.0, 100.0, "Azote", 0.01, "tan",
+           aide="NH₄⁺ + NH₃ exprimé en azote. Un résultat en mg NH₄⁺/L se divise par 1,29."),
+    Mesure("no2", "Nitrite", "mg N/L", 0.0, 100.0, "Azote", 0.01, "no2",
+           aide="En azote. Un résultat en mg NO₂⁻/L se divise par 3,28."),
+    Mesure("no3", "Nitrate", "mg N/L", 0.0, 2000.0, "Azote", 1.0, "no3",
+           aide="En azote. Un résultat en mg NO₃⁻/L se divise par 4,43."),
+    Mesure("alk", "Alcalinité titrée", "mg CaCO₃/L", 0.0, 1000.0, "Eau", 1.0, "alk",
+           1.0 / MG_CACO3_PAR_EQ,
+           aide="Titrage au point de virage (≈ pH 4,5). Comparée à l'alcalinité titrée du modèle."),
+    Mesure("po4", "Phosphate", "mg P/L", 0.0, 500.0, "Eau", 0.01, "po4",
+           aide="En phosphore. Un résultat en mg PO₄³⁻/L se divise par 3,07."),
+    Mesure("tss", "Matières en suspension (MES)", "mg/L", 0.0, 5000.0, "Floc", 10.0, "tss",
+           aide="Filtration et pesée (g MS/m³ = mg/L)."),
+    Mesure("imhoff", "Cône Imhoff", "mL/L", 0.0, 1000.0, "Floc", 1.0,
+           aide="Volume décanté en 15–30 min. Non utilisé pour le calage : la conversion en "
+                "MES dépend du floc."),
+    Mesure("poids_moyen", "Poids moyen (pesée)", "g", 0.1, 5000.0, "Poissons", 0.1, "w_mean_g",
+           aide="Moyenne d'un échantillon pesé."),
+    Mesure("n_peses", "Poissons pesés", "nombre", 1.0, 10000.0, "Poissons", 1.0,
+           aide="Taille de l'échantillon : moins de 30 poissons donne une moyenne peu fiable."),
+    Mesure("morts", "Morts du jour", "nombre", 0.0, 1e6, "Poissons", 1.0),
+    Mesure("aliment", "Aliment distribué", "kg", 0.0, 1e5, "Conduite", 0.1),
+    Mesure("carbone", "Carbone ajouté (mélasse…)", "kg", 0.0, 1e5, "Conduite", 0.1),
+    Mesure("bicarbonate", "Bicarbonate ajouté", "kg", 0.0, 1e5, "Conduite", 0.1),
+)
+PAR_CLE = {m.cle: m for m in MESURES}
+GROUPES = tuple(dict.fromkeys(m.groupe for m in MESURES))
+
+# Repères d'alerte = seuils du pilote (advisor.PilotConfig) et de l'audit terrain.
+REPERES = {
+    "o2": ("<", 3.0, "hypoxie (seuil du pilote)"),
+    "no2": (">", 2.0, "nitrite chronique (seuil du pilote)"),
+    "tss": (">", 550.0, "approche du colmatage des branchies (seuil du pilote)"),
+    "imhoff": (">", 50.0, "floc trop chargé : purger (audit terrain)"),
+    "alk": ("<", 1.6 * MG_CACO3_PAR_EQ, "alcalinité basse : tamponner (seuil du pilote)"),
+    "po4": ("<", 0.05, "phosphore limitant (seuil du pilote)"),
+    "nh3_libre": (">", 0.08, "NH₃ libre toxique (seuil du pilote)"),
+}
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS mesures (
+    bassin    TEXT NOT NULL,
+    jour      TEXT NOT NULL,
+    cle       TEXT NOT NULL,
+    valeur    REAL NOT NULL,
+    saisi_par TEXT NOT NULL,
+    saisi_le  TEXT NOT NULL,
+    source    TEXT NOT NULL DEFAULT 'formulaire',
+    PRIMARY KEY (bassin, jour, cle)
+);
+CREATE TABLE IF NOT EXISTS remarques (
+    bassin TEXT NOT NULL, jour TEXT NOT NULL, texte TEXT NOT NULL,
+    saisi_par TEXT NOT NULL, saisi_le TEXT NOT NULL,
+    PRIMARY KEY (bassin, jour)
+);
+CREATE TABLE IF NOT EXISTS bassins (
+    bassin       TEXT PRIMARY KEY,
+    mise_en_eau  TEXT,           -- date d'empoissonnement = jour 0 du modèle
+    volume_m3    REAL,
+    n_poissons   REAL
+);
+"""
+
+
+class _Db:
+    def __init__(self, path: Path | None = None):
+        self.cm = connexion(path)
+
+    def __enter__(self):
+        self.con = self.cm.__enter__()
+        self.con.executescript(_SCHEMA)
+        return self.con
+
+    def __exit__(self, *exc):
+        return self.cm.__exit__(*exc)
+
+
+def _maintenant() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+# --------------------------------------------------------------------------- contrôles
+def nh3_libre(tan: float, ph: float, temp: float) -> float:
+    """NH₃ libre (mg N/L) à partir du TAN, du pH et de la température (même pKa que le modèle)."""
+    return tan / (1.0 + 10.0 ** (pka_nh4(temp) - ph))
+
+
+def controler(valeurs: dict[str, float | None]) -> tuple[dict[str, float], list[str]]:
+    """Garde les valeurs renseignées ; lève ValueError si une valeur est hors bornes physiques."""
+    propres: dict[str, float] = {}
+    erreurs: list[str] = []
+    for cle, v in valeurs.items():
+        if v is None or (isinstance(v, float) and math.isnan(v)):
+            continue
+        m = PAR_CLE.get(cle)
+        if m is None:
+            erreurs.append(f"grandeur inconnue : {cle}")
+            continue
+        v = float(v)
+        if not (m.mini <= v <= m.maxi):
+            erreurs.append(f"{m.libelle} = {v:g} {m.unite} : hors de la plage possible "
+                           f"[{m.mini:g} ; {m.maxi:g}] (faute de frappe ou d'unité ?)")
+            continue
+        propres[cle] = v
+    if erreurs:
+        raise ValueError(" ; ".join(erreurs))
+    return propres, alertes(propres)
+
+
+def alertes(v: dict[str, float]) -> list[str]:
+    """Messages d'alerte d'une journée de mesures (repères du pilote)."""
+    out: list[str] = []
+    vals = dict(v)
+    if {"tan", "ph", "temp"} <= vals.keys():
+        vals["nh3_libre"] = nh3_libre(vals["tan"], vals["ph"], vals["temp"])
+    for cle, (sens, seuil, texte) in REPERES.items():
+        if cle not in vals:
+            continue
+        x = vals[cle]
+        if (sens == "<" and x < seuil) or (sens == ">" and x > seuil):
+            lib = PAR_CLE[cle].libelle if cle in PAR_CLE else "NH₃ libre"
+            unite = PAR_CLE[cle].unite if cle in PAR_CLE else "mg N/L"
+            out.append(f"{lib} {x:.3g} {unite} {sens} {seuil:.3g} : {texte}")
+    if "ph" in vals and not (6.5 <= vals["ph"] <= 8.5):
+        out.append(f"pH {vals['ph']:.2f} hors de 6,5–8,5 (seuils du pilote)")
+    if "n_peses" in vals and "poids_moyen" in vals and vals["n_peses"] < 30:
+        out.append(f"Seulement {vals['n_peses']:.0f} poissons pesés : moyenne peu fiable (≥ 30 conseillé)")
+    return out
+
+
+# --------------------------------------------------------------------------- stockage
+def enregistrer(bassin: str, jour: date, valeurs: dict[str, float], *, par: str,
+                source: str = "formulaire", remarque: str = "",
+                path: Path | None = None) -> int:
+    """Enregistre (ou remplace) les valeurs d'une journée ; renvoie le nombre de valeurs écrites."""
+    b = bassin.strip()
+    if not b:
+        raise ValueError("nom de bassin vide")
+    propres, _ = controler(valeurs)
+    j, now = jour.isoformat(), _maintenant()
+    with _Db(path) as con:
+        con.execute("INSERT OR IGNORE INTO bassins (bassin) VALUES (?)", (b,))
+        con.executemany(
+            "INSERT INTO mesures (bassin, jour, cle, valeur, saisi_par, saisi_le, source) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(bassin, jour, cle) DO UPDATE SET "
+            "valeur = excluded.valeur, saisi_par = excluded.saisi_par, "
+            "saisi_le = excluded.saisi_le, source = excluded.source",
+            [(b, j, k, v, par, now, source) for k, v in propres.items()])
+        if remarque.strip():
+            con.execute("INSERT INTO remarques VALUES (?, ?, ?, ?, ?) ON CONFLICT(bassin, jour) "
+                        "DO UPDATE SET texte = excluded.texte, saisi_par = excluded.saisi_par, "
+                        "saisi_le = excluded.saisi_le", (b, j, remarque.strip(), par, now))
+    return len(propres)
+
+
+def supprimer_jour(bassin: str, jour: date, path: Path | None = None) -> int:
+    with _Db(path) as con:
+        n = con.execute("DELETE FROM mesures WHERE bassin = ? AND jour = ?",
+                        (bassin, jour.isoformat())).rowcount
+        con.execute("DELETE FROM remarques WHERE bassin = ? AND jour = ?",
+                    (bassin, jour.isoformat()))
+    return n
+
+
+def bassins(path: Path | None = None) -> list[dict[str, object]]:
+    with _Db(path) as con:
+        return [dict(r) for r in con.execute("SELECT * FROM bassins ORDER BY bassin")]
+
+
+def regler_bassin(bassin: str, *, mise_en_eau: date | None, volume_m3: float | None = None,
+                  n_poissons: float | None = None, path: Path | None = None) -> None:
+    with _Db(path) as con:
+        con.execute(
+            "INSERT INTO bassins VALUES (?, ?, ?, ?) ON CONFLICT(bassin) DO UPDATE SET "
+            "mise_en_eau = excluded.mise_en_eau, volume_m3 = excluded.volume_m3, "
+            "n_poissons = excluded.n_poissons",
+            (bassin.strip(), mise_en_eau.isoformat() if mise_en_eau else None,
+             volume_m3, n_poissons))
+
+
+def tableau(bassin: str | None = None, path: Path | None = None) -> pd.DataFrame:
+    """Mesures en tableau large : une ligne par bassin et par jour, une colonne par grandeur."""
+    with _Db(path) as con:
+        q = "SELECT bassin, jour, cle, valeur FROM mesures"
+        args: tuple = ()
+        if bassin:
+            q += " WHERE bassin = ?"
+            args = (bassin,)
+        long = pd.read_sql_query(q, con, params=args)
+        rem = pd.read_sql_query("SELECT bassin, jour, texte AS remarque FROM remarques", con)
+    if long.empty:
+        return pd.DataFrame(columns=["bassin", "jour"])
+    large = long.pivot_table(index=["bassin", "jour"], columns="cle", values="valeur",
+                             aggfunc="last").reset_index()
+    large.columns.name = None
+    ordre = [m.cle for m in MESURES if m.cle in large.columns]
+    large = large[["bassin", "jour"] + ordre].merge(rem, on=["bassin", "jour"], how="left")
+    if {"tan", "ph", "temp"} <= set(large.columns):
+        large["nh3_libre"] = [nh3_libre(t, p, c) if pd.notna(t) and pd.notna(p) and pd.notna(c)
+                              else float("nan")
+                              for t, p, c in zip(large["tan"], large["ph"], large["temp"])]
+    large["jour"] = pd.to_datetime(large["jour"]).dt.date
+    return large.sort_values(["bassin", "jour"]).reset_index(drop=True)
+
+
+# --------------------------------------------------------------------------- calage
+def observations_calage(bassin: str, path: Path | None = None) -> list[dict[str, float]]:
+    """Lignes d'observation pour ``calib.calibrate_v2`` : t_d depuis la mise en eau du bassin,
+    valeurs converties dans les unités du modèle. Les grandeurs sans équivalent modèle
+    (Imhoff, aliment, morts…) sont ignorées."""
+    info = {b["bassin"]: b for b in bassins(path)}.get(bassin)
+    if not info or not info.get("mise_en_eau"):
+        raise ValueError(f"date de mise en eau inconnue pour « {bassin} » : la renseigner "
+                         "dans la page des mesures")
+    debut = date.fromisoformat(str(info["mise_en_eau"]))
+    df = tableau(bassin, path)
+    lignes: list[dict[str, float]] = []
+    for _, r in df.iterrows():
+        t_d = float((r["jour"] - debut).days)
+        if t_d < 0:
+            continue
+        obs = {"t_d": t_d}
+        for m in MESURES:
+            if m.cle_calage and m.cle in df.columns and pd.notna(r[m.cle]):
+                obs[m.cle_calage] = float(r[m.cle]) * m.facteur_calage
+        if len(obs) > 1:
+            lignes.append(obs)
+    return lignes
+
+
+# --------------------------------------------------------------------------- import
+def _simplifier(s: str) -> str:
+    s = unicodedata.normalize("NFKD", str(s)).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "", s)
+
+
+_ALIAS = {_simplifier(m.cle): m.cle for m in MESURES}
+_ALIAS.update({_simplifier(m.libelle): m.cle for m in MESURES})
+_ALIAS.update({_simplifier(k): v for k, v in {
+    "date": "jour", "jour": "jour", "bassin": "bassin", "tank": "bassin", "pond": "bassin",
+    "temperature": "temp", "t": "temp", "oxygene": "o2", "od": "o2", "do": "o2",
+    "nh4": "tan", "ammoniac": "tan", "nitrite": "no2", "nitrate": "no3",
+    "alcalinite": "alk", "alkalinity": "alk", "mes": "tss", "poids": "poids_moyen",
+    "mortalite": "morts", "remarque": "remarque", "commentaire": "remarque",
+}.items()})
+
+
+def modele_import() -> bytes:
+    """Fichier CSV vide avec les colonnes attendues (séparateur ;)."""
+    cols = ["date", "bassin"] + [m.cle for m in MESURES] + ["remarque"]
+    exemple = {"date": "2027-03-01", "bassin": "Bassin 1", "temp": 28.4, "o2": 5.6, "ph": 7.4,
+               "tan": 0.35, "no2": 0.4, "alk": 140, "imhoff": 22, "aliment": 18.5}
+    df = pd.DataFrame([exemple], columns=cols)
+    return df.to_csv(index=False, sep=";").encode("utf-8-sig")
+
+
+def lire_fichier(nom: str, contenu: bytes, bassin_defaut: str = "") -> tuple[pd.DataFrame, list[str]]:
+    """Lit un CSV (; ou ,) ou un Excel ; renvoie le tableau normalisé et les colonnes ignorées."""
+    if nom.lower().endswith((".xlsx", ".xls")):
+        brut = pd.read_excel(io.BytesIO(contenu))
+    else:
+        texte = contenu.decode("utf-8-sig", errors="replace")
+        sep = ";" if texte.splitlines()[0].count(";") >= texte.splitlines()[0].count(",") else ","
+        brut = pd.read_csv(io.StringIO(texte), sep=sep, decimal="," if sep == ";" else ".")
+    renom, ignorees = {}, []
+    for c in brut.columns:
+        cible = _ALIAS.get(_simplifier(c))
+        if cible:
+            renom[c] = cible
+        else:
+            ignorees.append(str(c))
+    df = brut.rename(columns=renom)[list(renom.values())]
+    if "jour" not in df.columns:
+        raise ValueError("colonne « date » introuvable")
+    if "bassin" not in df.columns:
+        if not bassin_defaut.strip():
+            raise ValueError("pas de colonne « bassin » : choisir le bassin avant l'import")
+        df["bassin"] = bassin_defaut.strip()
+    iso = df["jour"].astype(str).str.match(r"^\d{4}-\d{2}-\d{2}")
+    df["jour"] = pd.to_datetime(df["jour"], dayfirst=not bool(iso.all()), errors="coerce").dt.date
+    if df["jour"].isna().any():
+        lignes = [i + 2 for i in df.index[df["jour"].isna()]]
+        raise ValueError(f"date illisible aux lignes {lignes} (format attendu 2027-03-01 "
+                         "ou 01/03/2027)")
+    for m in MESURES:
+        if m.cle in df.columns:
+            df[m.cle] = pd.to_numeric(df[m.cle].astype(str).str.replace(",", ".")
+                                      .replace({"nan": None, "": None}), errors="coerce")
+    return df, ignorees
+
+
+def importer(df: pd.DataFrame, *, par: str, path: Path | None = None) -> tuple[int, list[str]]:
+    """Enregistre un tableau lu par :func:`lire_fichier`. Tout ou rien : si une ligne est
+    invalide, rien n'est écrit. Renvoie (valeurs écrites, erreurs)."""
+    erreurs: list[str] = []
+    lots = []
+    for i, r in df.iterrows():
+        vals = {m.cle: r[m.cle] for m in MESURES if m.cle in df.columns and pd.notna(r[m.cle])}
+        try:
+            controler(vals)
+        except ValueError as exc:
+            erreurs.append(f"ligne {i + 2} : {exc}")
+            continue
+        rem = r.get("remarque")
+        lots.append((str(r["bassin"]), r["jour"], vals, "" if pd.isna(rem) else str(rem)))
+    if erreurs:
+        return 0, erreurs
+    n = sum(enregistrer(b, j, v, par=par, source="import", remarque=rem, path=path)
+            for b, j, v, rem in lots)
+    return n, []

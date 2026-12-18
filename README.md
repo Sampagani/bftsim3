@@ -42,8 +42,8 @@ Le menu de gauche dépend du rôle :
 
 | Rôle | Pages | Réglages de simulation |
 |---|---|---|
-| Opérateur | Simulation, Check-list terrain, Catalogue | durée et conduite seulement ; le reste vient du scénario choisi ; ne peut pas enregistrer de scénario |
-| Chercheur | idem | tous les réglages ; enregistre des scénarios |
+| Opérateur | Simulation, Saisie terrain, Mesures, Check-list terrain, Catalogue | durée et conduite seulement ; le reste vient du scénario choisi ; ne peut pas enregistrer de scénario ni supprimer de mesures |
+| Chercheur | idem | tous les réglages ; enregistre des scénarios ; supprime des mesures |
 | Administrateur | idem + Comptes et rôles, Journal d'activité | tous |
 
 Les comptes et le journal (connexions, simulations lancées, scénarios enregistrés, changements de comptes) sont dans un fichier SQLite : `data/bftsim.db`, ou le chemin de la variable `BFTSIM_DB`. Sauvegarder ce fichier suffit.
@@ -51,6 +51,14 @@ Les comptes et le journal (connexions, simulations lancées, scénarios enregist
 **Mode local** (par défaut) : sans connexion configurée, pas d'identification ; le rôle vient de `BFTSIM_ROLE_LOCAL` (`admin` par défaut) et un administrateur peut « voir comme » un autre rôle. Ce mode ne protège rien : ne l'exposez pas sur un réseau.
 
 **Avec connexion** (Google ou Microsoft, via `st.login`) : copier `.streamlit/secrets.toml.exemple` en `.streamlit/secrets.toml` et le remplir. Chaque personne se connecte avec son compte ; seuls les comptes ajoutés dans « Comptes et rôles » ont accès. Le premier administrateur se déclare avec `BFTSIM_ADMINS=adresse@exemple.org` (plusieurs adresses séparées par des virgules).
+
+## Mesures de terrain
+
+- **Saisie terrain** : formulaire du jour (eau, azote, floc, poissons, apports), utilisable sur téléphone. Une case vide n'est pas enregistrée ; ressaisir une grandeur le même jour remplace la valeur. Une valeur hors de la plage possible (ex. pH 74) est refusée. Les alertes reprennent les seuils du pilote (O₂ < 3, NO₂ > 2, NH₃ libre > 0,08 calculé depuis TAN, pH et température, alcalinité < 80 mg CaCO₃/L, MES > 550, Imhoff > 50).
+- **Import CSV / Excel** : une ligne par jour et par bassin. Un modèle de fichier est téléchargeable dans la page ; les en-têtes usuels en français sont reconnus. Si une ligne est invalide, rien n'est importé.
+- **Mesures** : fiche du bassin (date de mise en eau = jour 0), courbes, tableau, export CSV, et les observations converties dans les unités du modèle, prêtes pour `calibrate_v2` (`terrain.observations_calage(bassin)`).
+
+Les mesures sont dans le même fichier SQLite que les comptes.
 
 ## Tests
 
