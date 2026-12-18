@@ -83,6 +83,7 @@ class BioParams:
     b_H: float = 0.15
     b_EPS: float = 0.15
     k_H: float = 5.20
+    k_H_XF: float = 5.20             # 1/j : hydrolyse de XF ; = k_H (cinétique historique), à calibrer (0,3-1 plausible pour la fibre)
     K_X: float = 1.00
     q_den: float = 0.10
     K_NO3: float = 0.50
@@ -189,6 +190,9 @@ class BioSystem:
                 "eps_decay_min", {S.XEPS: -1.0}, closes_bio, (S.XEPS, S.O2))),
             ("hydrolysis", compile_reaction(
                 "hydrolysis", {S.XS: -1.0, S.SS: 1.0}, {}, (S.XS, S.XH))),
+            ("hydrolysis_xf", compile_reaction(
+                "hydrolysis_xf", {S.XF: -1.0, S.SS: 1.0},
+                {"N": S.TAN, "P": S.PO4, "charge": S.ALK}, (S.XF, S.XH, S.TAN, S.PO4, S.ALK))),
             ("urea_hyd", compile_reaction(
                 "urea_hyd", {S.UREA: -1.0, S.DIC: c_urea},
                 {"N": S.TAN, "charge": S.ALK}, (S.UREA,))),
@@ -330,6 +334,10 @@ class BioSystem:
         r_het_dxi = p.f_XI * r_het_dec if xh > 0.0 else 0.0
         r_eps_dmin = ft_h * p.b_EPS * xeps * f_ox if xeps > 0.0 else 0.0
         r_hyd = ft_h * p.k_H * (xs / (p.K_X * xh + xs)) * xh if (xs > 0.0 and xh > 0.0) else 0.0
+        xf = max(0.0, v[S.XF])
+        r_hyd_xf = (ft_h * p.k_H_XF * (xf / (p.K_X * xh + xf)) * xh
+                    * _monod(tan, p.K_NH4_H) * _monod(po4, p.K_PO4_het)
+                    if (xf > 0.0 and xh > 0.0 and tan > 0.0 and po4 > 0.0 and alk > 0.0) else 0.0)
         r_urea = ft_h * p.k_urea * urea if urea > 0.0 else 0.0
         r_denit = (ft_h * p.q_den * _monod(no3, p.K_NO3) * (p.K_O2_den / (p.K_O2_den + o2))
                    * _monod(ss, p.K_S) * _monod(po4, p.K_PO4_het) * xh) if (no3 > 0.0 and xh > 0.0 and ss > 0.0) else 0.0
@@ -403,7 +411,7 @@ class BioSystem:
         r_carb_dose *= 1.0 - self._route_xs
 
         out = np.array([
-            r_het_ss, r_het_mel, r_het_dmin, r_het_dxs, r_het_dxi, r_eps_dmin, r_hyd, r_urea, r_denit,
+            r_het_ss, r_het_mel, r_het_dmin, r_het_dxs, r_het_dxi, r_eps_dmin, r_hyd, r_hyd_xf, r_urea, r_denit,
             r_aob, r_nob, r_aob_dmin, r_aob_dxs, r_aob_dxi, r_nob_dmin, r_nob_dxs, r_nob_dxi,
             r_alg_nh4, r_alg_no3, r_alg_dmin, r_alg_dxs,
             r_otr, r_o2_deg, r_co2_str, r_co2_abs, r_n2_deg, r_nh3_vol, r_alk_dose, r_carb_dose,

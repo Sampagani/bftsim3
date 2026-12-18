@@ -85,3 +85,30 @@ def test_point5_yaml_introuvable_signale_et_chemin_relatif_racine(tmp_path, monk
     monkeypatch.chdir(tmp_path)
     assert dash._resolve_yaml("bftsim3/__init__.py") is not None
     assert dash._yaml_signature("n_existe_pas.yaml") == ""
+
+
+@pytest.mark.parametrize("cp", [0.28, 0.44])
+def test_point6_azote_fecal_suit_la_digestibilite(cp):
+    from bftsim3.fish import I_N_XS, CohortsL0, FeedSpec, FishParams
+    feed = FeedSpec("essai", cp=cp, ADC_P=0.88, P=0.010)
+    fp = FishParams(feeds=(feed,))
+    fish = CohortsL0(fp, 1000.0, 50.0, 10.0)
+    fish.gut_feed_g = 500.0                      # intestin plein : digestion en cours
+    fish.gut_n_g = 500.0 * cp / 6.25
+    y = run_v2(duration_d=1.0 / 24.0, record_min=60.0, n_fish=0).y[0].copy()
+    y[S.HOUR] = 3.0                              # hors repas : seules les fèces comptent
+    f = fish._fluxes(y, 15.0 / 1440.0)
+    assert f["n_dig"] > 0.0
+    n_fec_attendu = f["n_dig"] * (1.0 - feed.ADC_P)
+    n_fec_particulaire = I_N_XS * f["cod_fec_xs"]
+    assert n_fec_particulaire <= n_fec_attendu + 1e-12
+    assert f["cod_fec_xs"] + f["cod_fec_xf"] == pytest.approx(f["cod_fec"], rel=1e-12)
+    assert f["cod_fec_xf"] > 0.0                 # la DCO sans azote part en XF
+
+
+def test_point6_bilans_fermes_avec_aliment_pauvre_en_proteines():
+    from bftsim3.fish import FeedSpec, FishParams
+    fp = FishParams(feeds=(FeedSpec("g28", cp=0.28, P=0.008),))
+    res = run_v2(duration_d=3.0, fish_params=fp)
+    assert max(res.drift_max.values()) < 1e-11
+    assert res.y[-1, S.XF] > 0.0

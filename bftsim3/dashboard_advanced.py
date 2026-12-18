@@ -1306,7 +1306,7 @@ def _export(d: dict[str, Any], cfgp: dict[str, Any], cfg_hash: str,
                            f"bftsim3_synthese_{cfg_hash}.md", "text/markdown",
                            icon=":material/description:", width="stretch")
 
-    st.caption("Le CSV contient les 39 états, les dérivés (TSS, NH₃ libre, H₂S libre, "
+    st.caption("Le CSV contient les 40 états, les dérivés (TSS, NH₃ libre, H₂S libre, "
                "charge sédimentaire, saturation) et les séries de production.")
     with st.expander("Aperçu du CSV", icon=":material/table_view:"):
         st.dataframe(pd.DataFrame(_csv_columns(d)).head(8), width="stretch",

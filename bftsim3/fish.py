@@ -130,6 +130,7 @@ class FishParams:
     beta_COD_feces: float = 1.15
     ADC_DM_feed: float = 0.78
     ADC_P_pellet: float = 0.88
+    ADC_phos: float = 0.75           # digestibilité du phosphore de l'aliment (P fécal = (1 - ADC) x P)
     DE_pellet_sp: float = 14.2
     Q_ox: float = 13.56
     RQ: float = 0.83
@@ -574,7 +575,23 @@ class CohortsL0:
         cod_eaten = eaten * p.beta_COD_feed
         cod_uneaten = uneaten * p.beta_COD_feed
 
-        n_fec = I_N_XS * cod_fec
+        # Fèces : N et P réels = parts non digérées (ADC_P, ADC_phos). XS n'en porte que ce
+        # que sa composition fixe permet ; le reste de la DCO va en XF (sans N ni P) et
+        # l'excédent éventuel de N/P passe en TAN/PO4 (lixiviation).
+        n_fec_true = n_dig * (1.0 - adc_p_pellet)
+        p_fec_true = dig * p_feed_c * (1.0 - p.ADC_phos)
+        cod_fec_xs = max(0.0, min(cod_fec, n_fec_true / I_N_XS, p_fec_true / I_P_XS))
+        cod_fec_xf = cod_fec - cod_fec_xs
+        n_fec_leach = n_fec_true - I_N_XS * cod_fec_xs
+        p_fec_leach = p_fec_true - I_P_XS * cod_fec_xs
+        # Aliment perdu : composition réelle du granulé, même partage XS / XF / dissous.
+        n_un_true = uneaten * (cp / 6.25)
+        p_un_true = uneaten * p_feed_c
+        cod_un_xs = max(0.0, min(cod_uneaten, n_un_true / I_N_XS, p_un_true / I_P_XS))
+        cod_un_xf = cod_uneaten - cod_un_xs
+        n_un_leach = n_un_true - I_N_XS * cod_un_xs
+        p_un_leach = p_un_true - I_P_XS * cod_un_xs
+        n_fec = n_fec_true
         n_ret = (p.PD_fish * growth) / 6.25 if (can_catab and growth < 0.0) else (
             max(0.0, min(dP, p.PD_fish * growth)) / 6.25)
         n_dead = dead_mass * p.PD_fish / 6.25
@@ -583,12 +600,12 @@ class CohortsL0:
         catab_n = max(0.0, -tan_raw)
         f_uree = p.f_uree_basal + p.f_uree_max * uia / (p.UIA_50 + uia)
         urea_n = f_uree * p_n_diss
-        tan = (1.0 - f_uree) * p_n_diss
+        tan = (1.0 - f_uree) * p_n_diss + n_fec_leach + n_un_leach
 
         p_dig = dig * p_feed_c
         p_eaten = eaten * p_feed_c
-        p_uneaten = I_P_SS * cod_uneaten
-        p_fec = I_P_XS * cod_fec
+        p_uneaten = p_un_true
+        p_fec = p_fec_true
         if can_catab and growth < 0.0:
             p_ret = p.P_body * growth
         else:
@@ -596,7 +613,7 @@ class CohortsL0:
             p_ret = min(max(0.0, p.P_body * growth), p_abs)
         p_dead = p.P_body * dead_mass
         p_raw = p_dig + p_grazed - p_fec - p_fec_floc - p_ret
-        p_diss = max(0.0, p_raw)
+        p_diss = max(0.0, p_raw) + p_fec_leach + p_un_leach
         catab_p = max(0.0, -p_raw)
 
         cod_body = growth * ed_inc / p.Q_ox
@@ -641,7 +658,9 @@ class CohortsL0:
             "i_floc_ms": i_floc_ms, "term_filt": term_filt,
             "term_stom": term_stom, "term_cap": term_cap,
             "co2_c": co2_c, "co2_c_floc": co2_c_floc, "p_diss": p_diss,
-            "n_ret": n_ret, "n_dead": n_dead, "catab_n": catab_n, "n_uneaten": I_N_SS * cod_uneaten,
+            "n_ret": n_ret, "n_dead": n_dead, "catab_n": catab_n, "n_uneaten": n_un_true,
+            "cod_fec_xs": cod_fec_xs, "cod_fec_xf": cod_fec_xf,
+            "cod_un_xs": cod_un_xs, "cod_un_xf": cod_un_xf,
             "c_body": c_body, "c_dead": c_dead, "c_eaten": c_eaten, "c_dig": c_dig, "c_uneaten": c_uneaten, "c_residual": c_residual,
             "cod_body": cod_body, "cod_dead": cod_dead, "cod_eaten": cod_eaten, "cod_dig": cod_dig, "cod_residual": cod_residual,
             "p_ret": p_ret, "p_dead": p_dead, "catab_p": catab_p, "p_eaten": p_eaten, "p_dig": p_dig, "p_uneaten": p_uneaten,
@@ -663,9 +682,9 @@ class CohortsL0:
         rates[S.UREA] = f["urea_n"] / V
         rates[S.ALK] = f["tan"] * ALK_PER_N / V
         rates[S.O2] = -(f["r_o2"] + f["cod_resp_floc"]) / V
-        rates[S.SS] = f["cod_uneaten"] / V
         cg = f["cod_grazed"] / V
-        rates[S.XS] = (f["cod_fec"] + f["cod_fec_floc"]) / V - cg * f["f_xs"]
+        rates[S.XS] = (f["cod_fec_xs"] + f["cod_un_xs"] + f["cod_fec_floc"]) / V - cg * f["f_xs"]
+        rates[S.XF] = (f["cod_fec_xf"] + f["cod_un_xf"]) / V
         rates[S.XH] = -cg * f["f_xh"]
         rates[S.XALG] = -cg * f["f_xalg"]
         rates[S.XEPS] = -cg * f["f_xeps"]

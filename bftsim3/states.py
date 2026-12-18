@@ -1,4 +1,4 @@
-"""Variables d'état vectorisées (39 états) et vérificateur élémentaire (6 éléments)."""
+"""Variables d'état vectorisées (40 états) et vérificateur élémentaire (6 éléments)."""
 
 from __future__ import annotations
 
@@ -57,10 +57,13 @@ class S(IntEnum):
     SOLAR = 36
     WIND = 37
     AER_MULT = 38
-    N_STATES = 39
+    # Organique particulaire sans N ni P : fibre et fraction non digestible des fèces et de
+    # l'aliment perdu (N et P réels de ces apports suivent la digestibilité, pas XS).
+    XF = 39
+    N_STATES = 40
 
 
-PARTICULATE_COD: tuple[S, ...] = (S.XH, S.XS, S.XALG, S.XAOB, S.XNOB, S.XI, S.XEPS)
+PARTICULATE_COD: tuple[S, ...] = (S.XH, S.XS, S.XALG, S.XAOB, S.XNOB, S.XI, S.XEPS, S.XF)
 GRAZABLE_COD: tuple[S, ...] = (S.XH, S.XS, S.XALG, S.XEPS)
 ENV_STATES: frozenset[int] = frozenset({
     int(S.DEPTH), int(S.HOUR), int(S.TEMP), int(S.PAR),
@@ -106,6 +109,7 @@ _set_comp(S.CXH,      COD=1.0, N=0.0875, C=0.375, P=0.02)
 _set_comp(S.CXS,      COD=1.0, N=0.04, C=0.375, P=0.01)
 _set_comp(S.CXALG,    COD=1.0, N=0.10, C=0.375, P=0.0138)
 _set_comp(S.CXI,      COD=1.0, N=0.0875, C=0.375, P=0.02)
+_set_comp(S.XF,       COD=1.0, C=0.375)
 
 
 @dataclass(frozen=True)

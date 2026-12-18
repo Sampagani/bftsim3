@@ -55,6 +55,7 @@ STATE_NAME_TO_S: Mapping[str, S] = {
     "env.solar_w_m2": S.SOLAR,
     "env.wind_m_s": S.WIND,
     "env.aer_mult": S.AER_MULT,
+    "water.x_f": S.XF,
 }
 
 
