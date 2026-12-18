@@ -29,10 +29,10 @@ DROITS: dict[str, frozenset[str]] = {
     "operateur": frozenset({"simuler", "catalogue", "terrain", "saisie_terrain"}),
     "chercheur": frozenset({"simuler", "catalogue", "terrain", "saisie_terrain",
                             "corriger_mesures", "reglages_experts", "enregistrer_scenario",
-                            "comparer"}),
+                            "comparer", "calculs_longs"}),
     "admin": frozenset({"simuler", "catalogue", "terrain", "saisie_terrain",
                         "corriger_mesures", "reglages_experts", "enregistrer_scenario",
-                        "comparer", "administrer"}),
+                        "comparer", "calculs_longs", "administrer"}),
 }
 
 _ROOT = Path(__file__).resolve().parents[1]
@@ -74,7 +74,7 @@ def _norm(email: str) -> str:
 def connexion(path: Path | None = None) -> Iterator[sqlite3.Connection]:
     p = path or chemin_db()
     p.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(p)
+    con = sqlite3.connect(p, timeout=30.0)  # plusieurs processus (calculs en arrière-plan)
     con.row_factory = sqlite3.Row
     try:
         con.executescript(_SCHEMA)

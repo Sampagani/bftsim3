@@ -43,8 +43,8 @@ Le menu de gauche dépend du rôle :
 | Rôle | Pages | Réglages de simulation |
 |---|---|---|
 | Opérateur | Simulation, Saisie terrain, Mesures, Check-list terrain, Catalogue | durée et conduite seulement ; le reste vient du scénario choisi ; ne peut pas enregistrer de scénario ni supprimer de mesures |
-| Chercheur | idem + Comparer des scénarios | tous les réglages ; enregistre des scénarios ; supprime des mesures |
-| Administrateur | idem + Comparer, Comptes et rôles, Journal d'activité | tous |
+| Chercheur | idem + Comparer, Sensibilité, Optimisation, Calculs | tous les réglages ; enregistre des scénarios ; supprime des mesures |
+| Administrateur | idem + pages Chercheur, Comptes et rôles, Journal d'activité ; voit et annule tous les calculs | tous |
 
 Les comptes et le journal (connexions, simulations lancées, scénarios enregistrés, changements de comptes) sont dans un fichier SQLite : `data/bftsim.db`, ou le chemin de la variable `BFTSIM_DB`. Sauvegarder ce fichier suffit.
 
@@ -62,6 +62,22 @@ Page **Comparer des scénarios** (chercheur et administrateur) : jusqu'à 4 scé
 - Liste des réglages qui diffèrent, pour vérifier que la comparaison ne mélange pas plusieurs effets.
 
 Le modèle n'étant pas calé, lire les écarts entre scénarios plutôt que les valeurs absolues.
+
+## Calculs longs : sensibilité et optimisation
+
+Les études longues passent par une **file de calculs** (table `calculs` du fichier SQLite). Chaque calcul tourne dans un processus séparé : on peut fermer la page et revenir, et « Annuler » arrête vraiment le processus. Le tableau de bord démarre son propre travailleur (un calcul à la fois ; `BFTSIM_PARALLELES=2` pour deux). Pour un travailleur séparé, lancer le tableau de bord avec `BFTSIM_TRAVAILLEUR=0` et :
+
+```bash
+python -m bftsim3.jobs travailleur
+```
+
+N'utiliser qu'un seul des deux : au démarrage, un travailleur marque en échec les calculs restés « en cours » (serveur arrêté pendant un calcul).
+
+- **Sensibilité** : chaque paramètre au bas puis au haut de sa plage, les autres au scénario (1 + 2 × n simulations). Par défaut les 13 paramètres de l'étude de sensibilité, avec ses plages ; on peut ajouter n'importe lequel des ~300 paramètres numériques du catalogue et modifier les bornes. Résultat : graphique « tornade » pour l'indicateur choisi, tableau, CSV. Les paramètres liés sont changés ensemble (ration du pilote et du poisson, O₂ visé du pilote et de l'aération, MES cible du pilote et de la purge).
+- **Optimisation** : `optimize_management` (ration, O₂ visé, MES cible ; marge maximale sous limites O₂, NH₃ libre, nitrite, densité), depuis 1 à 4 points de départ. Résultat : réglages trouvés, scénario contre optimum (18 indicateurs), marge à chaque évaluation, avertissement si la recherche n'a pas convergé ; l'optimum peut être enregistré comme scénario. L'optimiseur tient compte désormais des options du scénario (précision, amplitude thermique, alevins, frais fixes).
+- **Calculs** : progression en direct, durée, erreurs détaillées, annulation, lien vers le résultat.
+
+**Attention, `fish.f_floc_diet_max = 0` signifie « pas de plafond » (floc illimité), pas « pas de floc ».** Le curseur affiche maintenant « sans plafond » à 0, et les plages d'étude commencent à 5 %.
 
 ## Mesures de terrain
 

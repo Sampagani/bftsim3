@@ -91,7 +91,7 @@ _PLAGES_TABLEAU: dict[str, tuple[float, float]] = {
     "pilot.o2_hypoxia": (1.5, 5.0), "pilot.uia_alert": (0.02, 0.30),
     "pilot.fcr_target_max": (1.10, 1.60),
     "fish.feed_frac": (0.60, 1.00), "fish.cp_scale": (0.85, 1.15),
-    "fish.f_floc_diet_max": (0.0, 1.0), "fish.probiotic_uia_protection": (0.0, 1.0),
+    "fish.f_floc_diet_max": (0.05, 1.0), "fish.probiotic_uia_protection": (0.0, 1.0),
     "bio.DO_cible": (3.0, 7.0), "bio.carbon_ratio": (8.0, 25.0), "bio.k_La_20": (1.0, 15.0),
     "bio.alpha_aer": (0.3, 1.0),
     "eco.fish_per_kg": (0.0, 20.0), "eco.feed_per_kg": (0.0, 10.0), "eco.kwh": (0.0, 1.0),
@@ -368,7 +368,8 @@ DESCRIPTIONS: dict[str, str] = {
     'fish.eta_max_vis': 'Capture visuelle maximale du floc (petits poissons)',
     'fish.W_vis': 'Poids au-delà duquel la capture visuelle disparaît (g)',
     'fish.R_stom_max': "Capacité de l'estomac (g d'aliment/g de poisson)",
-    'fish.f_floc_diet_max': 'Floc mangé au maximum, en part de la ration ; à caler (point 8)',
+    'fish.f_floc_diet_max': 'Floc mangé au maximum, en part de la ration ; à caler (point 8). '
+                            'Attention : 0 = aucun plafond (floc illimité), pas « sans floc »',
     'fish.edibilite_ALG': 'Part des algues consommable',
     'fish.K_refuge_ALG': "Concentration d'algues sous laquelle elles échappent au broutage",
     'fish.k_comp_grazing': 'Broutage compensatoire quand la ration est réduite',

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import sys
 from datetime import date, datetime
@@ -32,6 +33,7 @@ import yaml
 from bftsim3.advisor import FarmCheckInput, audit_farm_observations
 from bftsim3 import catalogue as cat
 from bftsim3 import comparaison as cmp
+from bftsim3 import etudes, jobs
 from bftsim3 import store
 from bftsim3 import terrain
 from bftsim3.biology import CARBON_SOURCES
@@ -727,11 +729,14 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                                                      0.0, 5e-4, dv["alpha_tss"], 1e-5, format="%.5f")
                     v["cp_scale"] = st.slider("Échelle protéines aliment (table FAO)",
                                               0.85, 1.15, dv["cp_scale"], 0.01)
-                    v["floc_cap"] = st.slider(
-                        "Plafond du floc dans la ration (%)", 0, 100, dv["floc_cap"], 5,
+                    v["floc_cap"] = st.select_slider(
+                        "Plafond du floc dans la ration", list(range(0, 105, 5)), dv["floc_cap"],
+                        format_func=lambda x: "sans plafond" if x == 0 else f"{x} %",
                         help="Floc mangé au maximum, en % de la ration de granulés (f_floc_diet_max). "
                              "C'est lui qui limite le broutage dans le modèle : il fixe presque seul "
-                             "la part de floc dans l'énergie. Valeur du modèle : 40 %, non mesurée.")
+                             "la part de floc dans l'énergie. Valeur du modèle : 40 %, non mesurée. "
+                             "Attention : à 0, le modèle ne met AUCUN plafond (floc illimité), il "
+                             "ne supprime pas le floc.")
                     v["ration_ft"] = st.checkbox("Ration modulée par T° (ration_ft_on)", dv["ration_ft"])
                     v["ne_on"] = st.checkbox("Énergie nette (NE + ed_inc 6,0)", dv["ne_on"],
                                              help="Les deux vont ensemble : NE seule donne FCR 1,339.")
@@ -1705,6 +1710,18 @@ def _bloc_utilisateur(email: str, role: str) -> str:
     return role
 
 
+_PAGES: dict[str, Any] = {}   # pages cibles de « Voir le résultat »
+
+
+@st.cache_resource
+def _travailleur() -> Any:
+    """Un seul travailleur de calculs par serveur (BFTSIM_TRAVAILLEUR=0 : aucun, par exemple
+    quand ``python -m bftsim3.jobs travailleur`` tourne à part)."""
+    if os.environ.get("BFTSIM_TRAVAILLEUR", "1").strip() == "0":
+        return None
+    return jobs.demarrer_en_fond(int(os.environ.get("BFTSIM_PARALLELES", "1")))
+
+
 def main() -> None:
     st.set_page_config(page_title="BFTSim — tableau de bord",
                        page_icon=":material/water_drop:", layout="wide",
@@ -1713,6 +1730,7 @@ def main() -> None:
     if ident is None:
         return
     email, role = ident
+    _travailleur()
     role = _bloc_utilisateur(email, role)
     st.session_state["_acces"] = (email, role)
     droits = store.DROITS[role]
@@ -1725,9 +1743,13 @@ def main() -> None:
             st.Page(_mesures_page, title="Mesures", icon=":material/monitoring:"),
             st.Page(_terrain_page, title="Check-list terrain", icon=":material/checklist:"),
         ],
-        "Recherche": [
+        "Recherche": ([
             st.Page(_comparer_page, title="Comparer des scénarios", icon=":material/compare:"),
-        ] if "comparer" in droits else [],
+        ] if "comparer" in droits else []) + ([
+            st.Page(_sensibilite_page, title="Sensibilité", icon=":material/tune:"),
+            st.Page(_optimisation_page, title="Optimisation", icon=":material/trending_up:"),
+            st.Page(_calculs_page, title="Calculs", icon=":material/pending_actions:"),
+        ] if "calculs_longs" in droits else []),
         "Documentation": [
             st.Page(_catalogue_page, title="Catalogue", icon=":material/menu_book:"),
         ],
@@ -1737,6 +1759,11 @@ def main() -> None:
             st.Page(_comptes_page, title="Comptes et rôles", icon=":material/group:"),
             st.Page(_journal_page, title="Journal d'activité", icon=":material/history:"),
         ]
+    for p in pages.get("Recherche", []):
+        if p.title == "Sensibilité":
+            _PAGES["sensibilite"] = p
+        elif p.title == "Optimisation":
+            _PAGES["optimisation"] = p
     st.navigation({k: v for k, v in pages.items() if v}).run()
 
 
@@ -1961,6 +1988,412 @@ def _comparer_page() -> None:
         st.caption("Vérifiez que seuls les réglages que vous voulez comparer changent : "
                    "sinon l'écart mélange plusieurs effets.")
         st.dataframe(ecarts.astype(str), hide_index=True, width="stretch")
+
+
+# --------------------------------------------------------------------------- calculs longs
+_LIB_IND = {k: f"{lab} ({u})" if u else lab for k, lab, u, *_ in cmp.INDICATEURS}
+
+
+def _droit_calculs() -> tuple[str, frozenset[str]] | None:
+    email, droits = _acces()
+    if "calculs_longs" not in droits:
+        st.error("Page réservée aux chercheurs et administrateurs.", icon=":material/lock:")
+        return None
+    return email, droits
+
+
+def _scenario_et_conditions(prefixe: str, precision_def: str = "Standard"
+                            ) -> tuple[str, dict[str, Any], int, str]:
+    noms = [DEFAULT_SCENARIO] + [n for n in list_scenarios() if not _is_default_name(n)]
+    c1, c2, c3 = st.columns([2, 2, 1])
+    scen = c1.selectbox("Scénario de départ", noms, key=f"{prefixe}_scen")
+    duree = c2.select_slider("Durée (jours)", [10, 30, 60, 90, 120, 150, 180], 180,
+                             key=f"{prefixe}_duree")
+    precision = c3.selectbox("Précision", list(PRECISIONS),
+                             index=list(PRECISIONS).index(precision_def), key=f"{prefixe}_prec",
+                             help="« Rapide » : écart < 0,01 % sur poids, FCR, O₂ min et NO₃ "
+                                  "par rapport à « Référence » (validé sur 180 j), ≈ 5× plus vite.")
+    params = _params_compares([scen], [], duree, precision)[0][1]
+    return scen, params, duree, precision
+
+
+def _duree_txt(secondes: float) -> str:
+    if secondes < 90:
+        return f"{secondes:.0f} s"
+    if secondes < 5400:
+        return f"{secondes / 60:.0f} min"
+    return f"{secondes / 3600:.1f} h"
+
+
+def _mes_calculs(type_: str, email: str, droits: frozenset[str]) -> list[dict[str, Any]]:
+    par = None if "administrer" in droits else email
+    return jobs.lister(par=par, type_=type_)
+
+
+def _suivi(ids: list[int]) -> None:
+    """Barres de progression des calculs actifs, rafraîchies toutes les 2 s."""
+    actifs = [j for j in (jobs.lire(i) for i in ids) if j and j["statut"] in jobs.STATUTS_ACTIFS]
+    if not actifs:
+        return
+
+    @st.fragment(run_every=2)
+    def _barres() -> None:
+        encore = False
+        for i in ids:
+            j = jobs.lire(i)
+            if j is None:
+                continue
+            if j["statut"] in jobs.STATUTS_ACTIFS:
+                encore = True
+                st.progress(j["progression"], text=f"n° {i} · {jobs.LIBELLE_STATUT[j['statut']]}"
+                                                   f" · {j['message']}")
+        if not encore:
+            st.rerun()          # rafraîchit toute la page : les résultats apparaissent
+    _barres()
+
+
+def _choisir_resultat(type_: str, email: str, droits: frozenset[str], cle: str
+                      ) -> dict[str, Any] | None:
+    tous = _mes_calculs(type_, email, droits)
+    _suivi([j["id"] for j in tous if j["statut"] in jobs.STATUTS_ACTIFS])
+    finis = [j for j in tous if j["statut"] == "termine"]
+    if not finis:
+        st.info("Aucun résultat pour l'instant. Lancez une étude dans l'onglet précédent ; "
+                "vous pouvez fermer la page pendant le calcul.", icon=":material/hourglass:")
+        return None
+    voulu = st.session_state.pop(f"{cle}_voir", None)
+    ids = [j["id"] for j in finis]
+    idx = ids.index(voulu) if voulu in ids else 0
+    jid = st.selectbox("Résultat", ids, index=idx, key=f"{cle}_res",
+                       format_func=lambda i: next(f"n° {j['id']} · {j['titre']} · "
+                                                  f"{(j['fin'] or '')[:16].replace('T', ' ')} UTC"
+                                                  for j in finis if j["id"] == i))
+    return jobs.lire(int(jid))
+
+
+def _soumis(id_: int) -> None:
+    st.success(f"Calcul n° {id_} lancé. Vous pouvez fermer la page : le résultat sera dans "
+               "l'onglet « Résultats » et dans la page « Calculs ».", icon=":material/rocket_launch:")
+
+
+# ----------------------------------------------------------------- sensibilité
+def _sensibilite_page() -> None:
+    acces = _droit_calculs()
+    if acces is None:
+        return
+    email, droits = acces
+    st.title("Sensibilité", icon=":material/tune:", anchor=False)
+    st.caption("Chaque paramètre est placé au bas puis au haut de sa plage, tous les autres "
+               "restant ceux du scénario. Le graphique classe les paramètres du plus influent au "
+               "moins influent sur l'indicateur choisi.")
+    nouveau, resultats = st.tabs(["Nouvelle étude", "Résultats"])
+
+    with nouveau:
+        scen, params, duree, precision = _scenario_et_conditions("sens")
+        candidats = {c["cle"]: c for c in etudes.candidats()}
+        choisis: list[str] = st.session_state.setdefault(
+            "sens_vars", [k for k in cat.SENSIBILITE
+                          if k in candidats and k not in ("fish.V_filt_max", "bio.mu_max_H")])
+        lignes = []
+        for k in choisis:
+            c = candidats[k]
+            # Les plages testées dans l'étude de sensibilité (plausibles) passent avant celles
+            # des curseurs, souvent plus larges que ce qui a un sens biologique.
+            bas, haut, src = ((cat.SENSIBILITE[k][0], cat.SENSIBILITE[k][1], "étude de sensibilité")
+                              if k in cat.SENSIBILITE else (c["bas"], c["haut"], c["source"]))
+            lignes.append({"inclure": True, "paramètre": k, "section": c["section"],
+                           "scénario": etudes.valeur_base(params, k), "bas": float(bas),
+                           "haut": float(haut), "origine de la plage": src})
+        st.markdown("**Paramètres étudiés** : modifiez les bornes si besoin, décochez pour exclure.")
+        table = st.data_editor(
+            pd.DataFrame(lignes), hide_index=True, width="stretch", num_rows="fixed",
+            key=f"sens_table::{scen}::{len(choisis)}",
+            disabled=["paramètre", "section", "scénario", "origine de la plage"],
+            column_config={"inclure": st.column_config.CheckboxColumn("Inclure", width="small"),
+                           "scénario": st.column_config.NumberColumn("Valeur du scénario",
+                                                                     format="%.4g"),
+                           "bas": st.column_config.NumberColumn("Bas", format="%.4g"),
+                           "haut": st.column_config.NumberColumn("Haut", format="%.4g")})
+        with st.container(horizontal=True, vertical_alignment="bottom"):
+            ajout = st.selectbox(f"Ajouter un paramètre ({len(candidats)} disponibles)",
+                                 [k for k in candidats if k not in choisis], index=None,
+                                 placeholder="Chercher : a_ED, k_La, mu_max…",
+                                 format_func=lambda k: f"{k} — {candidats[k]['section']}")
+            if st.button("Ajouter", icon=":material/add:", disabled=ajout is None):
+                choisis.append(str(ajout))
+                st.rerun()
+
+        retenus = table[table["inclure"]]
+        erreurs = [f"{r['paramètre']} : bas ≥ haut" for _, r in retenus.iterrows()
+                   if not r["bas"] < r["haut"]]
+        n_runs = 1 + 2 * len(retenus)
+        estim = n_runs * duree * PRECISIONS[precision][2]
+        for e in erreurs:
+            st.error(e, icon=":material/error:")
+        st.caption(f"{len(retenus)} paramètre(s) → {n_runs} simulations de {duree} j, "
+                   f"≈ {_duree_txt(estim)} de calcul.")
+        if st.button("Lancer l'étude", type="primary", icon=":material/play_arrow:",
+                     disabled=bool(erreurs) or retenus.empty):
+            vars_ = [{"cle": r["paramètre"], "bas": float(r["bas"]), "haut": float(r["haut"])}
+                     for _, r in retenus.iterrows()]
+            jid = jobs.soumettre("sensibilite",
+                                 f"Sensibilité · {scen} · {len(vars_)} paramètres · {duree} j",
+                                 {"params": params, "variables": vars_}, par=email)
+            _journaliser(email, "calcul lancé", f"n° {jid} sensibilité, {scen}, {n_runs} runs")
+            st.session_state["sens_voir"] = jid
+            _soumis(jid)
+
+    with resultats:
+        job = _choisir_resultat("sensibilite", email, droits, "sens")
+        if job is None:
+            return
+        r = job["resultat"]
+        ind = st.selectbox("Indicateur", list(_LIB_IND), format_func=_LIB_IND.get, key="sens_ind")
+        lignes = etudes.tornade(r, ind)
+        ref = r["base"].get(ind)
+        st.caption(f"Référence (scénario) : **{_fmt(ref, '', 4)}** {_LIB_IND[ind]} · "
+                   f"{r['duree_j']:.0f} j simulés.")
+        echecs = [x["cle"] for x in lignes if x["echec"]]
+        if echecs:
+            st.warning("Simulation en échec à une borne pour : " + ", ".join(echecs)
+                       + ". Réduisez la plage de ces paramètres.", icon=":material/warning:")
+        noms = [f"{x['cle']} ({x['bas']:g} → {x['haut']:g})" for x in lignes][::-1]
+        spec = {
+            "animation": False, "color": [cmp.PALETTE[0], cmp.PALETTE[1]],
+            "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"},
+                        "valueFormatter": "%+,.3g"},
+            "legend": {"top": 0},
+            "grid": {"left": 12, "right": 24, "top": 30, "bottom": 10, "containLabel": True},
+            "xAxis": {"type": "value", "name": "écart à la référence", "nameLocation": "middle",
+                      "nameGap": 26},
+            "yAxis": {"type": "category", "data": noms, "axisLabel": {"fontSize": 11}},
+            "series": [
+                {"name": "paramètre au bas", "type": "bar", "barGap": "10%", "barWidth": "38%",
+                 "data": [None if not math.isfinite(x["delta_bas"]) else round(x["delta_bas"], 6)
+                          for x in lignes][::-1]},
+                {"name": "paramètre au haut", "type": "bar", "barWidth": "38%",
+                 "data": [None if not math.isfinite(x["delta_haut"]) else round(x["delta_haut"], 6)
+                          for x in lignes][::-1]},
+            ],
+        }
+        with _panel(f"Effet sur : {_LIB_IND[ind]}"):
+            st.echarts_chart(spec, height=max(260, 34 * len(lignes) + 80),
+                             alt=f"Tornade de sensibilité sur {_LIB_IND[ind]}")
+        df = pd.DataFrame(lignes).drop(columns=["echec"])
+        st.dataframe(df, hide_index=True, width="stretch", column_config={
+            "cle": "Paramètre", "bas": "Bas", "haut": "Haut", "defaut": "Valeur du scénario",
+            "valeur_bas": st.column_config.NumberColumn("Indicateur au bas", format="%.4g"),
+            "valeur_haut": st.column_config.NumberColumn("Indicateur au haut", format="%.4g"),
+            "delta_bas": st.column_config.NumberColumn("Écart au bas", format="%+.4g"),
+            "delta_haut": st.column_config.NumberColumn("Écart au haut", format="%+.4g"),
+            "amplitude": st.column_config.NumberColumn("Écart max", format="%.4g")})
+        st.download_button("Télécharger (CSV)", _csv(df), f"sensibilite_{job['id']}_{ind}.csv",
+                           "text/csv", icon=":material/download:")
+        st.caption("Un paramètre « à caler » aussi influent qu'un choix de conduite signifie que "
+                   "le modèle doit être calé sur vos mesures avant de conclure sur ce choix.")
+
+
+# ----------------------------------------------------------------- optimisation
+def _optimisation_page() -> None:
+    acces = _droit_calculs()
+    if acces is None:
+        return
+    email, droits = acces
+    st.title("Optimisation de la conduite", icon=":material/trending_up:", anchor=False)
+    st.caption("Cherche la ration, l'O₂ visé et la MES cible qui donnent la meilleure marge "
+               "sans dépasser les limites sanitaires (méthode de Hooke-Jeeves, recherche locale). "
+               "Le modèle n'est pas calé : l'optimum est une piste à tester, pas une consigne.")
+    nouveau, resultats = st.tabs(["Nouvelle optimisation", "Résultats"])
+
+    with nouveau:
+        scen, params, duree, precision = _scenario_et_conditions("opt", "Rapide")
+        b = etudes.BORNES_OPT
+        st.caption(f"Plages explorées : ration {b['feed_frac'][0]}–{b['feed_frac'][1]}, "
+                   f"O₂ visé {b['target_do'][0]}–{b['target_do'][1]} mg/L, MES cible "
+                   f"{b['tss_cible'][0]:.0f}–{b['tss_cible'][1]:.0f} mg/L. Le pilote est activé "
+                   "pendant la recherche.")
+        c1, c2 = st.columns(2)
+        max_eval = c1.slider("Évaluations par départ", 10, 80, 30, 5,
+                             help="Au-delà de 40, la recherche a en général convergé.")
+        n_dep = c2.slider("Points de départ", 1, 4, 3,
+                          help="Le premier est le réglage du scénario ; les autres sont répartis "
+                               "dans les plages. Plusieurs départs limitent le risque d'optimum "
+                               "local.")
+        st.markdown("**Limites sanitaires** (un réglage qui les dépasse est pénalisé)")
+        c1, c2, c3, c4 = st.columns(4)
+        contraintes = {
+            "min_o2_limit": c1.number_input("O₂ minimum (mg/L)", 1.0, 8.0, 3.5, 0.1),
+            "max_uia_limit": c2.number_input("NH₃ libre max (mg N/L)", 0.01, 0.5, 0.08, 0.01),
+            "max_no2_limit": c3.number_input("Nitrite max (mg N/L)", 0.1, 20.0, 2.0, 0.1),
+            "max_density_kg_m3": c4.number_input("Densité max (kg/m³)", 5.0, 100.0, 35.0, 1.0),
+        }
+        estim = (max_eval * n_dep + 2) * duree * PRECISIONS[precision][2]
+        st.caption(f"Au plus {max_eval * n_dep + 2} simulations de {duree} j, "
+                   f"≈ {_duree_txt(estim)} au maximum (moins si la recherche converge avant).")
+        if st.button("Lancer l'optimisation", type="primary", icon=":material/play_arrow:"):
+            jid = jobs.soumettre("optimisation",
+                                 f"Optimisation · {scen} · {n_dep} départ(s) × {max_eval} · {duree} j",
+                                 {"params": params, "max_eval": max_eval, "n_departs": n_dep,
+                                  "contraintes": contraintes}, par=email)
+            _journaliser(email, "calcul lancé", f"n° {jid} optimisation, {scen}")
+            st.session_state["opt_voir"] = jid
+            _soumis(jid)
+
+    with resultats:
+        job = _choisir_resultat("optimisation", email, droits, "opt")
+        if job is None:
+            return
+        r = job["resultat"]
+        best = r["departs"][r["meilleur"]]
+        dep0 = r["departs"][0]["x0"]
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Ration", f"{best['feed_frac']:.3f}", f"{best['feed_frac'] - dep0[0]:+.3f}",
+                  delta_color="off")
+        c2.metric("O₂ visé (mg/L)", f"{best['target_do']:.2f}",
+                  f"{best['target_do'] - dep0[1]:+.2f}", delta_color="off")
+        c3.metric("MES cible (mg/L)", f"{best['tss_cible']:.0f}",
+                  f"{best['tss_cible'] - dep0[2]:+.0f}", delta_color="off")
+        gain = r["ind_opt"]["marge"] - r["ind_base"]["marge"]
+        c4.metric("Marge", _fmt(r["ind_opt"]["marge"], "", 0), f"{gain:+.0f}")
+        if best["penalty"] and best["penalty"] > 0:
+            st.error("Même le meilleur réglage dépasse une limite sanitaire : assouplissez les "
+                     "limites ou changez le scénario.", icon=":material/error:")
+        non_conv = [i + 1 for i, d in enumerate(r["departs"]) if d["n_eval"] >= d["max_eval"]]
+        if non_conv:
+            st.warning(f"Départ(s) {', '.join(map(str, non_conv))} arrêté(s) au nombre maximal "
+                       "d'évaluations : la recherche n'avait peut-être pas fini. Relancez avec "
+                       "plus d'évaluations.", icon=":material/warning:")
+        noms_b = {"feed_frac": "la ration", "target_do": "l'O₂ visé", "tss_cible": "la MES cible"}
+        en_borne = [f"{noms_b[k]} ({best[k]:g}, borne {'basse' if abs(best[k] - lo) < 1e-6 else 'haute'})"
+                    for k, (lo, hi) in etudes.BORNES_OPT.items()
+                    if abs(best[k] - lo) < 1e-6 or abs(best[k] - hi) < 1e-6]
+        if en_borne:
+            st.warning("Optimum au bord de la plage explorée pour " + ", ".join(en_borne)
+                       + " : le meilleur réglage est peut-être au-delà, hors de ce que "
+                       "l'optimiseur a le droit d'essayer.", icon=":material/warning:")
+        if r.get("pilote_force"):
+            st.info("Le scénario avait le pilote coupé ; l'optimum suppose le pilote activé.",
+                    icon=":material/info:")
+
+        st.subheader("Scénario contre optimum", anchor=False)
+        df = cmp.tableau_indicateurs([("Scénario", r["ind_base"]), ("Optimum", r["ind_opt"])])
+        st.dataframe(df, hide_index=True, width="stretch", column_config={
+            "Scénario": st.column_config.NumberColumn(format="%.4g"),
+            "Optimum": st.column_config.NumberColumn(format="%.4g"),
+            "écart Optimum (%)": st.column_config.NumberColumn(format="%+.1f %%")})
+
+        st.subheader("Points de départ", anchor=False)
+        dep = pd.DataFrame([{"départ": i + 1, "ration départ": d["x0"][0],
+                             "O₂ départ": d["x0"][1], "MES départ": d["x0"][2],
+                             "ration trouvée": d["feed_frac"], "O₂ trouvé": d["target_do"],
+                             "MES trouvée": d["tss_cible"], "marge": d["net_margin"],
+                             "limites respectées": not (d["penalty"] and d["penalty"] > 0),
+                             "évaluations": d["n_eval"]} for i, d in enumerate(r["departs"])])
+        st.dataframe(dep, hide_index=True, width="stretch",
+                     column_config={c: st.column_config.NumberColumn(format="%.3g")
+                                    for c in dep.columns if c not in ("départ", "évaluations",
+                                                                      "limites respectées")})
+        marges = [d["net_margin"] for d in r["departs"]]
+        if len(marges) > 1 and max(marges) - min(marges) > 0.02 * abs(max(marges)):
+            st.caption("Les départs aboutissent à des marges différentes : il existe plusieurs "
+                       "optimums locaux. Le meilleur est retenu.")
+
+        series = []
+        for i, d in enumerate(r["departs"]):
+            series.append({"name": f"départ {i + 1}", "type": "line", "showSymbol": True,
+                           "symbolSize": 5, "data": [[k + 1, round(h["net_margin"], 2)]
+                                                     for k, h in enumerate(d["history"])]})
+        with _panel("Marge à chaque évaluation", "Les points pénalisés (limites dépassées) "
+                    "restent tracés avec leur marge brute."):
+            st.echarts_chart({"animation": False, "color": list(cmp.PALETTE),
+                              "tooltip": {"trigger": "axis"}, "legend": {"top": 0},
+                              "grid": {"left": 12, "right": 18, "top": 30, "bottom": 24,
+                                       "containLabel": True},
+                              "xAxis": {"type": "value", "name": "évaluation", "min": 1},
+                              "yAxis": {"type": "value", "name": "marge", "scale": True},
+                              "series": series}, height=280, alt="Marge par évaluation")
+
+        if "enregistrer_scenario" in droits:
+            with st.container(horizontal=True, vertical_alignment="bottom"):
+                nom = st.text_input("Enregistrer l'optimum comme scénario",
+                                    placeholder="ex. Optimum ration été", key="opt_nom")
+                if st.button("Enregistrer", icon=":material/save:", disabled=not nom.strip()):
+                    if _is_default_name(nom):
+                        st.error("« Défaut » est protégé.", icon=":material/lock:")
+                    else:
+                        path = save_scenario(nom, r["params_opt"])
+                        _journaliser(email, "scénario enregistré", f"{path.stem} (optimum n° "
+                                                                   f"{job['id']})")
+                        st.success(f"Scénario « {path.stem} » enregistré : il apparaît dans "
+                                   "Simulation et Comparer.", icon=":material/check:")
+
+
+# ----------------------------------------------------------------- suivi
+def _calculs_page() -> None:
+    acces = _droit_calculs()
+    if acces is None:
+        return
+    email, droits = acces
+    admin = "administrer" in droits
+    st.title("Calculs", icon=":material/pending_actions:", anchor=False)
+    st.caption(("Tous les calculs" if admin else "Vos calculs")
+               + " : un à la fois, dans l'ordre d'arrivée"
+               + (f" ({os.environ.get('BFTSIM_PARALLELES', '1')} en parallèle)."
+                  if os.environ.get("BFTSIM_PARALLELES", "1") != "1" else ".")
+               + " Fermer la page n'arrête pas un calcul.")
+    if _travailleur() is None:
+        st.warning("Aucun travailleur dans ce serveur (BFTSIM_TRAVAILLEUR=0) : les calculs "
+                   "attendent qu'un `python -m bftsim3.jobs travailleur` tourne.",
+                   icon=":material/warning:")
+
+    def _liste() -> None:
+        liste = jobs.lister(par=None if admin else email)
+        if not liste:
+            st.info("Aucun calcul.", icon=":material/hourglass:")
+            return
+        couleurs = {"en_attente": "gray", "en_cours": "blue", "termine": "green",
+                    "echec": "red", "annule": "orange"}
+        for j in liste:
+            with st.container(border=True):
+                with st.container(horizontal=True, vertical_alignment="center"):
+                    st.markdown(f"**n° {j['id']}** · {j['titre']}")
+                    st.badge(jobs.LIBELLE_STATUT[j["statut"]], color=couleurs[j["statut"]])
+                    if j["statut"] in jobs.STATUTS_ACTIFS and (admin or j["cree_par"] == email):
+                        if st.button("Annuler", key=f"annuler::{j['id']}",
+                                     icon=":material/cancel:", type="tertiary"):
+                            jobs.annuler(j["id"])
+                            _journaliser(email, "calcul annulé", f"n° {j['id']}")
+                            st.rerun()
+                    if j["statut"] == "termine":
+                        page = {"sensibilite": "sens", "optimisation": "opt"}[j["type"]]
+                        if st.button("Voir le résultat", key=f"voir::{j['id']}",
+                                     icon=":material/visibility:", type="tertiary"):
+                            st.session_state[f"{page}_voir"] = j["id"]
+                            st.switch_page(_PAGES[j["type"]])
+                if j["statut"] == "en_cours":
+                    st.progress(j["progression"], text=j["message"])
+                debut = (j["debut"] or j["cree_le"])[:19].replace("T", " ")
+                fin = j["fin"]
+                duree = ""
+                if j["debut"] and fin:
+                    try:
+                        s = (datetime.fromisoformat(fin)
+                             - datetime.fromisoformat(j["debut"])).total_seconds()
+                        duree = f" · durée {_duree_txt(max(0.0, s))}"
+                    except (TypeError, ValueError):
+                        duree = ""
+                st.caption(f"{j['cree_par']} · lancé {debut} UTC{duree}"
+                           + (f" · {j['message']}" if j["statut"] in ("echec", "en_attente")
+                              and j["message"] else ""))
+                if j["statut"] == "echec":
+                    trace = (jobs.lire(j["id"]) or {}).get("resultat") or {}
+                    if trace.get("trace"):
+                        with st.expander("Détail de l'erreur"):
+                            st.code(trace["trace"], language=None)
+
+    actif = any(j["statut"] in jobs.STATUTS_ACTIFS
+                for j in jobs.lister(par=None if admin else email, limite=50))
+    st.fragment(run_every=2 if actif else None)(_liste)()
 
 
 # --------------------------------------------------------------------------- terrain

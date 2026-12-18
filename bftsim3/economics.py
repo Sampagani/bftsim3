@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 import numpy as np
@@ -156,16 +157,31 @@ def optimize_management(
     max_no2_limit: float = 2.0,
     max_h2s_limit: float | None = None,
     max_density_kg_m3: float = 35.0,
+    x0: Sequence[float] | None = None,
+    engine_opts: Mapping[str, Any] | None = None,
+    eco_opts: Mapping[str, Any] | None = None,
+    progress: Callable[[int, dict[str, float]], None] | None = None,
 ) -> dict[str, Any]:
-    """Optimise (feed_frac, target_do, purge_tss_cible) sous contraintes sanitaires strictes."""
+    """Optimise (feed_frac, target_do, purge_tss_cible) sous contraintes sanitaires strictes.
+
+    ``x0`` : point de départ (ration, O₂ visé, MES cible) ; par défaut les réglages de ``cfg``.
+    ``engine_opts`` / ``eco_opts`` : options passées à chaque run et au calcul économique, pour
+    que l'optimum soit évalué comme le scénario d'origine. ``progress(n, point)`` est appelé
+    après chaque nouvelle simulation. Le résultat contient ``history`` : toutes les évaluations.
+    """
     if max_h2s_limit is None:
         max_h2s_limit = cfg.pilot.h2s_free_alert
     base_tss = cfg.purge_tss_cible if cfg.purge_tss_cible is not None else cfg.pilot.tss_cible
     base_ff = cfg.pilot.feed_frac_base if cfg.pilot.enabled else cfg.fish.feed_frac
-    x0 = np.array([base_ff, cfg.pilot.target_do, base_tss], dtype=float)
     lo = np.array([0.65, 3.5, 250.0], dtype=float)
     hi = np.array([1.00, 6.0, 650.0], dtype=float)
+    x_start = np.array([base_ff, cfg.pilot.target_do, base_tss] if x0 is None else x0,
+                       dtype=float)
+    x_start = np.clip(x_start, lo, hi)
+    run_kw = dict(engine_opts or {})
+    eco_kw = dict(eco_opts or {})
     cache: dict[tuple[float, float, float], tuple[float, RunResult, dict]] = {}
+    history: list[dict[str, float]] = []
 
     def _eval(vec: np.ndarray) -> tuple[float, RunResult, dict]:
         key = (round(float(vec[0]), 6), round(float(vec[1]), 6), round(float(vec[2]), 6))
@@ -185,8 +201,8 @@ def optimize_management(
             ),
             purge_tss_cible=purge_tgt,
         )
-        res = run_from_config(c2)
-        eco = compute_economics(res, c2)
+        res = run_from_config(c2, **run_kw)
+        eco = compute_economics(res, c2, **eco_kw)
         penalty = 0.0
         if res.diagnostic is not None:
             if res.diagnostic.min_o2_mg_L < min_o2_limit:
@@ -202,9 +218,16 @@ def optimize_management(
             penalty += 1e2 + 2e2 * (dens - max_density_kg_m3)
         out = (-eco["net_margin"] + penalty, res, eco)
         cache[key] = out
+        point = {"feed_frac": key[0], "target_do": key[1], "tss_cible": key[2],
+                 "net_margin": float(eco["net_margin"]), "penalty": float(penalty),
+                 "w_mean_g": float(res.fish_stats.get("w_mean_g", float("nan")))}
+        history.append(point)
+        if progress is not None:
+            progress(len(history), point)
         return out
 
-    x_opt, _, n_eval = hooke_jeeves_bounded(lambda v: _eval(v)[0], x0, lo, hi, max_eval=max_eval)
+    x_opt, _, n_eval = hooke_jeeves_bounded(lambda v: _eval(v)[0], x_start, lo, hi,
+                                            max_eval=max_eval)
     _, res_opt, eco_opt = _eval(x_opt)
     return {
         "feed_frac": float(x_opt[0]),
@@ -213,5 +236,7 @@ def optimize_management(
         "n_eval": n_eval,
         "result": res_opt,
         "economics": eco_opt,
+        "x0": [float(v) for v in x_start],
+        "history": history,
     }
 
