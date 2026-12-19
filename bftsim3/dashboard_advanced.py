@@ -2448,7 +2448,7 @@ def _calage_page() -> None:
                    f"TAN et NO2 {len(pr['tan'])}×/semaine, NO3 et PO4 {len(pr['no3'])}×/semaine, "
                    f"MES {len(pr['tss'])}×/semaine, alcalinité {len(pr['alk'])}×/semaine ; "
                    "température, O2 et pH chaque jour.")
-        lignes = [{"cacher": k in ("fish.a_ED", "fish.f_floc_diet_max"), "paramètre": k,
+        lignes = [{"cacher": k == "fish.f_floc_diet_max", "paramètre": k,
                    "défaut": etudes.valeur_base(params, k), "valeur cachée": v,
                    "plage": "{:g} – {:g}".format(*calage.bornes(k))}
                   for k, v in _VRAIS_DEFAUT.items()]

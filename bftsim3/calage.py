@@ -42,10 +42,14 @@ Rapport = etudes.Rapport
 BLOCS: dict[str, dict[str, Any]] = {
     "croissance": {
         "libelle": "Croissance (pesées)",
-        "params": ("fish.a_ED", "fish.f_floc_diet_max"),
+        # a_ED n'est pas calé : les expériences jumelles montrent qu'il se compense avec le
+        # plafond du floc et n'est pas identifiable sur des pesées seules (écart de 27 à 32 %
+        # de sa plage, même avec une pesée par semaine). Il reste réglable à la main.
+        "params": ("fish.f_floc_diet_max",),
         "obs": ("w_mean_g",),
-        "conseil": "Il faut l'aliment distribué jour par jour : sans lui, a_ED et le plafond "
-                   "du floc se compensent.",
+        "conseil": "Il faut l'aliment distribué jour par jour : une erreur de 10 % sur "
+                   "l'aliment noté fausse le plafond calé de 40 % de sa plage. a_ED n'est pas "
+                   "calé (non identifiable sur des pesées seules).",
     },
     "nitrification": {
         "libelle": "Nitrification (TAN, NO2, NO3)",

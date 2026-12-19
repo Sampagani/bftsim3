@@ -89,7 +89,8 @@ def test_page_calage(db, params):
     from streamlit.testing.v1 import AppTest
 
     assert "calage" in etudes.TYPES
-    jm = calage.jumeau(params, {"fish.a_ED": 5.0}, duree_d=14)
+    assert calage.BLOCS["croissance"]["params"] == ("fish.f_floc_diet_max",)   # a_ED non calé
+    jm = calage.jumeau(params, {"fish.f_floc_diet_max": 0.5}, duree_d=14)
     b = calage.enregistrer_jumeau("p", jm, par="x@y.org")
     don = calage.donnees_bassin(b)
     r = calage.caler({"params": params, "donnees": don, "blocs": ["croissance"], "max_eval": 3,
