@@ -6,7 +6,7 @@ import math
 import time
 import warnings
 from dataclasses import dataclass, field, replace
-from typing import Mapping
+from typing import Mapping, Sequence
 
 import numpy as np
 
@@ -54,6 +54,7 @@ class RunResult:
     # Consignes du pilote au pas de sortie : feed_frac (ration), do_cible (O2 visé), carbon_scale (0-1)
     pilot_ts: Mapping[str, np.ndarray] | None = None
     clipped_fish_flux: Mapping[str, float] = field(default_factory=dict)  # flux poisson écrêté au plancher
+    ration_ts: np.ndarray | None = None  # aliment distribué cumulé (g) au pas de sortie
 
 
 def _apply_purge(
@@ -223,6 +224,9 @@ def run_v2(
     po4_min_cible: float | None = None,         # ex. 0.05 mg P/L : seuil déclenchement apport P
     po4_dose_target: float = 0.30,              # mg P/L : cible de remontée après apport P
     farm_checks: FarmCheckInput | None = None,  # observations terrain à auditer dans le diagnostic
+    # Rejeu terrain (calage) : une valeur par jour depuis la mise en eau ; NaN = jour non noté.
+    ration_imposee_kg_j: Sequence[float] | None = None,  # aliment distribué (kg/j, bassin)
+    temp_imposee_c: Sequence[float] | None = None,       # température moyenne du jour (°C)
 ) -> RunResult:
     t0_wall = time.perf_counter()
     if duration_d <= 0.0 or dt_max_min <= 0.0 or record_min < dt_max_min or volume_m3 <= 0.0 or depth_m <= 0.0:
@@ -299,18 +303,29 @@ def run_v2(
             seed0_ms_kg = (floc_seed_target - org0) * volume_m3 / 1000.0
             org0_before = org0
 
+    def _du_jour(serie: Sequence[float] | None, t_days: float) -> float | None:
+        if serie is None:
+            return None
+        j = int(math.floor(t_days + 1e-9))
+        if j >= len(serie):
+            return None
+        v = float(serie[j])
+        return v if math.isfinite(v) else None
+
     def _with_env(vec: np.ndarray, t_days: float) -> np.ndarray:
         out = vec.copy()
+        t_jour = _du_jour(temp_imposee_c, t_days)
+        tc_base = t_c if t_jour is None else min(t_max_c, max(t_min_c, t_jour))
         hr = (6.0 + t_days * 24.0) % 24.0
         phase = (hr - sunrise_h) % 24.0
         out[S.DEPTH] = depth_m
         out[S.HOUR] = hr
         if temp_amp_c > 0.0:
-            tc_now = t_c - 0.5 * temp_amp_c * math.cos(2.0 * math.pi * phase / 24.0)
+            tc_now = tc_base - 0.5 * temp_amp_c * math.cos(2.0 * math.pi * phase / 24.0)
             out[S.TEMP] = min(t_max_c, max(t_min_c, tc_now))
             out[S.TAIR] = out[S.TEMP] - 2.0 + 3.0 * math.sin(2.0 * math.pi * max(0.0, phase) / 24.0)
         else:
-            out[S.TEMP] = t_c
+            out[S.TEMP] = tc_base
         if 0.0 < phase < day_length_h:
             s_wave = math.sin(math.pi * phase / day_length_h)
             out[S.PAR] = par_max * s_wave
@@ -458,6 +473,7 @@ def run_v2(
     w_ts = [fish.W] if fish is not None else None
     n_ts = [fish.N] if fish is not None else None
     feed_ts = [fish.feed_eaten_g] if fish is not None else None
+    ration_ts = [fish.feed_ration_g] if fish is not None else None
     prob_ts = [bp.probiotic_cfu_ml]
     # Décisions du pilote au pas de sortie (dernière consigne appliquée)
     last_advice = {"feed_frac": fp.feed_frac, "do_cible": bp.DO_cible, "carbon_scale": 1.0}
@@ -510,6 +526,8 @@ def run_v2(
                     max(bp.probiotic_cfu_ml, 1.0) / max(1.0, bp.probiotic_ref_cfu)) / span))
 
             if fish is not None:
+                r_jour = _du_jour(ration_imposee_kg_j, t_sub)
+                fish.ration_imposee_g_d = None if r_jour is None else 1000.0 * max(0.0, r_jour)
                 fex = fish.exchange(y, dt_macro)
                 ex_vec = fex.rates
                 load = fex.tan_load_gN_m3_d * advice["carbon_scale"]
@@ -705,6 +723,7 @@ def run_v2(
             w_ts.append(fish.W)
             n_ts.append(fish.N)
             feed_ts.append(fish.feed_eaten_g)
+            ration_ts.append(fish.feed_ration_g)
 
     y_arr = np.asarray(ys, dtype=float)
     ph_arr = np.array([
@@ -832,6 +851,7 @@ def run_v2(
         mass_injected={e: float(ext_acc[i]) for i, e in enumerate(ELEMENTS)},
         n_ts=np.asarray(n_ts, dtype=float) if n_ts is not None else None,
         feed_ts=np.asarray(feed_ts, dtype=float) if feed_ts is not None else None,
+        ration_ts=np.asarray(ration_ts, dtype=float) if ration_ts is not None else None,
         gas_flux={k: np.asarray(v, dtype=float) for k, v in gas_ts.items()},
         probiotic_ts=np.asarray(prob_ts, dtype=float),
         pilot_ts={k: np.asarray(v, dtype=float) for k, v in pilot_ts.items()},

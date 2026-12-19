@@ -33,7 +33,7 @@ import yaml
 from bftsim3.advisor import FarmCheckInput, audit_farm_observations
 from bftsim3 import catalogue as cat
 from bftsim3 import comparaison as cmp
-from bftsim3 import etudes, jobs
+from bftsim3 import calage, etudes, jobs
 from bftsim3 import store
 from bftsim3 import terrain
 from bftsim3.biology import CARBON_SOURCES
@@ -1749,6 +1749,7 @@ def main() -> None:
         ] if "comparer" in droits else []) + ([
             st.Page(_sensibilite_page, title="Sensibilité", icon=":material/tune:"),
             st.Page(_optimisation_page, title="Optimisation", icon=":material/trending_up:"),
+            st.Page(_calage_page, title="Calage", icon=":material/model_training:"),
             st.Page(_calculs_page, title="Calculs", icon=":material/pending_actions:"),
         ] if "calculs_longs" in droits else []),
         "Documentation": [
@@ -1765,6 +1766,8 @@ def main() -> None:
             _PAGES["sensibilite"] = p
         elif p.title == "Optimisation":
             _PAGES["optimisation"] = p
+        elif p.title == "Calage":
+            _PAGES["calage"] = p
     st.navigation({k: v for k, v in pages.items() if v}).run()
 
 
@@ -2329,6 +2332,265 @@ def _optimisation_page() -> None:
                                    "Simulation et Comparer.", icon=":material/check:")
 
 
+# ----------------------------------------------------------------- calage
+_VRAIS_DEFAUT = {"fish.a_ED": 5.0, "fish.f_floc_diet_max": 0.5, "bio.mu_max_AOB": 0.75,
+                 "bio.mu_max_NOB": 0.9, "bio.k_H_XF": 3.0}
+
+
+def _params_calage(prefixe: str) -> tuple[str, dict[str, Any], str]:
+    noms = [DEFAULT_SCENARIO] + [n for n in list_scenarios() if not _is_default_name(n)]
+    c1, c2 = st.columns([3, 1])
+    scen = c1.selectbox("Paramètres de départ (scénario)", noms, key=f"{prefixe}_scen",
+                        help="Le calage part des valeurs de ce scénario. Durée, volume, nombre "
+                             "de poissons, aliment et température viennent du bassin.")
+    precision = c2.selectbox("Précision", list(PRECISIONS), index=list(PRECISIONS).index("Rapide"),
+                             key=f"{prefixe}_prec")
+    return scen, _params_compares([scen], [], None, precision)[0][1], precision
+
+
+def _choix_blocs(prefixe: str) -> tuple[list[str], int]:
+    blocs = st.multiselect("Blocs à caler (dans cet ordre)", list(calage.BLOCS),
+                           default=["croissance"], key=f"{prefixe}_blocs",
+                           format_func=lambda b: calage.BLOCS[b]["libelle"])
+    for b in blocs:
+        info = calage.BLOCS[b]
+        lignes = ", ".join(f"`{c}` ({lo:g}–{hi:g})"
+                           for c in info["params"] for lo, hi in [calage.bornes(c)])
+        st.caption(f"**{info['libelle']}** : {lignes}. {info['conseil']}")
+    max_eval = st.slider("Simulations par bloc (au plus)", 10, 80, 30, 5, key=f"{prefixe}_eval",
+                         help="Plus de simulations = calage plus fin, mais plus long.")
+    return blocs, max_eval
+
+
+def _estimation(duree_d: float, blocs: list[str], max_eval: int, precision: str) -> str:
+    n = 2 + len(blocs) * (max_eval + 2)
+    return (f"≈ {n} simulations de {duree_d:.0f} j, "
+            f"{_duree_txt(n * duree_d * PRECISIONS[precision][2])} de calcul au plus")
+
+
+def _calage_page() -> None:
+    acces = _droit_calculs()
+    if acces is None:
+        return
+    email, droits = acces
+    st.title("Calage", icon=":material/model_training:", anchor=False)
+    st.caption("Le modèle rejoue l'aliment distribué et la température notés pour le bassin, "
+               "puis ajuste quelques paramètres pour coller aux mesures. On cale par blocs : "
+               "la croissance d'abord, puis la nitrification, puis les solides.")
+    nouveau, jum, resultats = st.tabs(["Caler sur un bassin", "Expérience jumelle", "Résultats"])
+
+    with nouveau:
+        liste = [b["bassin"] for b in terrain.bassins()]
+        if not liste:
+            st.info("Aucun bassin. Saisissez des mesures (page Saisie terrain) ou créez une "
+                    "expérience jumelle dans l'onglet suivant.", icon=":material/info:")
+        else:
+            bassin = st.selectbox("Bassin", liste, key="cal_bassin")
+            try:
+                don = calage.donnees_bassin(bassin)
+            except ValueError as exc:
+                st.error(str(exc), icon=":material/error:")
+                don = None
+            if don is not None:
+                n_mes = sum(len(o) - 1 for o in don["observations"])
+                n_pes = sum(1 for o in don["observations"] if "w_mean_g" in o)
+                c = st.columns(4)
+                c[0].metric("Durée couverte", f"{don['duree_d']} j")
+                c[1].metric("Mesures utilisables", n_mes)
+                c[2].metric("Pesées", n_pes)
+                c[3].metric("Jours avec aliment noté", f"{don['jours_aliment']} / {don['duree_d']}")
+                if calage.est_jumeau(bassin):
+                    st.info("Bassin d'expérience jumelle : ses mesures sont fabriquées par le "
+                            "modèle. Lancez plutôt le calage depuis l'onglet « Expérience "
+                            "jumelle » pour comparer aux valeurs cachées.", icon=":material/science:")
+                if don["jours_aliment"] < 0.8 * don["duree_d"]:
+                    st.warning("L'aliment n'est noté que pour une partie des jours : les autres "
+                               "jours, le modèle reprend sa propre ration. Le calage de la "
+                               "croissance sera peu fiable.", icon=":material/warning:")
+                if n_pes < 4:
+                    st.warning("Moins de 4 pesées : la croissance ne peut pas être calée "
+                               "sérieusement.", icon=":material/warning:")
+                if not don["n_poissons"] or not don["volume_m3"]:
+                    st.warning("Nombre de poissons ou volume non renseignés (page Mesures) : "
+                               "ceux du scénario sont utilisés.", icon=":material/warning:")
+                scen, params, precision = _params_calage("cal")
+                blocs, max_eval = _choix_blocs("cal")
+                st.caption(_estimation(don["duree_d"], blocs, max_eval, precision) + ".")
+                if st.button("Lancer le calage", type="primary", icon=":material/play_arrow:",
+                             disabled=not blocs or not n_mes, key="cal_go"):
+                    jid = jobs.soumettre(
+                        "calage", f"Calage · {bassin} · {', '.join(blocs)} · départ {scen}",
+                        {"params": params, "donnees": don, "blocs": blocs, "max_eval": max_eval},
+                        par=email)
+                    _journaliser(email, "calcul lancé", f"n° {jid} calage, {bassin}")
+                    st.session_state["cal_voir"] = jid
+                    _soumis(jid)
+
+    with jum:
+        st.caption("On choisit des valeurs « vraies » cachées, le modèle fabrique les mesures "
+                   "d'un cycle selon un protocole de prélèvement, avec le bruit des appareils, "
+                   "puis on cale en partant des valeurs par défaut. Si les valeurs cachées sont "
+                   "retrouvées, l'outil et le protocole conviennent. Cela teste l'outil, pas "
+                   "la justesse du modèle.")
+        scen, params, precision = _params_calage("jum")
+        c1, c2, c3, c4 = st.columns(4)
+        duree = c1.select_slider("Durée du cycle (jours)", [28, 42, 56, 84, 112, 140, 180], 84,
+                                 key="jum_duree")
+        proto = c2.selectbox("Protocole de mesures", list(calage.PROTOCOLES), index=1,
+                             format_func=lambda k: calage.PROTOCOLES[k]["libelle"], key="jum_proto")
+        err = c3.slider("Erreur sur l'aliment noté (%)", -20, 20, 0, 5, key="jum_err",
+                        help="Simule une balance fausse ou des sacs mal comptés.")
+        graine = c4.number_input("Tirage du bruit", 0, 999, 1, key="jum_graine",
+                                 help="Changer le tirage pour vérifier que le résultat ne tient "
+                                      "pas au hasard.")
+        pr = calage.PROTOCOLES[proto]
+        st.caption(f"Protocole « {pr['libelle']} » : pesée tous les {pr['pesee_j']} j, "
+                   f"TAN et NO2 {len(pr['tan'])}×/semaine, NO3 et PO4 {len(pr['no3'])}×/semaine, "
+                   f"MES {len(pr['tss'])}×/semaine, alcalinité {len(pr['alk'])}×/semaine ; "
+                   "température, O2 et pH chaque jour.")
+        lignes = [{"cacher": k in ("fish.a_ED", "fish.f_floc_diet_max"), "paramètre": k,
+                   "défaut": etudes.valeur_base(params, k), "valeur cachée": v,
+                   "plage": "{:g} – {:g}".format(*calage.bornes(k))}
+                  for k, v in _VRAIS_DEFAUT.items()]
+        table = st.data_editor(pd.DataFrame(lignes), hide_index=True, width="stretch",
+                               num_rows="fixed", key="jum_vrais",
+                               disabled=["paramètre", "défaut", "plage"],
+                               column_config={"cacher": st.column_config.CheckboxColumn(
+                                   "Modifier", width="small"),
+                                   "valeur cachée": st.column_config.NumberColumn(format="%.4g"),
+                                   "défaut": st.column_config.NumberColumn(format="%.4g")})
+        vrais = {r["paramètre"]: float(r["valeur cachée"]) for _, r in table.iterrows()
+                 if r["cacher"]}
+        hors = [k for k, v in vrais.items()
+                if not calage.bornes(k)[0] <= v <= calage.bornes(k)[1]]
+        for k in hors:
+            st.error(f"{k} : la valeur cachée sort de la plage de calage.", icon=":material/error:")
+        blocs, max_eval = _choix_blocs("jum")
+        st.caption(_estimation(duree, blocs, max_eval, precision)
+                   + ", plus une simulation pour fabriquer les mesures.")
+        peut = "saisie_terrain" in droits
+        if st.button("Fabriquer les mesures et lancer le calage", type="primary",
+                     icon=":material/science:", disabled=bool(hors) or not blocs or not peut,
+                     key="jum_go"):
+            with st.spinner("Simulation aux valeurs cachées…"):
+                jm = calage.jumeau(params, vrais, duree_d=int(duree), protocole=proto,
+                                   graine=int(graine), erreur_aliment=err / 100.0)
+                nom = f"{datetime.now():%m%d-%H%M%S}"
+                bassin = calage.enregistrer_jumeau(nom, jm, par=email)
+                don = calage.donnees_bassin(bassin)
+            # Le calage part du scénario, pas des valeurs cachées.
+            jid = jobs.soumettre(
+                "calage", f"Jumeau · {bassin} · {pr['libelle']} · {', '.join(blocs)}",
+                {"params": params, "donnees": don, "blocs": blocs, "max_eval": max_eval,
+                 "vrais": vrais}, par=email)
+            _journaliser(email, "calcul lancé", f"n° {jid} expérience jumelle {bassin}")
+            st.session_state["cal_voir"] = jid
+            st.caption(f"Mesures fabriquées sous le bassin « {bassin} » (visible dans Mesures).")
+            _soumis(jid)
+
+    with resultats:
+        job = _choisir_resultat("calage", email, droits, "cal")
+        if job is None:
+            return
+        _resultat_calage(job, email, droits)
+
+
+def _resultat_calage(job: dict[str, Any], email: str, droits: frozenset[str]) -> None:
+    r = job["resultat"]
+    st.caption(f"Bassin **{r['bassin']}** · {r['duree_d']} j · {r['n_mesures']} mesures · "
+               f"aliment noté {r['jours_aliment']} j · empreinte des données `{r['empreinte']}`")
+    if r.get("retrouves"):
+        ok = sum(1 for x in r["retrouves"] if x["retrouve"])
+        n = len(r["retrouves"])
+        (st.success if ok == n else st.warning)(
+            f"Expérience jumelle : {ok} paramètre(s) sur {n} retrouvé(s) à 10 % de leur plage "
+            "près.", icon=":material/science:")
+        st.dataframe(pd.DataFrame([{
+            "paramètre": x["cle"], "valeur cachée": x["vrai"], "valeur calée": x["cale"],
+            "écart (% de la plage)": 100.0 * x["ecart_plage"], "retrouvé": x["retrouve"]}
+            for x in r["retrouves"]]), hide_index=True, width="stretch",
+            column_config={c: st.column_config.NumberColumn(format="%.3g")
+                           for c in ("valeur cachée", "valeur calée", "écart (% de la plage)")})
+        st.caption("Un paramètre non retrouvé alors que l'erreur baisse est mal identifiable "
+                   "avec ce protocole : d'autres valeurs expliquent aussi bien les mesures.")
+    else:
+        st.warning("Calage sur un seul jeu de données : ce n'est pas une validation. Il faut "
+                   "ensuite prédire un autre cycle sans recaler et mesurer l'erreur.",
+                   icon=":material/warning:")
+
+    lignes = []
+    for e in r["etapes"]:
+        if e["ignore"]:
+            st.caption(f"Bloc {calage.BLOCS[e['bloc']]['libelle']} ignoré : {e['raison']}.")
+            continue
+        for q in e["params"]:
+            lignes.append({"bloc": calage.BLOCS[e["bloc"]]["libelle"], "paramètre": q["cle"],
+                           "départ": q["avant"], "calé": q["apres"],
+                           "plage": f"{q['bas']:g} – {q['haut']:g}",
+                           "à la borne": q["a_la_borne"], "simulations": e["n_eval"]})
+    if lignes:
+        with _panel("Paramètres calés"):
+            st.dataframe(pd.DataFrame(lignes), hide_index=True, width="stretch",
+                         column_config={c: st.column_config.NumberColumn(format="%.4g")
+                                        for c in ("départ", "calé")})
+        if any(x["à la borne"] for x in lignes):
+            st.warning("Un paramètre est à une borne de sa plage : la vraie valeur est peut-être "
+                       "au-delà, ou un autre mécanisme manque au modèle. Ne pas l'utiliser tel "
+                       "quel.", icon=":material/warning:")
+
+    av, ap = r["rmse_avant"], r["rmse_apres"]
+    err = pd.DataFrame([{"mesure": calage.OBS_LIBELLES.get(k, k), "erreur avant": av.get(k),
+                         "erreur après": ap.get(k),
+                         "variation (%)": (100.0 * (ap[k] - av[k]) / av[k]
+                                           if k in ap and av.get(k) else None)}
+                        for k in sorted(av)])
+    with _panel("Erreur moyenne (RMSE) sur toutes les mesures",
+                "Dans l'unité de chaque mesure. Une mesure non calée peut se dégrader."):
+        st.dataframe(err, hide_index=True, width="stretch",
+                     column_config={c: st.column_config.NumberColumn(format="%.3g")
+                                    for c in ("erreur avant", "erreur après", "variation (%)")})
+
+    cales = [o for e in r["etapes"] if not e["ignore"] for o in calage.BLOCS[e["bloc"]]["obs"]]
+    cles = sorted((k for k in r["courbes_apres"] if k != "jours"),
+                  key=lambda c: (c not in cales, cales.index(c) if c in cales else 0, c))
+    if cles:
+        k = st.selectbox("Courbe", cles, format_func=lambda c: calage.OBS_LIBELLES.get(c, c),
+                         key=f"cal_courbe_{job['id']}")
+        jours = r["courbes_apres"]["jours"]
+        mes = [[o["t_d"], o[k]] for o in r["observations"] if k in o]
+        series = [
+            {"name": "modèle avant", "type": "line", "showSymbol": False,
+             "lineStyle": {"type": "dashed"},
+             "data": [[j, round(v, 4)] for j, v in zip(jours, r["courbes_avant"][k])]},
+            {"name": "modèle calé", "type": "line", "showSymbol": False,
+             "data": [[j, round(v, 4)] for j, v in zip(jours, r["courbes_apres"][k])]},
+            {"name": "mesures", "type": "scatter", "symbolSize": 7, "data": mes},
+        ]
+        st.echarts_chart({"animation": False, "color": list(cmp.PALETTE),
+                          "tooltip": {"trigger": "axis"}, "legend": {"top": 0},
+                          "grid": {"left": 12, "right": 18, "top": 30, "bottom": 24,
+                                   "containLabel": True},
+                          "xAxis": {"type": "value", "name": "jour"},
+                          "yAxis": {"type": "value", "scale": True,
+                                    "name": calage.OBS_LIBELLES.get(k, k)},
+                          "series": series}, height=320, alt="Modèle et mesures")
+
+    if "enregistrer_scenario" in droits and r["valeurs"] and not r.get("retrouves"):
+        with st.container(horizontal=True, vertical_alignment="bottom"):
+            nom = st.text_input("Enregistrer les valeurs calées comme scénario",
+                                placeholder="ex. Ferme A calé 2027", key=f"cal_nom_{job['id']}")
+            if st.button("Enregistrer", icon=":material/save:", disabled=not nom.strip(),
+                         key=f"cal_save_{job['id']}"):
+                if _is_default_name(nom):
+                    st.error("« Défaut » est protégé.", icon=":material/lock:")
+                else:
+                    path = save_scenario(nom, etudes.appliquer(job["params"]["params"],
+                                                               r["valeurs"]))
+                    _journaliser(email, "scénario enregistré",
+                                 f"{path.stem} (calage n° {job['id']}, {r['bassin']})")
+                    st.success(f"Scénario « {path.stem} » enregistré.", icon=":material/check:")
+
+
 # ----------------------------------------------------------------- suivi
 def _calculs_page() -> None:
     acces = _droit_calculs()
@@ -2366,7 +2628,7 @@ def _calculs_page() -> None:
                             _journaliser(email, "calcul annulé", f"n° {j['id']}")
                             st.rerun()
                     if j["statut"] == "termine":
-                        page = {"sensibilite": "sens", "optimisation": "opt"}[j["type"]]
+                        page = {"sensibilite": "sens", "optimisation": "opt", "calage": "cal"}[j["type"]]
                         if st.button("Voir le résultat", key=f"voir::{j['id']}",
                                      icon=":material/visibility:", type="tertiary"):
                             st.session_state[f"{page}_voir"] = j["id"]

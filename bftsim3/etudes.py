@@ -216,8 +216,15 @@ def optimisation(job: Mapping[str, Any], rapport: Rapport) -> dict[str, Any]:
             "pilote_force": not cfg.pilot.enabled}
 
 
+def _caler(job: Mapping[str, Any], rapport: Rapport) -> dict[str, Any]:
+    from bftsim3.calage import caler          # import tardif : calage importe ce module
+    return caler(job, rapport)
+
+
 TYPES: dict[str, Callable[[Mapping[str, Any], Rapport], dict[str, Any]]] = {
     "sensibilite": sensibilite,
     "optimisation": optimisation,
+    "calage": _caler,
 }
-LIBELLE_TYPE = {"sensibilite": "Sensibilité", "optimisation": "Optimisation"}
+LIBELLE_TYPE = {"sensibilite": "Sensibilité", "optimisation": "Optimisation",
+                "calage": "Calage"}

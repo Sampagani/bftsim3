@@ -279,6 +279,8 @@ class CohortsL0:
         self.gut_n_g = 0.0
         self.feed_eaten_g = 0.0
         self.feed_ration_g = 0.0
+        # Rejeu terrain : aliment réellement distribué (g/j pour le bassin) ; None = ration du modèle
+        self.ration_imposee_g_d: float | None = None
         self.eaten_by_feed: dict[str, float] = {}
         self.ration_by_feed: dict[str, float] = {}
         self.cp_last = 0.0
@@ -393,6 +395,10 @@ class CohortsL0:
             cp = p.cp_const * p.cp_scale
         if p.ration_ft_on:
             ration_table *= f_t
+        imposee = self.ration_imposee_g_d is not None
+        if imposee:
+            # L'aliment noté est distribué tel quel ; ce que le poisson ne mange pas reste dans l'eau.
+            ration_table = max(0.0, float(self.ration_imposee_g_d))
 
         de_sp = p.DE_pellet_sp
         adc_p_pellet = p.ADC_P_pellet
@@ -424,10 +430,11 @@ class CohortsL0:
             meal_hours = (p.meal_hours if len(p.meal_hours) == int(p.meals_per_day)
                           else _MEAL_SCHEDULES.get(int(p.meals_per_day), p.meal_hours))
             mm = _meal_mult(hr, dt_macro, meal_hours, p.meal_dur_h)
-            if mm > 0.0 and o2 > p.DO_crit:
+            if mm > 0.0 and (o2 > p.DO_crit or imposee):
                 ration = ration_table * mm
                 gut_cap_rate = max(0.0, self.N * p.R_stom_max * self.W - self.gut_feed_g) / max(1e-9, dt_macro)
-                eaten = min(appetite * mm, ration * (1.0 - f_waste_eff), gut_cap_rate)
+                eaten = (min(appetite * mm, ration * (1.0 - f_waste_eff), gut_cap_rate)
+                         if o2 > p.DO_crit else 0.0)
             else:
                 ration = eaten = 0.0
             uneaten = max(0.0, ration - eaten)
@@ -435,8 +442,11 @@ class CohortsL0:
             n_dig = k_gut_eff * self.gut_n_g
             n_in_meal = eaten * (cp / 6.25)
         else:
-            ration = min(ration_table, appetite / (1.0 - f_waste_eff)) if o2 > p.DO_crit else 0.0
-            eaten = min(appetite, ration * (1.0 - f_waste_eff))
+            if imposee:
+                ration = ration_table
+            else:
+                ration = min(ration_table, appetite / (1.0 - f_waste_eff)) if o2 > p.DO_crit else 0.0
+            eaten = min(appetite, ration * (1.0 - f_waste_eff)) if o2 > p.DO_crit else 0.0
             uneaten = max(0.0, ration - eaten)
             dig = eaten
             n_dig = eaten * (cp / 6.25)
