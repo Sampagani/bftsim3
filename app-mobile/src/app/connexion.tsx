@@ -8,10 +8,11 @@ import { Annule, googleDispo } from '@/supabase';
 import { texte } from '@/theme';
 import { BoutonGoogle, Button, Card, Field, Info, Ou, Urgence } from '@/ui/composants';
 import { Ecran } from '@/ui/ecran';
-import { useCouleurs } from '@/ui/theme';
+import { useCouleurs, useSombre } from '@/ui/theme';
 
 export default function Connexion() {
   const c = useCouleurs();
+  const sombre = useSombre();
   const { connecter, connecterGoogle } = useSession();
   // Lien donné par le conseiller : bftsim://connexion?serveur=…&code=…
   const p = useLocalSearchParams<{ serveur?: string; code?: string }>();
@@ -65,7 +66,10 @@ export default function Connexion() {
   return (
     <Ecran titre="BFTSim">
       <View style={{ alignItems: 'center', gap: 8, marginVertical: 8 }}>
-        <Image source={require('@/assets/images/logo-maree.png')} style={{ width: 132, height: 132 }} accessibilityLabel="Logo BFTSim : un tilapia qui saute d’une vague" />
+        {/* Logo sans fond : en thème sombre, posé sur une pastille crème (le poisson est vert foncé). */}
+        <View style={{ width: 148, height: 148, borderRadius: 74, alignItems: 'center', justifyContent: 'center', backgroundColor: sombre ? '#F2ECDB' : 'transparent' }}>
+          <Image source={require('@/assets/images/logo-maree.png')} style={{ width: 132, height: 132 }} accessibilityLabel="Logo BFTSim : un tilapia qui saute d’une vague" />
+        </View>
         <Text style={[texte.message, { color: c.onSurfaceVariant, textAlign: 'center' }]}>Le plan du jour, au bord du bassin.</Text>
       </View>
       {erreur ? <Urgence titre="Connexion impossible">{erreur}</Urgence> : null}
