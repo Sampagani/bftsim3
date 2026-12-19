@@ -6,8 +6,13 @@ personne de la ferme dans le tableau de bord.
 
 Écrans :
 
-- **Connexion** : adresse du serveur et code d'accès, gardés sur le téléphone (le code dans
-  le coffre sécurisé du téléphone).
+- **Connexion** : adresse du serveur, puis compte **Google** ou code d'accès. Le code est
+  gardé dans le coffre sécurisé du téléphone.
+- **Relier votre ferme** : après la première connexion Google, l'éleveur saisit une seule
+  fois le code d'accès de sa ferme ; ensuite Google suffit.
+- **Profil et ferme** (connexion Google) : nom, téléphone, photo de profil, position détectée
+  à la demande, emplacement de la ferme sur la carte (Google Maps sur Android), adresse,
+  photos de la ferme. Tout est gardé dans Supabase.
 - **Bassins** : la liste des bassins de la ferme et l'état de leur plan.
 - **Nouveau bassin** : la fiche du bassin, construite à partir de `/api/fiche`.
 - **Bassin**, en trois onglets :
@@ -50,6 +55,41 @@ npx expo start --web
 
 Le navigateur bloque les appels vers une autre adresse : lancer l'API avec
 `BFTSIM_CORS=http://localhost:8081`.
+
+## Connexion Google, profil et carte (Supabase)
+
+Répartition : Supabase garde les comptes, les profils, les fermes (position, adresse) et les
+photos ; le serveur BFTSim garde les bassins, les plans et les mesures. Le serveur vérifie le
+jeton Google auprès de Supabase.
+
+1. **Projet Supabase** : créer un projet, puis appliquer le schéma
+   `supabase/migrations/20261219000000_profils_fermes.sql` (éditeur SQL du tableau de bord
+   Supabase, ou `npx supabase db push`). Il crée les tables `profils`, `fermes`, `membres`,
+   les espaces photos privés `avatars` et `fermes`, et les règles d'accès (chacun ne voit que
+   son profil et sa ferme).
+2. **Google** : dans Google Cloud, créer un identifiant OAuth « Application Web » ; y mettre
+   comme adresse de redirection celle que Supabase indique dans Authentication → Sign In /
+   Providers → Google. Coller l'identifiant et le secret dans Supabase, et activer Google.
+3. **Adresses de retour** : Supabase → Authentication → URL Configuration → Redirect URLs :
+   ajouter `bftsim://auth` (app installée) et, pour Expo Go, `exp://**`.
+4. **App** : copier `.env.example` en `.env` et remplir l'adresse et la clé **publique** du
+   projet, et la clé Google Maps.
+5. **Serveur** : régler `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` et
+   `SUPABASE_SECRET_KEY` (voir `MISE_EN_SERVICE.md`). La clé secrète reste sur le serveur :
+   jamais dans l'app, jamais dans le dépôt.
+
+Sans réglage Supabase, l'app se comporte comme avant (code d'accès seulement).
+
+Limites à connaître :
+
+- La connexion Google s'essaie dans Expo Go, mais l'adresse de retour d'Expo Go change
+  selon le réseau : une version de développement (`npx expo run:android` ou une version
+  EAS « development ») est plus fiable.
+- La carte Google Maps s'affiche sur Android ; sur iPhone, c'est Plans d'Apple (le même
+  repère, la même position). Dans une app construite, la carte Android demande la clé
+  `GOOGLE_MAPS_API_KEY`.
+- Dans le navigateur, la carte est en lecture seule ; la position se règle par la détection
+  ou par les coordonnées.
 
 ## Construire l'app pour les magasins (EAS)
 

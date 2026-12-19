@@ -32,7 +32,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from bftsim3 import ferme, jobs, store, suivi, terrain
+from bftsim3 import comptes, ferme, jobs, store, suivi, terrain
 
 MOBILE = Path(__file__).resolve().parent / "mobile"
 
@@ -58,10 +58,35 @@ if _ORIGINES:
 
 
 # --------------------------------------------------------------------------- accès
-def acces(request: Request) -> dict[str, Any]:
+COMPTE_NON_RELIE = "compte non relié à une ferme"
+
+
+def _jeton(request: Request) -> str:
     entete = request.headers.get("authorization", "")
-    code = entete[7:].strip() if entete.lower().startswith("bearer ") else ""
-    a = ferme.acces_par_code(code) if code else None
+    return entete[7:].strip() if entete.lower().startswith("bearer ") else ""
+
+
+def _compte(jeton: str) -> dict[str, Any]:
+    """Personne d'un jeton Supabase (connexion Google) ; 401 s'il n'est pas valide."""
+    try:
+        u = comptes.utilisateur(jeton)
+    except ConnectionError as e:
+        raise HTTPException(503, "connexion Google momentanément indisponible") from e
+    if u is None:
+        raise HTTPException(401, "session Google expirée ou invalide")
+    return u
+
+
+def acces(request: Request) -> dict[str, Any]:
+    """Accès par code d'accès, ou par compte Google relié à une ferme."""
+    jeton = _jeton(request)
+    if jeton and comptes.ressemble_a_un_jeton(jeton):
+        u = _compte(jeton)
+        a = comptes.acces_par_compte(u["id"])
+        if a is None:
+            raise HTTPException(403, COMPTE_NON_RELIE)
+        return a
+    a = ferme.acces_par_code(jeton) if jeton else None
     if a is None:
         raise HTTPException(401, "code d'accès absent, inconnu ou désactivé")
     return a
@@ -92,6 +117,20 @@ def sante() -> dict[str, str]:
 @app.get("/api/moi")
 def moi(a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
     return {"ferme": a["ferme"], "ferme_id": a["ferme_id"], "nom": a["nom"]}
+
+
+class Liaison(BaseModel):
+    code: str = Field(min_length=4, max_length=200)
+
+
+@app.post("/api/lier")
+def lier(corps: Liaison, request: Request) -> dict[str, Any]:
+    """Relie le compte Google de la session à la ferme d'un code d'accès (une seule fois)."""
+    u = _compte(_jeton(request))
+    r = comptes.lier(u, corps.code.strip())
+    store.journaliser(f"ferme{r['ferme_id']}:{u['email'] or u['id']}", "compte Google relié (mobile)",
+                      str(r["ferme_id"]))
+    return {"ferme": r["ferme"], "ferme_id": r["ferme_id"], "nom": u["nom"]}
 
 
 @app.get("/api/fiche")

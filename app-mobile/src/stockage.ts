@@ -25,6 +25,7 @@ export async function ecrire(cle: string, valeur: string | null): Promise<void> 
 export const CLES = {
   code: 'bftsim.code',
   serveur: 'bftsim.serveur',
+  mode: 'bftsim.mode',
   file: 'bftsim.file',
   cache: 'bftsim.cache.',
 } as const;

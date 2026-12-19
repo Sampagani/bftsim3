@@ -36,6 +36,10 @@ services:
       BFTSIM_TRAVAILLEUR_API: "1"
       # Calculs longs menés en même temps
       BFTSIM_PARALLELES: ${BFTSIM_PARALLELES:-1}
+      # Connexion Google de l'app mobile (Supabase) ; vide = codes d'accès seulement
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:-}
     command: ["uvicorn", "bftsim3.api:app", "--host", "0.0.0.0", "--port", "8000",
               "--proxy-headers", "--forwarded-allow-ips", "*"]
     volumes:

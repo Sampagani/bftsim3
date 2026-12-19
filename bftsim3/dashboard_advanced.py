@@ -33,7 +33,7 @@ import yaml
 from bftsim3.advisor import FarmCheckInput, audit_farm_observations
 from bftsim3 import catalogue as cat
 from bftsim3 import comparaison as cmp
-from bftsim3 import admin, calage, etudes, ferme, fiches, jobs, suivi
+from bftsim3 import admin, calage, comptes, etudes, ferme, fiches, jobs, suivi
 from bftsim3 import resultats as sims
 from bftsim3 import store
 from bftsim3 import terrain
@@ -3497,6 +3497,29 @@ def _fermes_page() -> None:
             if st.button("Désactiver", icon=":material/block:", disabled=c is None):
                 ferme.desactiver_acces(int(c["id"]))
                 _journaliser(email, "code d'accès désactivé", f"n° {c['id']}")
+                st.rerun()
+
+    st.subheader("Comptes Google", anchor=False)
+    st.caption("Un éleveur relie son compte Google à sa ferme en saisissant une fois un code "
+               "d'accès. Désactiver le code ne coupe pas le compte : le couper ici.")
+    lies = comptes.comptes()
+    if not lies:
+        st.caption("Aucun compte Google relié." if comptes.actif() else
+                   "Connexion Google non réglée sur ce serveur (SUPABASE_URL et "
+                   "SUPABASE_PUBLISHABLE_KEY).")
+    else:
+        st.dataframe(pd.DataFrame(lies).drop(columns=["user_id", "ferme_id"]), hide_index=True,
+                     width="stretch", column_config={
+                         "ferme": "Ferme", "email": "Adresse", "nom": "Personne",
+                         "lie_le": "Relié le", "actif": "Actif"})
+        actifs_g = [c for c in lies if c["actif"]]
+        with st.container(horizontal=True, vertical_alignment="bottom"):
+            g = st.selectbox("Couper un compte Google", actifs_g, index=None,
+                             format_func=lambda c: f"{c['ferme']} · {c['email'] or c['nom']}",
+                             placeholder="Choisir un compte")
+            if st.button("Couper", icon=":material/block:", disabled=g is None):
+                comptes.delier(g["user_id"])
+                _journaliser(email, "compte Google coupé", g["email"] or g["user_id"])
                 st.rerun()
 
 

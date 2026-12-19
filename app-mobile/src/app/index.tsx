@@ -2,7 +2,7 @@ import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { ErreurApi, lireAvecCache, Moi, ResumeBassin } from '@/api';
+import { COMPTE_NON_RELIE, ErreurApi, lireAvecCache, Moi, ResumeBassin } from '@/api';
 import { useSession } from '@/session';
 import { texte } from '@/theme';
 import { Button, Card, Chargement, Discret, Info, StatusChip, Urgence, Vigilance } from '@/ui/composants';
@@ -42,6 +42,10 @@ export default function Bassins() {
         router.replace('/connexion');
         return;
       }
+      if (e instanceof ErreurApi && e.statut === 403 && e.message === COMPTE_NON_RELIE) {
+        router.replace('/lier');
+        return;
+      }
       setErreur(e instanceof ErreurApi ? e.message : 'Pas de réseau, et rien n’est encore gardé sur ce téléphone.');
     }
   }, [cfg, deconnecter]);
@@ -65,9 +69,15 @@ export default function Bassins() {
       rafraichir={async () => { setRafraichi(true); await charger(); setRafraichi(false); }}
       enRafraichissement={rafraichi}
       droite={
-        <Pressable onPress={quitter} accessibilityRole="button" accessibilityLabel="Changer de code d’accès" hitSlop={8} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-          <I.Sortie couleur={c.onSurfaceVariant} />
-        </Pressable>
+        cfg.google ? (
+          <Pressable onPress={() => router.push('/profil')} accessibilityRole="button" accessibilityLabel="Mon profil et ma ferme" hitSlop={8} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+            <I.Personne couleur={c.onSurfaceVariant} />
+          </Pressable>
+        ) : (
+          <Pressable onPress={quitter} accessibilityRole="button" accessibilityLabel="Changer de code d’accès" hitSlop={8} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+            <I.Sortie couleur={c.onSurfaceVariant} />
+          </Pressable>
+        )
       }>
       {erreur ? <Urgence titre="Chargement impossible">{erreur}</Urgence> : null}
       {ancien ? <Vigilance titre="Données du téléphone">Pas de réseau : voici les dernières données connues.</Vigilance> : null}

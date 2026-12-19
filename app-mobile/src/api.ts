@@ -1,8 +1,9 @@
 /* Appels à l'API BFTSim (bftsim3/api.py). Chaque requête porte le code d'accès de
- * l'éleveur : « Authorization: Bearer <code> ». */
+ * l'éleveur, ou le jeton de sa session Google : « Authorization: Bearer <…> ». */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { CLES } from './stockage';
+import { jetonGoogle } from './supabase';
 
 export class ErreurApi extends Error {
   constructor(public statut: number, message: string) {
@@ -13,7 +14,11 @@ export class ErreurApi extends Error {
 /** Pas de réseau, serveur injoignable ou trop lent : ce n'est pas un refus du serveur. */
 export class HorsLigne extends Error {}
 
-export type Config = { serveur: string; code: string };
+/** google : connexion par compte Google (le code est alors vide). */
+export type Config = { serveur: string; code: string; google?: boolean };
+
+/** Le serveur connaît le compte Google mais il n'est relié à aucune ferme. */
+export const COMPTE_NON_RELIE = 'compte non relié à une ferme';
 
 export function adresse(serveur: string): string {
   let s = serveur.trim().replace(/\/+$/, '');
@@ -23,6 +28,8 @@ export function adresse(serveur: string): string {
 
 export async function appel<T>(cfg: Config, chemin: string, options: RequestInit = {}): Promise<T> {
   let r: Response;
+  const jeton = cfg.google ? await jetonGoogle() : cfg.code;
+  if (!jeton) throw new ErreurApi(401, 'session Google expirée');
   const ctl = new AbortController();
   const minuteur = setTimeout(() => ctl.abort(), 15000);
   try {
@@ -31,7 +38,7 @@ export async function appel<T>(cfg: Config, chemin: string, options: RequestInit
       signal: ctl.signal,
       headers: {
         'Content-Type': 'application/json',
-        Authorization: 'Bearer ' + cfg.code,
+        Authorization: 'Bearer ' + jeton,
         ...(options.headers ?? {}),
       },
     });

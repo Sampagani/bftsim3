@@ -35,3 +35,45 @@ export const Loupe = (p: P) => (
     <Path d="M16 16l4 4" />
   </Base>
 );
+export const Personne = (p: P) => (
+  <Base {...p}>
+    <Circle cx={12} cy={8} r={4} />
+    <Path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" />
+  </Base>
+);
+export const Repere = (p: P) => (
+  <Base {...p}>
+    <Path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
+    <Circle cx={12} cy={9.5} r={2.5} />
+  </Base>
+);
+export const Cible = (p: P) => (
+  <Base {...p}>
+    <Circle cx={12} cy={12} r={7} />
+    <Circle cx={12} cy={12} r={2} />
+    <Path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+  </Base>
+);
+export const Appareil = (p: P) => (
+  <Base {...p}>
+    <Path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+    <Circle cx={12} cy={13} r={3.5} />
+  </Base>
+);
+export const Poubelle = (p: P) => (
+  <Base {...p}>
+    <Path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" />
+  </Base>
+);
+
+/** Le « G » de Google, en couleurs (bouton « Continuer avec Google »). */
+export function G({ taille = 20 }: { taille?: number }) {
+  return (
+    <Svg width={taille} height={taille} viewBox="0 0 48 48">
+      <Path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z" />
+      <Path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z" />
+      <Path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z" />
+      <Path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z" />
+    </Svg>
+  );
+}

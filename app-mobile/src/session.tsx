@@ -4,7 +4,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
-import { appel, Config, ErreurApi, HorsLigne, viderCache } from './api';
+import { appel, COMPTE_NON_RELIE, Config, ErreurApi, HorsLigne, viderCache } from './api';
+import { connexionGoogle, sortieGoogle } from './supabase';
 import { CLES, ecrire, lire } from './stockage';
 
 export type SaisieEnAttente = {
@@ -20,6 +21,10 @@ type Session = {
   enLigne: boolean;
   attente: SaisieEnAttente[];
   connecter: (serveur: string, code: string) => Promise<void>;
+  /** Connexion Google ; renvoie false si le compte doit encore être relié à une ferme. */
+  connecterGoogle: (serveur: string) => Promise<boolean>;
+  /** Relie le compte Google à la ferme d'un code d'accès (une seule fois). */
+  lier: (code: string) => Promise<void>;
   deconnecter: () => Promise<void>;
   mettreEnAttente: (s: SaisieEnAttente) => Promise<void>;
   envoyerAttente: () => Promise<void>;
@@ -48,8 +53,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     (async () => {
-      const [serveur, code, file] = await Promise.all([lire(CLES.serveur), lire(CLES.code), lire(CLES.file)]);
-      if (serveur && code) setCfg({ serveur, code });
+      const [serveur, code, mode, file] = await Promise.all([lire(CLES.serveur), lire(CLES.code), lire(CLES.mode), lire(CLES.file)]);
+      if (serveur && mode === 'google') setCfg({ serveur, code: '', google: true });
+      else if (serveur && code) setCfg({ serveur, code });
       try {
         setAttente(file ? JSON.parse(file) : []);
       } catch {
@@ -109,9 +115,36 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await appel(c, '/moi'); // lève une erreur si le code ou l'adresse ne vont pas
         await ecrire(CLES.serveur, c.serveur);
         await ecrire(CLES.code, c.code);
+        await ecrire(CLES.mode, 'code');
         setCfg(c);
       },
+      async connecterGoogle(serveur) {
+        const c: Config = { serveur: serveur.trim(), code: '', google: true };
+        await connexionGoogle();
+        let relie = true;
+        try {
+          await appel(c, '/moi');
+        } catch (e) {
+          if (e instanceof ErreurApi && e.statut === 403 && e.message === COMPTE_NON_RELIE) relie = false;
+          else {
+            await sortieGoogle();
+            throw e;
+          }
+        }
+        await ecrire(CLES.serveur, c.serveur);
+        await ecrire(CLES.code, null);
+        await ecrire(CLES.mode, 'google');
+        setCfg(c);
+        return relie;
+      },
+      async lier(code) {
+        if (!cfg?.google) throw new Error('pas de session Google');
+        await appel(cfg, '/lier', { method: 'POST', body: JSON.stringify({ code: code.trim() }) });
+        await viderCache();
+      },
       async deconnecter() {
+        if (cfg?.google) await sortieGoogle().catch(() => undefined);
+        await ecrire(CLES.mode, null);
         await ecrire(CLES.code, null);
         await viderCache(); // données de l'ancienne ferme
         await AsyncStorage.removeItem(CLES.file);

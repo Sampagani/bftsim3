@@ -196,6 +196,36 @@ export function Button({ titre, onPress, genre = 'principal', desactive, chargem
   );
 }
 
+/** Bouton « Continuer avec Google » : fond blanc et « G » en couleurs, comme le demande
+ * Google, dans la forme pilule du référentiel. */
+export function BoutonGoogle({ onPress, chargement, desactive }: { onPress: () => void; chargement?: boolean; desactive?: boolean }) {
+  const c = useCouleurs();
+  const off = desactive || chargement;
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={off}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!off, busy: !!chargement }}
+      style={({ pressed }) => [s.bouton, { backgroundColor: '#FFFFFF', borderColor: c.outline, borderWidth: 1, gap: 10 }, off && { opacity: 0.45 }, pressed && { transform: [{ scale: 0.98 }] }]}>
+      {chargement ? <ActivityIndicator color="#1F1F1F" /> : <I.G taille={20} />}
+      <Text style={[texte.labelLg, { color: '#1F1F1F' }]}>Continuer avec Google</Text>
+    </Pressable>
+  );
+}
+
+/** Séparateur « ou » entre deux façons de faire. */
+export function Ou({ children = 'ou' }: { children?: ReactNode }) {
+  const c = useCouleurs();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }} accessibilityRole="text">
+      <View style={{ flex: 1, height: 1, backgroundColor: c.outlineVariant }} />
+      <Text style={[texte.labelMd, { color: c.onSurfaceVariant }]}>{children}</Text>
+      <View style={{ flex: 1, height: 1, backgroundColor: c.outlineVariant }} />
+    </View>
+  );
+}
+
 // ------------------------------------------------------------------ Field
 export function Field({ libelle, aide, unite, nombreSaisi, ...props }: TextInputProps & { libelle: string; aide?: string; unite?: string; nombreSaisi?: boolean }) {
   const c = useCouleurs();
