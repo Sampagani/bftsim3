@@ -88,6 +88,16 @@ Page **Calage** (chercheurs et administrateurs), en calcul de fond comme la sens
 - Les données utilisées sont **copiées dans le calcul** avec une empreinte : un calage reste rejouable même si les mesures changent.
 - **Expérience jumelle** : on cache des valeurs « vraies », le modèle fabrique les mesures d'un cycle (protocole allégé, standard ou intensif ; bruit d'appareil ; erreur possible sur l'aliment noté), puis on cale en partant du scénario. Les mesures fabriquées sont rangées sous un bassin `JUMEAU-…`. Cela teste l'outil et le protocole, **pas la justesse du modèle**.
 
+### Fiches de calage
+
+Onglet **Fiches** de la page Calage (`bftsim3/fiches.py`, tables `fiches_calage` et `fiches_validations`).
+
+- Une fiche se crée depuis un résultat de calage (pas depuis une expérience jumelle). Elle fige les valeurs calées avec une copie des données, leur empreinte et l'empreinte du code du modèle. Elle n'est jamais modifiée : le même nom donne une nouvelle version.
+- Statuts : **brouillon** → **validée** → **retirée**. « Validée » n'est possible qu'après une **validation réussie** : sur d'autres données (autre bassin ou autre cycle), sans recaler, la fiche doit faire au moins aussi bien que les paramètres par défaut sur les mesures calées, avec le modèle actuel. Une fiche retirée reste consultable.
+- **Contrôle** : si le code du modèle change, la fiche est signalée « à recontrôler ». Le contrôle rejoue ses propres données ; il échoue si l'erreur se dégrade de plus de 10 %.
+- **Export YAML** des seules valeurs calées, avec leur origine en commentaire.
+- Page **Simulation** : choix du « jeu de paramètres calé » (les opérateurs ne voient que les fiches validées). Ses valeurs remplacent celles du scénario. Un bandeau dit « Non calé » sans fiche, ou rappelle la fiche, son statut et l'erreur du calage.
+
 Un calage sur un seul jeu de données n'est pas une validation : il faut ensuite prédire un autre cycle sans recaler.
 
 ## Mesures de terrain

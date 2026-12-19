@@ -33,7 +33,7 @@ import yaml
 from bftsim3.advisor import FarmCheckInput, audit_farm_observations
 from bftsim3 import catalogue as cat
 from bftsim3 import comparaison as cmp
-from bftsim3 import calage, etudes, jobs
+from bftsim3 import calage, etudes, fiches, jobs
 from bftsim3 import store
 from bftsim3 import terrain
 from bftsim3.biology import CARBON_SOURCES
@@ -1775,6 +1775,7 @@ def main() -> None:
             _PAGES["optimisation"] = p
         elif p.title == "Calage":
             _PAGES["calage"] = p
+            _PAGES["validation"] = p
     st.navigation({k: v for k, v in pages.items() if v}).run()
 
 
@@ -1798,6 +1799,7 @@ def _simulation_page() -> None:
 
     params = _sidebar(expert=expert, peut_enregistrer="enregistrer_scenario" in droits,
                       email=email)
+    params = _choix_fiche(params, expert)
     slot = st.container()
     if params is None:
         with slot:
@@ -2384,7 +2386,8 @@ def _calage_page() -> None:
     st.caption("Le modèle rejoue l'aliment distribué et la température notés pour le bassin, "
                "puis ajuste quelques paramètres pour coller aux mesures. On cale par blocs : "
                "la croissance d'abord, puis la nitrification, puis les solides.")
-    nouveau, jum, resultats = st.tabs(["Caler sur un bassin", "Expérience jumelle", "Résultats"])
+    nouveau, jum, resultats, onglet_fiches = st.tabs(
+        ["Caler sur un bassin", "Expérience jumelle", "Résultats", "Fiches"])
 
     with nouveau:
         liste = [b["bassin"] for b in terrain.bassins()]
@@ -2497,9 +2500,10 @@ def _calage_page() -> None:
 
     with resultats:
         job = _choisir_resultat("calage", email, droits, "cal")
-        if job is None:
-            return
-        _resultat_calage(job, email, droits)
+        if job is not None:
+            _resultat_calage(job, email, droits)
+    with onglet_fiches:
+        _fiches_onglet(email, droits)
 
 
 def _resultat_calage(job: dict[str, Any], email: str, droits: frozenset[str]) -> None:
@@ -2582,6 +2586,22 @@ def _resultat_calage(job: dict[str, Any], email: str, droits: frozenset[str]) ->
                                     "name": calage.OBS_LIBELLES.get(k, k)},
                           "series": series}, height=320, alt="Modèle et mesures")
 
+    if r["valeurs"] and not r.get("vrais"):
+        with _panel("Créer une fiche de calage", "La fiche fige ces valeurs avec une copie des "
+                    "données. Même nom = version suivante. Elle sert ensuite dans Simulation."):
+            with st.container(horizontal=True, vertical_alignment="bottom"):
+                nom_f = st.text_input("Nom", placeholder="ex. Ferme A — croissance",
+                                      key=f"fic_nom_{job['id']}")
+                note_f = st.text_input("Note", placeholder="ex. cycle printemps, balance neuve",
+                                       key=f"fic_note_{job['id']}")
+                if st.button("Créer la fiche", icon=":material/note_add:",
+                             disabled=not nom_f.strip(), key=f"fic_creer_{job['id']}"):
+                    fid = fiches.creer(nom_f, job, par=email, note=note_f)
+                    f = fiches.lire(fid)
+                    _journaliser(email, "fiche créée", f"{f['nom']} v{f['version']}")
+                    st.success(f"Fiche « {f['nom']} » version {f['version']} créée "
+                               "(brouillon). Voir l'onglet Fiches.", icon=":material/check:")
+
     if "enregistrer_scenario" in droits and r["valeurs"] and not r.get("retrouves"):
         with st.container(horizontal=True, vertical_alignment="bottom"):
             nom = st.text_input("Enregistrer les valeurs calées comme scénario",
@@ -2596,6 +2616,147 @@ def _resultat_calage(job: dict[str, Any], email: str, droits: frozenset[str]) ->
                     _journaliser(email, "scénario enregistré",
                                  f"{path.stem} (calage n° {job['id']}, {r['bassin']})")
                     st.success(f"Scénario « {path.stem} » enregistré.", icon=":material/check:")
+
+
+def _fiches_onglet(email: str, droits: frozenset[str]) -> None:
+    st.caption("Une fiche fige les valeurs d'un calage, avec une copie de ses données. Elle "
+               "n'est jamais modifiée : de nouvelles données donnent une nouvelle version. "
+               "Elle ne passe « validée » qu'après avoir prédit un autre jeu de données mieux "
+               "que les paramètres par défaut, sans être recalée.")
+    liste = fiches.lister()
+    if not liste:
+        st.info("Aucune fiche. Créez-en une depuis un résultat de calage (onglet Résultats).",
+                icon=":material/info:")
+        return
+    st.dataframe(pd.DataFrame([{
+        "nom": f["nom"], "version": f["version"], "statut": fiches.LIBELLE_STATUT[f["statut"]],
+        "bassin": f["bassin"],
+        "valeurs": ", ".join(f"{k.split('.', 1)[1]} = {v:.3g}" for k, v in f["valeurs"].items()),
+        "modèle": fiches.etat_modele(f)["texte"], "créée le": f["cree_le"][:10],
+        "par": f["cree_par"]} for f in liste]), hide_index=True, width="stretch")
+
+    voulu = None
+    jid = st.session_state.pop("fic_voir", None)
+    if jid is not None:
+        j = jobs.lire(int(jid))
+        voulu = (j or {}).get("params", {}).get("fiche_id")
+    ids = [f["id"] for f in liste]
+    fid = st.selectbox("Fiche", ids, index=ids.index(voulu) if voulu in ids else 0,
+                       format_func=lambda i: fiches.resume(next(f for f in liste if f["id"] == i)),
+                       key="fic_choix")
+    f = fiches.lire(int(fid))
+    etat = fiches.etat_modele(f)
+    with st.container(horizontal=True):
+        st.badge(fiches.LIBELLE_STATUT[f["statut"]],
+                 color={"brouillon": "gray", "valide": "green", "retire": "orange"}[f["statut"]])
+        st.badge(etat["texte"], color="green" if etat["a_jour"] else "red")
+    st.caption(f"Calcul n° {f['calcul_id']} · données `{f['empreinte_donnees']}` · modèle "
+               f"`{f['empreinte_modele']}` · {f['details']['duree_d']} j · "
+               f"{f['details']['n_mesures']} mesures" + (f" · {f['note']}" if f["note"] else ""))
+    av, ap = f["details"]["rmse_avant"], f["details"]["rmse_apres"]
+    cles = [o for e in f["details"]["etapes"] if not e["ignore"]
+            for o in calage.BLOCS[e["bloc"]]["obs"]]
+    st.dataframe(pd.DataFrame([{"mesure": calage.OBS_LIBELLES.get(k, k),
+                                "erreur avant calage": av.get(k), "erreur après calage": ap.get(k)}
+                               for k in cles]), hide_index=True, width="stretch",
+                 column_config={c: st.column_config.NumberColumn(format="%.3g")
+                                for c in ("erreur avant calage", "erreur après calage")})
+
+    vals = fiches.validations(f["id"])
+    with _panel("Validations et contrôles",
+                "Validation : autres données, la fiche doit faire au moins aussi bien que les "
+                "paramètres par défaut sur les mesures calées. Contrôle : ses propres données "
+                f"rejouées avec le modèle actuel, dégradation tolérée {fiches.TOLERANCE_CONTROLE:.0%}."):
+        if not vals:
+            st.caption("Aucune pour l'instant.")
+        else:
+            st.dataframe(pd.DataFrame([{
+                "date": v["cree_le"][:16].replace("T", " "),
+                "type": "validation" if v["type"] == "validation" else "contrôle",
+                "bassin": v["bassin"], "réussi": v["reussi"],
+                **{f"{calage.OBS_LIBELLES.get(k, k)} défaut": v["rmse_defaut"].get(k) for k in cles},
+                **{f"{calage.OBS_LIBELLES.get(k, k)} fiche": v["rmse_fiche"].get(k) for k in cles},
+                "modèle": "actuel" if v["empreinte_modele"] == fiches.empreinte_modele()
+                          else "ancien"} for v in vals]), hide_index=True, width="stretch")
+
+    st.download_button("Télécharger le YAML", fiches.exporter_yaml(f).encode(),
+                       file_name=f"fiche_{f['nom']}_v{f['version']}.yaml".replace(" ", "_"),
+                       mime="text/yaml", icon=":material/download:")
+    if f["statut"] == "retire" or "calculs_longs" not in droits:
+        return
+
+    autres = [b["bassin"] for b in terrain.bassins() if b["bassin"] != f["bassin"]]
+    with st.container(horizontal=True, vertical_alignment="bottom"):
+        cible = st.selectbox("Valider sur", autres, index=None, key="fic_cible",
+                             placeholder="Autre bassin ou autre cycle…")
+        if st.button("Lancer la validation", icon=":material/fact_check:",
+                     disabled=cible is None, key="fic_valider"):
+            try:
+                don = calage.donnees_bassin(str(cible))
+                if calage.empreinte(don) == f["empreinte_donnees"]:
+                    raise ValueError("mêmes données que le calage")
+            except ValueError as exc:
+                st.error(str(exc), icon=":material/error:")
+            else:
+                jid = jobs.soumettre("validation", f"Validation · {f['nom']} v{f['version']} · "
+                                     f"{cible}", {"fiche_id": f["id"], "donnees": don,
+                                                  "type": "validation"}, par=email)
+                _journaliser(email, "calcul lancé", f"n° {jid} validation fiche {f['id']}")
+                _soumis(jid)
+    if calage.est_jumeau(str(cible or "")):
+        st.caption("Ce bassin est une expérience jumelle : la validation ne prouve rien sur le "
+                   "terrain.")
+    with st.container(horizontal=True):
+        if st.button("Recontrôler sur ses données", icon=":material/replay:", key="fic_ctrl",
+                     help="Rejoue le calage avec le modèle actuel ; utile après un changement "
+                          "du code du modèle."):
+            jid = jobs.soumettre("validation", f"Contrôle · {f['nom']} v{f['version']}",
+                                 {"fiche_id": f["id"], "type": "controle"}, par=email)
+            _journaliser(email, "calcul lancé", f"n° {jid} contrôle fiche {f['id']}")
+            _soumis(jid)
+        ok, raison = fiches.peut_valider(f["id"])
+        if f["statut"] == "brouillon":
+            if st.button("Marquer validée", icon=":material/verified:", disabled=not ok,
+                         key="fic_ok", help=raison or None):
+                fiches.changer_statut(f["id"], "valide", par=email)
+                _journaliser(email, "fiche validée", f"{f['nom']} v{f['version']}")
+                st.rerun()
+        if st.button("Retirer", icon=":material/block:", key="fic_retirer",
+                     help="Ne plus proposer cette fiche. Elle reste consultable."):
+            fiches.changer_statut(f["id"], "retire", par=email)
+            _journaliser(email, "fiche retirée", f"{f['nom']} v{f['version']}")
+            st.rerun()
+    if f["statut"] == "brouillon" and not ok:
+        st.caption(f"Pour la marquer validée : {raison}.")
+
+
+def _choix_fiche(params: dict[str, Any] | None, expert: bool) -> dict[str, Any] | None:
+    """Sélecteur du jeu de paramètres calé et bandeau « calé / non calé » de la page Simulation."""
+    dispo = [f for f in fiches.lister(avec_retirees=False) if expert or f["statut"] == "valide"]
+    fid = None
+    if dispo:
+        fid = st.selectbox("Jeu de paramètres calé", [None] + [f["id"] for f in dispo],
+                           format_func=lambda i: "Aucun : paramètres par défaut (non calés)"
+                           if i is None else fiches.resume(next(f for f in dispo if f["id"] == i)),
+                           key="sim_fiche")
+    if fid is None:
+        st.warning("**Non calé** : les paramètres n'ont jamais été comparés à des mesures de vos "
+                   "bassins. Fiez-vous aux écarts entre scénarios plutôt qu'aux valeurs.",
+                   icon=":material/info:")
+        return params
+    f = fiches.lire(int(fid))
+    etat = fiches.etat_modele(f)
+    err = f["details"]["rmse_apres"].get("w_mean_g")
+    txt = (f"**Calé** : fiche {fiches.resume(f)}" + (f" · erreur sur le poids au calage "
+                                                    f"{err:.1f} g" if err is not None else ""))
+    if f["statut"] != "valide":
+        txt += " · pas encore validée sur un autre cycle"
+    if not etat["a_jour"]:
+        txt += f" · {etat['texte']}"
+    (st.success if f["statut"] == "valide" and etat["a_jour"] else st.info)(
+        txt + ". Ces valeurs remplacent celles du scénario (et du curseur correspondant).",
+        icon=":material/verified:")
+    return None if params is None else fiches.appliquer(params, f)
 
 
 # ----------------------------------------------------------------- suivi
@@ -2635,7 +2796,8 @@ def _calculs_page() -> None:
                             _journaliser(email, "calcul annulé", f"n° {j['id']}")
                             st.rerun()
                     if j["statut"] == "termine":
-                        page = {"sensibilite": "sens", "optimisation": "opt", "calage": "cal"}[j["type"]]
+                        page = {"sensibilite": "sens", "optimisation": "opt", "calage": "cal",
+                                "validation": "fic"}[j["type"]]
                         if st.button("Voir le résultat", key=f"voir::{j['id']}",
                                      icon=":material/visibility:", type="tertiary"):
                             st.session_state[f"{page}_voir"] = j["id"]

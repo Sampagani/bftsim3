@@ -221,10 +221,16 @@ def _caler(job: Mapping[str, Any], rapport: Rapport) -> dict[str, Any]:
     return caler(job, rapport)
 
 
+def _valider(job: Mapping[str, Any], rapport: Rapport) -> dict[str, Any]:
+    from bftsim3.fiches import valider          # import tardif, comme _caler
+    return valider(job, rapport)
+
+
 TYPES: dict[str, Callable[[Mapping[str, Any], Rapport], dict[str, Any]]] = {
     "sensibilite": sensibilite,
     "optimisation": optimisation,
     "calage": _caler,
+    "validation": _valider,
 }
 LIBELLE_TYPE = {"sensibilite": "Sensibilité", "optimisation": "Optimisation",
-                "calage": "Calage"}
+                "calage": "Calage", "validation": "Validation d'une fiche"}
