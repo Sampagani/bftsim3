@@ -3,3 +3,9 @@
 	encode gzip
 	reverse_proxy bftsim:8501
 }
+
+# App mobile des éleveurs et son API (sous-domaine distinct)
+{$BFTSIM_DOMAINE_MOBILE} {
+	encode gzip
+	reverse_proxy api:8000
+}

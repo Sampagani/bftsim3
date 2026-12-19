@@ -11,8 +11,10 @@ services:
     environment:
       # Adresses toujours administrateur (premier administrateur), séparées par des virgules
       BFTSIM_ADMINS: ${BFTSIM_ADMINS:-}
-      # Calculs longs (sensibilité, optimisation, calage) menés en même temps
-      BFTSIM_PARALLELES: ${BFTSIM_PARALLELES:-1}
+      # Le travailleur de calculs tourne dans le service api (toujours actif) : un seul par base
+      BFTSIM_TRAVAILLEUR: "0"
+      # Adresse publique de l'app mobile (liens d'invitation de la page Fermes)
+      BFTSIM_URL_MOBILE: https://${BFTSIM_DOMAINE_MOBILE:-mobile.localhost}
       # 1 = refuser tout accès tant que la connexion Google/Microsoft n'est pas configurée.
       # 0 seulement pour un essai sur un poste isolé (tout le monde est alors administrateur).
       BFTSIM_EXIGER_CONNEXION: ${BFTSIM_EXIGER_CONNEXION:-1}
@@ -25,6 +27,29 @@ services:
     ports:
       - "127.0.0.1:8501:8501"
 
+  # API et app mobile des éleveurs (même image, même base), avec le travailleur de calculs.
+  api:
+    image: bftsim3:latest
+    restart: unless-stopped
+    environment:
+      # Travailleur de calculs (plans, sensibilité, optimisation, calage) : ici, un seul par base
+      BFTSIM_TRAVAILLEUR_API: "1"
+      # Calculs longs menés en même temps
+      BFTSIM_PARALLELES: ${BFTSIM_PARALLELES:-1}
+    command: ["uvicorn", "bftsim3.api:app", "--host", "0.0.0.0", "--port", "8000",
+              "--proxy-headers", "--forwarded-allow-ips", "*"]
+    volumes:
+      - bftsim-data:/data
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      - bftsim
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/sante', timeout=4).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
   # Proxy HTTPS (certificat Let's Encrypt automatique). Lancer avec :
   #   docker compose --profile https up -d
   caddy:
@@ -36,11 +61,13 @@ services:
       - "443:443"
     environment:
       BFTSIM_DOMAINE: ${BFTSIM_DOMAINE:-localhost}
+      BFTSIM_DOMAINE_MOBILE: ${BFTSIM_DOMAINE_MOBILE:-mobile.localhost}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
     depends_on:
       - bftsim
+      - api
 
 volumes:
   bftsim-data:

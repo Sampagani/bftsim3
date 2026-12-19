@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e5e6f">
+<title>BFTSim — suivi de bassin</title>
+<link rel="manifest" href="/app/manifest.webmanifest">
+<link rel="icon" href="/app/icone-192.png">
+<link rel="apple-touch-icon" href="/app/icone-192.png">
+<link rel="stylesheet" href="/app/style.css">
+</head>
+<body>
+<header id="barre">
+  <button id="retour" class="icone" aria-label="Retour" hidden>‹</button>
+  <h1 id="titre">BFTSim</h1>
+  <span id="reseau" class="pastille" hidden>Hors ligne</span>
+</header>
+<div id="attente" class="bandeau" hidden></div>
+<main id="vue" aria-live="polite"></main>
+<script src="/app/app.js"></script>
+</body>
+</html>

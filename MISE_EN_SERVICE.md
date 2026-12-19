@@ -22,7 +22,7 @@ Le code, l'image Docker et les secrets se reconstruisent ; ces deux-là non.
 | **Serveur de l'institut ou de l'université** | équipe de recherche | données chez vous ; souvent déjà un service informatique | dépend de leurs règles (ports, proxy, Docker autorisé ou non) |
 | Hébergement Streamlit gratuit | — | — | **déconseillé** : disque effacé à chaque redémarrage, donc comptes, mesures et fiches perdus |
 
-Une installation = une base = une organisation. Tous les comptes voient tous les bassins. Si deux fermes ne doivent pas voir les données l'une de l'autre, faites deux installations (deux dossiers, deux domaines ou deux ports).
+Une installation = une base = une organisation. Dans le tableau de bord, tous les comptes voient tous les bassins ; dans l'app mobile, chaque éleveur ne voit que ceux de sa ferme. Si deux fermes ne doivent pas voir les données l'une de l'autre, faites deux installations (deux dossiers, deux domaines ou deux ports).
 
 Capacité : une simulation de 180 jours occupe un cœur quelques secondes ; un calage ou une étude de sensibilité, plusieurs minutes. `BFTSIM_PARALLELES` règle le nombre de calculs longs menés en même temps (1 par défaut ; au plus le nombre de cœurs moins un).
 
@@ -38,13 +38,15 @@ git clone https://github.com/Sampagani/bftsim3.git /opt/bftsim3
 cd /opt/bftsim3 && cp .env.exemple .env && mkdir -p sauvegardes && chown 1000:1000 sauvegardes
 ```
 
-Éditez `.env` : votre adresse dans `BFTSIM_ADMINS`, votre domaine dans `BFTSIM_DOMAINE`.
+Éditez `.env` : votre adresse dans `BFTSIM_ADMINS`, votre domaine dans `BFTSIM_DOMAINE`, le sous-domaine de l'app mobile dans `BFTSIM_DOMAINE_MOBILE` (les deux doivent pointer vers le serveur).
 
 Configurez ensuite la connexion (section 4), puis lancez :
 
 ```bash
 BFTSIM_VERSION=$(git rev-parse --short HEAD) docker compose --profile https up -d --build
 ```
+
+Deux services démarrent : `bftsim` (tableau de bord, et le travailleur de calculs) et `api` (app mobile des éleveurs et son API). Ils partagent la même base.
 
 Le profil `https` démarre Caddy, qui obtient seul un certificat Let's Encrypt pour `BFTSIM_DOMAINE`. Il faut que le domaine pointe vers le serveur et que les ports 80 et 443 soient ouverts. Sans ce profil, l'application n'écoute que sur `127.0.0.1:8501` (à placer derrière votre propre proxy).
 
@@ -197,10 +199,13 @@ cd /opt/bftsim3 && BFTSIM_DB=/var/lib/bftsim/bftsim.db BFTSIM_SCENARIOS=/var/lib
 | `BFTSIM_PARALLELES` | `1` | calculs longs menés en même temps |
 | `BFTSIM_TRAVAILLEUR` | `1` | `0` : pas de travailleur dans le serveur web (il tourne alors à part : `python -m bftsim3.jobs travailleur`) |
 | `BFTSIM_VERSION` | commit git | version affichée dans Maintenance |
+| `BFTSIM_URL_MOBILE` | `http://localhost:8000` | adresse de l'app mobile, pour les liens d'invitation |
+| `BFTSIM_TRAVAILLEUR_API` | `0` | `1` : l'API démarre son propre travailleur de calculs (seulement si Streamlit n'en a pas : un seul par base) |
 
 ## 12. Limites connues
 
 - **Un seul serveur.** SQLite convient à une équipe (quelques dizaines de personnes, écritures rares). Plusieurs copies de l'application derrière un répartiteur de charge ne sont pas prévues.
 - **Les calculs longs tournent sur la même machine** que l'interface. Un calage lourd ralentit les autres utilisateurs ; gardez `BFTSIM_PARALLELES` bas.
-- **Pas de cloisonnement entre fermes** dans une même installation (section 2).
+- **Cloisonnement entre fermes** : il existe pour l'app mobile (un code d'accès = une ferme), pas dans le tableau de bord, où chercheurs et administrateurs voient tous les bassins (section 2).
+- **Codes d'accès des éleveurs** : quiconque détient le code accède aux bassins de la ferme. Transmettez-le en privé ; désactivez-le si un téléphone est perdu.
 - **Le modèle n'est pas validé sur des mesures réelles** : la mise en service rend l'outil accessible, elle ne le rend pas plus juste. Voir la page Calage et les fiches de calage.

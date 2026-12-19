@@ -44,13 +44,37 @@ Le menu de gauche dépend du rôle :
 |---|---|---|
 | Opérateur | Simulation, Saisie terrain, Mesures, Check-list terrain, Catalogue | durée et conduite seulement ; le reste vient du scénario choisi ; ne peut pas enregistrer de scénario ni supprimer de mesures |
 | Chercheur | idem + Comparer, Sensibilité, Optimisation, Calculs | tous les réglages ; enregistre des scénarios ; supprime des mesures |
-| Administrateur | idem + pages Chercheur, Comptes et rôles, Journal d'activité, Maintenance ; voit et annule tous les calculs | tous |
+| Administrateur | idem + pages Chercheur, Comptes et rôles, Journal d'activité, Fermes et app mobile, Maintenance ; voit et annule tous les calculs | tous |
 
 Les comptes et le journal (connexions, simulations lancées, scénarios enregistrés, changements de comptes) sont dans un fichier SQLite : `data/bftsim.db`, ou le chemin de la variable `BFTSIM_DB`. Sauvegarder ce fichier suffit.
 
 **Mode local** (par défaut) : sans connexion configurée, pas d'identification ; le rôle vient de `BFTSIM_ROLE_LOCAL` (`admin` par défaut) et un administrateur peut « voir comme » un autre rôle. Ce mode ne protège rien : ne l'exposez pas sur un réseau.
 
 **Avec connexion** (Google ou Microsoft, via `st.login`) : copier `.streamlit/secrets.toml.exemple` en `.streamlit/secrets.toml` et le remplir. Chaque personne se connecte avec son compte ; seuls les comptes ajoutés dans « Comptes et rôles » ont accès. Le premier administrateur se déclare avec `BFTSIM_ADMINS=adresse@exemple.org` (plusieurs adresses séparées par des virgules).
+
+## Suivi sur ferme et app mobile des éleveurs
+
+But : vérifier le modèle sur de vrais bassins. L'éleveur décrit son bassin sur son téléphone ; le serveur calcule le **plan de référence** du cycle (simulation complète sur la durée choisie) ; chaque jour, l'éleveur lit ses consignes, mesure ce qui est demandé et note ce qu'il a réellement fait. Les mesures arrivent dans **Mesures** et dans **Calage**.
+
+Sur un poste, une seule commande lance le tableau de bord (port 8501), l'API et l'app mobile (port 8000) et le travailleur de calculs :
+
+```bash
+python -m bftsim3.lancer
+```
+
+L'app mobile est à `http://<adresse du poste>:8000/`. Il faut **un seul travailleur de calculs par base** : sans `bftsim3.lancer`, c'est celui de Streamlit (démarré à l'ouverture d'une page du tableau de bord), ou `python -m bftsim3.jobs travailleur`, ou `BFTSIM_TRAVAILLEUR_API=1` sur l'API ; avec Docker, c'est le service `api`. Documentation de l'API : `/api/docs`.
+
+1. **Administration → Fermes et app mobile** : créer la ferme, puis un code d'accès par personne. Le code s'affiche une seule fois, avec un lien `…/#code=…` qui ouvre l'app et l'enregistre sur le téléphone. Un code donne accès à une seule ferme ; on peut le désactiver (téléphone perdu).
+2. **Sur le téléphone** : « Nouveau bassin » → fiche (date du jour 0, durée, volume, profondeur, nombre et poids des poissons, température, ration, carbone, C:N, MES et O₂ visés, aération, prix, options). Le plan se calcule en arrière-plan (environ 30 s pour 180 jours).
+3. **Le plan est figé** : la base refuse de le modifier ou de le supprimer une fois prêt. C'est la prévision du jour 0 à laquelle on compare les mesures. S'il échoue, on peut le relancer.
+4. **Chaque jour**, onglet Aujourd'hui :
+   - consignes : aliment (kg, nombre de repas, heures, kg par repas), carbone (kg et source), purge, renouvellement, curage, sel et phosphore quand le plan en prévoit ;
+   - valeurs prévues : eau à 7 h ; oxygène = minimum du jour ;
+   - prélèvements du protocole standard : chaque jour température, O₂, pH, aliment distribué, morts ; TAN et NO₂ les jours 0, 2 et 4 de chaque semaine ; NO₃ et PO₄ le jour 0 ; MES et Imhoff les jours 0 et 3 ; alcalinité les jours 0 et 3 ; pesée de 30 poissons ou plus tous les 14 jours.
+5. **Les alertes sur mesure passent avant le plan** (O₂ bas, nitrite ou NH₃ haut, MES, alcalinité, pH) : l'app affiche l'action à faire, quoi que prévoie le plan.
+6. Onglets **Plan** (prévision de fin de cycle, semaine par semaine) et **Courbes** (prévu contre mesuré, écart de la dernière mesure).
+
+L'app est une PWA : elle s'installe depuis le navigateur (« Ajouter à l'écran d'accueil ») et s'ouvre sans réseau. Les saisies faites hors réseau attendent sur le téléphone et partent quand le réseau revient. Une installation par HTTPS est nécessaire pour l'installation sur l'écran d'accueil et le mode hors ligne, sauf sur `localhost`.
 
 ## Mise en service (étape 6)
 

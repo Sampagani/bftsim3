@@ -1,0 +1,193 @@
+"""API de l'app mobile des éleveurs (FastAPI) et service de l'app elle-même.
+
+Lancement (à côté du tableau de bord Streamlit, même base) ::
+
+    uvicorn bftsim3.api:app --host 0.0.0.0 --port 8000
+
+L'app mobile est servie à la racine (``/``) ; l'API sous ``/api``. Chaque requête de l'API
+porte le code d'accès de l'éleveur : ``Authorization: Bearer <code>``. Un code donne accès à
+une seule ferme ; un bassin d'une autre ferme répond « introuvable » (404), comme s'il
+n'existait pas.
+
+Le calcul du plan (environ 30 s pour 180 jours) passe par le travailleur de calculs : il faut
+qu'un travailleur tourne (celui du tableau de bord Streamlit, ou
+``python -m bftsim3.jobs travailleur``). ``BFTSIM_TRAVAILLEUR_API=1`` en démarre un dans l'API.
+"""
+
+from __future__ import annotations
+
+import os
+from contextlib import asynccontextmanager
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from bftsim3 import ferme, jobs, store, terrain
+
+MOBILE = Path(__file__).resolve().parent / "mobile"
+
+
+
+@asynccontextmanager
+async def _cycle(_: FastAPI):
+    arret = None
+    if os.environ.get("BFTSIM_TRAVAILLEUR_API", "0").strip() == "1":
+        arret = jobs.demarrer_en_fond(int(os.environ.get("BFTSIM_PARALLELES", "1")))
+    yield
+    if arret is not None:
+        arret.set()
+
+
+app = FastAPI(title="BFTSim — app éleveur", version="1", lifespan=_cycle,
+              docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
+
+
+# --------------------------------------------------------------------------- accès
+def acces(request: Request) -> dict[str, Any]:
+    entete = request.headers.get("authorization", "")
+    code = entete[7:].strip() if entete.lower().startswith("bearer ") else ""
+    a = ferme.acces_par_code(code) if code else None
+    if a is None:
+        raise HTTPException(401, "code d'accès absent, inconnu ou désactivé")
+    return a
+
+
+def _bassin(bassin: str, a: dict[str, Any]) -> dict[str, Any]:
+    b = ferme.bassin_de_ferme(bassin, int(a["ferme_id"]))
+    if b is None:
+        raise HTTPException(404, "bassin introuvable")
+    return b
+
+
+def _par(a: dict[str, Any]) -> str:
+    return f"ferme{a['ferme_id']}:{a['nom']}"
+
+
+@app.exception_handler(ValueError)
+def _erreur_valeur(_: Request, exc: ValueError) -> JSONResponse:
+    return JSONResponse({"detail": str(exc)}, status_code=422)
+
+
+# --------------------------------------------------------------------------- routes
+@app.get("/api/sante")
+def sante() -> dict[str, str]:
+    return {"etat": "ok"}
+
+
+@app.get("/api/moi")
+def moi(a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
+    return {"ferme": a["ferme"], "ferme_id": a["ferme_id"], "nom": a["nom"]}
+
+
+@app.get("/api/fiche")
+def fiche_schema(a: dict[str, Any] = Depends(acces)) -> list[dict[str, Any]]:
+    return ferme.schema_fiche()
+
+
+@app.get("/api/mesures")
+def mesures_schema(a: dict[str, Any] = Depends(acces)) -> list[dict[str, Any]]:
+    return [{"cle": m.cle, "libelle": m.libelle, "unite": m.unite, "mini": m.mini,
+             "maxi": m.maxi, "pas": m.pas, "groupe": m.groupe, "aide": m.aide}
+            for m in terrain.MESURES]
+
+
+def _resume_bassin(b: dict[str, Any]) -> dict[str, Any]:
+    ref = ferme.plan_reference(b["bassin"])
+    return {"bassin": b["bassin"], "nom": b["nom"], "fiche": b["fiche"],
+            "jour": ferme.jour_du_cycle(b),
+            "plan": None if ref is None else {k: ref.get(k) for k in
+                                              ("id", "statut", "message", "progression")}}
+
+
+@app.get("/api/bassins")
+def bassins(a: dict[str, Any] = Depends(acces)) -> list[dict[str, Any]]:
+    return [_resume_bassin(b) for b in ferme.bassins_de(int(a["ferme_id"]))]
+
+
+@app.post("/api/bassins", status_code=201)
+def creer_bassin(fiche: dict[str, Any], a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
+    bassin = ferme.creer_bassin(int(a["ferme_id"]), fiche, par=_par(a))
+    store.journaliser(_par(a), "bassin créé (mobile)", bassin)
+    ferme.demander_plan(bassin, par=_par(a))
+    return _resume_bassin(_bassin(bassin, a))
+
+
+@app.get("/api/bassins/{bassin}")
+def lire_bassin(bassin: str, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
+    return _resume_bassin(_bassin(bassin, a))
+
+
+@app.post("/api/bassins/{bassin}/plan", status_code=202)
+def relancer_plan(bassin: str, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
+    """Relance le calcul du plan de référence s'il a échoué (un plan prêt reste figé)."""
+    b = _bassin(bassin, a)
+    ref = ferme.plan_reference(bassin)
+    if ref is not None and ref["statut"] != "echec":
+        raise HTTPException(409, "le plan de référence existe déjà ; il est figé")
+    ferme.demander_plan(bassin, par=_par(a))
+    return _resume_bassin(b)
+
+
+@app.get("/api/bassins/{bassin}/plan")
+def plan(bassin: str, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
+    b = _bassin(bassin, a)
+    ref = ferme.plan_reference(bassin)
+    if ref is None:
+        raise HTTPException(404, "pas de plan pour ce bassin")
+    contenu = ferme.contenu_plan(int(ref["id"])) if ref["statut"] == "pret" else None
+    return {"plan": ref, "contenu": contenu, "mise_en_eau": b["fiche"]["mise_en_eau"]}
+
+
+@app.get("/api/bassins/{bassin}/jour/{j}")
+def jour(bassin: str, j: int, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
+    return ferme.journee(_bassin(bassin, a), j)
+
+
+@app.get("/api/bassins/{bassin}/aujourdhui")
+def aujourdhui(bassin: str, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
+    b = _bassin(bassin, a)
+    return ferme.journee(b, ferme.jour_du_cycle(b))
+
+
+class Saisie(BaseModel):
+    valeurs: dict[str, float | None] = Field(default_factory=dict)
+    remarque: str = Field(default="", max_length=1000)
+
+
+@app.put("/api/bassins/{bassin}/jour/{j}")
+def saisir(bassin: str, j: int, s: Saisie, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
+    b = _bassin(bassin, a)
+    res = ferme.enregistrer_journee(b, j, s.valeurs, par=_par(a), remarque=s.remarque)
+    store.journaliser(_par(a), "mesures (mobile)", f"{bassin} j{j} : {res['enregistrees']}")
+    return res
+
+
+@app.get("/api/bassins/{bassin}/comparaison")
+def comparer(bassin: str, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
+    return ferme.comparaison(_bassin(bassin, a))
+
+
+@app.get("/api/aujourdhui")
+def date_serveur() -> dict[str, str]:
+    return {"date": date.today().isoformat()}
+
+
+# --------------------------------------------------------------------------- app mobile
+@app.get("/", include_in_schema=False)
+def accueil() -> FileResponse:
+    return FileResponse(MOBILE / "index.html", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/sw.js", include_in_schema=False)
+def service_worker() -> FileResponse:
+    # À la racine pour que le service worker couvre toute l'app.
+    return FileResponse(MOBILE / "sw.js", media_type="text/javascript",
+                        headers={"Cache-Control": "no-cache"})
+
+
+app.mount("/app", StaticFiles(directory=MOBILE), name="mobile")

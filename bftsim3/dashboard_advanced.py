@@ -33,7 +33,7 @@ import yaml
 from bftsim3.advisor import FarmCheckInput, audit_farm_observations
 from bftsim3 import catalogue as cat
 from bftsim3 import comparaison as cmp
-from bftsim3 import admin, calage, etudes, fiches, jobs
+from bftsim3 import admin, calage, etudes, ferme, fiches, jobs
 from bftsim3 import store
 from bftsim3 import terrain
 from bftsim3.biology import CARBON_SOURCES
@@ -1775,8 +1775,10 @@ def main() -> None:
         pages["Administration"] = [
             st.Page(_comptes_page, title="Comptes et rôles", icon=":material/group:"),
             st.Page(_journal_page, title="Journal d'activité", icon=":material/history:"),
+            st.Page(_fermes_page, title="Fermes et app mobile", icon=":material/agriculture:"),
             st.Page(_maintenance_page, title="Maintenance", icon=":material/build:"),
         ]
+        _PAGES["plan"] = pages["Administration"][2]
     for p in pages.get("Recherche", []):
         if p.title == "Sensibilité":
             _PAGES["sensibilite"] = p
@@ -2806,8 +2808,8 @@ def _calculs_page() -> None:
                             st.rerun()
                     if j["statut"] == "termine":
                         page = {"sensibilite": "sens", "optimisation": "opt", "calage": "cal",
-                                "validation": "fic"}[j["type"]]
-                        if st.button("Voir le résultat", key=f"voir::{j['id']}",
+                                "validation": "fic", "plan": "fer"}.get(j["type"], "")
+                        if j["type"] in _PAGES and st.button("Voir le résultat", key=f"voir::{j['id']}",
                                      icon=":material/visibility:", type="tertiary"):
                             st.session_state[f"{page}_voir"] = j["id"]
                             st.switch_page(_PAGES[j["type"]])
@@ -3140,6 +3142,106 @@ def _journal_page() -> None:
         "detail": "Détail"})
     st.download_button("Télécharger (CSV)", _csv(df), "journal_bftsim.csv", "text/csv",
                        icon=":material/download:")
+
+
+def _fermes_page() -> None:
+    email, droits = _acces()
+    if "administrer" not in droits:
+        st.error("Page réservée aux administrateurs.", icon=":material/lock:")
+        return
+    st.title("Fermes et app mobile", icon=":material/agriculture:", anchor=False)
+    url = os.environ.get("BFTSIM_URL_MOBILE", "http://localhost:8000").rstrip("/")
+    st.caption(f"L'app mobile des éleveurs est servie par l'API (`uvicorn bftsim3.api:app`), à "
+               f"l'adresse `{url}` (variable `BFTSIM_URL_MOBILE`). Chaque code d'accès donne "
+               "accès à une seule ferme ; les mesures saisies sur le téléphone arrivent dans "
+               "Mesures et dans Calage.")
+    gauche, droite = st.columns(2)
+    with gauche.form("ferme", clear_on_submit=True, border=True):
+        st.markdown("**Nouvelle ferme**")
+        nom = st.text_input("Nom de la ferme")
+        if st.form_submit_button("Créer", icon=":material/add:"):
+            try:
+                fid = ferme.creer_ferme(nom, par=email)
+                _journaliser(email, "ferme créée", f"{nom} (n° {fid})")
+                st.success(f"Ferme « {nom} » créée.", icon=":material/check:")
+            except ValueError as exc:
+                st.error(str(exc), icon=":material/error:")
+    liste = ferme.fermes()
+    with droite.form("acces", clear_on_submit=True, border=True):
+        st.markdown("**Code d'accès pour un éleveur**")
+        fch = st.selectbox("Ferme", liste, format_func=lambda f: f["nom"], index=None,
+                           placeholder="Choisir une ferme")
+        qui = st.text_input("Nom de la personne")
+        if st.form_submit_button("Générer le code", icon=":material/key:", disabled=not liste):
+            if fch is None:
+                st.error("Choisissez une ferme.", icon=":material/error:")
+            else:
+                code = ferme.creer_acces(int(fch["id"]), qui, par=email)
+                _journaliser(email, "code d'accès créé", f"{fch['nom']} : {qui}")
+                st.session_state["_dernier_code"] = (fch["nom"], qui, code)
+    if st.session_state.get("_dernier_code"):
+        fn, qui, code = st.session_state["_dernier_code"]
+        with st.container(border=True):
+            st.markdown(f"**Code de {qui or 'l’éleveur'} ({fn})** — il ne sera plus affiché : "
+                        "transmettez-le maintenant (en personne ou par message privé).")
+            st.code(code, language=None)
+            st.markdown("Lien qui ouvre l'app et enregistre le code :")
+            st.code(f"{url}/#code={code}", language=None)
+            if st.button("J'ai transmis le code", icon=":material/done:"):
+                del st.session_state["_dernier_code"]
+                st.rerun()
+    if not liste:
+        st.info("Aucune ferme pour l'instant.", icon=":material/agriculture:")
+        return
+
+    st.subheader("Bassins suivis", anchor=False)
+    bassins = ferme.tous_les_bassins()
+    if not bassins:
+        st.caption("Aucun bassin : l'éleveur le crée depuis l'app mobile.")
+    lignes = []
+    for b in bassins:
+        ref = ferme.plan_reference(b["bassin"])
+        res = None
+        if ref and ref["statut"] == "pret":
+            res = (ferme.contenu_plan(int(ref["id"])) or {}).get("resume")
+        n_mes = len(terrain.tableau(b["bassin"]))
+        lignes.append({"Ferme": b["ferme"], "Bassin": b["nom"], "Identifiant": b["bassin"],
+                       "Mise en charge": b["fiche"]["mise_en_eau"],
+                       "Jour": ferme.jour_du_cycle(b), "Durée": b["fiche"]["duree_j"],
+                       "Plan": {"pret": "figé", "calcul": "en calcul", "echec": "échec"}.get(
+                           ref["statut"], "") if ref else "aucun",
+                       "Poids final prévu (g)": res["poids_final_g"] if res else None,
+                       "Jours saisis": n_mes})
+    if lignes:
+        st.dataframe(pd.DataFrame(lignes), hide_index=True, width="stretch")
+        st.caption("Pour caler le modèle sur un bassin : page Calage, en choisissant son "
+                   "identifiant.")
+        echecs = [b for b, r in zip(bassins, lignes) if r["Plan"] in ("échec", "aucun")]
+        if echecs:
+            cible = st.selectbox("Relancer le plan d'un bassin", echecs,
+                                 format_func=lambda b: f"{b['ferme']} · {b['nom']}")
+            if st.button("Relancer le calcul du plan", icon=":material/refresh:"):
+                ferme.demander_plan(cible["bassin"], par=email)
+                _journaliser(email, "plan relancé", cible["bassin"])
+                st.rerun()
+
+    st.subheader("Codes d'accès", anchor=False)
+    codes = ferme.acces()
+    if codes:
+        st.dataframe(pd.DataFrame(codes).drop(columns=["ferme_id"]), hide_index=True,
+                     width="stretch", column_config={
+                         "id": "N°", "ferme": "Ferme", "nom": "Personne", "actif": "Actif",
+                         "cree_le": "Créé le", "cree_par": "Créé par",
+                         "dernier_usage": "Dernier usage"})
+        actifs = [c for c in codes if c["actif"]]
+        with st.container(horizontal=True, vertical_alignment="bottom"):
+            c = st.selectbox("Désactiver un code (téléphone perdu, départ…)", actifs, index=None,
+                             format_func=lambda c: f"n° {c['id']} · {c['ferme']} · {c['nom']}",
+                             placeholder="Choisir un code")
+            if st.button("Désactiver", icon=":material/block:", disabled=c is None):
+                ferme.desactiver_acces(int(c["id"]))
+                _journaliser(email, "code d'accès désactivé", f"n° {c['id']}")
+                st.rerun()
 
 
 def _maintenance_page() -> None:

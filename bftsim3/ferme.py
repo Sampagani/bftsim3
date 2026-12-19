@@ -1,0 +1,751 @@
+"""Suivi d'élevage sur ferme : fermes, accès des éleveurs, fiche de bassin, plan du jour 0.
+
+Le parcours :
+
+1. un administrateur crée une **ferme** et un **code d'accès** pour l'éleveur ;
+2. l'éleveur (app mobile) remplit la **fiche du bassin** (volume, poissons, poids initial,
+   aliment, aération, prix…) ;
+3. le serveur calcule le **plan de référence** : simulation complète sur la durée choisie, avec
+   les consignes et les prélèvements jour par jour. Ce plan est **figé** : la base refuse toute
+   modification une fois qu'il est prêt (déclencheur SQLite). C'est la prévision du jour 0 qu'on
+   compare ensuite aux mesures ;
+4. chaque jour, l'éleveur lit ses consignes, saisit ce qu'il a mesuré et ce qu'il a réellement
+   fait (aliment distribué…) ; les mesures vont dans les mêmes tables que la saisie terrain, donc
+   directement dans la page Calage.
+
+Les **alertes sur mesure réelle passent avant le plan** : le plan vient d'un modèle non validé.
+
+Chaque ferme ne voit que ses bassins : toute lecture passe par :func:`bassin_de_ferme`.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import re
+import secrets
+import unicodedata
+from dataclasses import asdict, dataclass
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Callable, Mapping
+
+import numpy as np
+
+from bftsim3 import terrain
+from bftsim3.store import connexion
+
+Rapport = Callable[[float, str], None]
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS fermes (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom       TEXT NOT NULL UNIQUE,
+    cree_le   TEXT NOT NULL,
+    cree_par  TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS acces_ferme (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    ferme_id        INTEGER NOT NULL REFERENCES fermes(id),
+    nom             TEXT NOT NULL,
+    jeton_hash      TEXT NOT NULL UNIQUE,
+    actif           INTEGER NOT NULL DEFAULT 1,
+    cree_le         TEXT NOT NULL,
+    cree_par        TEXT NOT NULL DEFAULT '',
+    dernier_usage   TEXT
+);
+CREATE TABLE IF NOT EXISTS bassins_ferme (
+    bassin    TEXT PRIMARY KEY,
+    ferme_id  INTEGER NOT NULL REFERENCES fermes(id),
+    nom       TEXT NOT NULL,
+    fiche     TEXT NOT NULL,
+    cree_le   TEXT NOT NULL,
+    cree_par  TEXT NOT NULL DEFAULT '',
+    UNIQUE (ferme_id, nom)
+);
+CREATE TABLE IF NOT EXISTS plans (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    bassin            TEXT NOT NULL REFERENCES bassins_ferme(bassin),
+    reference         INTEGER NOT NULL DEFAULT 1,
+    statut            TEXT NOT NULL CHECK (statut IN ('calcul', 'pret', 'echec')),
+    calcul_id         INTEGER,
+    duree_d           INTEGER NOT NULL,
+    fiche             TEXT NOT NULL,
+    params            TEXT NOT NULL,
+    empreinte_modele  TEXT NOT NULL,
+    contenu           TEXT,
+    message           TEXT NOT NULL DEFAULT '',
+    cree_le           TEXT NOT NULL,
+    cree_par          TEXT NOT NULL DEFAULT '',
+    pret_le           TEXT
+);
+CREATE TRIGGER IF NOT EXISTS plans_figes BEFORE UPDATE ON plans
+WHEN OLD.statut = 'pret'
+BEGIN
+    SELECT RAISE(ABORT, 'plan figé : un plan prêt ne se modifie pas');
+END;
+CREATE TRIGGER IF NOT EXISTS plans_non_supprimes BEFORE DELETE ON plans
+WHEN OLD.statut = 'pret'
+BEGIN
+    SELECT RAISE(ABORT, 'plan figé : un plan prêt ne se supprime pas');
+END;
+"""
+
+
+class _Db:
+    def __init__(self, path: Path | None = None):
+        self.cm = connexion(path)
+
+    def __enter__(self):
+        con = self.cm.__enter__()
+        con.executescript(_SCHEMA)
+        return con
+
+    def __exit__(self, *exc):
+        return self.cm.__exit__(*exc)
+
+
+def _maintenant() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _hash(jeton: str) -> str:
+    return hashlib.sha256(jeton.strip().encode("utf-8")).hexdigest()
+
+
+# --------------------------------------------------------------------------- fermes et accès
+def creer_ferme(nom: str, *, par: str = "", path: Path | None = None) -> int:
+    nom = " ".join(nom.split())
+    if not nom:
+        raise ValueError("nom de ferme vide")
+    with _Db(path) as con:
+        try:
+            return int(con.execute("INSERT INTO fermes (nom, cree_le, cree_par) VALUES (?, ?, ?)",
+                                   (nom, _maintenant(), par)).lastrowid)
+        except Exception as exc:
+            if "UNIQUE" in str(exc):
+                raise ValueError(f"la ferme « {nom} » existe déjà") from exc
+            raise
+
+
+def fermes(path: Path | None = None) -> list[dict[str, Any]]:
+    with _Db(path) as con:
+        return [dict(r) for r in con.execute(
+            "SELECT f.*, (SELECT COUNT(*) FROM bassins_ferme b WHERE b.ferme_id = f.id) AS n_bassins, "
+            "(SELECT COUNT(*) FROM acces_ferme a WHERE a.ferme_id = f.id AND a.actif = 1) AS n_acces "
+            "FROM fermes f ORDER BY f.nom")]
+
+
+def ferme(ferme_id: int, path: Path | None = None) -> dict[str, Any] | None:
+    with _Db(path) as con:
+        r = con.execute("SELECT * FROM fermes WHERE id = ?", (ferme_id,)).fetchone()
+        return dict(r) if r else None
+
+
+def creer_acces(ferme_id: int, nom: str, *, par: str = "", path: Path | None = None) -> str:
+    """Crée un code d'accès pour une personne de la ferme ; renvoie le code **en clair, une
+    seule fois** (la base ne garde que son empreinte)."""
+    if ferme(ferme_id, path) is None:
+        raise ValueError(f"ferme {ferme_id} introuvable")
+    nom = " ".join(nom.split()) or "éleveur"
+    code = "-".join(secrets.token_hex(3).upper() for _ in range(4))   # ex. 1A2B3C-…
+    with _Db(path) as con:
+        con.execute("INSERT INTO acces_ferme (ferme_id, nom, jeton_hash, cree_le, cree_par) "
+                    "VALUES (?, ?, ?, ?, ?)", (ferme_id, nom, _hash(code), _maintenant(), par))
+    return code
+
+
+def acces_par_code(code: str, path: Path | None = None) -> dict[str, Any] | None:
+    """Accès actif correspondant à un code (et sa ferme), ou None. Note l'heure d'usage."""
+    if not code or len(code) > 200:
+        return None
+    with _Db(path) as con:
+        r = con.execute(
+            "SELECT a.id, a.ferme_id, a.nom, f.nom AS ferme FROM acces_ferme a "
+            "JOIN fermes f ON f.id = a.ferme_id WHERE a.jeton_hash = ? AND a.actif = 1",
+            (_hash(code),)).fetchone()
+        if r is None:
+            return None
+        con.execute("UPDATE acces_ferme SET dernier_usage = ? WHERE id = ?", (_maintenant(), r["id"]))
+        return dict(r)
+
+
+def acces(ferme_id: int | None = None, path: Path | None = None) -> list[dict[str, Any]]:
+    q = ("SELECT a.id, a.ferme_id, f.nom AS ferme, a.nom, a.actif, a.cree_le, a.cree_par, "
+         "a.dernier_usage FROM acces_ferme a JOIN fermes f ON f.id = a.ferme_id")
+    args: tuple = ()
+    if ferme_id is not None:
+        q += " WHERE a.ferme_id = ?"
+        args = (ferme_id,)
+    with _Db(path) as con:
+        return [dict(r) for r in con.execute(q + " ORDER BY a.id", args)]
+
+
+def desactiver_acces(acces_id: int, path: Path | None = None) -> bool:
+    with _Db(path) as con:
+        return con.execute("UPDATE acces_ferme SET actif = 0 WHERE id = ?", (acces_id,)).rowcount > 0
+
+
+# --------------------------------------------------------------------------- fiche du bassin
+@dataclass(frozen=True)
+class Champ:
+    cle: str
+    libelle: str
+    type: str                       # nombre | entier | date | texte | choix | booleen
+    groupe: str
+    unite: str = ""
+    mini: float | None = None
+    maxi: float | None = None
+    pas: float | None = None
+    dv: str | None = None           # clé des réglages du tableau de bord
+    facteur: float = 1.0            # valeur saisie × facteur = réglage du tableau de bord
+    defaut: Any = None              # sinon : défaut du tableau de bord ÷ facteur
+    choix: tuple[tuple[str, str], ...] = ()
+    aide: str = ""
+
+
+def _choix_carbone() -> tuple[tuple[str, str], ...]:
+    from bftsim3.biology import CARBON_SOURCES
+    noms = {"molasses": "Mélasse de canne", "wheat_flour": "Farine de blé",
+            "wheat_bran": "Son de blé", "rice_bran": "Son de riz"}
+    return tuple((k, noms.get(k, k)) for k in CARBON_SOURCES)
+
+
+FICHE: tuple[Champ, ...] = (
+    Champ("nom", "Nom du bassin", "texte", "Bassin", aide="Par exemple « Bassin 3 »."),
+    Champ("mise_en_eau", "Date de mise en charge (jour 0)", "date", "Bassin",
+          aide="Jour où les poissons sont mis dans le bassin."),
+    Champ("duree_j", "Durée du cycle prévue", "entier", "Bassin", "jours", 30, 365, 1,
+          dv="duration", defaut=180),
+    Champ("volume_m3", "Volume d'eau", "nombre", "Bassin", "m³", 1, 2000, 1, dv="volume"),
+    Champ("profondeur_m", "Profondeur d'eau", "nombre", "Bassin", "m", 0.3, 4, 0.1, dv="depth"),
+    Champ("n_poissons", "Nombre de poissons mis en charge", "entier", "Poissons", "poissons",
+          100, 20000, 1, dv="n_fish"),
+    Champ("poids_initial_g", "Poids moyen au jour 0", "nombre", "Poissons", "g", 1, 200, 0.1,
+          dv="w0", aide="Pesez au moins 30 poissons et faites la moyenne."),
+    Champ("temperature_c", "Température moyenne de l'eau attendue", "nombre", "Eau", "°C",
+          23, 32, 0.5, dv="t_c"),
+    Champ("ration_pct", "Ration (en % de la table d'alimentation)", "nombre", "Alimentation",
+          "%", 60, 100, 1, dv="ration", facteur=0.01,
+          aide="82 % par défaut : le pilote l'ajuste ensuite selon l'eau."),
+    Champ("prix_aliment", "Prix de l'aliment", "nombre", "Économie", "par kg", 0, 10, 0.05,
+          dv="fee_price"),
+    Champ("carbone", "Source de carbone", "choix", "Floc", dv="carbon", choix=()),
+    Champ("ratio_cn", "Rapport C:N visé", "nombre", "Floc", "g DCO/g N", 8, 25, 0.5,
+          dv="ratio_cn", aide="Laisser la valeur par défaut si vous ne savez pas."),
+    Champ("mes_cible", "MES visées (purge au-delà)", "nombre", "Floc", "mg/L", 300, 650, 10,
+          dv="tss"),
+    Champ("o2_cible", "Oxygène visé", "nombre", "Aération", "mg/L", 3, 7, 0.25, dv="do"),
+    Champ("kla", "Capacité d'aération (k_La à 20 °C)", "nombre", "Aération", "1/h", 1, 15, 0.5,
+          dv="kla", aide="Laisser 6 si vous ne la connaissez pas."),
+    Champ("prix_poisson", "Prix de vente du poisson", "nombre", "Économie", "par kg", 0, 20,
+          0.05, dv="f_price"),
+    Champ("prix_kwh", "Prix de l'électricité", "nombre", "Économie", "par kWh", 0, 1, 0.01,
+          dv="kwh_price"),
+    Champ("prix_eau", "Prix de l'eau", "nombre", "Économie", "par m³", 0, 5, 0.05,
+          dv="water_price"),
+    Champ("prix_alevin", "Prix d'un alevin", "nombre", "Économie", "par poisson", 0, 2, 0.01,
+          dv="fing_price"),
+    Champ("echange_eau", "Renouvellement d'eau quand les nitrates montent", "booleen",
+          "Options", dv="exch_on"),
+    Champ("curage", "Curage des boues du fond", "booleen", "Options", dv="drain_on"),
+)
+PAR_CHAMP = {c.cle: c for c in FICHE}
+
+
+def _dash():
+    from bftsim3 import dashboard_advanced   # import tardif : module lourd (Streamlit)
+    return dashboard_advanced
+
+
+def _defauts_dv() -> dict[str, Any]:
+    d = _dash()
+    base = d._base_config(d.DEFAULT_YAML)
+    return d._widget_defaults(base, None)
+
+
+def schema_fiche() -> list[dict[str, Any]]:
+    """Champs de la fiche avec leurs valeurs par défaut (l'app mobile construit son formulaire
+    à partir de cette liste)."""
+    dv = _defauts_dv()
+    out = []
+    for c in FICHE:
+        r = asdict(c)
+        if c.cle == "carbone":
+            r["choix"] = [list(x) for x in _choix_carbone()]
+        else:
+            r["choix"] = [list(x) for x in c.choix]
+        if c.defaut is not None:
+            r["defaut"] = c.defaut
+        elif c.dv is not None and c.dv in dv:
+            v = dv[c.dv]
+            r["defaut"] = (round(float(v) / c.facteur, 6) if c.type in ("nombre", "entier")
+                           else bool(v) if c.type == "booleen" else v)
+        if c.type == "date" and r["defaut"] is None:
+            r["defaut"] = date.today().isoformat()
+        del r["dv"], r["facteur"]
+        out.append(r)
+    return out
+
+
+def valider_fiche(entree: Mapping[str, Any]) -> dict[str, Any]:
+    """Fiche complète (valeurs par défaut ajoutées) ; lève ValueError avec tous les problèmes."""
+    defauts = {c["cle"]: c["defaut"] for c in schema_fiche()}
+    fiche: dict[str, Any] = {}
+    erreurs: list[str] = []
+    for c in FICHE:
+        v = entree.get(c.cle, defauts.get(c.cle))
+        if v is None or (isinstance(v, str) and not v.strip()):
+            erreurs.append(f"{c.libelle} : manquant")
+            continue
+        try:
+            if c.type in ("nombre", "entier"):
+                x = float(v)
+                if not math.isfinite(x):
+                    raise ValueError
+                if c.type == "entier":
+                    if abs(x - round(x)) > 1e-9:
+                        raise ValueError
+                    x = int(round(x))
+                if (c.mini is not None and x < c.mini) or (c.maxi is not None and x > c.maxi):
+                    erreurs.append(f"{c.libelle} = {x:g} {c.unite} : hors de [{c.mini:g} ; "
+                                   f"{c.maxi:g}]")
+                    continue
+                fiche[c.cle] = x
+            elif c.type == "date":
+                fiche[c.cle] = date.fromisoformat(str(v)[:10]).isoformat()
+            elif c.type == "booleen":
+                if isinstance(v, str):
+                    v = v.strip().lower() in ("1", "true", "oui", "vrai", "on")
+                fiche[c.cle] = bool(v)
+            elif c.type == "choix":
+                options = [k for k, _ in (_choix_carbone() if c.cle == "carbone" else c.choix)]
+                if str(v) not in options:
+                    erreurs.append(f"{c.libelle} : « {v} » n'est pas dans {options}")
+                    continue
+                fiche[c.cle] = str(v)
+            else:
+                texte = " ".join(str(v).split())
+                if len(texte) > 60:
+                    erreurs.append(f"{c.libelle} : 60 caractères au plus")
+                    continue
+                fiche[c.cle] = texte
+        except (TypeError, ValueError):
+            erreurs.append(f"{c.libelle} : valeur « {v} » illisible")
+    if erreurs:
+        raise ValueError(" ; ".join(erreurs))
+    return fiche
+
+
+def params_depuis_fiche(fiche: Mapping[str, Any], precision: str = "Standard") -> dict[str, Any]:
+    """Paramètres de simulation du tableau de bord réglés par la fiche."""
+    d = _dash()
+    base = d._base_config(d.DEFAULT_YAML)
+    dv = d._widget_defaults(base, None)
+    for c in FICHE:
+        if c.dv is None or c.cle not in fiche:
+            continue
+        v = fiche[c.cle]
+        dv[c.dv] = float(v) * c.facteur if c.type in ("nombre", "entier") else v
+    dv["duration"] = int(fiche["duree_j"])
+    dv["precision"] = precision
+    return d._build_params(dv, d.DEFAULT_YAML, base)
+
+
+# --------------------------------------------------------------------------- bassins
+def _slug(texte: str) -> str:
+    t = unicodedata.normalize("NFKD", texte).encode("ascii", "ignore").decode()
+    return re.sub(r"[^A-Za-z0-9]+", "-", t).strip("-").upper()[:30] or "BASSIN"
+
+
+def creer_bassin(ferme_id: int, entree: Mapping[str, Any], *, par: str = "",
+                 path: Path | None = None) -> str:
+    """Enregistre un bassin et sa fiche ; renvoie son identifiant (``F<ferme>-<NOM>``)."""
+    if ferme(ferme_id, path) is None:
+        raise ValueError(f"ferme {ferme_id} introuvable")
+    fiche = valider_fiche(entree)
+    bassin = f"F{ferme_id}-{_slug(fiche['nom'])}"
+    with _Db(path) as con:
+        if con.execute("SELECT 1 FROM bassins_ferme WHERE bassin = ? OR (ferme_id = ? AND nom = ?)",
+                       (bassin, ferme_id, fiche["nom"])).fetchone():
+            raise ValueError(f"un bassin « {fiche['nom']} » existe déjà dans cette ferme")
+        con.execute("INSERT INTO bassins_ferme VALUES (?, ?, ?, ?, ?, ?)",
+                    (bassin, ferme_id, fiche["nom"], json.dumps(fiche), _maintenant(), par))
+    terrain.regler_bassin(bassin, mise_en_eau=date.fromisoformat(fiche["mise_en_eau"]),
+                          volume_m3=float(fiche["volume_m3"]),
+                          n_poissons=float(fiche["n_poissons"]), path=path)
+    return bassin
+
+
+def _ligne_bassin(r: Any) -> dict[str, Any]:
+    d = dict(r)
+    d["fiche"] = json.loads(d["fiche"])
+    return d
+
+
+def bassins_de(ferme_id: int, path: Path | None = None) -> list[dict[str, Any]]:
+    with _Db(path) as con:
+        return [_ligne_bassin(r) for r in con.execute(
+            "SELECT * FROM bassins_ferme WHERE ferme_id = ? ORDER BY nom", (ferme_id,))]
+
+
+def bassin_de_ferme(bassin: str, ferme_id: int | None,
+                    path: Path | None = None) -> dict[str, Any] | None:
+    """Le bassin, s'il appartient à la ferme (``ferme_id=None`` : tous, pour l'administration)."""
+    with _Db(path) as con:
+        r = con.execute("SELECT * FROM bassins_ferme WHERE bassin = ?", (bassin,)).fetchone()
+    if r is None or (ferme_id is not None and int(r["ferme_id"]) != int(ferme_id)):
+        return None
+    return _ligne_bassin(r)
+
+
+def tous_les_bassins(path: Path | None = None) -> list[dict[str, Any]]:
+    with _Db(path) as con:
+        return [_ligne_bassin(r) for r in con.execute(
+            "SELECT b.*, f.nom AS ferme FROM bassins_ferme b JOIN fermes f ON f.id = b.ferme_id "
+            "ORDER BY f.nom, b.nom")]
+
+
+def jour_du_cycle(b: Mapping[str, Any], aujourd_hui: date | None = None) -> int:
+    debut = date.fromisoformat(b["fiche"]["mise_en_eau"])
+    return ((aujourd_hui or date.today()) - debut).days
+
+
+# --------------------------------------------------------------------------- calendrier
+# Protocole « standard » de la page Calage, mis en jours : jour de la semaine du cycle (j % 7).
+PROTOCOLE = {
+    "quotidien": ("temp", "o2", "ph", "aliment", "morts"),
+    "tan_no2": (0, 2, 4),
+    "no3_po4": (0,),
+    "tss_imhoff": (0, 3),
+    "alk": (0, 3),
+    "pesee_j": 14,
+}
+HEURE = {"o2": "le matin, avant le premier repas (valeur la plus basse)",
+         "temp": "le matin, avec l'oxygène", "ph": "le matin",
+         "aliment": "total distribué dans la journée", "morts": "le soir"}
+
+
+def prelevements(j: int) -> list[dict[str, str]]:
+    """Ce qu'il faut mesurer ou noter le jour ``j`` du cycle."""
+    s = j % 7
+    cles = list(PROTOCOLE["quotidien"])
+    if s in PROTOCOLE["tan_no2"]:
+        cles += ["tan", "no2"]
+    if s in PROTOCOLE["no3_po4"]:
+        cles += ["no3", "po4"]
+    if s in PROTOCOLE["tss_imhoff"]:
+        cles += ["tss", "imhoff"]
+    if s in PROTOCOLE["alk"]:
+        cles += ["alk"]
+    if j % int(PROTOCOLE["pesee_j"]) == 0:
+        cles += ["poids_moyen", "n_peses"]
+    out = []
+    for k in cles:
+        m = terrain.PAR_CLE[k]
+        quand = HEURE.get(k, "le matin" if m.groupe in ("Eau", "Azote", "Floc") else "")
+        if k == "poids_moyen":
+            quand = "pesée d'au moins 30 poissons, avant le repas"
+        out.append({"cle": k, "libelle": m.libelle, "unite": m.unite, "quand": quand,
+                    "aide": m.aide, "mini": m.mini, "maxi": m.maxi, "pas": m.pas})
+    return out
+
+
+# --------------------------------------------------------------------------- plan
+SERIES = (("poids_moyen", "w", "Poids moyen", "g"), ("biomasse", "biomass", "Biomasse", "kg"),
+          ("survie", "surv", "Survie", "%"), ("temp", "temp", "Température", "°C"),
+          ("o2", "o2", "Oxygène dissous", "mg/L"), ("ph", "ph", "pH", ""),
+          ("tan", "tan", "TAN", "mg N/L"), ("no2", "no2", "Nitrite", "mg N/L"),
+          ("no3", "no3", "Nitrate", "mg N/L"), ("po4", "po4", "Phosphate", "mg P/L"),
+          ("alk", "alk_caco3", "Alcalinité", "mg CaCO₃/L"), ("tss", "tss", "MES", "mg/L"),
+          ("nh3_libre", "nh3", "NH₃ libre", "mg N/L"))
+
+
+HEURE_MESURE_H = 7.0
+SERIES_EAU = ("temp", "ph", "tan", "no2", "no3", "po4", "alk", "tss", "nh3_libre")
+
+
+def _num(x: Any, nd: int = 3) -> float | None:
+    x = float(x)
+    return round(x, nd) if math.isfinite(x) else None
+
+
+def construire_plan(data: Mapping[str, Any], duree: int, repas: tuple[float, ...],
+                    carbone_nom: str) -> dict[str, Any]:
+    """Plan jour par jour à partir d'une simulation complète (sortie de ``_simulate``)."""
+    fr = data["frame"]
+    t = np.asarray(data["t"], dtype=float)
+    n = len(t)
+    idx = [int(min(n - 1, np.searchsorted(t, j - 1e-9))) for j in range(duree + 1)]
+    # Valeurs prévues à l'heure où l'on mesure : eau à 7 h ; oxygène = minimum du jour (on
+    # demande la mesure du matin avant le repas, la plus basse) ; poissons en début de journée.
+    matin = [int(min(n - 1, np.searchsorted(t, j + HEURE_MESURE_H / 24.0 - 1e-9)))
+             for j in range(duree + 1)]
+    feed = np.asarray(data["feed_kg"], dtype=float)
+    series: dict[str, list[float | None]] = {"j": list(range(duree + 1))}
+    for cle, col, _, _ in SERIES:
+        v = np.asarray(fr[col], dtype=float)
+        if cle == "o2":
+            series[cle] = [_num(np.min(v[idx[j]:max(idx[j] + 1, idx[min(j + 1, duree)])]))
+                           for j in range(duree)] + [_num(v[idx[duree]])]
+        elif cle in SERIES_EAU:
+            series[cle] = [_num(v[i]) for i in matin]
+        else:
+            series[cle] = [_num(v[i]) for i in idx]
+    series["aliment_kg"] = [_num(feed[idx[j + 1]] - feed[idx[j]]) for j in range(duree)] + [None]
+
+    par_jour: dict[int, dict[str, float]] = {}
+    for a in data["actions"]:
+        j = int(math.floor(float(a["t_d"]) + 1e-9))
+        if j >= duree:
+            j = duree - 1
+        if j < 0:
+            continue
+        d = par_jour.setdefault(j, {})
+        k = a["kind"]
+        if k == "carbon":
+            d["carbone_kg"] = d.get("carbone_kg", 0.0) + float(a.get("amount_product_g", 0.0)) / 1000
+        elif k == "purge":
+            d["purge_m3"] = d.get("purge_m3", 0.0) + float(a.get("amount_m3", 0.0))
+            d["purge_boues_kg"] = d.get("purge_boues_kg", 0.0) + float(a.get("amount_kg_ms", 0.0))
+        elif k == "exchange":
+            d["echange_m3"] = d.get("echange_m3", 0.0) + float(a.get("amount_m3", 0.0))
+        elif k == "sludge_drain":
+            d["curage_boues_kg"] = d.get("curage_boues_kg", 0.0) + float(a.get("amount_kg_ms", 0.0))
+        elif k == "salt":
+            d["sel_kg"] = d.get("sel_kg", 0.0) + float(a.get("amount_kg", 0.0))
+        elif k == "po4_dose":
+            d["phosphore_g"] = d.get("phosphore_g", 0.0) + float(a.get("amount_gP", 0.0))
+        elif k == "probiotic":
+            d["probiotique"] = 1.0
+
+    consignes = []
+    for j in range(duree):
+        a = par_jour.get(j, {})
+        alim = series["aliment_kg"][j] or 0.0
+        c: dict[str, Any] = {
+            "j": j, "aliment_kg": round(alim, 2), "repas": len(repas),
+            "heures_repas": [f"{int(h):02d}:{int(round((h % 1) * 60)):02d}" for h in repas],
+            "aliment_par_repas_kg": round(alim / max(1, len(repas)), 2),
+        }
+        for k, v in a.items():
+            c[k] = round(v, 3)
+        if "carbone_kg" in c:
+            c["carbone_source"] = carbone_nom
+        consignes.append(c)
+
+    eco = data.get("eco") or {}
+    resume = {
+        "poids_final_g": series["poids_moyen"][-1], "biomasse_finale_kg": series["biomasse"][-1],
+        "survie_pct": series["survie"][-1],
+        "aliment_total_kg": _num(feed[idx[-1]] - feed[idx[0]], 1),
+        "fcr": _num(np.asarray(data["fcr"], dtype=float)[idx[-1]], 3),
+        "marge": _num(eco.get("net_margin", float("nan")), 0),
+        "libelle_marge": eco.get("margin_label", ""),
+    }
+    return {"duree_d": duree, "series": series,
+            "unites": {c: (lib, u) for c, _, lib, u in SERIES},
+            "consignes": consignes, "resume": resume}
+
+
+def demander_plan(bassin: str, *, par: str, precision: str = "Standard",
+                  recalcul: bool = False, path: Path | None = None) -> int:
+    """Crée le plan (statut « calcul ») et soumet son calcul ; renvoie l'identifiant du plan.
+
+    Un seul plan de référence par bassin : le premier. ``recalcul=True`` crée un plan
+    supplémentaire, jamais de référence."""
+    from bftsim3 import fiches, jobs
+
+    b = bassin_de_ferme(bassin, None, path)
+    if b is None:
+        raise ValueError(f"bassin {bassin} introuvable")
+    ref = plan_reference(bassin, path)
+    if not recalcul and ref is not None and ref["statut"] in ("calcul", "pret"):
+        raise ValueError("ce bassin a déjà un plan de référence : il est figé")
+    params = params_depuis_fiche(b["fiche"], precision)
+    with _Db(path) as con:
+        pid = int(con.execute(
+            "INSERT INTO plans (bassin, reference, statut, duree_d, fiche, params, "
+            "empreinte_modele, cree_le, cree_par) VALUES (?, ?, 'calcul', ?, ?, ?, ?, ?, ?)",
+            (bassin, 0 if (recalcul and ref is not None and ref["statut"] != "echec") else 1,
+             int(b["fiche"]["duree_j"]), json.dumps(b["fiche"]), jobs._json(params),
+             fiches.empreinte_modele(), _maintenant(), par)).lastrowid)
+    jid = jobs.soumettre("plan", f"Plan du jour 0 — {b['nom']}", {"plan_id": pid}, par=par,
+                         path=path)
+    with _Db(path) as con:
+        con.execute("UPDATE plans SET calcul_id = ? WHERE id = ?", (jid, pid))
+    return pid
+
+
+def calculer(job: Mapping[str, Any], rapport: Rapport) -> dict[str, Any]:
+    """Calcul d'un plan (type de calcul « plan ») ; écrit le plan et le fige."""
+    from bftsim3.fish import _MEAL_SCHEDULES
+
+    pid = int(job["plan_id"])
+    with _Db() as con:
+        r = con.execute("SELECT * FROM plans WHERE id = ?", (pid,)).fetchone()
+    if r is None or r["statut"] != "calcul":
+        raise ValueError(f"plan {pid} introuvable ou déjà calculé")
+    params = json.loads(r["params"])
+    fiche = json.loads(r["fiche"])
+    rapport(0.05, "simulation du cycle complet")
+    d = _dash()
+    try:
+        data, _ = d._simulate(params, params["yaml"])
+        cfg = d._apply(d._base_config(params["yaml"]), dict(params))
+        fp = cfg.fish
+        repas = (tuple(fp.meal_hours) if len(fp.meal_hours) == int(fp.meals_per_day)
+                 else tuple(_MEAL_SCHEDULES.get(int(fp.meals_per_day), fp.meal_hours)))
+        nom_c = dict(_choix_carbone()).get(fiche.get("carbone", ""), fiche.get("carbone", ""))
+        rapport(0.9, "consignes jour par jour")
+        contenu = construire_plan(data, int(r["duree_d"]), repas, nom_c)
+    except Exception as exc:
+        with _Db() as con:
+            con.execute("UPDATE plans SET statut = 'echec', message = ? WHERE id = ?",
+                        (str(exc)[:500], pid))
+        raise
+    with _Db() as con:
+        con.execute("UPDATE plans SET statut = 'pret', contenu = ?, pret_le = ? WHERE id = ?",
+                    (json.dumps(contenu, allow_nan=False), _maintenant(), pid))
+    return {"plan_id": pid, "bassin": r["bassin"], "resume": contenu["resume"]}
+
+
+def _synchroniser(r: Any, path: Path | None) -> dict[str, Any]:
+    """Ligne de plan ; un plan dont le calcul a échoué ou disparu passe en « échec »."""
+    from bftsim3 import jobs
+
+    p = dict(r)
+    if p["statut"] == "calcul" and p["calcul_id"]:
+        j = jobs.lire(int(p["calcul_id"]), path)
+        if j is None or j["statut"] in ("echec", "annule"):
+            msg = (j or {}).get("message") or "calcul introuvable"
+            with _Db(path) as con:
+                con.execute("UPDATE plans SET statut = 'echec', message = ? WHERE id = ? "
+                            "AND statut = 'calcul'", (msg, p["id"]))
+            p["statut"], p["message"] = "echec", msg
+        else:
+            p["progression"] = float(j.get("progression") or 0.0)
+    return p
+
+
+def plan_reference(bassin: str, path: Path | None = None) -> dict[str, Any] | None:
+    """Le plan de référence le plus récent non en échec, sinon le dernier (sans contenu)."""
+    with _Db(path) as con:
+        rows = con.execute("SELECT id, bassin, reference, statut, calcul_id, duree_d, "
+                           "empreinte_modele, message, cree_le, pret_le FROM plans "
+                           "WHERE bassin = ? AND reference = 1 ORDER BY id", (bassin,)).fetchall()
+    plans = [_synchroniser(r, path) for r in rows]
+    vivants = [p for p in plans if p["statut"] != "echec"]
+    return (vivants or plans or [None])[0]
+
+
+def plans_du_bassin(bassin: str, path: Path | None = None) -> list[dict[str, Any]]:
+    with _Db(path) as con:
+        rows = con.execute("SELECT id, bassin, reference, statut, calcul_id, duree_d, "
+                           "empreinte_modele, message, cree_le, pret_le FROM plans "
+                           "WHERE bassin = ? ORDER BY id", (bassin,)).fetchall()
+    return [_synchroniser(r, path) for r in rows]
+
+
+def contenu_plan(plan_id: int, path: Path | None = None) -> dict[str, Any] | None:
+    with _Db(path) as con:
+        r = con.execute("SELECT contenu FROM plans WHERE id = ? AND statut = 'pret'",
+                        (plan_id,)).fetchone()
+    return json.loads(r["contenu"]) if r else None
+
+
+# --------------------------------------------------------------------------- jour et comparaison
+CONSIGNES_LIBELLES = {
+    "aliment_kg": ("Aliment à distribuer", "kg"),
+    "carbone_kg": ("Carbone à ajouter", "kg"),
+    "purge_m3": ("Purge des boues (eau retirée)", "m³"),
+    "echange_m3": ("Renouvellement d'eau", "m³"),
+    "curage_boues_kg": ("Curage du fond (matière sèche)", "kg"),
+    "sel_kg": ("Sel à ajouter", "kg"),
+    "phosphore_g": ("Phosphore à ajouter", "g P"),
+}
+
+
+def _mesures_du_jour(bassin: str, jour: date, path: Path | None) -> dict[str, float]:
+    df = terrain.tableau(bassin, path)
+    if df.empty:
+        return {}
+    ligne = df[df["jour"] == jour]
+    if ligne.empty:
+        return {}
+    r = ligne.iloc[0]
+    return {m.cle: float(r[m.cle]) for m in terrain.MESURES
+            if m.cle in r and r[m.cle] == r[m.cle]}
+
+
+def journee(b: Mapping[str, Any], j: int, path: Path | None = None) -> dict[str, Any]:
+    """Consignes, prélèvements, valeurs prévues et saisies, alertes pour le jour ``j``."""
+    debut = date.fromisoformat(b["fiche"]["mise_en_eau"])
+    jour = debut + timedelta(days=j)
+    ref = plan_reference(b["bassin"], path)
+    contenu = contenu_plan(int(ref["id"]), path) if ref and ref["statut"] == "pret" else None
+    duree = int(b["fiche"]["duree_j"])
+    prevu: dict[str, float | None] = {}
+    consignes: dict[str, Any] | None = None
+    if contenu and 0 <= j <= duree:
+        s = contenu["series"]
+        prevu = {k: s[k][j] for k, *_ in SERIES}
+        if j < duree:
+            consignes = contenu["consignes"][j]
+    saisi = _mesures_du_jour(b["bassin"], jour, path)
+    alertes = terrain.alertes(saisi)
+    actions_alerte = []
+    if any(a.startswith("Oxygène") for a in alertes):
+        actions_alerte.append("Oxygène bas : renforcez l'aération tout de suite et réduisez ou "
+                              "sautez le prochain repas, quoi que dise le plan.")
+    if any(a.startswith(("Nitrite", "NH₃")) for a in alertes):
+        actions_alerte.append("Azote toxique : réduisez la ration, vérifiez l'apport de carbone ; "
+                              "un renouvellement d'eau partiel est possible.")
+    if any(a.startswith("Matières") for a in alertes):
+        actions_alerte.append("MES hautes : purgez le décanteur aujourd'hui.")
+    if any(a.startswith(("Alcalinité", "pH")) for a in alertes):
+        actions_alerte.append("Alcalinité ou pH hors plage : ajoutez du bicarbonate.")
+    return {"j": j, "date": jour.isoformat(), "duree_d": duree,
+            "hors_cycle": not (0 <= j < duree),
+            "plan": None if ref is None else {k: ref[k] for k in ("id", "statut", "message")},
+            "consignes": consignes, "prelevements": prelevements(j) if 0 <= j < duree else [],
+            "prevu": prevu, "saisi": saisi, "alertes": alertes,
+            "actions_alerte": actions_alerte}
+
+
+def comparaison(b: Mapping[str, Any], path: Path | None = None) -> dict[str, Any]:
+    """Séries prévues (plan de référence) et mesures réelles, par grandeur."""
+    ref = plan_reference(b["bassin"], path)
+    contenu = contenu_plan(int(ref["id"]), path) if ref and ref["statut"] == "pret" else None
+    debut = date.fromisoformat(b["fiche"]["mise_en_eau"])
+    df = terrain.tableau(b["bassin"], path)
+    reel: dict[str, list[list[float]]] = {}
+    if not df.empty:
+        for _, r in df.iterrows():
+            j = (r["jour"] - debut).days
+            for k, *_ in SERIES:
+                if k in r and r[k] == r[k]:
+                    reel.setdefault(k, []).append([j, float(r[k])])
+            if "aliment" in r and r["aliment"] == r["aliment"]:
+                reel.setdefault("aliment_kg", []).append([j, float(r["aliment"])])
+    return {"plan": None if ref is None else {k: ref[k] for k in ("id", "statut")},
+            "prevu": contenu["series"] if contenu else None,
+            "unites": contenu["unites"] if contenu else {c: (lib, u) for c, _, lib, u in SERIES},
+            "resume": contenu["resume"] if contenu else None, "reel": reel}
+
+
+def enregistrer_journee(b: Mapping[str, Any], j: int, valeurs: Mapping[str, Any], *, par: str,
+                        remarque: str = "", path: Path | None = None) -> dict[str, Any]:
+    """Mesures et actions réelles du jour ``j`` (mêmes tables que la saisie terrain)."""
+    duree = int(b["fiche"]["duree_j"])
+    if not (0 <= j <= duree + 30):
+        raise ValueError(f"jour {j} hors du cycle (0 à {duree})")
+    debut = date.fromisoformat(b["fiche"]["mise_en_eau"])
+    jour = debut + timedelta(days=j)
+    if jour > date.today() + timedelta(days=1):
+        raise ValueError("impossible de saisir des mesures pour un jour futur")
+    propres = {k: (None if v in (None, "") else float(v)) for k, v in valeurs.items()}
+    n = terrain.enregistrer(b["bassin"], jour, propres, par=par, source="mobile",
+                            remarque=remarque, path=path)
+    return {"enregistrees": n, **journee(b, j, path)}
