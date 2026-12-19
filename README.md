@@ -106,6 +106,12 @@ python -m pytest -q tests
 
 Les tests tournent aussi à chaque push (GitHub Actions, `.github/workflows/tests.yml`).
 
+## Changement de modèle : énergie du gain fixe (6,5 kJ/g)
+
+`fish.ed_inc_const` vaut désormais **6,5 kJ/g** par défaut, au lieu de l'ancienne droite `a_ED + 2·b_ED·W` (aucune source retrouvée ; 10,6 kJ/g en fin de cycle, soit 69 % au-dessus du contrôle interne du modèle par la composition corporelle, 6,28 kJ/g). Plage proposée dans le tableau de bord (Expert) : 6,0 (Xie et al. 1997) à 6,8 kJ/g (Lupatsch et al. 2010). La position « ancienne droite » (`ed_inc_const: 0`) reste disponible.
+
+Effet sur le scénario par défaut (180 j) : poids final 478 → 498 g, FCR 1,21 → 1,15, marge 1452 → 1773. Les chiffres de sensibilité du catalogue ont été remesurés. Un scénario YAML qui fixe `ed_inc_const: 0` garde l'ancien comportement. Avec cette valeur fixe, `a_ED` et `b_ED` n'agissent plus sur la croissance.
+
 ## Changements à connaître pour un scénario existant
 
 - **Pression atmosphérique** : 101,325 kPa par défaut (niveau de la mer). Indiquer l'altitude du site

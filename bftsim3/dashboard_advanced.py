@@ -517,6 +517,8 @@ def _widget_defaults(base: ScenarioConfig, saved: dict[str, Any] | None) -> dict
         "floc_cap": int(round(100.0 * _clamp(base.fish.f_floc_diet_max, 0.0, 1.0) / 5.0) * 5),
         "ration_ft": bool(base.fish.ration_ft_on),
         "ne_on": bool(base.fish.ne_on),
+        "ed_inc": (0.0 if base.fish.ed_inc_const <= 0.0
+                   else round(_clamp(base.fish.ed_inc_const, 6.0, 6.8), 1)),
         "f_price": float(base.eco.fish_per_kg),
         "fee_price": float(base.eco.feed_per_kg),
         "kwh_price": float(base.eco.kwh),
@@ -592,13 +594,8 @@ def _build_params(v: dict[str, Any], yaml_path: str, base: ScenarioConfig) -> di
                     "probiotic_cfu_ml": float(base.bio.probiotic_cfu_ml
                                               if v["probiotic"] else base.bio.probiotic_ref_cfu)},
             "fish": {"feed_frac": float(v["ration"]), "cp_scale": float(v["cp_scale"]),
-                     # Garder ed_inc_const du YAML s'il est renseigne ; 6,0 seulement
-                     # pour le mode NE sans valeur explicite (limite : NE + formule
-                     # allometrique ed_inc_const=0 reste impossible depuis l'interface).
                      "ne_on": bool(v["ne_on"]),
-                     "ed_inc_const": ((float(base.fish.ed_inc_const)
-                                       if base.fish.ed_inc_const > 0.0
-                                       else 6.0) if v["ne_on"] else 0.0),
+                     "ed_inc_const": float(v["ed_inc"]),
                      "ration_ft_on": bool(v["ration_ft"]),
                      "f_floc_diet_max": float(v["floc_cap"]) / 100.0,
                      # Sans probiotique, le niveau reste au fond (efficacité 0) : sans effet.
@@ -626,7 +623,7 @@ def _build_params(v: dict[str, Any], yaml_path: str, base: ScenarioConfig) -> di
 
 # Réglages réservés aux rôles « chercheur » et « admin » (sections Système, Eau, Expert).
 _CLES_EXPERTES = (
-    "kla", "alpha", "alpha_tss", "cp_scale", "floc_cap", "ration_ft", "ne_on", "f_price",
+    "kla", "alpha", "alpha_tss", "cp_scale", "floc_cap", "ration_ft", "ne_on", "ed_inc", "f_price",
     "fee_price", "kwh_price", "water_price", "fing_price", "fixed_day", "exch_on", "exch_no3",
     "exch_int", "salt_on", "salt_ratio", "po4_on", "po4_min", "drain_on", "drain_mode",
     "drain_load_ms", "drain_load_cod", "drain_int", "outages", "probiotic", "prob_prot",
@@ -739,8 +736,18 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                              "Attention : à 0, le modèle ne met AUCUN plafond (floc illimité), il "
                              "ne supprime pas le floc.")
                     v["ration_ft"] = st.checkbox("Ration modulée par T° (ration_ft_on)", dv["ration_ft"])
-                    v["ne_on"] = st.checkbox("Énergie nette (NE + ed_inc 6,0)", dv["ne_on"],
-                                             help="Les deux vont ensemble : NE seule donne FCR 1,339.")
+                    v["ed_inc"] = st.select_slider(
+                        "Énergie du gain (kJ/g)", [0.0] + [round(6.0 + 0.1 * i, 1) for i in range(9)],
+                        dv["ed_inc"],
+                        format_func=lambda x: "ancienne droite (sans source)" if x == 0 else f"{x:.1f}",
+                        help="Énergie stockée par gramme de poisson gagné (ed_inc_const). Plage de la "
+                             "littérature : 6,0 (Xie et al. 1997) à 6,8 (Lupatsch et al. 2010) ; "
+                             "défaut 6,5. Le contrôle interne du modèle (composition corporelle) "
+                             "attend 6,28. « Ancienne droite » = a_ED + 2·b_ED·W, sans source, qui "
+                             "monte à 10,6 kJ/g en fin de cycle.")
+                    v["ne_on"] = st.checkbox("Énergie nette (NE)", dv["ne_on"],
+                                             help="À utiliser avec une énergie du gain fixe : avec "
+                                                  "l'ancienne droite, NE seule donne FCR 1,339.")
                     v["f_price"] = st.number_input("Prix poisson (u. éco./kg)", 0.0, 20.0, dv["f_price"], 0.05)
                     v["fee_price"] = st.number_input("Prix aliment (u. éco./kg)", 0.0, 10.0, dv["fee_price"], 0.05)
                     v["kwh_price"] = st.number_input("Prix électricité (u. éco./kWh)", 0.0, 1.0, dv["kwh_price"], 0.01)
@@ -1627,7 +1634,7 @@ def _catalogue_page() -> None:
             {"parametre": k, "bas": v[0], "haut": v[1], "poids_bas_g": v[2], "poids_haut_g": v[3],
              "ecart_g": abs(v[3] - v[2]), "remarque": v[4]}
             for k, v in cat.SENSIBILITE.items()]).sort_values("ecart_g", ascending=False)
-        st.caption("Étude de sensibilité, un paramètre à la fois, 180 j, référence 477 g. "
+        st.caption("Étude de sensibilité, un paramètre à la fois, 180 j, référence 498 g. "
                    "Les paramètres « à caler » pèsent autant que les choix de conduite.")
         _bar_chart(eff, "parametre", "ecart_g", "Écart de poids final entre bas et haut (g)",
                    horizontal=True, height=420, fmt="%,.0f")
@@ -2121,7 +2128,7 @@ def _sensibilite_page() -> None:
         with st.container(horizontal=True, vertical_alignment="bottom"):
             ajout = st.selectbox(f"Ajouter un paramètre ({len(candidats)} disponibles)",
                                  [k for k in candidats if k not in choisis], index=None,
-                                 placeholder="Chercher : a_ED, k_La, mu_max…",
+                                 placeholder="Chercher : ed_inc_const, k_La, mu_max…",
                                  format_func=lambda k: f"{k} — {candidats[k]['section']}")
             if st.button("Ajouter", icon=":material/add:", disabled=ajout is None):
                 choisis.append(str(ajout))
@@ -2333,7 +2340,7 @@ def _optimisation_page() -> None:
 
 
 # ----------------------------------------------------------------- calage
-_VRAIS_DEFAUT = {"fish.a_ED": 5.0, "fish.f_floc_diet_max": 0.5, "bio.mu_max_AOB": 0.75,
+_VRAIS_DEFAUT = {"fish.f_floc_diet_max": 0.5, "bio.mu_max_AOB": 0.75,
                  "bio.mu_max_NOB": 0.9, "bio.k_H_XF": 3.0}
 
 

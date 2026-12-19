@@ -174,7 +174,7 @@ def test_point8_runner_de_calage_croissance():
     x0 = np.array([getattr(cfg.fish, n) for n in GROWTH_PARAMS])
     w_ref = runner(x0).w_mean_ts[-1]
     x1 = x0.copy()
-    x1[0] *= 1.3                                   # a_ED plus élevé -> gain plus coûteux
+    x1[0] *= 1.3                                   # énergie du gain plus élevée -> gain plus coûteux
     assert runner(x1).w_mean_ts[-1] < w_ref
 
 

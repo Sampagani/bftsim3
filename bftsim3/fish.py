@@ -161,7 +161,10 @@ class FishParams:
     q10_maint: float = 1.0
     t_ref_maint: float = 28.0
     e_maint_ft_on: bool = False
-    ed_inc_const: float = 0.0
+    # Énergie du gain (kJ/g). 6,5 = littérature tilapia corps entier : Lupatsch et al. 2010
+    # (6,8 kJ/g), Xie et al. 1997 (~6) ; contrôle interne du modèle par la composition
+    # corporelle : 6,28. 0 = ancienne droite a_ED + 2·b_ED·W (sans source, 10,6 kJ/g à 480 g).
+    ed_inc_const: float = 6.5
     # Énergie nette (NE)
     ne_on: bool = False
     ne_cp: float = 13.2

@@ -98,26 +98,28 @@ _PLAGES_TABLEAU: dict[str, tuple[float, float]] = {
     "eco.water_per_m3": (0.0, 5.0),
 }
 
-# Étude de sensibilité (180 j, un paramètre à la fois, référence 477 g / FCR 1,22) :
+# Étude de sensibilité (180 j, précision Standard, un paramètre à la fois, scénario par défaut
+# avec énergie du gain fixe 6,5 kJ/g ; référence 498 g / FCR 1,15 / marge 1773) :
 # (bas, haut, poids bas g, poids haut g, autre effet notable)
 SENSIBILITE: dict[str, tuple[float, float, float, float, str]] = {
-    "racine.n_fish": (4200, 7000, 497.7, 449.9, "marge 808 → 1910 ; O2 min 5,3 → 4,8"),
-    "racine.t_c": (25.0, 31.0, 458.3, 446.5, "optimum vers 28 °C"),
-    "pilot.feed_frac_base": (0.70, 0.94, 363.4, 553.6, "FCR 1,18 → 1,25 ; NO2 max +68 % ; NaHCO3 +67 %"),
-    "pilot.target_do": (4.0, 6.0, 477.0, 474.3, "kWh +4 %"),
-    "racine.purge_tss_cible": (400.0, 650.0, 480.8, 356.1,
+    "racine.n_fish": (4200, 7000, 529.9, 463.3, "marge 1151 → 2199 ; O2 min 5,0 → 4,5"),
+    "racine.t_c": (25.0, 31.0, 485.1, 457.1, "optimum vers 28 °C ; FCR 1,11 → 1,18"),
+    "pilot.feed_frac_base": (0.70, 0.94, 367.1, 599.5,
+                             "marge 869 → 2263 ; NO2 max +80 % ; NaHCO3 +57 %"),
+    "pilot.target_do": (4.0, 6.0, 498.6, 492.8, "kWh/kg +7 %"),
+    "racine.purge_tss_cible": (400.0, 650.0, 504.9, 330.2,
                                "au-dessus de 550 le pilote coupe la ration (tss_gill_alert)"),
-    "bio.carbon_ratio": (12.0, 20.0, 475.6, 473.7, "carbone 423 → 509 kg"),
-    "bio.pH_cible": (7.0, 7.6, 477.0, 476.8, "TAN moyen 0,149 → 0,111"),
-    "fish.cp_scale": (0.85, 1.15, 398.9, 512.3, "NO3 final 419 → 646 ; NaHCO3 ×1,9"),
-    "fish.a_ED": (4.3, 6.4, 498.5, 444.4, "incertain : à caler (point 8)"),
-    "fish.V_filt_max": (0.06, 0.10, 476.9, 476.9, "AUCUN effet : ne pas caler"),
-    "fish.f_floc_diet_max": (0.30, 0.60, 442.9, 533.4,
+    "bio.carbon_ratio": (12.0, 20.0, 497.9, 492.3, "carbone 485 → 592 kg"),
+    "bio.pH_cible": (7.0, 7.6, 497.9, 497.5, "NO2 max 0,20 → 0,17 ; NaHCO3 +8 %"),
+    "fish.cp_scale": (0.85, 1.15, 401.7, 576.3, "FCR 1,31 → 1,04 ; NO3 final 405 → 543 ; NaHCO3 ×1,7"),
+    "fish.ed_inc_const": (6.0, 6.8, 504.4, 491.7, "plage de la littérature ; FCR 1,15 → 1,16"),
+    "fish.V_filt_max": (0.06, 0.10, 497.7, 497.7, "AUCUN effet : ne pas caler"),
+    "fish.f_floc_diet_max": (0.30, 0.60, 454.2, 572.9,
                              "plage tirée de la littérature ; incertain : à caler (point 8)"),
-    "fish.ADC_P_pellet": (0.82, 0.94, 447.2, 497.6, "incertain : à mesurer"),
-    "bio.mu_max_AOB": (0.64, 1.06, 477.1, 476.7, "TAN moyen 0,175 → 0,095"),
-    "bio.k_H_XF": (1.0, 10.0, 468.5, 477.4, "plage plausible pour la fibre : 0,3–1"),
-    "bio.mu_max_H": (3.6, 6.0, 476.8, 476.9, "aucun effet visible"),
+    "fish.ADC_P_pellet": (0.82, 0.94, 455.3, 537.0, "incertain : à mesurer"),
+    "bio.mu_max_AOB": (0.64, 1.06, 498.0, 497.5, "NO2 max 0,169 → 0,179 : effet faible"),
+    "bio.k_H_XF": (1.0, 10.0, 488.3, 498.4, "plage plausible pour la fibre : 0,3–1"),
+    "bio.mu_max_H": (3.6, 6.0, 497.6, 497.7, "aucun effet visible"),
 }
 
 # Paramètres que l'opérateur règle (conduite) ; les autres sont des paramètres de modèle.
@@ -142,13 +144,15 @@ _CONDUITE = {
 # (crevette : 18-29 % de l'azote retenu) et Azim & Little 2008 (tilapia : 24 % de protéine
 # suffit en biofloc). Calcul approché, à confirmer par calage.
 PLAGES_LITTERATURE: dict[str, tuple[float, float, str]] = {
+    # Énergie du gain du tilapia (corps entier) : Xie et al. 1997 (~6 kJ/g),
+    # Lupatsch et al. 2010 (6,8 kJ/g) ; contrôle interne par la composition corporelle : 6,28.
+    "fish.ed_inc_const": (6.0, 6.8, "littérature (Xie et al. 1997 ; Lupatsch et al. 2010)"),
     "fish.f_floc_diet_max": (0.30, 0.60, "littérature (calcul approché, azote 15 sur tilapia)"),
 }
 
 # Paramètres à caler sur des mesures (incertains, effet démontré ou non mesuré).
-_A_CALER = {"fish.a_ED", "fish.b_ED", "fish.f_floc_diet_max", "fish.ADC_P_pellet",
-            "fish.ADC_phos", "bio.k_H_XF", "bio.mu_max_AOB", "bio.mu_max_NOB", "bio.k_H",
-            "fish.ed_inc_const"}
+_A_CALER = {"fish.f_floc_diet_max", "fish.ADC_P_pellet",
+            "fish.ADC_phos", "bio.k_H_XF", "bio.mu_max_AOB", "bio.mu_max_NOB", "bio.k_H"}
 
 # Descriptions pour les champs sans commentaire dans le code source.
 DESCRIPTIONS: dict[str, str] = {
@@ -316,8 +320,10 @@ DESCRIPTIONS: dict[str, str] = {
     'fish.b_p': "Perte de protéines d'entretien : exposant du poids",
     'fish.k_g': "Efficacité de l'énergie pour la croissance",
     'fish.k_p': 'Efficacité de la protéine digérée pour la croissance',
-    'fish.a_ED': 'Énergie du poisson : ordonnée (kJ/g) ; à caler (point 8)',
-    'fish.b_ED': 'Énergie du poisson : pente avec le poids (kJ/g par g)',
+    'fish.a_ED': "Énergie du poisson : ordonnée (kJ/g). Sert seulement si ed_inc_const = 0 "
+                 "(ancienne droite, sans source) ; non identifiable sur des pesées",
+    'fish.b_ED': "Énergie du poisson : pente avec le poids (kJ/g par g). Sert seulement si "
+                 "ed_inc_const = 0",
     'fish.PD_fish': 'Part de protéines dans le poisson',
     'fish.PL_fish': 'Part de lipides dans le poisson',
     'fish.P_feed': "Phosphore de l'aliment (g P/g)",
@@ -332,7 +338,9 @@ DESCRIPTIONS: dict[str, str] = {
     'fish.q10_maint': "Effet de la température sur l'entretien (Q10)",
     'fish.t_ref_maint': "Température de référence de l'entretien (°C)",
     'fish.e_maint_ft_on': 'Entretien modulé par la température',
-    'fish.ed_inc_const': 'Énergie du gain fixe (kJ/g) ; 0 = calculée avec a_ED et b_ED',
+    'fish.ed_inc_const': "Énergie du gain (kJ/g). Défaut 6,5 ; plage de la littérature 6,0 "
+                         "(Xie et al. 1997) à 6,8 (Lupatsch et al. 2010). 0 = ancienne droite "
+                         "a_ED + 2·b_ED·W, sans source",
     'fish.ne_cp': 'Énergie nette des protéines (kJ/g), mode énergie nette',
     'fish.ne_fat': 'Énergie nette des lipides (kJ/g)',
     'fish.ne_starch': "Énergie nette de l'amidon (kJ/g)",

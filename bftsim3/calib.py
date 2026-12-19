@@ -189,7 +189,9 @@ def calibrate_v2(
 
 
 
-GROWTH_PARAMS: tuple[str, ...] = ("a_ED", "b_ED", "V_filt_max", "f_floc_diet_max")
+# Énergie du gain (fixe par défaut, 6,5 kJ/g) et plafond du floc. a_ED, b_ED (sans effet quand
+# ed_inc_const > 0) et V_filt_max (sans effet mesuré) n'y sont plus.
+GROWTH_PARAMS: tuple[str, ...] = ("ed_inc_const", "f_floc_diet_max")
 
 
 def make_fish_runner(cfg, names: tuple[str, ...] = GROWTH_PARAMS) -> Callable[[np.ndarray], RunResult]:
@@ -200,7 +202,8 @@ def make_fish_runner(cfg, names: tuple[str, ...] = GROWTH_PARAMS) -> Callable[[n
         x0 = np.array([getattr(cfg.fish, n) for n in GROWTH_PARAMS])
         calibrate_v2(runner, [{"t_d": 30, "w_mean_g": 112.0}, ...], x0, lo, hi)
     Il faut au moins 4 pesées étalées sur le cycle et l'aliment réellement distribué
-    (sinon a_ED et le crédit de floc se compensent et ne sont pas identifiables).
+    (sinon l'énergie du gain et le crédit de floc se compensent et ne sont pas identifiables ;
+    la page Calage ne cale que le plafond du floc).
     """
     from dataclasses import replace
 

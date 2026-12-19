@@ -46,8 +46,8 @@ def test_rejeu_aliment_et_temperature():
 
 
 def test_jumeau_vers_mesures_et_donnees(db, params):
-    jm = calage.jumeau(params, {"fish.a_ED": 5.0}, duree_d=14, graine=3)
-    assert len(jm["lignes"]) == 14 and jm["vrais"] == {"fish.a_ED": 5.0}
+    jm = calage.jumeau(params, {"fish.f_floc_diet_max": 0.5}, duree_d=14, graine=3)
+    assert len(jm["lignes"]) == 14 and jm["vrais"] == {"fish.f_floc_diet_max": 0.5}
     assert {"aliment", "temp", "o2", "poids_moyen", "tan"} <= set(jm["lignes"][0])
     b = calage.enregistrer_jumeau("t", jm, par="x@y.org")
     assert b == "JUMEAU-t" and calage.est_jumeau(b)
@@ -63,22 +63,17 @@ def test_jumeau_vers_mesures_et_donnees(db, params):
 
 
 def test_caler_retrouve_sans_bruit(db, params):
-    vrais = {"fish.a_ED": 4.8}
+    vrais = {"fish.f_floc_diet_max": 0.52}
     jm = calage.jumeau(params, vrais, duree_d=14, bruit=False)
     don = calage.donnees_bassin(calage.enregistrer_jumeau("nb", jm, par="x@y.org"))
-    # Sans bruit, on ajoute des pesées fréquentes pour que a_ED soit identifiable en 14 j.
+    # Sans bruit, on ajoute des pesées quotidiennes pour que le plafond soit identifiable en 14 j.
     res, cfg = calage._lancer(etudes.appliquer(calage.preparer(params, don), vrais))
     don["observations"] = [{"t_d": float(j), "w_mean_g": v} for j, v in
                            zip(range(14), calage._serie_jour(res, cfg, "w_mean_g", range(14)))]
-    bloc = dict(calage.BLOCS["croissance"], params=("fish.a_ED",))
-    calage.BLOCS["_test"] = bloc
-    try:
-        r = calage.caler({"params": params, "donnees": don, "blocs": ["_test", "solides"],
-                          "max_eval": 12, "vrais": vrais}, lambda f, m: None)
-    finally:
-        del calage.BLOCS["_test"]
+    r = calage.caler({"params": params, "donnees": don, "blocs": ["croissance", "solides"],
+                      "max_eval": 12, "vrais": vrais}, lambda f, m: None)
     assert r["rmse_apres"]["w_mean_g"] < r["rmse_avant"]["w_mean_g"]
-    assert r["valeurs"]["fish.a_ED"] == pytest.approx(4.8, abs=0.1)
+    assert r["valeurs"]["fish.f_floc_diet_max"] == pytest.approx(0.52, abs=0.03)
     assert r["retrouves"][0]["retrouve"]
     assert r["etapes"][1]["ignore"]                               # aucune MES : bloc sauté
     assert set(r["courbes_apres"]) == {"jours", "w_mean_g"}
