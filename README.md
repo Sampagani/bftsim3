@@ -86,6 +86,19 @@ Installation sur un serveur avec Docker, connexion Google ou Microsoft, sauvegar
 - En ligne de commande : `python -m bftsim3.admin etat | sauvegarder <dossier> [--garder N] | verifier | purger --jours N | compacter | restaurer <archive> --oui`.
 - Les scénarios enregistrés vont dans `BFTSIM_SCENARIOS` (par défaut `scenarios/`).
 
+## Résultats enregistrés
+
+Chaque simulation lancée depuis la page **Simulation** est enregistrée automatiquement avec **tous ses résultats** : séries temporelles, états, actions, bilans, économie et configuration. Une simulation identique (mêmes réglages, même version du modèle) n'est enregistrée qu'une fois. Une ligne sous le titre donne son numéro, avec un bouton **Renommer** (nom et note).
+
+Page **Résultats enregistrés** (tous les rôles ; un opérateur ne voit que les siens) :
+
+- tableau de tous les résultats : nom, date, auteur, durée, poids final, FCR, survie, marge, O₂ min, version du modèle ;
+- **cocher un résultat** : il se rouvre tel quel, sans recalcul, avec tous les onglets de la page Simulation ;
+- **cocher 2 à 4 résultats** : comparaison (indicateurs, écarts en %, meilleur par indicateur, courbes superposées, réglages qui diffèrent) ;
+- renommer, annoter, supprimer (auteur ou administrateur).
+
+Un résultat garde l'empreinte du modèle qui l'a calculé : après une mise à jour du modèle, il reste affiché tel qu'il a été calculé, avec la mention « ancien ». Place occupée : environ 2,5 Mo par simulation de 180 jours, dans la base (donc dans les sauvegardes).
+
 ## Comparer des scénarios
 
 Page **Comparer des scénarios** (chercheur et administrateur) : jusqu'à 4 scénarios enregistrés ou **variantes** (un scénario dont on change une seule valeur sans l'enregistrer : ration, densité, O₂ visé, MES cible, température, C:N, protéines, plafond du floc, k_La, poids initial, volume).

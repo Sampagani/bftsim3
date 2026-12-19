@@ -73,8 +73,9 @@ def test_operateur_ne_voit_que_la_conduite(db, monkeypatch):
     at.sidebar.button[0].click()            # « Lancer la simulation »
     at.run()
     assert not at.exception, at.exception
-    j = store.lire_journal()
-    assert j and j[0]["action"] == "simulation" and "10 j" in j[0]["detail"]
+    j = [r for r in store.lire_journal() if r["action"] == "simulation"]
+    assert j and "10 j" in j[0]["detail"]
+    assert store.lire_journal()[0]["action"] == "résultat enregistré"
 
 
 def test_chercheur_voit_tous_les_reglages(db, monkeypatch):

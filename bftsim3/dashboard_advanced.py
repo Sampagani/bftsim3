@@ -34,6 +34,7 @@ from bftsim3.advisor import FarmCheckInput, audit_farm_observations
 from bftsim3 import catalogue as cat
 from bftsim3 import comparaison as cmp
 from bftsim3 import admin, calage, etudes, ferme, fiches, jobs
+from bftsim3 import resultats as sims
 from bftsim3 import store
 from bftsim3 import terrain
 from bftsim3.biology import CARBON_SOURCES
@@ -1756,6 +1757,7 @@ def main() -> None:
             st.Page(_simulation_page, title="Simulation", icon=":material/water_drop:",
                     default=True),
             st.Page(_saisie_page, title="Saisie terrain", icon=":material/edit_note:"),
+            st.Page(_resultats_page, title="Résultats enregistrés", icon=":material/folder_open:"),
             st.Page(_mesures_page, title="Mesures", icon=":material/monitoring:"),
             st.Page(_terrain_page, title="Check-list terrain", icon=":material/checklist:"),
         ],
@@ -1823,12 +1825,119 @@ def _simulation_page() -> None:
             with st.skeleton(height=420):
                 data, cfgp = _cached_simulate(params, params["yaml"],
                                               _yaml_signature(params["yaml"]))
+                _resultat_enregistre(data, cfgp, params, email)
                 _dashboard(data, cfgp, params)
     except Exception as exc:
         st.error(f"Échec de la simulation : {type(exc).__name__}: {exc}",
                  icon=":material/error:")
     st.caption("Modèle BFTSim v2 · une simulation n'est pas une mesure : "
                "valider sur pilote avant décision d'investissement.")
+
+
+def _resultat_enregistre(data: dict[str, Any], cfgp: dict[str, Any], params: dict[str, Any],
+                         email: str) -> None:
+    """Enregistre la simulation affichée (une seule fois) et propose de la renommer."""
+    if data["meta"].get("nan"):
+        return                                   # run interrompu : rien à garder
+    try:
+        nom = f"{st.session_state.get('scen_choice', DEFAULT_SCENARIO)} · " \
+              f"{data['meta']['duration_d']:g} j"
+        sid, nouvelle = sims.enregistrer(data, cfgp, params, nom=nom, par=email)
+    except Exception as exc:                     # disque plein… : l'affichage continue
+        st.warning(f"Résultat non enregistré : {exc}", icon=":material/warning:")
+        return
+    if nouvelle:
+        _journaliser(email, "résultat enregistré", f"n° {sid}")
+    info = sims.lire(sid) or {}
+    with st.container(horizontal=True, vertical_alignment="center"):
+        st.caption(f":material/save: Résultat enregistré : **n° {sid} · {info.get('nom', '')}** "
+                   "— à rouvrir ou comparer depuis la page Résultats enregistrés.")
+        with st.popover("Renommer", icon=":material/edit:"):
+            with st.form(f"renommer_{sid}", border=False):
+                nv = st.text_input("Nom", info.get("nom", ""), max_chars=120)
+                note = st.text_area("Note", info.get("note", ""), max_chars=2000)
+                if st.form_submit_button("Enregistrer le nom", type="primary"):
+                    sims.renommer(sid, nv, note)
+                    st.rerun()
+
+
+def _resultats_page() -> None:
+    email, droits = _acces()
+    st.title("Résultats enregistrés", icon=":material/folder_open:", anchor=False)
+    tous = "comparer" in droits                       # chercheurs et administrateurs : tous
+    liste = sims.lister(par=None if tous else email)
+    st.caption("Chaque simulation lancée depuis la page Simulation est enregistrée avec tous ses "
+               "résultats (une seule fois si les réglages sont identiques). Cochez un résultat "
+               "pour le rouvrir sans recalcul, ou 2 à 4 pour les comparer."
+               + (f" {len(liste)} résultat(s), {sims.taille_totale() / 1e6:.1f} Mo." if tous
+                  else " Vous voyez vos propres résultats."))
+    if not liste:
+        st.info("Aucun résultat pour l'instant : lancez une simulation.", icon=":material/info:")
+        return
+    actuelle = fiches.empreinte_modele()
+    df = pd.DataFrame([{
+        "n°": r["id"], "Nom": r["nom"], "Date (UTC)": r["cree_le"][:16].replace("T", " "),
+        "Auteur": r["cree_par"], "Durée (j)": r["duree_d"],
+        "Poids final (g)": r["indicateurs"].get("w_final"), "FCR": r["indicateurs"].get("fcr"),
+        "Survie (%)": r["indicateurs"].get("survie"), "Marge": r["indicateurs"].get("marge"),
+        "O₂ min (mg/L)": r["indicateurs"].get("o2_min"),
+        "Modèle": "actuel" if r["empreinte_modele"] == actuelle else "ancien",
+        "Note": r["note"]} for r in liste])
+    choix = st.dataframe(df, hide_index=True, width="stretch", on_select="rerun",
+                         selection_mode="multi-row", key="res_table", column_config={
+                             "Poids final (g)": st.column_config.NumberColumn(format="%.0f"),
+                             "FCR": st.column_config.NumberColumn(format="%.3f"),
+                             "Survie (%)": st.column_config.NumberColumn(format="%.1f"),
+                             "Marge": st.column_config.NumberColumn(format="%.0f"),
+                             "O₂ min (mg/L)": st.column_config.NumberColumn(format="%.2f")})
+    ids = [int(df.iloc[i]["n°"]) for i in choix.selection.rows]
+    if not ids:
+        return
+    if len(ids) > 4:
+        st.warning("Choisissez au plus 4 résultats à comparer.", icon=":material/warning:")
+        return
+    charges = []
+    for sid in ids:
+        c = sims.charger(sid)
+        if c is None:
+            st.error(f"Résultat n° {sid} introuvable.", icon=":material/error:")
+            return
+        charges.append((sid, *c))
+    anciens = [f"n° {sid}" for sid, _, _, f in charges if f["empreinte_modele"] != actuelle]
+    if anciens:
+        st.warning(f"{', '.join(anciens)} : calculé(s) avec une ancienne version du modèle. Les "
+                   "résultats sont affichés tels qu'ils ont été calculés ; relancer le scénario "
+                   "donnerait d'autres chiffres.", icon=":material/history:")
+
+    if len(charges) == 1:
+        sid, data, cfgp, f = charges[0]
+        with st.container(horizontal=True, vertical_alignment="center"):
+            st.subheader(f"n° {sid} · {f['nom']}", anchor=False)
+            peut = f["cree_par"] == email or "administrer" in droits
+            with st.popover("Renommer", icon=":material/edit:", disabled=not peut):
+                with st.form(f"res_ren_{sid}", border=False):
+                    nv = st.text_input("Nom", f["nom"], max_chars=120)
+                    note = st.text_area("Note", f["note"], max_chars=2000)
+                    if st.form_submit_button("Enregistrer", type="primary"):
+                        sims.renommer(sid, nv, note)
+                        st.rerun()
+            with st.popover("Supprimer", icon=":material/delete:", disabled=not peut):
+                st.write("Supprimer définitivement ce résultat ?")
+                if st.button("Oui, supprimer", type="primary", key=f"res_sup_{sid}"):
+                    sims.supprimer(sid)
+                    _journaliser(email, "résultat supprimé", f"n° {sid}")
+                    st.rerun()
+        st.caption(f"Calculé le {f['cree_le'][:16].replace('T', ' ')} (UTC) par {f['cree_par']} "
+                   f"· code {f['version_code']} · modèle {f['empreinte_modele']}"
+                   + (f" · {f['note']}" if f["note"] else ""))
+        _dashboard(data, cfgp, f["params"])
+        return
+
+    st.subheader(f"Comparaison de {len(charges)} résultats", anchor=False)
+    noms = [f"n°{sid} {f['nom']}" for sid, _, _, f in charges]
+    _afficher_comparaison([(n, data, cfgp) for n, (_, data, cfgp, _) in zip(noms, charges)],
+                          [(n, f["params"]) for n, (_, _, _, f) in zip(noms, charges)],
+                          cle="res")
 
 
 def _terrain_page() -> None:
@@ -1965,6 +2074,12 @@ def _comparer_page() -> None:
             resultats.append((nom, data, cfgp))
         statut.update(label=f"{len(resultats)} simulations prêtes", state="complete")
 
+    _afficher_comparaison(resultats, demande)
+
+
+def _afficher_comparaison(resultats: list[tuple[str, dict[str, Any], dict[str, Any]]],
+                          demande: list[tuple[str, dict[str, Any]]], cle: str = "cmp") -> None:
+    """Indicateurs, courbes superposées et réglages qui diffèrent entre plusieurs résultats."""
     for nom, data, _ in resultats:
         if data["meta"]["nan"]:
             st.error(f"« {nom} » : simulation interrompue (valeurs non finies), ne pas conclure.",
@@ -1992,8 +2107,8 @@ def _comparer_page() -> None:
     dispo = [c for c in cmp.COURBES if all(c in d["frame"] for _, d, _ in resultats)]
     courbes = st.multiselect("Grandeurs", dispo, default=[c for c in ("w", "o2", "no2", "tss")
                                                           if c in dispo],
-                             format_func=cmp.COURBES.get, key="cmp_courbes")
-    journalier = st.toggle("Moyenne par jour", True, key="cmp_jour",
+                             format_func=cmp.COURBES.get, key=f"{cle}_courbes")
+    journalier = st.toggle("Moyenne par jour", True, key=f"{cle}_jour",
                            help="Efface le cycle jour/nuit (O₂, pH, nitrite oscillent chaque "
                                 "jour) pour lire la tendance. Désactivez pour voir les minima.")
     cols = st.columns(2)
