@@ -202,6 +202,7 @@ cd /opt/bftsim3 && BFTSIM_DB=/var/lib/bftsim/bftsim.db BFTSIM_SCENARIOS=/var/lib
 | `BFTSIM_TRAVAILLEUR` | `1` | `0` : pas de travailleur dans le serveur web (il tourne alors à part : `python -m bftsim3.jobs travailleur`) |
 | `BFTSIM_VERSION` | commit git | version affichée dans Maintenance |
 | `BFTSIM_URL_MOBILE` | `http://localhost:8000` | adresse de l'app mobile, pour les liens d'invitation |
+| `BFTSIM_CORS` | (vide) | origines autorisées à appeler l'API depuis un navigateur, séparées par des virgules (ex. `http://localhost:8081` pour tester l'app Expo en version web) ; inutile pour les téléphones |
 | `BFTSIM_TRAVAILLEUR_API` | `0` | `1` : l'API démarre son propre travailleur de calculs (seulement si Streamlit n'en a pas : un seul par base) |
 
 ## 12. Limites connues

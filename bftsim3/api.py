@@ -12,6 +12,10 @@ n'existait pas.
 Le calcul du plan (environ 30 s pour 180 jours) passe par le travailleur de calculs : il faut
 qu'un travailleur tourne (celui du tableau de bord Streamlit, ou
 ``python -m bftsim3.jobs travailleur``). ``BFTSIM_TRAVAILLEUR_API=1`` en démarre un dans l'API.
+
+L'app Expo (dossier ``app-mobile``) appelle la même API. Sur téléphone, rien à régler ; pour
+la tester dans un navigateur depuis une autre adresse, lister les origines permises dans
+``BFTSIM_CORS`` (ex. ``http://localhost:8081``, séparées par des virgules).
 """
 
 from __future__ import annotations
@@ -23,6 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -45,6 +50,11 @@ async def _cycle(_: FastAPI):
 
 app = FastAPI(title="BFTSim — app éleveur", version="1", lifespan=_cycle,
               docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
+
+_ORIGINES = [o.strip().rstrip("/") for o in os.environ.get("BFTSIM_CORS", "").split(",") if o.strip()]
+if _ORIGINES:
+    app.add_middleware(CORSMiddleware, allow_origins=_ORIGINES, allow_methods=["*"],
+                       allow_headers=["authorization", "content-type"])
 
 
 # --------------------------------------------------------------------------- accès

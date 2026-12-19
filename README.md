@@ -76,6 +76,8 @@ L'app mobile est à `http://<adresse du poste>:8000/`. Il faut **un seul travail
 
 L'app est une PWA : elle s'installe depuis le navigateur (« Ajouter à l'écran d'accueil ») et s'ouvre sans réseau. Les saisies faites hors réseau attendent sur le téléphone et partent quand le réseau revient. Une installation par HTTPS est nécessaire pour l'installation sur l'écran d'accueil et le mode hors ligne, sauf sur `localhost`.
 
+Une app native (Android, iPhone), construite avec Expo, est dans `app-mobile/` : mêmes écrans, même API, même code d'accès. Voir `app-mobile/README.md` pour l'essayer avec Expo Go et la construire pour les magasins.
+
 ### Suivi des bassins et messages à l'éleveur
 
 Page **Fermes → Suivi des bassins** (chercheurs et administrateurs) : tous les bassins des fermes, du plus urgent au moins urgent.
