@@ -167,6 +167,8 @@ Page **Maintenance** (administrateurs) :
 - suppression des calculs finis depuis plus de N jours (les fiches de calage gardent leurs valeurs) ;
 - compactage de la base après une grosse suppression.
 
+Page **Suivi des bassins** (chercheurs et administrateurs) : à regarder chaque jour. Les bassins en rouge ou en orange, ceux qui ne saisissent plus, et les réponses des éleveurs aux messages.
+
 Journaux du serveur :
 
 ```bash

@@ -76,6 +76,21 @@ L'app mobile est à `http://<adresse du poste>:8000/`. Il faut **un seul travail
 
 L'app est une PWA : elle s'installe depuis le navigateur (« Ajouter à l'écran d'accueil ») et s'ouvre sans réseau. Les saisies faites hors réseau attendent sur le téléphone et partent quand le réseau revient. Une installation par HTTPS est nécessaire pour l'installation sur l'écran d'accueil et le mode hors ligne, sauf sur `localhost`.
 
+### Suivi des bassins et messages à l'éleveur
+
+Page **Fermes → Suivi des bassins** (chercheurs et administrateurs) : tous les bassins des fermes, du plus urgent au moins urgent.
+
+| Niveau | Quand |
+|---|---|
+| Rouge « À traiter » | une mesure d'aujourd'hui ou d'hier dépasse un seuil d'alerte (O₂, nitrite, NH₃, MES, alcalinité, pH) |
+| Orange « À surveiller » | plus de 2 jours sans saisie ; dernière pesée à plus de ±15 % du plan ; aliment noté à plus de ±20 % de la consigne 3 jours de suite (même sens) ; moins de 60 % des prélèvements demandés faits sur les 7 derniers jours (à partir du jour 3) ; plan en échec |
+| Vert « Tout va bien » | cycle en cours, plan prêt, rien de ce qui précède |
+| Gris | pas encore commencé, cycle terminé, pas de plan ou plan en calcul |
+
+Les seuils sont des constantes en tête de `bftsim3/suivi.py`. « Ouvrir » affiche le détail du bassin : poids et O₂ prévus contre mesurés, les 10 dernières saisies et les messages.
+
+**Messages** : depuis le détail, le conseiller écrit un message (2 000 caractères au plus). L'éleveur le voit en haut de son écran Aujourd'hui, sous les alertes, et répond « Lu » ou « Fait ✓ » avec un mot s'il veut. Les réponses non lues sont comptées sur la page de suivi et passent à lues quand on ouvre le bassin. Un message « fait » disparaît de l'app et reste dans l'historique. Pas de notification sur le téléphone : l'éleveur voit le message en ouvrant l'app.
+
 ## Mise en service (étape 6)
 
 Installation sur un serveur avec Docker, connexion Google ou Microsoft, sauvegardes et mises à jour : voir **[MISE_EN_SERVICE.md](MISE_EN_SERVICE.md)**.

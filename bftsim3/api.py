@@ -27,7 +27,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from bftsim3 import ferme, jobs, store, terrain
+from bftsim3 import ferme, jobs, store, suivi, terrain
 
 MOBILE = Path(__file__).resolve().parent / "mobile"
 
@@ -143,15 +143,44 @@ def plan(bassin: str, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
     return {"plan": ref, "contenu": contenu, "mise_en_eau": b["fiche"]["mise_en_eau"]}
 
 
+def _avec_messages(d: dict[str, Any], bassin: str) -> dict[str, Any]:
+    d["messages"] = suivi.messages(bassin, ouverts=True)
+    return d
+
+
 @app.get("/api/bassins/{bassin}/jour/{j}")
 def jour(bassin: str, j: int, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
-    return ferme.journee(_bassin(bassin, a), j)
+    return _avec_messages(ferme.journee(_bassin(bassin, a), j), bassin)
 
 
 @app.get("/api/bassins/{bassin}/aujourdhui")
 def aujourdhui(bassin: str, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
     b = _bassin(bassin, a)
-    return ferme.journee(b, ferme.jour_du_cycle(b))
+    return _avec_messages(ferme.journee(b, ferme.jour_du_cycle(b)), bassin)
+
+
+@app.get("/api/bassins/{bassin}/messages")
+def lire_messages(bassin: str, a: dict[str, Any] = Depends(acces)) -> list[dict[str, Any]]:
+    _bassin(bassin, a)
+    return suivi.messages(bassin)
+
+
+class Suite(BaseModel):
+    statut: str = Field(pattern="^(lu|fait)$")
+    reponse: str = Field(default="", max_length=1000)
+
+
+@app.post("/api/bassins/{bassin}/messages/{mid}")
+def suite_message(bassin: str, mid: int, s: Suite,
+                  a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
+    _bassin(bassin, a)
+    try:
+        m = suivi.marquer(mid, bassin, s.statut, reponse=s.reponse)
+    except LookupError:
+        raise HTTPException(404, "message introuvable") from None
+    store.journaliser(_par(a), f"message {s.statut} (mobile)",
+                      f"{bassin} n° {mid}" + (" + réponse" if s.reponse.strip() else ""))
+    return m
 
 
 class Saisie(BaseModel):

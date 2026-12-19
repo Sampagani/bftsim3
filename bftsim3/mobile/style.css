@@ -46,3 +46,8 @@ svg{width:100%;height:auto;display:block}
 .legende i.pt{width:9px;height:9px;border-radius:50%;background:#e0782b}
 .barre-prog{height:8px;background:var(--l);border-radius:4px;overflow:hidden;margin-top:.5rem}
 .barre-prog span{display:block;height:100%;background:var(--p);transition:width .4s}
+.message{background:#eef4ff;border-color:#bcd0f5}
+.message .texte-msg{font-size:1.05rem;font-weight:600;margin:.35rem 0 .5rem;white-space:pre-wrap}
+.message textarea{margin-top:.3rem}
+.boutons{display:flex;gap:.5rem}
+.boutons button{margin-top:.5rem}

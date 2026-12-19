@@ -1,5 +1,5 @@
 /* Service worker : l'app s'ouvre sans réseau ; les données affichées sont les dernières reçues. */
-const VERSION = "bftsim-v1";
+const VERSION = "bftsim-v2";
 const COQUILLE = ["/", "/app/app.js", "/app/style.css", "/app/manifest.webmanifest",
   "/app/icone-192.png", "/app/icone-512.png"];
 

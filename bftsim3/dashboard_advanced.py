@@ -33,7 +33,7 @@ import yaml
 from bftsim3.advisor import FarmCheckInput, audit_farm_observations
 from bftsim3 import catalogue as cat
 from bftsim3 import comparaison as cmp
-from bftsim3 import admin, calage, etudes, ferme, fiches, jobs
+from bftsim3 import admin, calage, etudes, ferme, fiches, jobs, suivi
 from bftsim3 import resultats as sims
 from bftsim3 import store
 from bftsim3 import terrain
@@ -1769,6 +1769,9 @@ def main() -> None:
             st.Page(_calage_page, title="Calage", icon=":material/model_training:"),
             st.Page(_calculs_page, title="Calculs", icon=":material/pending_actions:"),
         ] if "calculs_longs" in droits else []),
+        "Fermes": ([
+            st.Page(_suivi_page, title="Suivi des bassins", icon=":material/monitor_heart:"),
+        ] if "comparer" in droits else []),
         "Documentation": [
             st.Page(_catalogue_page, title="Catalogue", icon=":material/menu_book:"),
         ],
@@ -3257,6 +3260,144 @@ def _journal_page() -> None:
         "detail": "Détail"})
     st.download_button("Télécharger (CSV)", _csv(df), "journal_bftsim.csv", "text/csv",
                        icon=":material/download:")
+
+
+_NIVEAU = {"rouge": ("À traiter", "red", ":material/error:"),
+           "orange": ("À surveiller", "orange", ":material/warning:"),
+           "vert": ("Tout va bien", "green", ":material/check_circle:"),
+           "gris": ("Hors cycle ou sans plan", "gray", ":material/schedule:")}
+
+
+def _spec_prevu_mesure(prevu: list[float | None] | None, reel: list[list[float]],
+                       titre: str) -> dict[str, Any]:
+    series: list[dict[str, Any]] = []
+    if prevu:
+        series.append({"name": "prévu (plan du jour 0)", "type": "line", "showSymbol": False,
+                       "data": [[j, v] for j, v in enumerate(prevu)], "connectNulls": True,
+                       "lineStyle": {"width": 2}})
+    series.append({"name": "mesuré", "type": "scatter", "symbolSize": 8, "data": reel})
+    return {"animation": False, "color": list(cmp.PALETTE),
+            "tooltip": {"trigger": "item", "valueFormatter": "%,.3g"},
+            "legend": {"top": 0}, "grid": {"left": 12, "right": 18, "top": 36, "bottom": 28,
+                                            "containLabel": True},
+            "xAxis": {"type": "value", "name": "jour", "min": 0},
+            "yAxis": {"type": "value", "name": titre, "scale": True}, "series": series}
+
+
+def _suivi_page() -> None:
+    email, droits = _acces()
+    if "comparer" not in droits:
+        st.error("Page réservée aux chercheurs et administrateurs.", icon=":material/lock:")
+        return
+    st.title("Suivi des bassins", icon=":material/monitor_heart:", anchor=False)
+    st.caption(f"Rouge : une mesure d'aujourd'hui ou d'hier dépasse un seuil d'alerte. Orange : "
+               f"plus de {suivi.JOURS_SANS_SAISIE} jours sans saisie, pesée à plus de "
+               f"±{100 * suivi.ECART_POIDS:.0f} % du plan, aliment à plus de "
+               f"±{100 * suivi.ECART_ALIMENT:.0f} % de la consigne {suivi.JOURS_ECART_ALIMENT} "
+               f"jours de suite, protocole suivi à moins de "
+               f"{100 * suivi.TAUX_PROTOCOLE_MIN:.0f} % sur 7 jours, ou plan en échec.")
+    etats = suivi.tableau()
+    if not etats:
+        st.info("Aucun bassin suivi : créez une ferme et un code d'accès (Administration → "
+                "Fermes et app mobile), puis l'éleveur crée son bassin depuis l'app.",
+                icon=":material/agriculture:")
+        return
+    with st.container(horizontal=True):
+        for niv in suivi.NIVEAUX:
+            st.metric(_NIVEAU[niv][0], sum(e["niveau"] == niv for e in etats), border=True)
+        st.metric("Réponses d'éleveurs à lire", sum(e["messages"]["reponses"] for e in etats),
+                  border=True)
+
+    for niv in suivi.NIVEAUX:
+        groupe = [e for e in etats if e["niveau"] == niv]
+        if not groupe:
+            continue
+        lib, couleur, icone = _NIVEAU[niv]
+        st.subheader(f"{lib} ({len(groupe)})", anchor=False)
+        for e in groupe:
+            with st.container(border=True):
+                with st.container(horizontal=True, vertical_alignment="center"):
+                    st.markdown(f"**{e['ferme']} · {e['nom']}**")
+                    st.badge(lib, color=couleur, icon=icone)
+                    st.caption(f"jour {e['j']} / {e['duree']}")
+                    st.caption("dernière saisie : " + (f"j{e['derniere_saisie_j']}"
+                                                       if e["derniere_saisie"] else "aucune"))
+                    if e["taux_protocole"] is not None:
+                        st.caption(f"protocole 7 j : {100 * e['taux_protocole']:.0f} %")
+                    m = e["messages"]
+                    if m["reponses"]:
+                        st.badge(f"{m['reponses']} réponse(s) à lire", color="blue",
+                                 icon=":material/mark_chat_unread:")
+                    elif m["ouverts"]:
+                        st.caption(f"{m['ouverts']} message(s) en cours")
+                    if st.button("Ouvrir", key=f"suivi_ouvrir_{e['bassin']}",
+                                 icon=":material/open_in_full:", type="tertiary"):
+                        st.session_state["suivi_bassin"] = e["bassin"]
+                for r in e["raisons"]:
+                    st.markdown(f"- {r}")
+                if e["infos"]:
+                    st.caption(" · ".join(e["infos"]))
+
+    st.divider()
+    par_id = {e["bassin"]: e for e in etats}
+    ids = list(par_id)
+    choix = st.session_state.get("suivi_bassin")
+    sel = st.selectbox("Détail d'un bassin", ids, index=ids.index(choix) if choix in ids else None,
+                       format_func=lambda b: f"{par_id[b]['ferme']} · {par_id[b]['nom']}",
+                       placeholder="Choisir un bassin ou cliquer sur « Ouvrir »")
+    if sel is None:
+        return
+    st.session_state["suivi_bassin"] = sel
+    e = par_id[sel]
+    b = ferme.bassin_de_ferme(sel, None)
+    st.subheader(f"{e['ferme']} · {e['nom']} — jour {e['j']} / {e['duree']}", anchor=False)
+    comp = ferme.comparaison(b)
+    c1, c2 = st.columns(2)
+    for col, (cle, titre) in zip((c1, c2), (("poids_moyen", "Poids moyen (g)"),
+                                            ("o2", "Oxygène (mg/L)"))):
+        with col:
+            with _panel(titre):
+                st.echarts_chart(_spec_prevu_mesure((comp["prevu"] or {}).get(cle),
+                                                    comp["reel"].get(cle, []), titre),
+                                 height=260, alt=titre)
+    df = terrain.tableau(sel)
+    with _panel("Dernières saisies", "Les 10 derniers jours saisis, du plus récent au plus "
+                                     "ancien."):
+        if df.empty:
+            st.caption("Aucune saisie.")
+        else:
+            st.dataframe(df.drop(columns=["bassin"]).iloc[::-1].head(10), hide_index=True,
+                         width="stretch")
+
+    st.subheader("Messages à l'éleveur", anchor=False)
+    with st.form(f"msg_{sel}", clear_on_submit=True):
+        texte = st.text_area("Nouveau message", max_chars=2000, placeholder=(
+            "Ex. : O₂ bas deux matins de suite — ajoutez un aérateur la nuit et baissez la "
+            "ration à 80 % jusqu'à jeudi."))
+        if st.form_submit_button("Envoyer", type="primary", icon=":material/send:"):
+            try:
+                mid = suivi.envoyer(sel, texte, par=email)
+                _journaliser(email, "message à l'éleveur", f"{sel} n° {mid}")
+                st.success("Message envoyé : l'éleveur le verra en haut de son écran "
+                           "« Aujourd'hui ».", icon=":material/check:")
+            except ValueError as exc:
+                st.error(str(exc), icon=":material/error:")
+    hist = suivi.messages(sel)
+    if not hist:
+        st.caption("Aucun message pour ce bassin.")
+    lib_statut = {"envoye": ("envoyé, pas encore lu", "gray"), "lu": ("lu", "blue"),
+                  "fait": ("fait", "green")}
+    for m in hist:
+        with st.container(border=True):
+            with st.container(horizontal=True, vertical_alignment="center"):
+                st.caption(f"{m['cree_le'][:16].replace('T', ' ')} (UTC) · {m['auteur']}")
+                st.badge(lib_statut[m["statut"]][0], color=lib_statut[m["statut"]][1])
+            st.markdown(m["texte"])
+            if m["reponse"]:
+                st.info(f"**Réponse de l'éleveur** ({(m['repondu_le'] or '')[:16].replace('T', ' ')}"
+                        f") : {m['reponse']}", icon=":material/reply:")
+    if e["messages"]["reponses"]:
+        suivi.reponses_vues(sel)
 
 
 def _fermes_page() -> None:

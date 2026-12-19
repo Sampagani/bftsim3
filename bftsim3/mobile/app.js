@@ -216,6 +216,14 @@ async function ongletJour() {
     <button id="plus" ${etat.j >= d.duree_d - 1 ? "disabled" : ""}>›</button></div>`;
 
   for (const a of d.actions_alerte) h += `<div class="carte alerte"><b>⚠ ${esc(a)}</b></div>`;
+  for (const m of d.messages || []) {
+    const quand = new Date(m.cree_le).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    h += `<div class="carte message" data-m="${m.id}"><div class="gris">💬 Message de votre conseiller · ${esc(quand)}${m.statut === "lu" ? " · lu" : ""}</div>
+      <div class="texte-msg">${esc(m.texte)}</div>
+      ${m.reponse ? `<div class="gris">Votre réponse : ${esc(m.reponse)}</div>` : ""}
+      <textarea rows="1" maxlength="1000" placeholder="Répondre (facultatif)"></textarea>
+      <div class="boutons">${m.statut === "envoye" ? `<button class="second" data-s="lu">Lu</button>` : ""}<button class="principal" data-s="fait">Fait ✓</button></div></div>`;
+  }
   if (d.alertes.length) h += `<div class="carte attention">${d.alertes.map(esc).join("<br>")}</div>`;
 
   if (d.consignes) {
@@ -249,6 +257,18 @@ async function ongletJour() {
       </div><button class="principal" id="env">Enregistrer</button></form>`;
   }
   zone.innerHTML = h;
+  vue.querySelectorAll("[data-m]").forEach((carte) => carte.querySelectorAll("[data-s]").forEach((btn) => (btn.onclick = async () => {
+    btn.disabled = true;
+    try {
+      await api(`/bassins/${encodeURIComponent(bassin)}/messages/${carte.dataset.m}`, { method: "POST", body: JSON.stringify({ statut: btn.dataset.s, reponse: carte.querySelector("textarea").value }) });
+      await ecranBassin(bassin);
+    } catch (e) {
+      btn.disabled = false;
+      if (e instanceof ErreurApi) erreur(e);
+      else vue.insertAdjacentHTML("afterbegin", `<div class="carte attention">Pas de réseau : réessayez quand le réseau revient.</div>`);
+      scrollTo(0, 0);
+    }
+  })));
   $("#moins").onclick = () => { etat.j--; ecranBassin(bassin); };
   $("#plus").onclick = () => { etat.j++; ecranBassin(bassin); };
   const f = $("#saisie");
