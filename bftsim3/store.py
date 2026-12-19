@@ -62,6 +62,12 @@ def chemin_db() -> Path:
     return Path(env) if env else _ROOT / "data" / "bftsim.db"
 
 
+def dossier_scenarios() -> Path:
+    """Dossier des scénarios enregistrés : ``BFTSIM_SCENARIOS`` ou ``<dépôt>/scenarios``."""
+    env = os.environ.get("BFTSIM_SCENARIOS", "").strip()
+    return Path(env) if env else _ROOT / "scenarios"
+
+
 def _maintenant() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 

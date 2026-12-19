@@ -1,0 +1,5 @@
+# HTTPS devant BFTSim. Le domaine vient de la variable BFTSIM_DOMAINE (fichier .env).
+{$BFTSIM_DOMAINE} {
+	encode gzip
+	reverse_proxy bftsim:8501
+}

@@ -1,0 +1,47 @@
+# Mise en service : voir MISE_EN_SERVICE.md
+#   BFTSIM_VERSION=$(git rev-parse --short HEAD) docker compose up -d --build
+services:
+  bftsim:
+    build:
+      context: .
+      args:
+        BFTSIM_VERSION: ${BFTSIM_VERSION:-inconnue}
+    image: bftsim3:latest
+    restart: unless-stopped
+    environment:
+      # Adresses toujours administrateur (premier administrateur), séparées par des virgules
+      BFTSIM_ADMINS: ${BFTSIM_ADMINS:-}
+      # Calculs longs (sensibilité, optimisation, calage) menés en même temps
+      BFTSIM_PARALLELES: ${BFTSIM_PARALLELES:-1}
+      # 1 = refuser tout accès tant que la connexion Google/Microsoft n'est pas configurée.
+      # 0 seulement pour un essai sur un poste isolé (tout le monde est alors administrateur).
+      BFTSIM_EXIGER_CONNEXION: ${BFTSIM_EXIGER_CONNEXION:-1}
+    volumes:
+      - bftsim-data:/data                 # base SQLite et scénarios enregistrés
+      - ./sauvegardes:/sauvegardes        # archives de sauvegarde, lisibles depuis l'hôte
+      # Connexion Google ou Microsoft : décommenter après avoir rempli le fichier
+      # - ./.streamlit/secrets.toml:/app/.streamlit/secrets.toml:ro
+    # Port publié sur la machine seulement : le proxy HTTPS (Caddy) est devant
+    ports:
+      - "127.0.0.1:8501:8501"
+
+  # Proxy HTTPS (certificat Let's Encrypt automatique). Lancer avec :
+  #   docker compose --profile https up -d
+  caddy:
+    profiles: ["https"]
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      BFTSIM_DOMAINE: ${BFTSIM_DOMAINE:-localhost}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      - bftsim
+
+volumes:
+  bftsim-data:
+  caddy-data:

@@ -33,7 +33,7 @@ import yaml
 from bftsim3.advisor import FarmCheckInput, audit_farm_observations
 from bftsim3 import catalogue as cat
 from bftsim3 import comparaison as cmp
-from bftsim3 import calage, etudes, fiches, jobs
+from bftsim3 import admin, calage, etudes, fiches, jobs
 from bftsim3 import store
 from bftsim3 import terrain
 from bftsim3.biology import CARBON_SOURCES
@@ -53,7 +53,7 @@ PRECISIONS: dict[str, tuple[float, float, float]] = {
 
 
 # --------------------------------------------------------------------------- scénarios enregistrés
-SCENARIO_DIR = _ROOT / "scenarios"
+SCENARIO_DIR = store.dossier_scenarios()   # BFTSIM_SCENARIOS, sinon <dépôt>/scenarios
 SCENARIO_SCHEMA = "bftsim3-dashboard/1"
 DRAIN_MODES = ["Total MS (g MS/m²)", "Organique seul (g COD/m²)"]
 
@@ -1676,6 +1676,14 @@ def _identite() -> tuple[str, str] | None:
     poste personnel ; il ne protège rien s'il est exposé sur un réseau.
     """
     if not _auth_configuree():
+        if os.environ.get("BFTSIM_EXIGER_CONNEXION", "0").strip() == "1":
+            st.title("BFTSim", icon=":material/water_drop:", anchor=False)
+            st.error("**Connexion non configurée.** Ce serveur exige une connexion "
+                     "(`BFTSIM_EXIGER_CONNEXION=1`) mais `.streamlit/secrets.toml` n'a pas de "
+                     "section `[auth]`. L'administrateur doit la remplir (voir "
+                     "MISE_EN_SERVICE.md), ou mettre `BFTSIM_EXIGER_CONNEXION=0` pour un essai "
+                     "sur un poste isolé.", icon=":material/lock:")
+            return None
         return "local", _role_local()
     if not st.user.get("is_logged_in", False):
         st.title("BFTSim", icon=":material/water_drop:", anchor=False)
@@ -1767,6 +1775,7 @@ def main() -> None:
         pages["Administration"] = [
             st.Page(_comptes_page, title="Comptes et rôles", icon=":material/group:"),
             st.Page(_journal_page, title="Journal d'activité", icon=":material/history:"),
+            st.Page(_maintenance_page, title="Maintenance", icon=":material/build:"),
         ]
     for p in pages.get("Recherche", []):
         if p.title == "Sensibilité":
@@ -1776,7 +1785,7 @@ def main() -> None:
         elif p.title == "Calage":
             _PAGES["calage"] = p
             _PAGES["validation"] = p
-    st.navigation({k: v for k, v in pages.items() if v}).run()
+    st.navigation({k: v for k, v in pages.items() if v}, expanded=True).run()
 
 
 def _acces() -> tuple[str, frozenset[str]]:
@@ -3131,6 +3140,93 @@ def _journal_page() -> None:
         "detail": "Détail"})
     st.download_button("Télécharger (CSV)", _csv(df), "journal_bftsim.csv", "text/csv",
                        icon=":material/download:")
+
+
+def _maintenance_page() -> None:
+    email, droits = _acces()
+    if "administrer" not in droits:
+        st.error("Page réservée aux administrateurs.", icon=":material/lock:")
+        return
+    st.title("Maintenance", icon=":material/build:", anchor=False)
+    e = admin.etat()
+    with st.container(horizontal=True):
+        st.metric("Base", f"{e['taille_octets'] / 1e6:.2f} Mo", border=True)
+        st.metric("Scénarios enregistrés", e["n_scenarios"], border=True)
+        st.metric("Version du code", e["version_code"], border=True)
+        st.metric("Empreinte du modèle", e["empreinte_modele"], border=True,
+                  help="Change dès qu'un fichier du moteur change. Une fiche de calage "
+                       "validée avec une autre empreinte doit être revalidée.")
+    st.caption(f"Base : `{e['base']}` · Scénarios : `{e['scenarios']}` · SQLite {e['sqlite']}")
+    if not _auth_configuree():
+        st.warning("Mode local : aucune connexion n'est configurée. N'exposez pas ce serveur "
+                   "sur un réseau dans cet état (voir MISE_EN_SERVICE.md).",
+                   icon=":material/warning:")
+
+    c1, c2 = st.columns(2)
+    with c1:
+        st.subheader("Contenu de la base", anchor=False)
+        st.dataframe(pd.DataFrame({"Table": list(e["tables"]),
+                                   "Lignes": list(e["tables"].values())}),
+                     hide_index=True, width="stretch")
+    with c2:
+        st.subheader("Calculs", anchor=False)
+        trav = _travailleur()
+        if trav is None:
+            st.info("Pas de travailleur dans ce serveur (BFTSIM_TRAVAILLEUR=0) : un processus "
+                    "`python -m bftsim3.jobs travailleur` doit tourner à part.",
+                    icon=":material/info:")
+        else:
+            st.success(f"Travailleur actif · {os.environ.get('BFTSIM_PARALLELES', '1')} "
+                       "calcul(s) à la fois.", icon=":material/check_circle:")
+        if e["calculs"]:
+            st.dataframe(pd.DataFrame({"Statut": [jobs.LIBELLE_STATUT.get(k, k)
+                                                  for k in e["calculs"]],
+                                       "Nombre": list(e["calculs"].values())}),
+                         hide_index=True, width="stretch")
+        else:
+            st.caption("Aucun calcul enregistré.")
+
+    st.subheader("Sauvegarde", anchor=False)
+    st.caption("Archive zip : copie cohérente de la base (comptes, journal, mesures, calculs, "
+               "fiches) et scénarios. Sur un serveur, programmez plutôt "
+               "`python -m bftsim3.admin sauvegarder` chaque nuit. La restauration se fait en "
+               "ligne de commande, application arrêtée.")
+    with st.container(horizontal=True, vertical_alignment="bottom"):
+        if st.button("Préparer une sauvegarde", icon=":material/inventory_2:"):
+            try:
+                st.session_state["_maint_zip"] = (admin.archive_octets(),
+                                                  f"{admin.PREFIXE}{admin._horodatage()}.zip")
+                _journaliser(email, "sauvegarde téléchargée")
+            except Exception as exc:
+                st.error(f"Sauvegarde impossible : {exc}", icon=":material/error:")
+        prete = st.session_state.get("_maint_zip")
+        if prete:
+            st.download_button(f"Télécharger {prete[1]}", prete[0], prete[1], "application/zip",
+                               type="primary", icon=":material/download:", on_click="ignore")
+
+    st.subheader("Entretien", anchor=False)
+    a, b, c = st.columns(3)
+    with a.container(border=True):
+        st.markdown("**Contrôle d'intégrité**")
+        if st.button("Vérifier la base", icon=":material/verified:"):
+            res = admin.verifier()
+            if res == ["ok"]:
+                st.success("Base saine.", icon=":material/check:")
+            else:
+                st.error("Problème : " + " ; ".join(res[:5]), icon=":material/error:")
+    with b.container(border=True):
+        st.markdown("**Vieux calculs**")
+        jours = st.number_input("Supprimer les calculs finis depuis plus de (jours)", 7, 3650,
+                                90, step=7)
+        if st.button("Supprimer", icon=":material/delete_sweep:"):
+            n = admin.purger_calculs(int(jours))
+            _journaliser(email, "calculs purgés", f"{n} de plus de {int(jours)} j")
+            st.success(f"{n} calcul(s) supprimé(s).", icon=":material/check:")
+    with c.container(border=True):
+        st.markdown("**Place disque**")
+        if st.button("Compacter la base", icon=":material/compress:"):
+            avant, apres = admin.compacter()
+            st.success(f"{avant / 1e6:.2f} Mo → {apres / 1e6:.2f} Mo", icon=":material/check:")
 
 
 # --------------------------------------------------------------------------- test

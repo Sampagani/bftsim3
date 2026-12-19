@@ -1,0 +1,11 @@
+.git
+.github
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.ruff_cache
+data
+sauvegardes
+tests
+.streamlit/secrets.toml
+projet_corrige.md

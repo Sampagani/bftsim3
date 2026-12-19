@@ -44,13 +44,23 @@ Le menu de gauche dépend du rôle :
 |---|---|---|
 | Opérateur | Simulation, Saisie terrain, Mesures, Check-list terrain, Catalogue | durée et conduite seulement ; le reste vient du scénario choisi ; ne peut pas enregistrer de scénario ni supprimer de mesures |
 | Chercheur | idem + Comparer, Sensibilité, Optimisation, Calculs | tous les réglages ; enregistre des scénarios ; supprime des mesures |
-| Administrateur | idem + pages Chercheur, Comptes et rôles, Journal d'activité ; voit et annule tous les calculs | tous |
+| Administrateur | idem + pages Chercheur, Comptes et rôles, Journal d'activité, Maintenance ; voit et annule tous les calculs | tous |
 
 Les comptes et le journal (connexions, simulations lancées, scénarios enregistrés, changements de comptes) sont dans un fichier SQLite : `data/bftsim.db`, ou le chemin de la variable `BFTSIM_DB`. Sauvegarder ce fichier suffit.
 
 **Mode local** (par défaut) : sans connexion configurée, pas d'identification ; le rôle vient de `BFTSIM_ROLE_LOCAL` (`admin` par défaut) et un administrateur peut « voir comme » un autre rôle. Ce mode ne protège rien : ne l'exposez pas sur un réseau.
 
 **Avec connexion** (Google ou Microsoft, via `st.login`) : copier `.streamlit/secrets.toml.exemple` en `.streamlit/secrets.toml` et le remplir. Chaque personne se connecte avec son compte ; seuls les comptes ajoutés dans « Comptes et rôles » ont accès. Le premier administrateur se déclare avec `BFTSIM_ADMINS=adresse@exemple.org` (plusieurs adresses séparées par des virgules).
+
+## Mise en service (étape 6)
+
+Installation sur un serveur avec Docker, connexion Google ou Microsoft, sauvegardes et mises à jour : voir **[MISE_EN_SERVICE.md](MISE_EN_SERVICE.md)**.
+
+- `Dockerfile`, `docker-compose.yml` (profil `https` avec Caddy et certificat automatique), `.env.exemple`, `deploy/` (Caddyfile, tâche cron de sauvegarde, service systemd pour une installation sans Docker).
+- L'image refuse tout accès tant que la connexion n'est pas configurée (`BFTSIM_EXIGER_CONNEXION=1`).
+- Page **Administration → Maintenance** : taille de la base, lignes par table, calculs, version du code et empreinte du modèle, sauvegarde à télécharger, contrôle d'intégrité, purge des vieux calculs, compactage.
+- En ligne de commande : `python -m bftsim3.admin etat | sauvegarder <dossier> [--garder N] | verifier | purger --jours N | compacter | restaurer <archive> --oui`.
+- Les scénarios enregistrés vont dans `BFTSIM_SCENARIOS` (par défaut `scenarios/`).
 
 ## Comparer des scénarios
 
