@@ -97,6 +97,8 @@ Les seuils sont des constantes en tête de `bftsim3/suivi.py`. « Ouvrir » affi
 
 Installation sur un serveur avec Docker, connexion Google ou Microsoft, sauvegardes et mises à jour : voir **[MISE_EN_SERVICE.md](MISE_EN_SERVICE.md)**.
 
+Inventaire de tous les calculs, entrées, sorties et analyses possibles, avec les précautions d'interprétation : voir **[CALCULS_ET_ANALYSES.md](CALCULS_ET_ANALYSES.md)**.
+
 - `Dockerfile`, `docker-compose.yml` (profil `https` avec Caddy et certificat automatique), `.env.exemple`, `deploy/` (Caddyfile, tâche cron de sauvegarde, service systemd pour une installation sans Docker).
 - L'image refuse tout accès tant que la connexion n'est pas configurée (`BFTSIM_EXIGER_CONNEXION=1`).
 - Page **Administration → Maintenance** : taille de la base, lignes par table, calculs, version du code et empreinte du modèle, sauvegarde à télécharger, contrôle d'intégrité, purge des vieux calculs, compactage.

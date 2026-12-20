@@ -1,0 +1,204 @@
+# BFTSim3 : calculs, entrées, sorties et analyses
+
+Inventaire tiré du code (décembre 2026), pour les chercheurs et les techniciens. Il suit le
+chemin du calcul : ce qu'on entre, ce que le modèle calcule, ce qui sort, les analyses possibles
+et les précautions pour interpréter.
+
+---
+
+## 1. Les entrées
+
+### A. Bassin et cycle
+- Volume et profondeur d'eau
+- Durée du cycle (30 à 365 j)
+- Température de l'eau, constante ou imposée jour par jour
+- Altitude (elle change la pression, donc la saturation en O₂)
+- Lumière, utile seulement si des algues sont modélisées
+
+### B. Poissons et aliment
+- Nombre de poissons et poids au jour 0
+- Ration en % de la table d'alimentation
+- Nombre et heures des repas
+- Composition de l'aliment : protéine, lipides, cendres, fibres, humidité, énergie. Plusieurs
+  aliments peuvent se succéder selon le poids des poissons.
+- Plafond de floc dans la ration (part du floc broutée par rapport au granulé)
+- Paramètres de croissance (bioénergétique) et seuils de mortalité :
+  - O₂ critique ;
+  - NH₃ libre : 0,15 mg N/L ;
+  - NO₂ : 10 mg N/L, seuil relevé par le chlorure ;
+  - H₂S libre : 0,03 mg S/L ;
+  - températures minimale et maximale.
+
+### C. Conduite du floc et de l'eau
+- Carbone : source (mélasse, farine de blé, son de blé, son de riz) et rapport C:N visé. Apport
+  continu ou par impulsions.
+- Bicarbonate : pH visé, ou apport imposé
+- Aération : capacité k_La et O₂ visé
+- Purge du décanteur : MES visées, purge au-delà
+- Renouvellement d'eau quand les nitrates montent (interrupteur)
+- Curage des boues du fond : seuil de charge, intervalle
+- Sel pour protéger du nitrite (rapport Cl:NO₂)
+- Phosphore, si le PO₄ est trop bas
+- Ensemencement de floc au démarrage
+- Probiotique « entretenu » (case à cocher : effet maintenu tout le cycle, sans dose à saisir)
+- Pannes d'aération : début, fin, part d'air restante
+
+### D. Pilote adaptatif (interrupteur)
+Il corrige seul la ration, l'O₂ visé et l'apport de carbone selon l'état de l'eau. Il a une
+trentaine de seuils réglables : hypoxie, NH₃, NO₂, MES, densité de poissons, pH, alcalinité,
+H₂S, CO₂, etc.
+
+### E. Économie
+Prix de l'aliment (par produit), du carbone, du bicarbonate, du sel, de l'électricité, de l'eau,
+des alevins et du poisson vendu. Coût fixe par jour.
+
+### F. Calcul numérique
+Précision du solveur, pas de temps, fréquence d'enregistrement.
+
+### G. Terrain : ce qu'on mesure dans le bassin
+- **Eau** : température, O₂, pH, salinité, CO₂
+- **Azote et phosphore** : TAN, NO₂, NO₃, PO₄, alcalinité
+- **Floc** : MES, cône Imhoff
+- **Poissons** : pesée (poids moyen), morts, comptage et biomasse à la récolte
+- **Conduite** : aliment, carbone, bicarbonate, purge, renouvellement, curage, sel, phosphore,
+  probiotique
+
+---
+
+## 2. Les calculs du modèle
+
+### A. 35 grandeurs suivies en continu dans l'eau et au fond
+- **Azote** : TAN, NO₂, NO₃, urée, N₂
+- **Gaz et équilibre acide-base** : O₂, carbone inorganique (CO₂), alcalinité
+- **Matière organique** : dissoute (dont celle du carbone ajouté) et particulaire
+- **Bactéries** :
+  - hétérotrophes (le floc) ;
+  - nitrifiantes : AOB (TAN → NO₂) et NOB (NO₂ → NO₃) ;
+  - algues ;
+  - EPS (la « colle » du floc) ;
+  - matière inerte et minérale.
+- **Fond** : sédiment organique et minéral
+- **Autres** : PO₄, sel, chlorure, sulfate, H₂S
+
+### B. Les 32 processus biologiques et physiques
+- **Floc** : croissance des hétérotrophes sur la matière dissoute et sur le carbone ajouté, mort
+  et décomposition, hydrolyse des particules
+- **Nitrification** : croissance et mort des AOB et NOB
+- **Dénitrification** dans les zones sans oxygène ; **hydrolyse de l'urée**
+- **Algues** : photosynthèse (sur NH₄ ou NO₃), mort
+- **Gaz** : apport d'O₂ par l'aération, dégazage de l'O₂, du CO₂, du N₂ et du NH₃, absorption de
+  CO₂
+- **Apports dosés** : carbone, bicarbonate
+
+Chaque processus a son effet sur la température (θ), le ralentissement quand une ressource
+manque (Monod), et un arrêt total de la nitrification à 42 °C.
+
+### C. Chimie
+- **pH** calculé à chaque pas en résolvant l'équilibre complet : carbonates, ammoniac,
+  phosphates, borates, sulfures. La température et la salinité sont prises en compte.
+- **Formes toxiques** : NH₃ libre, HNO₂, H₂S libre, CO₂ libre
+- **Saturations** en O₂, CO₂ et N₂, selon la température, la salinité et l'altitude
+- **Conversion** de l'alcalinité du modèle en alcalinité titrée, comme au labo
+
+### D. Poissons (bioénergétique)
+- Appétit selon le poids, la température et l'O₂, en repas aux heures prévues
+- Énergie digestible du granulé et du floc brouté, sous le plafond de floc
+- Dépense d'entretien, puis croissance limitée par la **protéine** ou par l'**énergie**. Le
+  modèle dit laquelle des deux.
+- Excrétion d'azote et de phosphore, et fèces vers le floc
+- Mortalité = mortalité de fond + stress dû à :
+  - l'O₂ bas ;
+  - le NH₃ libre (réduit par le probiotique) ;
+  - le NO₂ (réduit par le chlorure) ;
+  - le H₂S libre ;
+  - une température hors plage.
+
+### E. Actions de conduite (automatiques, ou rejouées depuis le terrain)
+- Carbone selon le C:N
+- Bicarbonate pour tenir le pH
+- Purge du décanteur au-delà des MES visées
+- Renouvellement d'eau sur les nitrates
+- Curage des boues
+- Sel selon le NO₂
+- Phosphore si le PO₄ est trop bas
+- Pannes d'aération
+
+### F. Contrôles de cohérence
+- Bilans de masse pour l'azote, le carbone, la DCO, le phosphore, le soufre et la charge
+  électrique. La dérive observée est d'environ 10⁻¹⁵, donc rien ne se crée ni ne se perd.
+- Comptage des valeurs impossibles (NaN) et des flux coupés au plancher
+
+### G. Économie
+- Coût par poste : aliment, carbone, bicarbonate, électricité, eau, sel, alevins, coût fixe
+- Chiffre d'affaires, marge nette, coût par kg produit, kWh par kg produit
+
+---
+
+## 3. Les sorties
+
+### A. Courbes dans le temps (une valeur par pas d'enregistrement)
+- **Poissons** : poids moyen, nombre, biomasse, densité, aliment, FCR, ration
+- **Eau** : O₂ et % de saturation, pH, température, CO₂ libre et saturation, salinité, chlorure
+- **Azote** : TAN, NH₃ libre, NO₂, NO₃, azote total, PO₄
+- **Floc** : MES, part minérale, boue au fond (g/m²), H₂S, sulfate
+- Niveau de probiotique
+- Consignes du pilote : ration, O₂ visé, carbone autorisé
+- Flux de gaz : production, consommation et transfert d'O₂ et de CO₂
+
+### B. Bilan de fin de cycle
+- **Production** : poids final, biomasse, survie, morts (kg)
+- **Efficacité** :
+  - FCR distribué, ingéré et biologique ;
+  - floc brouté (kg) ;
+  - énergie venue du floc et du granulé ;
+  - protéine de l'aliment et protéine utile ;
+  - énergie du gain ;
+  - azote excrété.
+- **Intrants consommés** : aliment par produit, carbone, bicarbonate, sel, phosphore, kWh, eau,
+  boues purgées et curées
+- **Économie** : coûts par poste, chiffre d'affaires, marge, coût/kg, kWh/kg
+- **Diagnostic** :
+  - facteur limitant dominant et part de chaque limite ;
+  - pires valeurs du cycle (O₂ min, NH₃ max, NO₂ max, H₂S max, alcalinité min) ;
+  - recommandations écrites.
+- **Probiotique** : protection NH₃, poissons épargnés
+
+### C. Traçabilité
+- Journal daté de toutes les actions : carbone, purges, renouvellements, curages, sel,
+  phosphate, ensemencement, probiotique, pannes
+- Export CSV de toutes les courbes
+
+---
+
+## 4. Les analyses possibles
+
+| Analyse | Où | Question à laquelle elle répond |
+|---|---|---|
+| **Simulation** (9 onglets : Synthèse, Production, Oxygène, Eau & azote, Floc & solides, Actions, Audit, Terrain, Export) | page Simulation | Que se passe-t-il dans ce bassin avec cette conduite ? |
+| **Comparer des scénarios** | Comparer | Quel réglage donne la meilleure marge, le meilleur FCR, la plus forte biomasse ? Le tableau met en couleur le meilleur sur 18 indicateurs, superpose les courbes et liste les réglages qui diffèrent. |
+| **Sensibilité (tornade)** | Sensibilité | Quel paramètre pèse le plus sur un résultat ? Chaque paramètre est mis au bas puis au haut de sa plage, un à la fois. |
+| **Optimisation** | Optimisation | Quels ration, O₂ visé et MES cible maximisent la marge, sans dépasser les limites sanitaires (O₂ ≥ 3,5, NH₃ ≤ 0,08, NO₂ ≤ 2, H₂S, densité ≤ 35 kg/m³) ? Elle peut partir de plusieurs points de départ. |
+| **Calage par blocs** | Calage | Quelles valeurs de paramètres font coller le modèle à vos mesures ? Trois blocs : croissance, nitrification, solides. Le résultat donne l'écart (RMSE) par grandeur et les courbes « modèle contre mesures ». |
+| **Expérience jumelle** | Calage | Un paramètre est-il identifiable avec vos mesures ? On cale sur des données inventées dont on connaît la vraie valeur, et on regarde si le calage la retrouve. |
+| **Fiche de calage** | Calage, puis Fermes | Garder un calage validé et l'appliquer aux plans d'une ferme |
+| **Plan de ferme et suivi** | Fermes, Suivi, app mobile | Le bassin réel suit-il le plan ? Écarts de poids et d'aliment, protocole de mesure respecté, alertes, rappels |
+| **Check-list terrain** | Check-list | Audit des observations terrain contre les seuils du pilote |
+
+---
+
+## 5. Pour interpréter honnêtement
+
+1. **Les résultats ne sont pas encore calés.** Tant qu'il n'y a pas de mesures réelles, ils
+   montrent des **tendances et des comparaisons**, pas des chiffres à garantir. Comparer deux
+   scénarios est plus fiable que lire un chiffre absolu.
+2. **Il n'y a pas encore de fourchette d'incertitude.** Chaque résultat est une valeur unique
+   (tâche 4 de la feuille de route).
+3. **La croissance a une faiblesse connue**, signalée dans les recommandations :
+   - l'énergie du gain et l'entretien sont hors des valeurs publiées ;
+   - a_ED se compense avec le plafond de floc et ne peut pas être calé sur des pesées seules.
+4. **Le probiotique** suit la littérature : pas d'effet sur la croissance en biofloc stable,
+   seulement une protection en cas de crise de NH₃. « 0 poisson épargné » est normal dans un
+   bassin bien conduit.
+5. **Le diamètre du floc** est réservé dans le modèle, mais aucun calcul ne l'utilise.
+6. **La qualité du calage dépend des mesures** : l'aliment noté chaque jour, une vraie MES par
+   semaine (l'Imhoff seul ne suffit pas), du TAN et du NO₂ au moins 3 fois par semaine.
