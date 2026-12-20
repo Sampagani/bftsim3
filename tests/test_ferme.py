@@ -182,3 +182,96 @@ def test_page_fermes(db):
     assert not at.exception, at.exception
     code = at.session_state["_dernier_code"][2]
     assert ferme.acces_par_code(code)["nom"] == "Ali"
+
+
+def _fiche_calage(statut="valide", version=1):
+    from bftsim3 import fiches
+
+    with fiches._Db() as con:
+        return int(con.execute(
+            "INSERT INTO fiches_calage (nom, version, statut, bassin, empreinte_donnees, "
+            "empreinte_modele, valeurs, details, donnees, params, cree_par, cree_le) "
+            "VALUES ('Ferme A', ?, ?, 'B1', 'x', ?, ?, '{}', '{}', '{}', 't', '2026-01-01')",
+            (version, statut, fiches.empreinte_modele(), '{"fish.f_floc_diet_max": 0.37}')).lastrowid)
+
+
+def _params_du_plan(pid):
+    import json
+
+    with ferme._Db() as con:
+        return json.loads(con.execute("SELECT params FROM plans WHERE id = ?",
+                                      (pid,)).fetchone()["params"])
+
+
+def test_fiche_de_calage_par_ferme(db):
+    from bftsim3 import etudes, fiches
+
+    f1 = ferme.creer_ferme("Ferme A")
+    brouillon, valide = _fiche_calage("brouillon", 1), _fiche_calage("valide", 2)
+    with pytest.raises(ValueError, match="validée"):
+        ferme.choisir_fiche_calage(f1, brouillon)
+    with pytest.raises(ValueError, match="introuvable"):
+        ferme.choisir_fiche_calage(f1, 999)
+
+    b0 = ferme.creer_bassin(f1, _fiche("Sans calage"))
+    p0 = ferme.demander_plan(b0, par="t")
+    assert ferme.plan_reference(b0)["fiche_calage"] is None
+
+    ferme.choisir_fiche_calage(f1, valide)
+    assert ferme.fiche_calage_de(f1)["id"] == valide
+    b1 = ferme.creer_bassin(f1, _fiche("Calé"))
+    p1 = ferme.demander_plan(b1, par="t")
+    assert ferme.plan_reference(b1)["fiche_calage"] == {"nom": "Ferme A", "version": 2}
+    chemins = etudes.chemins("fish.f_floc_diet_max", _params_du_plan(p1))
+    assert chemins
+    for c in chemins:
+        v1, v0 = _params_du_plan(p1), _params_du_plan(p0)
+        for k in c.split("."):
+            v1, v0 = v1[k], v0[k]
+        assert v1 == pytest.approx(0.37) and v0 != pytest.approx(0.37)
+
+    fiches.changer_statut(valide, "retire", par="t")        # retirée : retour au non calé
+    b2 = ferme.creer_bassin(f1, _fiche("Après retrait"))
+    ferme.demander_plan(b2, par="t")
+    assert ferme.plan_reference(b2)["fiche_calage"] is None
+    ferme.choisir_fiche_calage(f1, None)
+    assert ferme.fiche_calage_de(f1) is None
+
+
+def test_ancienne_base_recoit_les_colonnes(db):
+    import sqlite3
+
+    con = sqlite3.connect(db / "f.db")
+    con.execute("CREATE TABLE fermes (id INTEGER PRIMARY KEY AUTOINCREMENT, nom TEXT NOT NULL "
+                "UNIQUE, cree_le TEXT NOT NULL, cree_par TEXT NOT NULL DEFAULT '')")
+    con.commit()
+    con.close()
+    f = ferme.creer_ferme("Ancienne")
+    assert ferme.ferme(f)["fiche_calage_id"] is None
+
+
+def test_page_fermes_calage(db):
+    from streamlit.testing.v1 import AppTest
+
+    f1 = ferme.creer_ferme("Ferme du lac")
+    valide = _fiche_calage("valide", 1)
+
+    def page():
+        import streamlit as st
+
+        import bftsim3.dashboard_advanced as dash
+        st.session_state["_acces"] = ("chef@ferme.org", "admin")
+        dash._fermes_page()
+
+    at = AppTest.from_function(page, default_timeout=120)
+    at.run()
+    assert not at.exception, at.exception
+    sel_ferme = next(s for s in at.selectbox if s.label == "Ferme" and s.key is None
+                     and "calage_ferme" in str(s.form_id))
+    sel_ferme.set_value(ferme.ferme(f1))
+    next(s for s in at.selectbox if s.label == "Fiche validée").set_value(valide)
+    next(b for b in at.button if b.label == "Appliquer aux prochains plans").click()
+    at.run()
+    assert not at.exception, at.exception
+    assert ferme.fiche_calage_de(f1)["id"] == valide
+    assert any("Ferme A v1" in str(df.value) for df in at.dataframe)

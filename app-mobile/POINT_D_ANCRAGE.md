@@ -154,8 +154,13 @@ prévoit », « À mesurer et à noter » (seulement les mesures du jour), Enreg
 - les pics et creux avec leur heure ;
 - **le « pourquoi » des actions** du pilote (par ex. purge parce que les MES vont dépasser un seuil).
 
-**Pas fait** : le plan est **figé**. Il ne se recale pas sur les vraies mesures (le calage existe dans
-le tableau de bord, mais il n'est pas appliqué au plan de l'app).
+**Calage** (ajouté le 20/12/2026) : un administrateur peut choisir, ferme par ferme, une fiche de
+calage **validée** (page Fermes et app mobile). Elle est appliquée aux plans calculés ensuite, et
+l'API renvoie `plan.fiche_calage` = `{nom, version}` ou `null` (non calé). L'app ne l'affiche pas
+encore : idée, un badge « calé » / « non calé » sur l'écran du bassin.
+
+**Pas fait** : le plan est **figé**. Un plan déjà prêt ne change pas quand on choisit une fiche, et il
+ne se recale pas tout seul sur les vraies mesures du bassin.
 
 Les alertes théoriques existent déjà en partie : le pilote du modèle réagit aux dangers prévus
 en programmant des actions, qui sont dans les consignes. Les alertes sur les **vraies** mesures

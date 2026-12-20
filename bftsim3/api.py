@@ -150,7 +150,8 @@ def _resume_bassin(b: dict[str, Any]) -> dict[str, Any]:
     return {"bassin": b["bassin"], "nom": b["nom"], "fiche": b["fiche"],
             "jour": ferme.jour_du_cycle(b),
             "plan": None if ref is None else {k: ref.get(k) for k in
-                                              ("id", "statut", "message", "progression")}}
+                                              ("id", "statut", "message", "progression",
+                                                    "fiche_calage")}}
 
 
 @app.get("/api/bassins")

@@ -3400,6 +3400,51 @@ def _suivi_page() -> None:
         suivi.reponses_vues(sel)
 
 
+def _calage_des_fermes(email: str, liste: list[dict[str, Any]]) -> None:
+    """Choix, ferme par ferme, de la fiche de calage validée appliquée aux prochains plans."""
+    st.subheader("Calage utilisé pour les plans", anchor=False)
+    st.caption("Les plans envoyés à l'app mobile sont calculés avec les paramètres par défaut, "
+               "sauf si une fiche de calage **validée** est choisie ici. Elle s'applique aux "
+               "plans calculés ensuite (nouveaux bassins, plans relancés) ; un plan déjà figé ne "
+               "change pas. Choisissez une fiche calée dans des conditions proches de la ferme "
+               "(aliment, température, densité).")
+    valides = [f for f in fiches.lister(avec_retirees=False) if f["statut"] == "valide"]
+    lignes = []
+    for f in liste:
+        fc = ferme.fiche_calage_de(int(f["id"]))
+        if fc is None:
+            etat = "aucune : non calé"
+        elif fc["statut"] != "valide":
+            etat = f"{fc['nom']} v{fc['version']} retirée : les plans repassent en non calé"
+        else:
+            m = fiches.etat_modele(fc)
+            etat = f"{fc['nom']} v{fc['version']}" + ("" if m["a_jour"] else f" · {m['texte']}")
+        lignes.append({"Ferme": f["nom"], "Fiche de calage": etat})
+    st.dataframe(pd.DataFrame(lignes), hide_index=True, width="stretch")
+    if not valides:
+        st.caption("Aucune fiche validée pour l'instant : une fiche se valide dans la page "
+                   "Calage, après avoir prédit un autre bassin ou un autre cycle.")
+        return
+    with st.form("calage_ferme", border=True):
+        c1, c2 = st.columns(2)
+        fch = c1.selectbox("Ferme", liste, format_func=lambda f: f["nom"], index=None,
+                           placeholder="Choisir une ferme")
+        fid = c2.selectbox("Fiche validée", [None] + [f["id"] for f in valides],
+                           format_func=lambda i: "Aucune (paramètres par défaut)" if i is None
+                           else fiches.resume(next(f for f in valides if f["id"] == i)))
+        if st.form_submit_button("Appliquer aux prochains plans", icon=":material/tune:"):
+            if fch is None:
+                st.error("Choisissez une ferme.", icon=":material/error:")
+            else:
+                try:
+                    ferme.choisir_fiche_calage(int(fch["id"]), fid)
+                    _journaliser(email, "calage de ferme",
+                                 f"{fch['nom']} : {'aucune' if fid is None else f'fiche {fid}'}")
+                    st.rerun()
+                except ValueError as exc:
+                    st.error(str(exc), icon=":material/error:")
+
+
 def _fermes_page() -> None:
     email, droits = _acces()
     if "administrer" not in droits:
@@ -3450,6 +3495,8 @@ def _fermes_page() -> None:
         st.info("Aucune ferme pour l'instant.", icon=":material/agriculture:")
         return
 
+    _calage_des_fermes(email, liste)
+
     st.subheader("Bassins suivis", anchor=False)
     bassins = ferme.tous_les_bassins()
     if not bassins:
@@ -3466,6 +3513,9 @@ def _fermes_page() -> None:
                        "Jour": ferme.jour_du_cycle(b), "Durée": b["fiche"]["duree_j"],
                        "Plan": {"pret": "figé", "calcul": "en calcul", "echec": "échec"}.get(
                            ref["statut"], "") if ref else "aucun",
+                       "Calage du plan": (f"{ref['fiche_calage']['nom']} "
+                                          f"v{ref['fiche_calage']['version']}"
+                                          if ref and ref.get("fiche_calage") else "non calé"),
                        "Poids final prévu (g)": res["poids_final_g"] if res else None,
                        "Jours saisis": n_mes})
     if lignes:

@@ -13,6 +13,10 @@ Le parcours :
    fait (aliment distribué…) ; les mesures vont dans les mêmes tables que la saisie terrain, donc
    directement dans la page Calage.
 
+Un administrateur peut choisir pour chaque ferme une **fiche de calage validée** : elle est
+appliquée aux plans calculés ensuite, et une copie en est gardée dans le plan. Sans fiche (ou si
+la fiche a été retirée depuis), le plan est calculé avec les paramètres par défaut, non calés.
+
 Les **alertes sur mesure réelle passent avant le plan** : le plan vient d'un modèle non validé.
 
 Chaque ferme ne voit que ses bassins : toute lecture passe par :func:`bassin_de_ferme`.
@@ -43,7 +47,8 @@ CREATE TABLE IF NOT EXISTS fermes (
     id        INTEGER PRIMARY KEY AUTOINCREMENT,
     nom       TEXT NOT NULL UNIQUE,
     cree_le   TEXT NOT NULL,
-    cree_par  TEXT NOT NULL DEFAULT ''
+    cree_par  TEXT NOT NULL DEFAULT '',
+    fiche_calage_id  INTEGER
 );
 CREATE TABLE IF NOT EXISTS acces_ferme (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -74,6 +79,7 @@ CREATE TABLE IF NOT EXISTS plans (
     fiche             TEXT NOT NULL,
     params            TEXT NOT NULL,
     empreinte_modele  TEXT NOT NULL,
+    fiche_calage      TEXT,
     contenu           TEXT,
     message           TEXT NOT NULL DEFAULT '',
     cree_le           TEXT NOT NULL,
@@ -100,10 +106,26 @@ class _Db:
     def __enter__(self):
         con = self.cm.__enter__()
         con.executescript(_SCHEMA)
+        _ajouter_colonnes(con)
         return con
 
     def __exit__(self, *exc):
         return self.cm.__exit__(*exc)
+
+
+# Colonnes ajoutées après coup : une base créée avant elles les reçoit à la première connexion.
+_COLONNES_AJOUTEES = (("fermes", "fiche_calage_id", "INTEGER"), ("plans", "fiche_calage", "TEXT"))
+
+
+def _ajouter_colonnes(con: Any) -> None:
+    for table, col, typ in _COLONNES_AJOUTEES:
+        if col in {r[1] for r in con.execute(f"PRAGMA table_info({table})")}:
+            continue
+        try:
+            con.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
+        except Exception as exc:                       # une autre connexion l'a ajoutée
+            if "duplicate column" not in str(exc):
+                raise
 
 
 def _maintenant() -> str:
@@ -141,6 +163,36 @@ def ferme(ferme_id: int, path: Path | None = None) -> dict[str, Any] | None:
     with _Db(path) as con:
         r = con.execute("SELECT * FROM fermes WHERE id = ?", (ferme_id,)).fetchone()
         return dict(r) if r else None
+
+
+def choisir_fiche_calage(ferme_id: int, fiche_id: int | None, *, path: Path | None = None) -> None:
+    """Fiche de calage appliquée aux prochains plans de la ferme (``None`` : aucune).
+
+    Seule une fiche **validée** peut être choisie. Les plans déjà calculés ne changent pas."""
+    from bftsim3 import fiches
+
+    if ferme(ferme_id, path) is None:
+        raise ValueError(f"ferme {ferme_id} introuvable")
+    if fiche_id is not None:
+        f = fiches.lire(int(fiche_id), path)
+        if f is None:
+            raise ValueError(f"fiche de calage {fiche_id} introuvable")
+        if f["statut"] != "valide":
+            raise ValueError("seule une fiche validée (testée sur un autre bassin ou un autre "
+                             "cycle) peut servir aux plans d'une ferme")
+    with _Db(path) as con:
+        con.execute("UPDATE fermes SET fiche_calage_id = ? WHERE id = ?",
+                    (None if fiche_id is None else int(fiche_id), ferme_id))
+
+
+def fiche_calage_de(ferme_id: int, path: Path | None = None) -> dict[str, Any] | None:
+    """La fiche choisie pour la ferme, quel que soit son statut actuel (``None`` : aucune)."""
+    from bftsim3 import fiches
+
+    f = ferme(ferme_id, path)
+    if f is None or f.get("fiche_calage_id") is None:
+        return None
+    return fiches.lire(int(f["fiche_calage_id"]), path)
 
 
 def creer_acces(ferme_id: int, nom: str, *, par: str = "", path: Path | None = None) -> str:
@@ -564,13 +616,20 @@ def demander_plan(bassin: str, *, par: str, precision: str = "Standard",
     if not recalcul and ref is not None and ref["statut"] in ("calcul", "pret"):
         raise ValueError("ce bassin a déjà un plan de référence : il est figé")
     params = params_depuis_fiche(b["fiche"], precision)
+    calage = fiche_calage_de(int(b["ferme_id"]), path)
+    copie = None
+    if calage is not None and calage["statut"] == "valide":   # retirée depuis : non calé
+        params = fiches.appliquer(params, calage)
+        copie = json.dumps({k: calage[k] for k in ("id", "nom", "version", "valeurs",
+                                                   "empreinte_modele")})
     with _Db(path) as con:
         pid = int(con.execute(
             "INSERT INTO plans (bassin, reference, statut, duree_d, fiche, params, "
-            "empreinte_modele, cree_le, cree_par) VALUES (?, ?, 'calcul', ?, ?, ?, ?, ?, ?)",
+            "empreinte_modele, fiche_calage, cree_le, cree_par) "
+            "VALUES (?, ?, 'calcul', ?, ?, ?, ?, ?, ?, ?)",
             (bassin, 0 if (recalcul and ref is not None and ref["statut"] != "echec") else 1,
              int(b["fiche"]["duree_j"]), json.dumps(b["fiche"]), jobs._json(params),
-             fiches.empreinte_modele(), _maintenant(), par)).lastrowid)
+             fiches.empreinte_modele(), copie, _maintenant(), par)).lastrowid)
     jid = jobs.soumettre("plan", f"Plan du jour 0 — {b['nom']}", {"plan_id": pid}, par=par,
                          path=path)
     with _Db(path) as con:
@@ -616,6 +675,9 @@ def _synchroniser(r: Any, path: Path | None) -> dict[str, Any]:
     from bftsim3 import jobs
 
     p = dict(r)
+    if "fiche_calage" in p:          # nom et version seulement : les valeurs restent au serveur
+        fc = json.loads(p["fiche_calage"]) if p["fiche_calage"] else None
+        p["fiche_calage"] = None if fc is None else {k: fc[k] for k in ("nom", "version")}
     if p["statut"] == "calcul" and p["calcul_id"]:
         j = jobs.lire(int(p["calcul_id"]), path)
         if j is None or j["statut"] in ("echec", "annule"):
@@ -633,7 +695,7 @@ def plan_reference(bassin: str, path: Path | None = None) -> dict[str, Any] | No
     """Le plan de référence le plus récent non en échec, sinon le dernier (sans contenu)."""
     with _Db(path) as con:
         rows = con.execute("SELECT id, bassin, reference, statut, calcul_id, duree_d, "
-                           "empreinte_modele, message, cree_le, pret_le FROM plans "
+                           "empreinte_modele, fiche_calage, message, cree_le, pret_le FROM plans "
                            "WHERE bassin = ? AND reference = 1 ORDER BY id", (bassin,)).fetchall()
     plans = [_synchroniser(r, path) for r in rows]
     vivants = [p for p in plans if p["statut"] != "echec"]
@@ -643,7 +705,7 @@ def plan_reference(bassin: str, path: Path | None = None) -> dict[str, Any] | No
 def plans_du_bassin(bassin: str, path: Path | None = None) -> list[dict[str, Any]]:
     with _Db(path) as con:
         rows = con.execute("SELECT id, bassin, reference, statut, calcul_id, duree_d, "
-                           "empreinte_modele, message, cree_le, pret_le FROM plans "
+                           "empreinte_modele, fiche_calage, message, cree_le, pret_le FROM plans "
                            "WHERE bassin = ? ORDER BY id", (bassin,)).fetchall()
     return [_synchroniser(r, path) for r in rows]
 
