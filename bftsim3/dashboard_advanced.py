@@ -33,7 +33,8 @@ import yaml
 from bftsim3.advisor import FarmCheckInput, audit_farm_observations
 from bftsim3 import catalogue as cat
 from bftsim3 import comparaison as cmp
-from bftsim3 import admin, aliments, calage, comptes, etudes, ferme, fiches, jobs, suivi
+from bftsim3 import admin, aliments, calage, comptes, etudes, ferme, fiches, jobs, journal_eco
+from bftsim3 import suivi
 from bftsim3 import resultats as sims
 from bftsim3 import store
 from bftsim3 import terrain
@@ -1253,6 +1254,7 @@ def _executer_lancement(p: dict[str, Any]) -> None:
             st.toast(f"Prix non gardés : {exc}", icon=":material/warning:")
     params = _build_params(v, yaml_path, base)
     st.session_state["params"] = params
+    st.session_state["_lancement_n"] = st.session_state.get("_lancement_n", 0) + 1
     st.session_state["params_origin"] = {
         "choice": choice, "modified": (params != reference) and not save_clicked}
     _journaliser(email, "simulation",
@@ -2197,6 +2199,7 @@ def main() -> None:
                     default=True),
             st.Page(_saisie_page, title="Saisie terrain", icon=":material/edit_note:"),
             st.Page(_resultats_page, title="Résultats enregistrés", icon=":material/folder_open:"),
+            st.Page(_journal_eco_page, title="Journal économique", icon=":material/receipt_long:"),
             st.Page(_mesures_page, title="Mesures", icon=":material/monitoring:"),
             st.Page(_terrain_page, title="Check-list terrain", icon=":material/checklist:"),
         ],
@@ -2288,6 +2291,13 @@ def _resultat_enregistre(data: dict[str, Any], cfgp: dict[str, Any], params: dic
     except Exception as exc:                     # disque plein… : l'affichage continue
         st.warning(f"Résultat non enregistré : {exc}", icon=":material/warning:")
         return
+    n = st.session_state.get("_lancement_n")
+    if n is not None and st.session_state.get("_lancement_journalise") != n:
+        try:                                     # une ligne par calcul lancé, pas par affichage
+            journal_eco.ajouter(email, "simulation", nom, data, cfgp, params)
+            st.session_state["_lancement_journalise"] = n
+        except Exception as exc:
+            st.warning(f"Journal économique non complété : {exc}", icon=":material/warning:")
     if nouvelle:
         _journaliser(email, "résultat enregistré", f"n° {sid}")
     info = sims.lire(sid) or {}
@@ -2301,6 +2311,55 @@ def _resultat_enregistre(data: dict[str, Any], cfgp: dict[str, Any], params: dic
                 if st.form_submit_button("Enregistrer le nom", type="primary"):
                     sims.renommer(sid, nv, note)
                     st.rerun()
+
+
+def _journal_eco_page() -> None:
+    email, droits = _acces()
+    tous = "administrer" in droits
+    st.title("Journal économique", icon=":material/receipt_long:", anchor=False)
+    st.caption("Une ligne par calcul : la simulation lancée ou le plan de bassin calculé, avec "
+               "la monnaie, tous les prix, les aliments par tranche et les résultats. Le journal "
+               "ne s'efface pas depuis l'écran ; il est compris dans les sauvegardes. "
+               + ("Vous voyez les calculs de tous les comptes." if tous
+                  else "Vous voyez vos propres calculs."))
+    lignes = journal_eco.lire(None if tous else email)
+    if not lignes:
+        st.info("Aucun calcul pour l'instant : lancez une simulation.", icon=":material/info:")
+        return
+    dates = sorted(str(r["horodatage"])[:10] for r in lignes)
+    with st.container(horizontal=True, vertical_alignment="bottom"):
+        periode = st.date_input("Période", (date.fromisoformat(dates[0]),
+                                            date.fromisoformat(dates[-1])), format="DD/MM/YYYY")
+        noms = st.multiselect("Scénario ou bassin", sorted({r["nom"] for r in lignes}),
+                              placeholder="Tous")
+        monnaies = st.multiselect("Monnaie", sorted({r["monnaie"] or "" for r in lignes}),
+                                  format_func=lambda c: c or "non précisée", placeholder="Toutes")
+        comptes_ = (st.multiselect("Compte", sorted({r["email"] for r in lignes}),
+                                   placeholder="Tous") if tous else [])
+    debut, fin = (periode if isinstance(periode, tuple) and len(periode) == 2
+                  else (periode[0], periode[0]) if isinstance(periode, tuple) and periode
+                  else (None, None))
+    choisies = [r for r in lignes
+                if (debut is None or debut.isoformat() <= str(r["horodatage"])[:10]
+                    <= fin.isoformat())
+                and (not noms or r["nom"] in noms)
+                and (not monnaies or (r["monnaie"] or "") in monnaies)
+                and (not comptes_ or r["email"] in comptes_)]
+    df = pd.DataFrame(journal_eco.tableau(choisies))
+    if df.empty:
+        st.info("Aucun calcul pour ces filtres.", icon=":material/filter_alt_off:")
+        return
+    if len({r["monnaie"] or "" for r in choisies}) > 1:
+        st.warning("Ces calculs ne sont pas tous dans la même monnaie : ne comparez les montants "
+                   "qu'entre calculs de même monnaie.", icon=":material/currency_exchange:")
+    montants = {c: st.column_config.NumberColumn(format="%.2f") for c in df.columns
+                if c.startswith(("Prix ", "Coût ")) or c in (
+                    "Chiffre d'affaires", "Coût total", "Marge", "Coût par kg")}
+    st.dataframe(df, hide_index=True, width="stretch", column_config={
+        **montants, "Biomasse (kg)": st.column_config.NumberColumn(format="%.0f"),
+        "Durée (j)": st.column_config.NumberColumn(format="%.0f")})
+    st.download_button("Exporter en CSV", df.to_csv(index=False, sep=";").encode("utf-8-sig"),
+                       "journal_economique.csv", "text/csv", icon=":material/download:")
 
 
 def _resultats_page() -> None:

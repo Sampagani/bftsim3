@@ -152,7 +152,7 @@ dans ce document quand elle sera terminée et testée.
 - Tests : `tests/test_verification_prix.py`, `test_relance_du_plan_montre_les_prix`
   (`tests/test_ferme.py`) ; les tests d'écran passent par `tests/ui.py` (`lancer`).
 
-## Phase D : journal de calcul économique (≈ ½ jour)
+## Phase D : journal de calcul économique (≈ ½ jour) — **fait** (20/12/2026)
 
 - Chaque calcul ajoute une ligne au journal :
   - date et heure, compte, scénario ou bassin, durée du cycle ;
@@ -165,6 +165,23 @@ dans ce document quand elle sera terminée et testée.
 - Le journal ne s'efface pas depuis l'écran. Il est compris dans les sauvegardes de nuit.
 - *Fait quand* : deux calculs avec des prix différents donnent deux lignes qui montrent bien la
   différence de prix et de marge.
+
+### Ce qui a été livré dans la phase D
+- Table `journal_economique` dans la base (donc dans les sauvegardes) et module
+  `bftsim3/journal_eco.py`. Une ligne par **simulation lancée** (après la fenêtre des prix ; un
+  simple réaffichage n'ajoute rien) et par **plan de bassin calculé** (au nom du compte qui l'a
+  demandé).
+- Chaque ligne : date, compte, origine, scénario ou bassin, durée, monnaie, les 12 prix, les
+  aliments par tranche avec leur prix, les coûts par poste (et par aliment), coût total, chiffre
+  d'affaires, marge, coût par kg, biomasse.
+- Page **Journal économique** (Bassin), pour tous les rôles : chacun voit ses calculs,
+  l'administrateur ceux de tous les comptes. Filtres par période, scénario ou bassin, monnaie (et
+  compte pour l'administrateur) ; avertissement si les monnaies sont mélangées ; export CSV avec
+  une colonne par prix et par poste. Rien ne s'efface depuis l'écran.
+- Pas dans le journal : Comparer, Sensibilité, Optimisation et Calage, qui font de nombreux
+  calculs d'étude ; leurs résultats restent dans leurs pages.
+- Tests : `tests/test_journal_eco.py` (deux prix, deux lignes, écart de marge égal à l'écart de
+  chiffre d'affaires ; chacun ses calculs), `test_plan_calcule_entre_au_journal_economique`.
 
 ## Phase E : fiche bassin, app mobile, tests et documentation (≈ 1 jour)
 

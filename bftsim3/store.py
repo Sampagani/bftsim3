@@ -62,6 +62,24 @@ CREATE TABLE IF NOT EXISTS prix_utilisateur (
     maj_le  TEXT NOT NULL,
     monnaie TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS journal_economique (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    horodatage       TEXT NOT NULL,
+    email            TEXT NOT NULL,
+    origine          TEXT NOT NULL,
+    nom              TEXT NOT NULL DEFAULT '',
+    duree_d          REAL,
+    monnaie          TEXT NOT NULL DEFAULT '',
+    prix             TEXT NOT NULL DEFAULT '{}',
+    programme        TEXT NOT NULL DEFAULT '[]',
+    couts            TEXT NOT NULL DEFAULT '{}',
+    cout_total       REAL,
+    chiffre_affaires REAL,
+    marge            REAL,
+    cout_kg          REAL,
+    biomasse_kg      REAL
+);
+CREATE INDEX IF NOT EXISTS journal_eco_horodatage ON journal_economique (horodatage);
 CREATE TABLE IF NOT EXISTS aliments_utilisateur (
     email      TEXT PRIMARY KEY,
     aliments   TEXT NOT NULL DEFAULT '[]',

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from bftsim3 import store
-from tests.test_acces import _app, db  # noqa: F401  (fixture)
+from tests.test_acces import _app
 from tests.ui import lancer
 
 

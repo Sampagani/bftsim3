@@ -357,3 +357,16 @@ def test_relance_du_plan_montre_les_prix(db):
     at.run()
     assert not at.exception, at.exception
     assert ferme.plan_reference(b)["statut"] == "calcul"
+
+
+def test_plan_calcule_entre_au_journal_economique(db):
+    from bftsim3 import journal_eco
+
+    fid = ferme.creer_ferme("Ferme du lac")
+    b = ferme.creer_bassin(fid, {**_fiche(duree=30), "prix_poisson": 4.5})
+    ferme.demander_plan(b, par="chef@ferme.org")
+    _calculer(b)
+    (x,) = journal_eco.lire("chef@ferme.org")
+    assert x["origine"] == "plan de bassin" and b in x["nom"]
+    assert x["prix"]["Poisson vendu"] == 4.5 and x["duree_d"] == 30
+    assert x["chiffre_affaires"] > 0

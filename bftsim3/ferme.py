@@ -728,6 +728,14 @@ def calculer(job: Mapping[str, Any], rapport: Rapport) -> dict[str, Any]:
     with _Db() as con:
         con.execute("UPDATE plans SET statut = 'pret', contenu = ?, pret_le = ? WHERE id = ?",
                     (json.dumps(contenu, allow_nan=False), _maintenant(), pid))
+    try:                                         # journal économique : prix et marge du plan
+        from bftsim3 import journal_eco
+        b = bassin_de_ferme(str(r["bassin"]), None)
+        journal_eco.ajouter(str(r["cree_par"] or ""), "plan de bassin",
+                            f"{b['nom'] if b else r['bassin']} ({r['bassin']})", data,
+                            d._plain(cfg), params)
+    except Exception:                            # le plan reste prêt même si le journal échoue
+        pass
     return {"plan_id": pid, "bassin": r["bassin"], "resume": contenu["resume"]}
 
 

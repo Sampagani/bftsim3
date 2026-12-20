@@ -169,6 +169,9 @@ manque (Monod), et un arrêt total de la nitrification à 42 °C.
 - Journal daté de toutes les actions : carbone, purges, renouvellements, curages, sel,
   phosphate, ensemencement, probiotique, pannes
 - Export CSV de toutes les courbes
+- **Journal économique** : pour chaque simulation lancée et chaque plan de bassin, la monnaie,
+  tous les prix, les aliments par tranche, les coûts par poste, le chiffre d'affaires, la marge
+  et le coût par kg ; filtres et export CSV
 
 ---
 
