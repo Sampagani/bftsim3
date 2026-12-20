@@ -124,7 +124,7 @@ dans ce document quand elle sera terminée et testée.
 - Le prix d'un aliment se change dans « Mes aliments », pas dans la fenêtre des tranches : un
   seul endroit, donc un seul prix par aliment.
 
-## Phase C : vérification des prix avant chaque calcul (≈ ½ jour)
+## Phase C : vérification des prix avant chaque calcul (≈ ½ jour) — **fait** (20/12/2026)
 
 - En cliquant « Lancer la simulation », une fenêtre récapitule avant le calcul :
   - la monnaie ;
@@ -136,6 +136,21 @@ dans ce document quand elle sera terminée et testée.
 - Même récapitulatif dans les fermes, avant de demander le plan d'un bassin.
 - *Fait quand* : un test vérifie qu'aucun calcul ne part sans passer par la fenêtre, et que
   « Modifier » ne lance rien.
+
+### Ce qui a été livré dans la phase C
+- « Lancer la simulation » et « Enregistrer et lancer » ouvrent la fenêtre **Vérifier les prix
+  avant le calcul** : monnaie, les 12 prix avec leur origine (« exemple » ou « les vôtres »), et
+  l'aliment de chaque tranche avec son prix. Un avertissement liste les prix d'exemple.
+- **« Lancer avec ces prix »** lance le calcul et garde les prix vus (sauf si « Garder ces prix
+  comme les miens » est décochée) : ils ne sont plus des prix d'exemple au calcul suivant.
+  **« Modifier »** ferme la fenêtre sans rien calculer.
+- **« Ne plus me demander pour ce scénario »** : grisée tant qu'il reste un prix d'exemple ;
+  valable pour la session en cours.
+- Fermes : « Relancer le calcul du plan » montre d'abord les prix de la fiche du bassin ; un
+  prix resté égal à celui du modèle est signalé comme exemple. Le plan créé depuis l'app mobile
+  part de la fiche que l'éleveur vient de remplir, prix compris (préremplissage : phase E).
+- Tests : `tests/test_verification_prix.py`, `test_relance_du_plan_montre_les_prix`
+  (`tests/test_ferme.py`) ; les tests d'écran passent par `tests/ui.py` (`lancer`).
 
 ## Phase D : journal de calcul économique (≈ ½ jour)
 

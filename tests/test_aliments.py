@@ -9,6 +9,7 @@ import pytest
 
 from bftsim3 import aliments as al
 from bftsim3 import store
+from tests.ui import lancer
 
 APP = str(Path(__file__).resolve().parents[1] / "bftsim3" / "dashboard_advanced.py")
 
@@ -121,8 +122,7 @@ def test_ecran_aliments(db, monkeypatch):
     at = AppTest.from_file(APP, default_timeout=120)
     at.run()
     at.sidebar.select_slider[0].set_value(30)
-    next(b for b in at.sidebar.button if b.label == "Lancer la simulation").click()
-    at.run()
+    lancer(at)
     assert not at.exception, at.exception
     p = at.session_state["params"]
     assert p["aliments"]["programme"][0]["aliment"] == "Démarrage 40 % (exemple)"

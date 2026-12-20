@@ -1143,39 +1143,134 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
             st.sidebar.error("Programme d'aliments à corriger : " + " ; ".join(erreurs) + ".",
                              icon=":material/error:")
             return st.session_state.get("params")
-        try:
-            store.enregistrer_aliments(email, programme=v["programme"])
-        except Exception as exc:
-            st.toast(f"Programme non gardé : {exc}", icon=":material/warning:")
-        nouveaux = {k: float(v[k]) for k in CLES_PRIX}
-        change = (nouveaux != {k: float(dv[k]) for k in CLES_PRIX}
-                  or (v["monnaie"] or "") != dv["monnaie"])
-        if change and v.get("_garder_prix", True):
-            try:
-                store.enregistrer_prix(email, nouveaux, v["monnaie"] or "")
-            except Exception as exc:
-                st.toast(f"Prix non gardés : {exc}", icon=":material/warning:")
-        params = _build_params(v, yaml_path, base)
-        st.session_state["params"] = params
-        st.session_state["params_origin"] = {
-            "choice": choice, "modified": (params != reference) and not save_clicked}
-        _journaliser(email, "simulation",
-                     f"scénario « {choice} », {v['duration']} j, {v['n_fish']:.0f} poissons, "
-                     f"ration {v['ration']:.2f}"
-                     + ("" if params == reference else ", réglages modifiés"))
-        if save_clicked:
-            existed = (SCENARIO_DIR / f"{_slug(save_name)}.yaml").is_file()
-            path = save_scenario(save_name, params)
-            _journaliser(email, "scénario mis à jour" if existed else "scénario enregistré",
-                         path.stem)
-            st.session_state["_toast"] = f"Scénario {'mis à jour' if existed else 'enregistré'} : {path.stem}"
-            st.session_state["params_origin"] = {"choice": path.stem, "modified": False}
-            if path.stem != choice:
-                st.session_state["_pending_choice"] = path.stem
-            st.rerun()  # rafraîchit aussi la bannière « modifié » (même nom écrasé)
+        lancement = {"email": email, "v": v, "dv": {k: dv[k] for k in (*CLES_PRIX, "monnaie")},
+                     "catalogue": catalogue, "yaml_path": yaml_path, "base": base,
+                     "reference": reference, "choice": choice,
+                     "save_clicked": save_clicked, "save_name": save_name}
+        lancement["recap"] = _recap_prix(lancement)
+        if (st.session_state.get(f"sans_confirmation::{choice}")
+                and not lancement["recap"]["exemples"]):
+            _executer_lancement(lancement)                 # prix déjà vérifiés pour ce scénario
         else:
-            st.rerun()  # rafraîchit le bandeau « modifié » de la barre latérale
+            _dialogue_prix(lancement)                      # aucun calcul sans cette fenêtre
     return st.session_state.get("params")
+
+
+def _recap_prix(p: dict[str, Any]) -> dict[str, Any]:
+    """Ce que la fenêtre de vérification montre : monnaie, prix, aliments par tranche, et les
+    prix d'exemple (jamais gardés par le compte)."""
+    v, dv, email, catalogue = p["v"], p["dv"], p["email"], p["catalogue"]
+    try:
+        gardes, mes_aliments = store.prix_de(email), store.aliments_de(email)["aliments"]
+    except Exception:
+        gardes, mes_aliments = {}, []
+    noms_gardes = {a.get("nom") for a in mes_aliments}
+    prix = [{"Intrant": lib, "Prix": float(v[k]), "Unité": unite,
+             "exemple": k not in gardes and float(v[k]) == float(dv[k])}
+            for k, lib, unite, _, _ in PRIX]
+    tranches = []
+    for t in v["programme"]:
+        a = catalogue.get(t["aliment"])
+        tranches.append({
+            "Tranche": ("jusqu'à la fin" if t["jusqu_a_g"] is None
+                        else f"jusqu'à {t['jusqu_a_g']:g} g"),
+            "Aliment": t["aliment"],
+            "Prix (par kg)": float(v["fee_price"]) if a is None else float(a["prix"]),
+            "exemple": (prix[1]["exemple"] if a is None
+                        else t["aliment"] not in noms_gardes)})
+    exemples = ([x["Intrant"] for x in prix if x["exemple"]]
+                + sorted({x["Aliment"] for x in tranches
+                          if x["exemple"] and x["Aliment"] != aliments.DEFAUT}))
+    return {"monnaie": v["monnaie"] or "", "prix": prix, "tranches": tranches,
+            "exemples": exemples}
+
+
+def _prix_lisible(x: float) -> str:
+    """0,004 comme 1 500 000 : assez de chiffres pour reconnaître le prix saisi."""
+    x = float(x)
+    if abs(x) >= 1000:
+        return f"{x:,.0f}".replace(",", " ")
+    if abs(x) >= 0.01 or x == 0:
+        return f"{x:.2f}"
+    return f"{x:.3g}"
+
+
+@st.dialog("Vérifier les prix avant le calcul", width="large")
+def _dialogue_prix(p: dict[str, Any]) -> None:
+    r = p["recap"]
+    st.markdown(f"**Monnaie** : {libelle_monnaie(r['monnaie'])}")
+    if not r["monnaie"]:
+        st.warning("Aucune monnaie choisie : les montants s'afficheront sans unité.",
+                   icon=":material/currency_exchange:")
+    if r["exemples"]:
+        st.warning("Prix d'exemple, jamais vérifiés pour votre compte : "
+                   + ", ".join(r["exemples"]) + ". Comparez-les à vos factures.",
+                   icon=":material/fact_check:")
+
+    def _tableau(lignes: list[dict[str, Any]], col: str) -> pd.DataFrame:
+        df = pd.DataFrame(lignes)
+        df[col] = df[col].map(_prix_lisible)
+        df["Origine"] = df.pop("exemple").map({True: "exemple", False: "les vôtres"})
+        return df
+
+    c1, c2 = st.columns([3, 2])
+    c1.dataframe(_tableau(r["prix"], "Prix"), hide_index=True, width="stretch",
+                 height=35 * (len(r["prix"]) + 1) + 3)
+    c2.markdown("**Aliment par tranche de poids**")
+    c2.dataframe(_tableau(r["tranches"], "Prix (par kg)"), hide_index=True, width="stretch")
+    plus = st.checkbox(
+        "Ne plus me demander pour ce scénario", disabled=bool(r["exemples"]),
+        help="Possible quand aucun prix n'est un prix d'exemple. Valable pour cette session.")
+    b1, b2 = st.columns(2)
+    if b1.button("Lancer avec ces prix", type="primary", icon=":material/play_arrow:",
+                 width="stretch"):
+        if plus:
+            st.session_state[f"sans_confirmation::{p['choice']}"] = True
+        _executer_lancement(p)
+    if b2.button("Modifier", icon=":material/edit:", width="stretch",
+                 help="Fermer sans calculer : changez les prix dans « Mes prix » ou « Mes "
+                      "aliments », puis relancez."):
+        st.rerun()
+
+
+def _executer_lancement(p: dict[str, Any]) -> None:
+    """Garde programme et prix, puis lance (et enregistre) le calcul vérifié dans la fenêtre."""
+    email, v, dv, catalogue = p["email"], p["v"], p["dv"], p["catalogue"]
+    yaml_path, base, reference, choice = p["yaml_path"], p["base"], p["reference"], p["choice"]
+    save_clicked, save_name = p["save_clicked"], p["save_name"]
+    try:
+        store.enregistrer_aliments(email, programme=v["programme"])
+    except Exception as exc:
+        st.toast(f"Programme non gardé : {exc}", icon=":material/warning:")
+    nouveaux = {k: float(v[k]) for k in CLES_PRIX}
+    change = (nouveaux != {k: float(dv[k]) for k in CLES_PRIX}
+              or (v["monnaie"] or "") != dv["monnaie"])
+    # Prix vus et confirmés dans la fenêtre : gardés, même ceux d'exemple (ils sont vérifiés).
+    if (change or p["recap"]["exemples"]) and v.get("_garder_prix", True):
+        try:
+            store.enregistrer_prix(email, nouveaux, v["monnaie"] or "")
+        except Exception as exc:
+            st.toast(f"Prix non gardés : {exc}", icon=":material/warning:")
+    params = _build_params(v, yaml_path, base)
+    st.session_state["params"] = params
+    st.session_state["params_origin"] = {
+        "choice": choice, "modified": (params != reference) and not save_clicked}
+    _journaliser(email, "simulation",
+                 f"scénario « {choice} », {v['duration']} j, {v['n_fish']:.0f} poissons, "
+                 f"ration {v['ration']:.2f}"
+                 + ("" if params == reference else ", réglages modifiés"))
+    if save_clicked:
+        existed = (SCENARIO_DIR / f"{_slug(save_name)}.yaml").is_file()
+        path = save_scenario(save_name, params)
+        _journaliser(email, "scénario mis à jour" if existed else "scénario enregistré",
+                     path.stem)
+        st.session_state["_toast"] = f"Scénario {'mis à jour' if existed else 'enregistré'} : {path.stem}"
+        st.session_state["params_origin"] = {"choice": path.stem, "modified": False}
+        if path.stem != choice:
+            st.session_state["_pending_choice"] = path.stem
+        st.rerun()  # rafraîchit aussi la bannière « modifié » (même nom écrasé)
+    else:
+        st.rerun()  # rafraîchit le bandeau « modifié » de la barre latérale
 
 
 # --------------------------------------------------------------------------- vues
@@ -3852,6 +3947,37 @@ def _calage_des_fermes(email: str, liste: list[dict[str, Any]]) -> None:
                     st.error(str(exc), icon=":material/error:")
 
 
+@st.dialog("Vérifier les prix du bassin avant le calcul", width="large")
+def _dialogue_prix_plan(email: str, b: dict[str, Any]) -> None:
+    fiche = b["fiche"]
+    st.caption(f"{b['ferme']} · {b['nom']} : prix de la fiche du bassin. Un prix resté égal "
+               "au prix d'exemple du modèle est signalé. L'éleveur les change dans la fiche, "
+               "sur l'app mobile.")
+    defauts = {c["cle"]: c["defaut"] for c in ferme.schema_fiche()}
+
+    def _exemple(cle: str) -> bool:
+        x, d = fiche.get(cle), defauts.get(cle)
+        return x is None or (d is not None and abs(float(x) - float(d)) < 1e-9)
+
+    lignes = [{"Prix": c.libelle, "Valeur": fiche.get(c.cle), "Unité": c.unite,
+               "Origine": "exemple" if _exemple(c.cle) else "fiche"}
+              for c in ferme.FICHE if c.groupe == "Économie"]
+    st.dataframe(pd.DataFrame(lignes), hide_index=True, width="stretch",
+                 column_config={"Valeur": st.column_config.NumberColumn(format="%.2f")})
+    exemples = [x["Prix"] for x in lignes if x["Origine"] == "exemple"]
+    if exemples:
+        st.warning("Prix d'exemple, non saisis dans la fiche : " + ", ".join(exemples) + ".",
+                   icon=":material/fact_check:")
+    b1, b2 = st.columns(2)
+    if b1.button("Relancer avec ces prix", type="primary", icon=":material/refresh:",
+                 width="stretch"):
+        ferme.demander_plan(b["bassin"], par=email)
+        _journaliser(email, "plan relancé", b["bassin"])
+        st.rerun()
+    if b2.button("Modifier", icon=":material/edit:", width="stretch"):
+        st.rerun()
+
+
 def _fermes_page() -> None:
     email, droits = _acces()
     if "administrer" not in droits:
@@ -3934,9 +4060,7 @@ def _fermes_page() -> None:
             cible = st.selectbox("Relancer le plan d'un bassin", echecs,
                                  format_func=lambda b: f"{b['ferme']} · {b['nom']}")
             if st.button("Relancer le calcul du plan", icon=":material/refresh:"):
-                ferme.demander_plan(cible["bassin"], par=email)
-                _journaliser(email, "plan relancé", cible["bassin"])
-                st.rerun()
+                _dialogue_prix_plan(email, cible)          # prix de la fiche vérifiés d'abord
 
     st.subheader("Codes d'accès", anchor=False)
     codes = ferme.acces()

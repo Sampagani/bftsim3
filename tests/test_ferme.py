@@ -323,3 +323,37 @@ def test_prix_de_la_fiche(db):
     assert eco["rice_bran_per_kg"] == 0.9 and eco["alk_per_kg"] == 1.2
     assert eco["salt_per_kg"] == 0.25 and eco["fish_per_kg"] == 30
     assert ferme.params_depuis_fiche(f)["eco_opts"]["fixed_cost_per_d"] == 40
+
+
+def test_relance_du_plan_montre_les_prix(db):
+    """Phase C : le plan d'un bassin n'est relancé qu'après la fenêtre des prix."""
+    from streamlit.testing.v1 import AppTest
+
+    fid = ferme.creer_ferme("Ferme du lac")
+    b = ferme.creer_bassin(fid, {**_fiche(), "prix_aliment": 150.0})
+
+    def page():
+        import streamlit as st
+
+        import bftsim3.dashboard_advanced as dash
+        st.session_state["_acces"] = ("chef@ferme.org", "admin")
+        dash._fermes_page()
+
+    at = AppTest.from_function(page, default_timeout=120)
+    at.run()
+    next(x for x in at.button if x.label == "Relancer le calcul du plan").click()
+    at.run()
+    assert not at.exception, at.exception
+    assert ferme.plan_reference(b) is None                   # rien de lancé avant de vérifier
+    assert any("Prix d'exemple" in w.value and "Prix de vente du poisson" in w.value
+               for w in at.warning)
+    assert not any("Prix de l'aliment" in w.value for w in at.warning)   # saisi dans la fiche
+    next(x for x in at.button if x.label == "Modifier").click()
+    at.run()
+    assert ferme.plan_reference(b) is None                   # « Modifier » ne lance rien
+    next(x for x in at.button if x.label == "Relancer le calcul du plan").click()
+    at.run()
+    next(x for x in at.button if x.label == "Relancer avec ces prix").click()
+    at.run()
+    assert not at.exception, at.exception
+    assert ferme.plan_reference(b)["statut"] == "calcul"

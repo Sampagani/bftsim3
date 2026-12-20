@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from bftsim3 import store
+from tests.ui import lancer
 
 APP = str(Path(__file__).resolve().parents[1] / "bftsim3" / "dashboard_advanced.py")
 
@@ -70,8 +71,7 @@ def test_operateur_ne_voit_que_la_conduite(db, monkeypatch):
     assert not [b for b in at.sidebar.button if "Enregistrer" in b.label]
 
     at.sidebar.select_slider[0].set_value(10)
-    next(b for b in at.sidebar.button if b.label == "Lancer la simulation").click()
-    at.run()
+    lancer(at)
     assert not at.exception, at.exception
     j = [r for r in store.lire_journal() if r["action"] == "simulation"]
     assert j and "10 j" in j[0]["detail"]
@@ -113,8 +113,7 @@ def test_chaque_compte_saisit_ses_prix(db, monkeypatch):
     prix["Poisson vendu (par kg)"].set_value(7.25)
     prix["Bicarbonate (par kg)"].set_value(1.4)
     at.sidebar.select_slider[0].set_value(10)
-    next(b for b in at.sidebar.button if b.label == "Lancer la simulation").click()
-    at.run()
+    lancer(at)
     assert not at.exception, at.exception
     gardes = store.prix_de("local")
     assert gardes["f_price"] == 7.25 and gardes["alk_price"] == 1.4
@@ -135,8 +134,7 @@ def test_chaque_compte_saisit_ses_prix(db, monkeypatch):
     next(c for c in at2.sidebar.checkbox if c.label == "Garder ces prix comme les miens"
          ).uncheck()
     at2.sidebar.select_slider[0].set_value(10)
-    next(b for b in at2.sidebar.button if b.label == "Lancer la simulation").click()
-    at2.run()
+    lancer(at2)
     assert not at2.exception, at2.exception
     assert at2.session_state["params"]["sections"]["eco"]["feed_per_kg"] == 3.5
     assert store.prix_de("local").get("fee_price") != 3.5
