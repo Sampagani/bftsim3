@@ -67,6 +67,10 @@ Précision du solveur, pas de temps, fréquence d'enregistrement.
 - **Poissons** : pesée (poids moyen), morts, comptage et biomasse à la récolte
 - **Conduite** : aliment, carbone, bicarbonate, purge, renouvellement, curage, sel, phosphore,
   probiotique
+- **Sondes** : fichier de l'enregistreur (O₂, température, pH, salinité toutes les quelques
+  minutes). Par jour : minimum, moyenne, maximum, heure du minimum d'O₂, part de la journée
+  couverte ; O₂ du jour = minimum, température et pH = moyenne. Courbes sur 24 h comparables à
+  la courbe jour et nuit d'une simulation enregistrée.
 
 ---
 

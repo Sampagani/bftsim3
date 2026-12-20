@@ -14,7 +14,7 @@ import json
 import math
 import os
 import sys
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from dataclasses import fields, is_dataclass, replace
 from pathlib import Path
 from typing import Any, Sequence
@@ -34,7 +34,7 @@ from bftsim3.advisor import FarmCheckInput, audit_farm_observations
 from bftsim3 import catalogue as cat
 from bftsim3 import comparaison as cmp
 from bftsim3 import admin, aliments, calage, comptes, etudes, ferme, fiches, jobs, journal_eco
-from bftsim3 import suivi
+from bftsim3 import sondes, suivi
 from bftsim3 import resultats as sims
 from bftsim3 import store
 from bftsim3 import terrain
@@ -3535,7 +3535,10 @@ def _saisie_page() -> None:
     st.title("Saisie terrain", icon=":material/edit_note:", anchor=False)
     st.caption("Remplissez seulement ce qui a été mesuré : une case vide n'est pas enregistrée. "
                "Ressaisir une grandeur le même jour remplace l'ancienne valeur.")
-    jour_tab, import_tab = st.tabs(["Mesures du jour", "Import CSV / Excel"])
+    jour_tab, import_tab, sonde_tab = st.tabs(["Mesures du jour", "Import CSV / Excel",
+                                               "Fichier de sonde"])
+    with sonde_tab:
+        _import_sonde(email)
 
     with jour_tab:
         c1, c2 = st.columns(2)
@@ -3639,6 +3642,126 @@ def _saisie_page() -> None:
                     st.success(f"{n} valeur(s) importée(s).", icon=":material/check:")
 
 
+def _import_sonde(email: str) -> None:
+    st.write("Le fichier exporté par l'enregistreur de la sonde : un relevé toutes les quelques "
+             "minutes, avec la date et l'heure. Les colonnes O₂ (mg/L ou % de saturation), "
+             "température (°C ou °F), pH et salinité sont reconnues ; les lignes d'informations "
+             "en tête du fichier sont sautées.")
+    st.caption(f"Valeur du jour écrite dans les mesures : **O₂ = minimum du jour**, température "
+               f"et pH = moyenne. Une valeur saisie à la main le même jour est gardée. Un jour "
+               f"couvert à moins de {sondes.COUVERTURE_MIN:.0%} n'écrit pas de valeur du jour ; "
+               "tous les relevés sont gardés pour les courbes sur 24 h.")
+    noms = [b["bassin"] for b in terrain.bassins()]
+    defaut = st.selectbox("Bassin si le fichier n'a pas de colonne « bassin »", [""] + noms,
+                          key="sonde_bassin") or st.text_input("… ou nom d'un nouveau bassin",
+                                                               key="sonde_bassin_nouveau")
+    fichier = st.file_uploader("Fichier de la sonde", type=["csv", "txt", "xlsx", "xls"],
+                               key="sonde_fichier")
+    if fichier is None:
+        return
+    try:
+        lu = sondes.lire(fichier.name, fichier.getvalue(), str(defaut))
+    except Exception as exc:
+        st.error(f"Lecture impossible : {exc}", icon=":material/error:")
+        return
+    rel = lu["releves"]
+    for c in lu["conversions"]:
+        st.info(c, icon=":material/swap_horiz:")
+    if lu["ignorees"]:
+        st.caption("Colonnes ignorées : " + ", ".join(lu["ignorees"]))
+    erreurs = sondes.controler(rel)
+    for e in erreurs:
+        st.error(e, icon=":material/error:")
+    res = sondes.resumer(rel)
+    vue = pd.DataFrame({
+        "Bassin": res["bassin"], "Jour": res["jour"], "Relevés": res["releves"],
+        "Couverture": res["couverture"], "O₂ min (mg/L)": res["o2_min"],
+        "Heure du min": res["o2_heure_min"], "O₂ moyen": res["o2_moy"],
+        "Temp. moyenne (°C)": res["temp_moy"], "pH moyen": res["ph_moy"],
+        "Valeur du jour": res["complet"].map({True: "écrite", False: "jour incomplet"})})
+    st.dataframe(vue, hide_index=True, width="stretch", column_config={
+        "Jour": st.column_config.DateColumn(format="DD/MM/YYYY"),
+        "Couverture": st.column_config.ProgressColumn(format="percent", min_value=0,
+                                                      max_value=1),
+        **{c: st.column_config.NumberColumn(format="%.2f") for c in (
+            "O₂ min (mg/L)", "O₂ moyen", "Temp. moyenne (°C)", "pH moyen")}})
+    st.caption(f"{len(rel)} relevé(s), du {rel['horodatage'].min():%d/%m/%Y %H:%M} au "
+               f"{rel['horodatage'].max():%d/%m/%Y %H:%M}, pas d'environ "
+               f"{res['pas_min'].iloc[0]:g} min ; bassins : "
+               f"{', '.join(sorted(rel['bassin'].unique()))}.")
+    if st.button("Importer ces relevés", type="primary", icon=":material/upload:",
+                 disabled=bool(erreurs)):
+        r = sondes.importer(rel, par=email, fichier=fichier.name)
+        if r["erreurs"]:
+            st.error("Rien n'a été importé :\n\n- " + "\n- ".join(r["erreurs"]),
+                     icon=":material/error:")
+            return
+        _journaliser(email, "relevés de sonde importés",
+                     f"{fichier.name} : {r['releves']} valeur(s), {len(r['jours'])} jour(s)")
+        st.success(f"{r['releves']} valeur(s) gardée(s) ; valeur du jour écrite pour "
+                   f"{len(r['jours'])} jour(s).", icon=":material/check:")
+        if r["gardees"]:
+            st.info("Valeurs saisies à la main gardées : " + ", ".join(
+                f"{b} {j:%d/%m} ({terrain.PAR_CLE[k].libelle})" for b, j, k in r["gardees"]),
+                icon=":material/back_hand:")
+        if r["incomplets"]:
+            st.warning("Jours incomplets, sans valeur du jour : " + ", ".join(
+                f"{b} {j:%d/%m}" for b, j in r["incomplets"]), icon=":material/warning:")
+
+
+def _releves_24h(bassin: str, debut: date | None, email: str, droits: Sequence[str]) -> None:
+    """Courbe sur 24 h des relevés de sonde, comparée au besoin à une simulation enregistrée."""
+    jours = sondes.jours_avec_releves(bassin)
+    if not jours:
+        return
+    st.subheader("Relevés de sonde sur 24 h", anchor=False)
+    c1, c2 = st.columns(2)
+    jour = c1.selectbox("Jour", jours[::-1], format_func=lambda j: f"{j:%d/%m/%Y}",
+                        key=f"sonde_jour::{bassin}")
+    liste = sims.lister(par=None if "comparer" in droits else email)
+    sim = c2.selectbox("Comparer à une simulation enregistrée", liste, index=None,
+                       format_func=lambda r: f"n° {r['id']} · {r['nom']}",
+                       placeholder="Aucune", key=f"sonde_sim::{bassin}",
+                       disabled=debut is None,
+                       help="Le jour du cycle est compté depuis la mise en eau du bassin.")
+    rel = sondes.releves(bassin, datetime.combine(jour, datetime.min.time()),
+                         datetime.combine(jour + timedelta(days=1), datetime.min.time()))
+    rel["t"] = (rel["horodatage"].dt.hour + rel["horodatage"].dt.minute / 60.0)
+    modele = None
+    if sim is not None and debut is not None:
+        charge = sims.charger(int(sim["id"]))
+        k = (jour - debut).days
+        if charge is not None:
+            d = charge[0]
+            t = np.asarray(d["t"], dtype=float)
+            sel = (t >= k) & (t <= k + 1 + 1e-9)
+            if sel.any():
+                modele = pd.DataFrame({"t": (t[sel] - k) * 24.0,
+                                       **{c: np.asarray(d["frame"][c], dtype=float)[sel]
+                                          for c in ("o2", "temp", "ph") if c in d["frame"]}})
+            else:
+                st.caption(f"La simulation ne couvre pas le jour {k} du cycle.")
+    cols = st.columns(3)
+    for i, (cle, lab) in enumerate((("o2", "O₂ dissous (mg/L)"), ("temp", "Température (°C)"),
+                                    ("ph", "pH"))):
+        if rel[cle].isna().all():
+            continue
+        df = rel[["t", cle]].rename(columns={cle: "sonde"})
+        series = [("Sonde", "sonde")]
+        if modele is not None and cle in modele:
+            df = pd.concat([df, modele[["t", cle]].rename(columns={cle: "modele"})])
+            df = df.sort_values("t")
+            series.append(("Modèle", "modele"))
+        seuils = [(s_, f"min {s_:g}") for c, (sens, s_, _) in terrain.REPERES.items()
+                  if c == cle and sens == "<"]
+        spec = _line(df, series, ylabel="", zoom=False, fmt="%,.2f", thresholds=seuils)
+        spec["xAxis"]["name"] = "heure"
+        spec["xAxis"]["min"], spec["xAxis"]["max"] = 0, 24
+        with cols[i % 3]:
+            with _panel(lab):
+                st.echarts_chart(spec, height=240, alt=f"{lab} sur 24 h")
+
+
 def _mesures_page() -> None:
     email, droits = _acces()
     st.title("Mesures de terrain", icon=":material/monitoring:", anchor=False)
@@ -3698,6 +3821,8 @@ def _mesures_page() -> None:
         with cols[i % 2]:
             with _panel(lab):
                 st.echarts_chart(spec, height=240, alt=lab)
+
+    _releves_24h(bassin, debut, email, droits)
 
     st.subheader("Tableau", anchor=False)
     config = {m.cle: st.column_config.NumberColumn(_libelle(m)) for m in terrain.MESURES}
