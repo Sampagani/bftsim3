@@ -1,5 +1,7 @@
 # BFTSim — app mobile (Expo)
 
+> Où en est l'app, décisions, idées et suite : voir [`POINT_D_ANCRAGE.md`](POINT_D_ANCRAGE.md).
+
 L'app des éleveurs, au style « Marée » du référentiel de design. Elle parle à l'API du
 serveur BFTSim (`uvicorn bftsim3.api:app`) avec le code d'accès que vous créez pour chaque
 personne de la ferme dans le tableau de bord.
