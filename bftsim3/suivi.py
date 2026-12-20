@@ -136,7 +136,7 @@ def _protocole(mesures: Mapping[int, set[str]], j_cur: int, duree: int) -> tuple
     """(mesures faites, mesures demandées) sur les 7 derniers jours révolus du cycle."""
     faites = demandees = 0
     for j in range(max(0, j_cur - 7), min(j_cur, duree)):
-        voulues = {p["cle"] for p in ferme.prelevements(j)}
+        voulues = {p["cle"] for p in ferme.prelevements(j) if not p["si_fait"]}
         demandees += len(voulues)
         faites += len(voulues & mesures.get(j, set()))
     return faites, demandees

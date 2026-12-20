@@ -182,7 +182,47 @@ def _apply_sludge_drain(
     frac_rem = min(1.0, max(frac_cod, frac_ms))
     if frac_rem <= 0.0:
         return y, None, 0.0, 0.0
+    return _retirer_sediment(y, volume, frac_rem, None, sludge_conc_gMS_m3, conv_org,
+                             conv_vss, conv_ms, xmin_on, makeup)
 
+
+def _curage_volume(
+    y: np.ndarray,
+    volume: float,
+    v_boue_m3: float,
+    sludge_conc_gMS_m3: float,
+    conv_org: float,
+    conv_vss: float,
+    conv_ms: float,
+    xmin_on: bool,
+    makeup: Mapping[S, float],
+) -> tuple[np.ndarray, np.ndarray | None, float, float]:
+    """Curage d'un volume de boue donné (m³), à la concentration ``sludge_conc_gMS_m3``."""
+    ms_sed_g = (conv_org * float(y[S.XSED]) + float(y[S.XSED_MIN])) * volume
+    v = min(max(0.0, v_boue_m3), volume)
+    if v <= 0.0 or ms_sed_g <= 0.0 or sludge_conc_gMS_m3 <= 0.0:
+        return y, None, 0.0, 0.0
+    frac_rem = min(1.0, v * sludge_conc_gMS_m3 / ms_sed_g)
+    return _retirer_sediment(y, volume, frac_rem, v, sludge_conc_gMS_m3, conv_org,
+                             conv_vss, conv_ms, xmin_on, makeup)
+
+
+def _retirer_sediment(
+    y: np.ndarray,
+    volume: float,
+    frac_rem: float,
+    v_eau: float | None,
+    sludge_conc_gMS_m3: float,
+    conv_org: float,
+    conv_vss: float,
+    conv_ms: float,
+    xmin_on: bool,
+    makeup: Mapping[S, float],
+) -> tuple[np.ndarray, np.ndarray | None, float, float]:
+    """Retire la fraction ``frac_rem`` du sédiment ; l'eau sortie avec (``v_eau`` m³, ou
+    déduite de la concentration de la boue) est remplacée par l'eau d'appoint."""
+    xsed = float(y[S.XSED])
+    xsed_min = float(y[S.XSED_MIN])
     y2 = y.copy()
     y2[S.XSED] = max(0.0, xsed * (1.0 - frac_rem))
     y2[S.XSED_MIN] = max(0.0, xsed_min * (1.0 - frac_rem))
@@ -191,8 +231,11 @@ def _apply_sludge_drain(
     ms_rem_g = conv_org * cod_rem_g + min_rem_g
 
     v_drain = 0.0
-    if sludge_conc_gMS_m3 > 0.0:
+    if v_eau is not None:
+        v_drain = min(volume, v_eau)
+    elif sludge_conc_gMS_m3 > 0.0:
         v_drain = min(volume, ms_rem_g / sludge_conc_gMS_m3)
+    if v_drain > 0.0:
         frac = v_drain / volume
         for i in range(S.N_STATES):
             if i in _EXEMPT_STATES:
@@ -268,6 +311,7 @@ def run_v2(
     echange_impose_m3_j: Sequence[float] | None = None,      # eau renouvelée (m³/j)
     sel_impose_kg_j: Sequence[float] | None = None,          # NaCl (kg/j)
     phosphore_impose_g_j: Sequence[float] | None = None,     # phosphore (g P/j)
+    curage_impose_m3_j: Sequence[float] | None = None,       # boue retirée du fond (m³/j)
 ) -> RunResult:
     t0_wall = time.perf_counter()
     if duration_d <= 0.0 or dt_max_min <= 0.0 or record_min < dt_max_min or volume_m3 <= 0.0 or depth_m <= 0.0:
@@ -303,6 +347,8 @@ def run_v2(
         salt_no2_cible_ratio = None
     if phosphore_impose_g_j is not None:
         po4_min_cible = None
+    if curage_impose_m3_j is not None:
+        sludge_target_gCOD_m2 = sludge_target_ms_gMS_m2 = None
     if env_params is None:
         ep = EnvParams(
             k_La_20=bp.k_La_20, theta_aer=bp.theta_aer, alpha_aer=bp.alpha_aer,
@@ -552,6 +598,7 @@ def run_v2(
         """Apports et retraits notés du jour j, au début du jour."""
         nonlocal carb_pulse_g, alk_dose_eq, water_used_m3, purged_water_m3, purged_ms_kg
         nonlocal exchanged_water_m3, salt_added_kg, po4_added_gP, ext_acc, n_purges, n_exch
+        nonlocal drained_ms_kg, n_drains
         kg = _quantite(carbone_impose_kg_j, j)
         if kg > 0.0:
             src_j = carbon_source(bp.carbon_source)
@@ -613,11 +660,22 @@ def run_v2(
             ext_acc += COMP @ (dvec * volume_m3)
             po4_added_gP += g_p
             action_log.append({"t_d": t_d, "kind": "po4_dose", "amount_gP": g_p, "rejeu": 1.0})
+        m3 = _quantite(curage_impose_m3_j, j)
+        if m3 > 0.0:
+            yy, d_el, v_w, d_ms = _curage_volume(yy, volume_m3, m3, sludge_conc_gMS_m3, conv_org,
+                                                 bp.conv_COD_VSS, bp.conv_COD_MS, bp.xmin_on, mk)
+            if d_el is not None:
+                ext_acc += d_el
+                water_used_m3 += v_w
+                drained_ms_kg += d_ms
+                n_drains += 1
+                action_log.append({"t_d": t_d, "kind": "sludge_drain", "amount_m3": v_w,
+                                   "amount_kg_ms": d_ms, "rejeu": 1.0})
         return yy
 
     rejeu_apports = any(x is not None for x in (
         carbone_impose_kg_j, bicarbonate_impose_kg_j, purge_imposee_m3_j, echange_impose_m3_j,
-        sel_impose_kg_j, phosphore_impose_g_j))
+        sel_impose_kg_j, phosphore_impose_g_j, curage_impose_m3_j))
     dernier_jour_rejoue = -1
 
     step_idx = 0

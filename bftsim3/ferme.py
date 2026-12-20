@@ -473,6 +473,10 @@ PROTOCOLE = {
     "tss_imhoff": (0, 3),
     "alk": (0, 3),
     "pesee_j": 14,
+    # Chaque jour, à noter seulement si c'est fait : le calage les rejoue, et une case vide
+    # compte comme « rien fait » dès qu'un apport a été noté une fois.
+    "si_fait": ("carbone", "bicarbonate", "purge_m3", "echange_m3", "curage_m3", "sel_kg",
+                "phosphore_g"),
 }
 HEURE = {"o2": "le matin, avant le premier repas (valeur la plus basse)",
          "temp": "le matin, avec l'oxygène", "ph": "le matin",
@@ -493,13 +497,17 @@ def prelevements(j: int) -> list[dict[str, str]]:
         cles += ["alk"]
     if j % int(PROTOCOLE["pesee_j"]) == 0:
         cles += ["poids_moyen", "n_peses"]
+    cles += list(PROTOCOLE["si_fait"])
     out = []
     for k in cles:
         m = terrain.PAR_CLE[k]
         quand = HEURE.get(k, "le matin" if m.groupe in ("Eau", "Azote", "Floc") else "")
         if k == "poids_moyen":
             quand = "pesée d'au moins 30 poissons, avant le repas"
+        if k in PROTOCOLE["si_fait"]:
+            quand = "si fait aujourd'hui : quantité totale de la journée"
         out.append({"cle": k, "libelle": m.libelle, "unite": m.unite, "quand": quand,
+                    "si_fait": k in PROTOCOLE["si_fait"],
                     "aide": m.aide, "mini": m.mini, "maxi": m.maxi, "pas": m.pas})
     return out
 

@@ -2559,6 +2559,16 @@ def _calage_page() -> None:
                     st.caption("Décidés par le modèle (jamais notés pour ce bassin) : "
                                + ", ".join(auto) + ". Si la ferme les a faits autrement, le "
                                "calage en sera faussé : notez-les.")
+                imh = don.get("imhoff") or {}
+                if imh.get("jours_convertis"):
+                    st.info(f"**Cône Imhoff converti en MES** pour {imh['jours_convertis']} jour(s) "
+                            f"sans MES pesée : MES ≈ {imh['rapport']:.1f} × Imhoff, rapport "
+                            f"estimé sur {imh['paires']} jours où les deux ont été mesurés "
+                            f"(variation {imh['cv']:.0%}). Ces valeurs sont moins sûres qu'une "
+                            "pesée : gardez au moins une MES pesée par semaine.",
+                            icon=":material/science:")
+                elif imh.get("paires") is not None and not imh.get("utilisable"):
+                    st.caption(f"Imhoff non utilisé pour le calage : {imh['raison']}.")
                 if n_pes < 4:
                     st.warning("Moins de 4 pesées : la croissance ne peut pas être calée "
                                "sérieusement.", icon=":material/warning:")
@@ -3021,6 +3031,10 @@ def _saisie_page() -> None:
                 valeurs: dict[str, float | None] = {}
                 for groupe in terrain.GROUPES:
                     st.markdown(f"**{groupe}**")
+                    if groupe == "Conduite":
+                        st.caption("Notez chaque apport et chaque retrait d'eau **le jour même**, "
+                                   "même petit : le calage les rejoue, et une case vide compte "
+                                   "comme « rien fait ». Mettez 0 si rien n'a été fait.")
                     mesures = [m for m in terrain.MESURES if m.groupe == groupe]
                     cols = st.columns(2)
                     for i, m in enumerate(mesures):

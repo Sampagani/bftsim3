@@ -33,7 +33,7 @@ from typing import Any
 import numpy as np
 
 from bftsim3 import etudes, terrain
-from bftsim3.calib import calibrate_v2, evaluate_observations
+from bftsim3.calib import calibrate_v2, co2_mg_l, evaluate_observations
 from bftsim3.chemistry import alk_titree
 from bftsim3.states import S, tss_gMS_m3
 
@@ -69,7 +69,34 @@ BLOCS: dict[str, dict[str, Any]] = {
 }
 OBS_LIBELLES = {"w_mean_g": "Poids moyen (g)", "tan": "TAN (mg N/L)", "no2": "NO2 (mg N/L)",
                 "no3": "NO3 (mg N/L)", "tss": "MES (mg/L)", "o2": "O2 (mg/L)", "ph": "pH",
-                "alk": "Alcalinité (eq/m³)", "po4": "PO4 (mg P/L)"}
+                "alk": "Alcalinité (eq/m³)", "po4": "PO4 (mg P/L)",
+                "sal": "Salinité (mg/L)", "co2": "CO2 (mg/L)",
+                "n_fish": "Poissons vivants", "biomasse_kg": "Biomasse (kg)"}
+# Conversion Imhoff → MES propre au bassin : au moins IMHOFF_PAIRES_MIN jours où les deux sont
+# mesurés, et des rapports MES / Imhoff assez réguliers (coefficient de variation maximal).
+IMHOFF_PAIRES_MIN = 3
+IMHOFF_CV_MAX = 0.35
+
+
+def conversion_imhoff(df) -> dict[str, Any]:
+    """Rapport MES / Imhoff du bassin, estimé sur les jours où les deux sont mesurés.
+
+    Le rapport dépend du floc (densité, âge) : il n'est utilisé que s'il est régulier."""
+    if "imhoff" not in df.columns or "tss" not in df.columns:
+        return {"utilisable": False, "paires": 0, "raison": "pas de couple MES + Imhoff"}
+    paires = df[(df["imhoff"] > 0) & df["tss"].notna()]
+    n = len(paires)
+    if n < IMHOFF_PAIRES_MIN:
+        return {"utilisable": False, "paires": n,
+                "raison": f"{n} jour(s) avec MES et Imhoff le même jour, il en faut "
+                          f"{IMHOFF_PAIRES_MIN}"}
+    r = (paires["tss"] / paires["imhoff"]).astype(float)
+    cv = float(r.std(ddof=1) / r.mean()) if r.mean() > 0 else float("inf")
+    out = {"paires": n, "rapport": float(r.median()), "cv": cv}
+    if not cv <= IMHOFF_CV_MAX:
+        return {**out, "utilisable": False,
+                "raison": f"rapport MES / Imhoff trop variable ({cv:.0%} > {IMHOFF_CV_MAX:.0%})"}
+    return {**out, "utilisable": True, "raison": ""}
 
 
 def bornes(cle: str) -> tuple[float, float]:
@@ -113,6 +140,18 @@ def donnees_bassin(bassin: str, path: Path | None = None) -> dict[str, Any]:
     obs = [{k: v for k, v in o.items() if k != "temp"}       # la température est rejouée
            for o in terrain.observations_calage(bassin, path)]
     obs = [o for o in obs if len(o) > 1 and o["t_d"] < duree]
+    imhoff = conversion_imhoff(df)
+    imhoff["jours_convertis"] = 0
+    if imhoff["utilisable"]:                      # jours avec Imhoff seul : MES estimée
+        par_jour = {int(o["t_d"]): o for o in obs}
+        for _, r in df[(df["imhoff"] > 0) & df["tss"].isna()].iterrows():
+            j = int(r["j"])
+            if j >= duree:
+                continue
+            o = par_jour.setdefault(j, {"t_d": float(j)})
+            o["tss"] = float(r["imhoff"]) * imhoff["rapport"]
+            imhoff["jours_convertis"] += 1
+        obs = sorted(par_jour.values(), key=lambda o: o["t_d"])
     w0 = next((o["w_mean_g"] for o in obs if o["t_d"] == 0 and "w_mean_g" in o), None)
     return {
         "bassin": bassin, "mise_en_eau": debut.isoformat(), "duree_d": max(duree, 2),
@@ -120,6 +159,7 @@ def donnees_bassin(bassin: str, path: Path | None = None) -> dict[str, Any]:
         "aliment_kg_j": aliment, "temp_c": temp, "observations": obs,
         "jours_aliment": sum(1 for a in aliment if a == a),
         "actions": actions,
+        "imhoff": imhoff,
     }
 
 
@@ -192,8 +232,16 @@ def _serie_jour(res, cfg, cle: str, jours: Sequence[float]) -> list[float]:
         elif cle == "alk":
             out.append(float(alk_titree(res.y[i, int(S.ALK)], res.y[i, int(S.PO4)])))
         else:
+            if cle in ("n_fish", "biomasse_kg"):
+                n = float(res.n_ts[i]) if res.n_ts is not None else float("nan")
+                w = float(res.w_mean_ts[i]) if res.w_mean_ts is not None else float("nan")
+                out.append(n if cle == "n_fish" else n * w / 1000.0)
+                continue
+            if cle == "co2":
+                out.append(float(co2_mg_l(res.y[i])))
+                continue
             st = {"o2": S.O2, "tan": S.TAN, "no2": S.NO2, "no3": S.NO3, "po4": S.PO4,
-                  "temp": S.TEMP}[cle]
+                  "temp": S.TEMP, "sal": S.SAL}[cle]
             out.append(float(res.y[i, int(st)]))
     return out
 

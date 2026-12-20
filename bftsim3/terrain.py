@@ -56,6 +56,12 @@ MESURES: tuple[Mesure, ...] = (
            aide="Titrage au point de virage (≈ pH 4,5). Comparée à l'alcalinité titrée du modèle."),
     Mesure("po4", "Phosphate", "mg P/L", 0.0, 500.0, "Eau", 0.01, "po4",
            aide="En phosphore. Un résultat en mg PO₄³⁻/L se divise par 3,07."),
+    Mesure("salinite", "Salinité", "g/L", 0.0, 60.0, "Eau", 0.1, "sal", 1000.0,
+           aide="Réfractomètre ou conductimètre réglé en salinité (g/L = ‰). Vérifie l'effet du "
+                "sel ajouté."),
+    Mesure("co2", "CO₂ dissous", "mg CO₂/L", 0.0, 200.0, "Eau", 0.1, "co2",
+           aide="Kit de titrage ou calcul depuis pH et alcalinité. Au-delà de 20–25 mg/L, gêne "
+                "respiratoire."),
     Mesure("tss", "Matières en suspension (MES)", "mg/L", 0.0, 5000.0, "Floc", 10.0, "tss",
            aide="Filtration et pesée (g MS/m³ = mg/L)."),
     Mesure("imhoff", "Cône Imhoff", "mL/L", 0.0, 1000.0, "Floc", 1.0,
@@ -66,6 +72,11 @@ MESURES: tuple[Mesure, ...] = (
     Mesure("n_peses", "Poissons pesés", "nombre", 1.0, 10000.0, "Poissons", 1.0,
            aide="Taille de l'échantillon : moins de 30 poissons donne une moyenne peu fiable."),
     Mesure("morts", "Morts du jour", "nombre", 0.0, 1e6, "Poissons", 1.0),
+    Mesure("recolte_nombre", "Poissons comptés à la récolte", "nombre", 0.0, 1e7, "Poissons", 1.0,
+           "n_fish", aide="Tous les poissons sortis du bassin, comptés (ou estimés par pesée "
+                          "d'un lot compté). Donne la survie réelle."),
+    Mesure("recolte_kg", "Biomasse récoltée", "kg", 0.0, 1e6, "Poissons", 0.1, "biomasse_kg",
+           aide="Poids total des poissons sortis. Avec l'aliment total, donne le FCR réel."),
     Mesure("aliment", "Aliment distribué", "kg", 0.0, 1e5, "Conduite", 0.1),
     Mesure("carbone", "Carbone ajouté (mélasse…)", "kg", 0.0, 1e5, "Conduite", 0.1),
     Mesure("bicarbonate", "Bicarbonate ajouté", "kg", 0.0, 1e5, "Conduite", 0.1),
@@ -77,6 +88,8 @@ MESURES: tuple[Mesure, ...] = (
     Mesure("sel_kg", "Sel ajouté (NaCl)", "kg", 0.0, 1e5, "Conduite", 0.1),
     Mesure("phosphore_g", "Phosphore ajouté", "g P", 0.0, 1e6, "Conduite", 1.0,
            aide="En phosphore (P), pas en produit."),
+    Mesure("curage_m3", "Curage du fond (boue retirée)", "m³", 0.0, 1e4, "Conduite", 0.1,
+           aide="Volume de boue pompée ou vidangée du fond du bassin."),
 )
 # Apports et retraits notés que le calage rejoue : clé de saisie → argument du moteur.
 REJEU_ACTIONS = {
@@ -86,6 +99,7 @@ REJEU_ACTIONS = {
     "echange_m3": "echange_impose_m3_j",
     "sel_kg": "sel_impose_kg_j",
     "phosphore_g": "phosphore_impose_g_j",
+    "curage_m3": "curage_impose_m3_j",
 }
 PAR_CLE = {m.cle: m for m in MESURES}
 GROUPES = tuple(dict.fromkeys(m.groupe for m in MESURES))
@@ -98,6 +112,7 @@ REPERES = {
     "imhoff": (">", 50.0, "floc trop chargé : purger (audit terrain)"),
     "alk": ("<", 1.6 * MG_CACO3_PAR_EQ, "alcalinité basse : tamponner (seuil du pilote)"),
     "po4": ("<", 0.05, "phosphore limitant (seuil du pilote)"),
+    "co2": (">", 20.0, "CO₂ élevé : gêne respiratoire, renforcez l'aération ou le dégazage"),
     "nh3_libre": (">", 0.08, "NH₃ libre toxique (seuil du pilote)"),
 }
 

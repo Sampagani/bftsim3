@@ -84,7 +84,12 @@ def test_plan_fige_consignes_et_alertes(db):
         ferme.demander_plan(b, par="t")
 
     bb = ferme.bassin_de_ferme(b, fid)
-    assert [p["cle"] for p in ferme.prelevements(0)][-2:] == ["poids_moyen", "n_peses"]
+    mesures_j0 = [p["cle"] for p in ferme.prelevements(0) if not p["si_fait"]]
+    assert mesures_j0[-2:] == ["poids_moyen", "n_peses"]
+    si_fait = [p for p in ferme.prelevements(1) if p["si_fait"]]      # tous les jours
+    assert {p["cle"] for p in si_fait} == {"carbone", "bicarbonate", "purge_m3", "echange_m3",
+                                           "curage_m3", "sel_kg", "phosphore_g"}
+    assert all("si fait" in p["quand"] for p in si_fait)
     assert "tan" in [p["cle"] for p in ferme.prelevements(2)]
     assert "tan" not in [p["cle"] for p in ferme.prelevements(1)]
     d = ferme.journee(bb, 3)

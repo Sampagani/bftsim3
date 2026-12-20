@@ -7,19 +7,28 @@ from typing import Callable, Mapping
 
 import numpy as np
 
-from bftsim3.chemistry import alk_titree
+from bftsim3.chemistry import alk_titree, speciate_newton
 from bftsim3.engine import RunResult
 from bftsim3.states import S, tss_gMS_m3
 
 _DEFAULT_SCALES: Mapping[str, float] = {
     "o2": 1.0, "tan": 0.5, "no2": 1.0, "no3": 20.0,
     "ph": 0.3, "w_mean_g": 20.0, "tss": 50.0, "temp": 1.0,
+    "sal": 500.0, "co2": 5.0, "n_fish": 100.0, "biomasse_kg": 20.0,
 }
 
 _OBS_TO_STATE: Mapping[str, S] = {
     "o2": S.O2, "tan": S.TAN, "no2": S.NO2, "no3": S.NO3,
-    "alk": S.ALK, "po4": S.PO4, "temp": S.TEMP, "h2s": S.H2S,
+    "alk": S.ALK, "po4": S.PO4, "temp": S.TEMP, "h2s": S.H2S, "sal": S.SAL,
 }
+_OBS_CALCULEES = {"t_d", "ph", "tss", "w_mean_g", "co2", "n_fish", "biomasse_kg"}
+
+
+def co2_mg_l(y: np.ndarray) -> float:
+    """CO₂ libre (mg CO₂/L) d'un état du bassin."""
+    carb = speciate_newton(y[S.ALK], y[S.DIC], y[S.TEMP], sal_ppt=max(0.0, y[S.SAL]) * 1e-3,
+                           po4_gP_m3=y[S.PO4], borate=True)
+    return carb.co2_free_gC_m3 * 44.0095 / 12.011
 
 
 def _interp_strict(ts: np.ndarray, ys: np.ndarray, t_obs: float) -> float:
@@ -49,7 +58,7 @@ def evaluate_observations(
         return 1e12, {}
 
     sq_err: dict[str, list[float]] = {}
-    known = set(_OBS_TO_STATE) | {"t_d", "ph", "tss", "w_mean_g"}
+    known = set(_OBS_TO_STATE) | _OBS_CALCULEES
     for row in obs_rows:
         unknown = set(row) - known
         if unknown:
@@ -66,6 +75,14 @@ def evaluate_observations(
                 if res.w_mean_ts is None:
                     raise ValueError("Observation w_mean_g sans population poisson")
                 mod_v = _interp_strict(res.t, res.w_mean_ts, t_obs)
+            elif k in ("n_fish", "biomasse_kg"):
+                if res.n_ts is None or res.w_mean_ts is None:
+                    raise ValueError(f"Observation {k} sans population poisson")
+                n = _interp_strict(res.t, res.n_ts, t_obs)
+                mod_v = n if k == "n_fish" else n * _interp_strict(res.t, res.w_mean_ts, t_obs) / 1000.0
+            elif k == "co2":
+                st = np.array([_interp_strict(res.t, res.y[:, i], t_obs) for i in range(S.N_STATES)])
+                mod_v = co2_mg_l(st)
             elif k == "alk":
                 # Alcalinité de terrain = titrée : on compare à ALK modèle - P total (cf. point 7)
                 alk_m = _interp_strict(res.t, res.y[:, int(S.ALK)], t_obs)

@@ -179,3 +179,55 @@ def test_donnees_bassin_avec_apports(db, params):
     assert "carbone_impose_kg_j" not in calage.preparer(params, ancien)["engine_opts"]
     res, _ = calage._lancer(calage.preparer(params, don))
     assert res.inputs_used["carbon_product_g"] == pytest.approx(7000.0)
+
+
+def test_curage_rejoue():
+    warnings.simplefilter("ignore")
+    n = 10
+    cfg = replace(ScenarioConfig(), duration_d=float(n))
+    sans = run_from_config(cfg, curage_impose_m3_j=[0.0] * n)
+    avec = run_from_config(cfg, curage_impose_m3_j=[0.0] * 8 + [0.5, 0.0])
+    from bftsim3.states import S
+    assert sans.inputs_used["drained_ms_kg"] == 0
+    assert avec.inputs_used["drained_ms_kg"] > 0 and avec.inputs_used["water_m3"] == pytest.approx(0.5)
+    assert avec.y[-1, S.XSED] < sans.y[-1, S.XSED]
+    assert [a["t_d"] for a in avec.action_log if a["kind"] == "sludge_drain"] == [8.0]
+    assert max(avec.drift_max.values()) < 1e-10
+
+
+def test_nouvelles_observations_et_imhoff(db, params):
+    from datetime import date, timedelta
+
+    from bftsim3.calib import evaluate_observations
+
+    jm = calage.jumeau(params, {"fish.f_floc_diet_max": 0.5}, duree_d=12, graine=2)
+    b = calage.enregistrer_jumeau("ob", jm, par="x@y.org")
+    debut = date.fromisoformat(next(x for x in terrain.bassins() if x["bassin"] == b)["mise_en_eau"])
+    jour = lambda j: debut + timedelta(days=j)                       # noqa: E731
+    # Trois couples MES + Imhoff réguliers (rapport ≈ 20), puis deux jours avec l'Imhoff seul.
+    for j, (tss, imh) in {1: (400, 20), 4: (420, 21), 7: (380, 19)}.items():
+        terrain.enregistrer(b, jour(j), {"tss": tss, "imhoff": imh}, par="t")
+    for j in (5, 9):
+        terrain.enregistrer(b, jour(j), {"imhoff": 22.0}, par="t")
+    terrain.enregistrer(b, jour(10), {"salinite": 2.5, "co2": 8.0, "recolte_nombre": 1900,
+                                     "recolte_kg": 30.0}, par="t")
+    don = calage.donnees_bassin(b)
+    imh = don["imhoff"]
+    assert imh["utilisable"] and imh["paires"] == 3 and imh["jours_convertis"] == 2
+    assert imh["rapport"] == pytest.approx(20.0)
+    o5 = next(o for o in don["observations"] if o["t_d"] == 5.0)
+    assert o5["tss"] == pytest.approx(440.0)
+    o10 = next(o for o in don["observations"] if o["t_d"] == 10.0)
+    assert o10["sal"] == pytest.approx(2500.0) and o10["n_fish"] == 1900
+    # Le modèle sait comparer chacune des nouvelles grandeurs.
+    res, cfg = calage._lancer(calage.preparer(params, don))
+    _, rmse = evaluate_observations(res, [o10], **calage._eval_kwargs(cfg))
+    assert set(rmse) >= {"sal", "co2", "n_fish", "biomasse_kg"}
+    assert all(np.isfinite(v) for v in rmse.values())
+    courbes = calage._courbes(res, cfg, [o10], 12)
+    assert len(courbes["co2"]) == 12 and courbes["n_fish"][0] > 0
+    # Rapports trop variables : pas de conversion.
+    terrain.enregistrer(b, jour(2), {"tss": 900, "imhoff": 10}, par="t")
+    imh2 = calage.donnees_bassin(b)["imhoff"]
+    assert not imh2["utilisable"] and "variable" in imh2["raison"]
+    assert imh2["jours_convertis"] == 0
