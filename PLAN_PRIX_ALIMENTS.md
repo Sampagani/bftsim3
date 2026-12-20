@@ -1,0 +1,160 @@
+# Plan d'action : prix, monnaie, aliments par tranche et journal économique
+
+Rédigé le 20/12/2026 à partir des décisions de l'utilisateur. Chaque étape sera marquée **fait**
+dans ce document quand elle sera terminée et testée.
+
+## Décisions prises
+
+| Sujet | Décision |
+|---|---|
+| Monnaie | **Liste de choix** : dinar algérien (DZD), dinar tunisien (TND), euro (EUR), dollar (USD). |
+| Prix pendant le cycle | **Un prix par intrant pour tout le cycle.** Si les prix changent, l'utilisateur relance le calcul avec ses nouveaux prix. |
+| Journal | Un **journal de calcul économique** garde, pour chaque calcul, les prix utilisés et les résultats. |
+| Prix d'exemple | On peut partir des prix d'exemple. **Avant chaque calcul, l'application montre les prix** et l'utilisateur les garde ou les change. |
+| Aliments | **Un prix par aliment.** À chaque tranche de poids, l'utilisateur **garde l'aliment par défaut ou en choisit un autre**. |
+| Fiche bassin | Préremplie avec les prix et la monnaie du responsable (point 5). |
+| App mobile | Affiche la monnaie (point 6). |
+| Tests et documentation | Pour chaque étape (point 7). |
+
+## Ce que le code fait aujourd'hui (point de départ)
+
+- « Mes prix » : 12 prix par compte, gardés d'un calcul à l'autre, **sans monnaie**. Les montants
+  s'affichent sans unité, ou avec « u. éco. ».
+- Un calcul lancé avec des prix modifiés **remplace** les prix gardés du compte.
+- Le programme d'aliments par tranche de poids existe dans le moteur (`fish.feeds` : nom,
+  protéine, énergie, phosphore, lipides, fibres, cendres, humidité, digestibilités, prix, poids de
+  fin de tranche). Mais il ne se définit **que dans le fichier YAML** du scénario : l'écran ne le
+  montre pas, un scénario enregistré ne peut pas le porter, et le prix « Aliment » de Mes prix est
+  alors ignoré sans le dire.
+- Les résultats enregistrés gardent leurs paramètres (donc leurs prix), mais aucun journal
+  lisible des calculs économiques n'existe.
+
+---
+
+## Phase A : monnaie et prix gardés (≈ 1 jour)
+
+### A1. Case « Garder ces prix comme les miens »
+- Sous Mes prix, une case cochée par défaut.
+- Décochée : le calcul utilise les prix affichés **sans** remplacer les prix gardés du compte (test
+  « et si l'aliment montait ? »).
+- *Fait quand* : un test vérifie que les prix gardés ne bougent pas quand la case est décochée.
+
+### A2. Monnaie par compte
+- Liste de choix en tête de Mes prix : DZD, TND, EUR, USD. Gardée avec les prix du compte.
+- La monnaie s'affiche partout où il y a un montant :
+  - simulateur : marge, coût par kg, graphique des coûts par poste, onglet Synthèse, export CSV ;
+  - Comparer, Optimisation, Résultats enregistrés ;
+  - catalogue : remplacer les 5 « u. éco. ».
+- **Pas de conversion entre monnaies** : l'application n'a pas de taux de change, et ne doit pas en
+  inventer.
+- **Changer de monnaie ne convertit pas les prix.** Un message le rappelle : « Les prix restent
+  ceux saisis : vérifiez-les dans la nouvelle monnaie. »
+- *Fait quand* : chaque montant affiché porte sa monnaie ; un test le vérifie sur la Synthèse et
+  sur Comparer.
+
+### A3. Monnaie enregistrée avec chaque résultat, contrôle dans Comparer
+- Chaque résultat enregistré garde sa monnaie. Les anciens résultats sont marqués « monnaie non
+  précisée ».
+- Comparer : si les résultats choisis n'ont pas tous la même monnaie, un avertissement s'affiche,
+  et **aucun « meilleur » n'est désigné** sur la marge et les coûts. Les indicateurs techniques
+  (poids, FCR, survie, O₂…) restent comparés.
+- *Fait quand* : un test compare un résultat en DZD et un en EUR et vérifie l'avertissement.
+
+## Phase B : un aliment et un prix par tranche de poids (≈ 2 jours)
+
+### B1. Catalogue d'aliments
+- **Aliments d'exemple** fournis par l'application : démarrage, croissance, finition, avec une
+  composition type tilapia et un prix d'exemple. Ils sont marqués « exemple, à vérifier avec
+  l'étiquette du fournisseur ».
+- **Mes aliments** : chaque compte peut ajouter ses propres aliments (nom, protéine, lipides,
+  fibres, cendres, humidité, énergie digestible si connue, phosphore, prix). Les digestibilités
+  gardent les valeurs par défaut du modèle, sauf pour un chercheur, qui peut les changer.
+- Contrôles à la saisie : pourcentages entre 0 et 100, total des composants ≤ 100 %.
+- *Fait quand* : un compte crée un aliment, le retrouve à la session suivante, et ne voit pas
+  ceux d'un autre compte.
+
+### B2. Programme par tranche de poids à l'écran
+- Nouvelle section « Aliments » dans la barre latérale du simulateur, visible par tous les rôles.
+- Un tableau, une ligne par tranche : « jusqu'à 30 g », « 30 à 200 g », « plus de 200 g »…
+  - pour chaque tranche, **« aliment par défaut »** ou un autre aliment du catalogue ;
+  - le prix de l'aliment choisi est rappelé, et modifiable.
+- On peut ajouter ou retirer une tranche ; le dernier poids reste ouvert (« plus de … g »).
+- Le programme est enregistré avec le scénario et avec chaque résultat. Cela demande d'ajouter le
+  programme aux paramètres enregistrés : aujourd'hui seul le fichier YAML le porte.
+- Avec une seule tranche, on retrouve exactement le calcul actuel (à vérifier par un test).
+- *Fait quand* : un programme de 3 tranches saisi à l'écran donne le même résultat que le même
+  programme écrit dans le fichier YAML.
+
+### B3. Coûts par aliment
+- Le coût de l'aliment est détaillé par produit (déjà calculé par le moteur : kg distribués par
+  aliment). Il apparaît dans le graphique des coûts et dans l'export CSV.
+- Le prix « Aliment » unique de Mes prix devient le prix de l'aliment par défaut.
+
+## Phase C : vérification des prix avant chaque calcul (≈ ½ jour)
+
+- En cliquant « Lancer la simulation », une fenêtre récapitule avant le calcul :
+  - la monnaie ;
+  - chaque prix, avec la mention **« exemple »** pour ceux que le compte n'a jamais changés ;
+  - le programme d'aliments : tranches, aliment choisi, prix.
+- Deux boutons : **« Lancer avec ces prix »** et **« Modifier »**.
+- Une case « Ne plus me demander pour ce scénario » évite la fenêtre à chaque calcul. Elle est
+  ignorée tant qu'un prix d'exemple n'a pas été vérifié.
+- Même récapitulatif dans les fermes, avant de demander le plan d'un bassin.
+- *Fait quand* : un test vérifie qu'aucun calcul ne part sans passer par la fenêtre, et que
+  « Modifier » ne lance rien.
+
+## Phase D : journal de calcul économique (≈ ½ jour)
+
+- Chaque calcul ajoute une ligne au journal :
+  - date et heure, compte, scénario ou bassin, durée du cycle ;
+  - monnaie, tous les prix, programme d'aliments ;
+  - résultats : coûts par poste, coût total, chiffre d'affaires, marge, coût par kg.
+- Page « Journal économique » :
+  - chacun voit ses calculs, l'administrateur voit tous les calculs ;
+  - filtres par date, scénario, monnaie ;
+  - export CSV.
+- Le journal ne s'efface pas depuis l'écran. Il est compris dans les sauvegardes de nuit.
+- *Fait quand* : deux calculs avec des prix différents donnent deux lignes qui montrent bien la
+  différence de prix et de marge.
+
+## Phase E : fiche bassin, app mobile, tests et documentation (≈ 1 jour)
+
+### E1 (point 5). Fiche bassin préremplie
+- La fiche d'un nouveau bassin reprend la monnaie, les prix et les aliments du responsable de la
+  ferme. Il ne change que ce qui diffère pour ce bassin.
+- Le plan figé du bassin garde sa monnaie et ses prix, même si le responsable change les siens
+  ensuite.
+
+### E2 (point 6). App mobile
+- La monnaie s'affiche avec la marge et les coûts du plan (« Marge 2 340 TND »).
+- L'API envoie la monnaie avec le résumé du bassin.
+
+### E3 (point 7). Tests et documentation
+- Tests de chaque phase (voir les critères « Fait quand »), et suite complète au vert.
+- README, `CALCULS_ET_ANALYSES.md` et ce plan mis à jour.
+
+---
+
+## Calendrier
+
+| Phase | Contenu | Durée | Cumul |
+|---|---|---|---|
+| A | Garder les prix, monnaie, Comparer | 1 j | 1 j |
+| B | Catalogue d'aliments, programme par tranche, coûts par aliment | 2 j | 3 j |
+| C | Vérification des prix avant calcul | ½ j | 3½ j |
+| D | Journal économique | ½ j | 4 j |
+| E | Fiche bassin, app mobile, tests, documentation | 1 j | 5 j |
+
+**Total : environ 5 jours de travail.** Chaque phase est livrée testée, et peut être utilisée sans
+attendre les suivantes.
+
+## Points de vigilance
+
+1. **Prix d'exemple** : ce ne sont pas des prix du marché algérien, tunisien ou européen. Ils sont
+   là pour démarrer, et la vérification avant calcul (phase C) les signale tant qu'ils n'ont pas été
+   changés.
+2. **Aliments d'exemple** : composition type, pas celle d'un fournisseur réel. La composition de
+   l'étiquette change le calcul de croissance, pas seulement le coût.
+3. **Anciens résultats** : ils restent lisibles, marqués « monnaie non précisée ».
+4. **Un seul prix par intrant pour tout le cycle** : c'est un choix assumé. Une variation de prix
+   s'étudie en relançant le calcul, et le journal garde la trace des deux.
