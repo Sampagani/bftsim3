@@ -1,12 +1,12 @@
 /* Compléter mon profil, après la première connexion Google : on reprend du compte Google le
  * nom, l'adresse e-mail et la photo ; on ajoute le téléphone (vérifié par un code SMS à
- * 6 chiffres envoyé par Supabase) et la position du téléphone (lue une fois, sur demande). */
+ * 6 chiffres envoyé par Supabase) et la position du téléphone (demandée et lue automatiquement). */
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { adresseDe, fx, positionActuelle } from '@/position';
+import { usePositionAuto } from '@/position';
 import {
   avecDelai, demanderCodeTelephone, lireProfil, modifierProfil, numeroInternational, numeroLisible, Profil, verifierCodeTelephone,
 } from '@/supabase';
@@ -14,6 +14,7 @@ import { texte } from '@/theme';
 import { Button, Card, Chargement, Discret, Field, Info, Section, StatusChip, T, Toast, Urgence } from '@/ui/composants';
 import { CodeSms } from '@/ui/code';
 import { Ecran } from '@/ui/ecran';
+import { CartePosition } from '@/ui/position';
 import * as I from '@/ui/icones';
 import { useCouleurs } from '@/ui/theme';
 
@@ -38,7 +39,11 @@ export default function Completer() {
   const [code, setCode] = useState('');
   const [codeFaux, setCodeFaux] = useState(false);
   const [renvoi, setRenvoi] = useState(0);
-  const [adresse, setAdresse] = useState<string | null>(null);
+
+  // Position : demandée et lue automatiquement à l'ouverture de l'écran, puis gardée dans le profil.
+  const pos = usePositionAuto(async (p) => {
+    await avecDelai(modifierProfil({ position_lat: p.lat, position_lng: p.lng, position_le: new Date().toISOString() }));
+  });
 
   const charger = useCallback(async () => {
     try {
@@ -101,16 +106,6 @@ export default function Completer() {
       setEtape('numero');
       setSaisie('');
       return 'Numéro vérifié.';
-    });
-
-  const position = () =>
-    faire('position', async () => {
-      const pos = await positionActuelle();
-      const p = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-      await modifierProfil({ position_lat: p.lat, position_lng: p.lng, position_le: new Date().toISOString() });
-      await charger();
-      setAdresse(await adresseDe(p));
-      return 'Position enregistrée.';
     });
 
   const continuer = () => {
@@ -205,22 +200,7 @@ export default function Completer() {
       </Card>
 
       <Section>Ma position</Section>
-      <Card style={{ gap: 12 }}>
-        <T>Lue une seule fois, quand vous touchez le bouton : jamais en continu, jamais en arrière-plan.</T>
-        {aPosition ? (
-          <Discret>
-            {fx(profil!.position_lat!)}, {fx(profil!.position_lng!)}
-            {adresse ? ` · ${adresse}` : ''}
-          </Discret>
-        ) : null}
-        <Button
-          genre="secondaire"
-          titre={aPosition ? 'Mettre à jour ma position' : 'Détecter ma position'}
-          icone={<I.Cible couleur={c.onSurface} taille={18} />}
-          onPress={position}
-          chargement={occupe === 'position'}
-        />
-      </Card>
+      <CartePosition {...pos} enregistree={aPosition ? { lat: profil!.position_lat!, lng: profil!.position_lng! } : null} />
 
       {ok ? <Toast>{ok}</Toast> : null}
       <Button titre="Continuer" onPress={continuer} desactive={!verifie} icone={<I.Fleche couleur={c.onAccent} taille={18} />} />

@@ -7,7 +7,7 @@ import { useCallback, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 
 import { lireNombre } from '@/format';
-import { adresseDe, fx, positionActuelle } from '@/position';
+import { adresseDe, fx, usePositionAuto } from '@/position';
 import { useSession } from '@/session';
 import {
   adressesPhotos, avecDelai, envoyerPhoto, FermeInfo, lireFerme, lireProfil, modifierFerme, modifierProfil,
@@ -17,6 +17,7 @@ import { texte } from '@/theme';
 import { Button, Card, Chargement, Discret, Field, Info, Section, StatusChip, T, Toast, Urgence, Vigilance } from '@/ui/composants';
 import { Carte, Point } from '@/ui/carte';
 import { Ecran } from '@/ui/ecran';
+import { CartePosition } from '@/ui/position';
 import * as I from '@/ui/icones';
 import { useCouleurs } from '@/ui/theme';
 
@@ -46,7 +47,6 @@ export default function ProfilEcran() {
   const [adresse, setAdresse] = useState('');
   const [latTxt, setLatTxt] = useState('');
   const [lngTxt, setLngTxt] = useState('');
-  const [precision, setPrecision] = useState<number | null>(null);
   const [charge, setCharge] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [retour, setRetour] = useState<Retour>(null);
@@ -58,6 +58,17 @@ export default function ProfilEcran() {
     setLngTxt(p ? fx(p.lng) : '');
   }, []);
 
+  // Position du téléphone : demandée et lue automatiquement, gardée dans le profil. Si la ferme
+  // n'est pas encore placée, le repère part de cette position (à vérifier puis enregistrer).
+  const pos = usePositionAuto(async (p) => {
+    if (!cfg?.google) return;
+    await avecDelai(modifierProfil({ position_lat: p.lat, position_lng: p.lng, position_le: new Date().toISOString() }));
+    setPoint((x) => x ?? { lat: p.lat, lng: p.lng });
+    setLatTxt((x) => x || fx(p.lat));
+    setLngTxt((x) => x || fx(p.lng));
+    if (p.adresse) setAdresse((x) => x || p.adresse!);
+  }, !!cfg?.google);
+
   const charger = useCallback(async () => {
     try {
       const [u, pr, f] = await avecDelai(Promise.all([moiGoogle(), lireProfil(), lireFerme()]));
@@ -66,7 +77,8 @@ export default function ProfilEcran() {
       setNom(pr?.nom ?? '');
       setFerme(f);
       if (f) {
-        placer(f.lat !== null && f.lng !== null ? { lat: f.lat, lng: f.lng } : null);
+        // Ferme pas encore placée : on garde le repère posé par la position détectée.
+        if (f.lat !== null && f.lng !== null) placer({ lat: f.lat, lng: f.lng });
         setAdresse(f.adresse ?? '');
       }
       const ph = f ? await photosDeFerme(f.id) : [];
@@ -129,20 +141,6 @@ export default function ProfilEcran() {
       return 'Profil enregistré.';
     });
 
-  const maPosition = () =>
-    faire('position', async () => {
-      const pos = await positionActuelle();
-      const p = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-      setPrecision(pos.coords.accuracy ?? null);
-      await modifierProfil({ position_lat: p.lat, position_lng: p.lng, position_le: new Date().toISOString() });
-      if (ferme) {
-        placer(p);
-        const a = await adresseDe(p);
-        if (a) setAdresse(a);
-        return 'Position détectée : vérifiez le repère, puis enregistrez l’emplacement de la ferme.';
-      }
-      return 'Position détectée et enregistrée.';
-    });
 
   const saisieCoordonnees = (lat: string, lng: string) => {
     setLatTxt(lat);
@@ -229,16 +227,7 @@ export default function ProfilEcran() {
           <Button titre="Enregistrer le profil" onPress={enregistrerProfil} chargement={occupe === 'profil'} />
 
           <Section>Ma position</Section>
-          <Card style={{ gap: 12 }}>
-            <T>La position est lue seulement quand vous touchez le bouton, jamais en continu.</T>
-            {profil?.position_lat != null && profil.position_lng != null ? (
-              <Discret>
-                Dernière position : {fx(profil.position_lat)}, {fx(profil.position_lng)}
-                {precision ? ` · précision ± ${Math.round(precision)} m` : ''}
-              </Discret>
-            ) : null}
-            <Button genre="secondaire" titre="Détecter ma position" icone={<I.Cible couleur={c.onSurface} taille={18} />} onPress={maPosition} chargement={occupe === 'position'} />
-          </Card>
+          <CartePosition {...pos} enregistree={profil?.position_lat != null && profil.position_lng != null ? { lat: profil.position_lat, lng: profil.position_lng } : null} />
 
           <Section>Ma ferme sur la carte</Section>
           {ferme ? (
