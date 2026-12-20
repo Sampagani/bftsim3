@@ -74,11 +74,28 @@ jeton Google auprès de Supabase.
    ajouter `bftsim://auth` (app installée) et, pour Expo Go, `exp://**`.
 4. **App** : copier `.env.example` en `.env` et remplir l'adresse et la clé **publique** du
    projet, et la clé Google Maps.
-5. **Serveur** : régler `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` et
+5. **Téléphone vérifié par SMS** : Supabase → Authentication → Sign In / Providers → Phone :
+   activer, choisir un fournisseur de SMS (Twilio, MessageBird, Vonage ou Textlocal : compte
+   **payant** à ouvrir, quelques centimes par SMS) et coller ses identifiants. Laisser
+   « Confirm phone » activé. Supabase envoie alors un code à 6 chiffres (6 au minimum : on ne
+   peut pas descendre à 4) et, une fois le code vérifié, le numéro est recopié dans le profil.
+   Pour essayer sans payer de SMS : « Test phone numbers » dans ce même écran (un numéro et
+   son code fixe, sans envoi réel). Sans fournisseur, l'écran « Votre profil » affiche que
+   l'envoi de SMS n'est pas réglé, et l'éleveur peut passer avec « Plus tard ».
+6. **Serveur** : régler `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` et
    `SUPABASE_SECRET_KEY` (voir `MISE_EN_SERVICE.md`). La clé secrète reste sur le serveur :
    jamais dans l'app, jamais dans le dépôt.
 
 Sans réglage Supabase, l'app se comporte comme avant (code d'accès seulement).
+
+Ce qui est recueilli à la première connexion Google (écran « Votre profil ») :
+
+- du compte Google : nom, adresse e-mail et photo (Google ne donne pas le numéro de
+  téléphone) ;
+- le **téléphone**, vérifié par le code SMS ; l'app ne peut pas l'écrire elle-même, seul un
+  code vérifié par Supabase le remplit ;
+- la **position** du téléphone, lue une fois quand l'éleveur touche le bouton (jamais en
+  continu ni en arrière-plan).
 
 Limites à connaître :
 

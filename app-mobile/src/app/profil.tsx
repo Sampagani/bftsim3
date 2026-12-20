@@ -1,30 +1,26 @@
-/* Profil (compte Google) et ferme : nom, téléphone, photo, position détectée, emplacement de
+/* Profil (compte Google) et ferme : nom, téléphone vérifié, photo, position détectée, emplacement de
  * la ferme sur la carte et photos de la ferme. Tout est gardé dans Supabase. */
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import * as Location from 'expo-location';
-import { router } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 
 import { lireNombre } from '@/format';
+import { adresseDe, fx, positionActuelle } from '@/position';
 import { useSession } from '@/session';
 import {
   adressesPhotos, avecDelai, envoyerPhoto, FermeInfo, lireFerme, lireProfil, modifierFerme, modifierProfil,
-  moiGoogle, photosDeFerme, Profil, supprimerPhoto,
+  moiGoogle, numeroLisible, photosDeFerme, Profil, supprimerPhoto,
 } from '@/supabase';
 import { texte } from '@/theme';
-import { Button, Card, Chargement, Discret, Field, Info, Section, T, Toast, Urgence, Vigilance } from '@/ui/composants';
+import { Button, Card, Chargement, Discret, Field, Info, Section, StatusChip, T, Toast, Urgence, Vigilance } from '@/ui/composants';
 import { Carte, Point } from '@/ui/carte';
 import { Ecran } from '@/ui/ecran';
 import * as I from '@/ui/icones';
 import { useCouleurs } from '@/ui/theme';
 
 type Retour = { genre: 'ok' | 'erreur'; texte: string } | null;
-
-function fx(x: number) {
-  return x.toFixed(5).replace('.', ',');
-}
 
 async function choisirImage(source: 'camera' | 'galerie'): Promise<ImagePicker.ImagePickerAsset | null> {
   if (source === 'camera') {
@@ -34,22 +30,6 @@ async function choisirImage(source: 'camera' | 'galerie'): Promise<ImagePicker.I
   const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.7, allowsEditing: true };
   const r = source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
   return r.canceled ? null : (r.assets[0] ?? null);
-}
-
-async function positionActuelle(): Promise<Location.LocationObject> {
-  const p = await Location.requestForegroundPermissionsAsync();
-  if (!p.granted) throw new Error('La position n’est pas autorisée pour BFTSim. Autorisez-la dans les réglages du téléphone, ou placez la ferme à la main sur la carte.');
-  return Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-}
-
-async function adresseDe(p: Point): Promise<string | null> {
-  try {
-    const [a] = await Location.reverseGeocodeAsync({ latitude: p.lat, longitude: p.lng });
-    if (!a) return null;
-    return a.formattedAddress ?? [a.name, a.street, a.postalCode, a.city, a.region, a.country].filter(Boolean).join(', ');
-  } catch {
-    return null; // pas disponible partout (navigateur, hors réseau)
-  }
 }
 
 export default function ProfilEcran() {
@@ -62,7 +42,6 @@ export default function ProfilEcran() {
   const [liens, setLiens] = useState<Record<string, string>>({});
   const [avatar, setAvatar] = useState<string | null>(null);
   const [nom, setNom] = useState('');
-  const [tel, setTel] = useState('');
   const [point, setPoint] = useState<Point | null>(null);
   const [adresse, setAdresse] = useState('');
   const [latTxt, setLatTxt] = useState('');
@@ -85,7 +64,6 @@ export default function ProfilEcran() {
       setEmail(u?.email ?? '');
       setProfil(pr);
       setNom(pr?.nom ?? '');
-      setTel(pr?.telephone ?? '');
       setFerme(f);
       if (f) {
         placer(f.lat !== null && f.lng !== null ? { lat: f.lat, lng: f.lng } : null);
@@ -104,11 +82,12 @@ export default function ProfilEcran() {
     }
   }, [placer]);
 
-  useEffect(() => {
-    // charger() ne modifie l'état qu'après les réponses de Supabase (après un await).
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    charger();
-  }, [charger]);
+  // Recharge aussi au retour de « Compléter mon profil » (téléphone vérifié).
+  useFocusEffect(
+    useCallback(() => {
+      charger();
+    }, [charger]),
+  );
 
   const faire = async (quoi: string, action: () => Promise<string | void>) => {
     setRetour(null);
@@ -146,7 +125,7 @@ export default function ProfilEcran() {
 
   const enregistrerProfil = () =>
     faire('profil', async () => {
-      await modifierProfil({ nom: nom.trim() || null, telephone: tel.trim() || null });
+      await modifierProfil({ nom: nom.trim() || null });
       return 'Profil enregistré.';
     });
 
@@ -233,7 +212,19 @@ export default function ProfilEcran() {
           <Section>Mes informations</Section>
           <Card style={{ gap: 16 }}>
             <Field libelle="Nom" value={nom} onChangeText={setNom} maxLength={80} autoComplete="name" />
-            <Field libelle="Téléphone" aide="pour que le conseiller puisse vous joindre" value={tel} onChangeText={setTel} maxLength={30} keyboardType="phone-pad" inputMode="tel" autoComplete="tel" />
+            <View style={{ gap: 6 }}>
+              <T style={texte.labelLg}>Téléphone</T>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Text style={[texte.monoInput, { color: c.onSurface, flex: 1 }]}>{numeroLisible(profil?.telephone)}</Text>
+                {profil?.telephone_verifie_le ? <StatusChip etat="stable">vérifié</StatusChip> : <StatusChip etat="vigilance">à vérifier</StatusChip>}
+              </View>
+              <Button
+                genre="tertiaire"
+                titre={profil?.telephone ? 'Changer de numéro' : 'Ajouter et vérifier mon numéro'}
+                onPress={() => router.push({ pathname: '/completer', params: { suite: 'retour' } })}
+                style={{ alignSelf: 'flex-start' }}
+              />
+            </View>
           </Card>
           <Button titre="Enregistrer le profil" onPress={enregistrerProfil} chargement={occupe === 'profil'} />
 

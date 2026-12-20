@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ErreurApi } from '@/api';
 import { useSession } from '@/session';
-import { Annule, googleDispo } from '@/supabase';
+import { Annule, avecDelai, googleDispo, lireProfil } from '@/supabase';
 import { CLES, lire } from '@/stockage';
 import { espace, rayon, texte } from '@/theme';
 import { BoutonGoogle, Button, Field, Ou, Urgence } from '@/ui/composants';
@@ -49,7 +49,11 @@ export default function Connexion() {
     setEnvoiG(true);
     try {
       const relie = await connecterGoogle(serveur);
-      router.replace(relie ? '/' : '/lier');
+      const suite = relie ? '/' : '/lier';
+      // Téléphone pas encore vérifié : on propose de compléter le profil d'abord.
+      const p = await avecDelai(lireProfil(), 8000).catch(() => null);
+      if (p && !p.telephone_verifie_le) router.replace({ pathname: '/completer', params: { suite } });
+      else router.replace(suite);
     } catch (e) {
       if (e instanceof Annule) return;
       setErreur(

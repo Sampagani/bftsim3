@@ -70,7 +70,10 @@ export async function sortieGoogle(): Promise<void> {
 export type Profil = {
   id: string;
   nom: string | null;
+  email: string | null;
+  /** Écrit seulement par le serveur, après vérification du code SMS. */
   telephone: string | null;
+  telephone_verifie_le: string | null;
   photo_google: string | null;
   photo_chemin: string | null;
   position_lat: number | null;
@@ -114,11 +117,50 @@ export async function lireProfil(): Promise<Profil | null> {
   return data as Profil | null;
 }
 
-export async function modifierProfil(champs: Partial<Omit<Profil, 'id' | 'photo_google'>>): Promise<void> {
+export async function modifierProfil(champs: Partial<Pick<Profil, 'nom' | 'photo_chemin' | 'position_lat' | 'position_lng' | 'position_le'>>): Promise<void> {
   const u = await moiGoogle();
   if (!u) throw new Error('session expirée');
   const { error } = await sb().from('profils').update(champs).eq('id', u.id);
   if (error) throw new Error(error.message);
+}
+
+// --------------------------------------------------------------------------- téléphone
+/** Numéro au format international : « 20 123 456 » devient +21620123456 (Tunisie par défaut,
+ * ou EXPO_PUBLIC_INDICATIF). Lève une erreur si le numéro n'est pas valable. */
+export function numeroInternational(saisie: string): string {
+  let s = saisie.replace(/[\s.\-()]/g, '');
+  if (s.startsWith('00')) s = '+' + s.slice(2);
+  if (!s.startsWith('+')) s = '+' + (process.env.EXPO_PUBLIC_INDICATIF ?? '216').replace('+', '') + s.replace(/^0+/, '');
+  if (!/^\+[1-9]\d{7,14}$/.test(s)) throw new Error('Numéro non valable : vérifiez-le (ex. 20 123 456 ou +216 20 123 456).');
+  return s;
+}
+
+/** Pour l'affichage : +21620123456 devient +216 20 123 456. */
+export function numeroLisible(n: string | null | undefined): string {
+  if (!n) return '—';
+  const m = /^\+216(\d{2})(\d{3})(\d{3})$/.exec(n);
+  return m ? `+216 ${m[1]} ${m[2]} ${m[3]}` : n;
+}
+
+/** Supabase envoie par SMS un code à 6 chiffres au numéro (le compte garde l'ancien numéro tant
+ * que le code n'est pas vérifié). */
+export async function demanderCodeTelephone(telephone: string): Promise<void> {
+  const { error } = await sb().auth.updateUser({ phone: telephone });
+  if (error) throw new Error(messageSms(error.message));
+}
+
+/** Vérifie le code ; Supabase confirme alors le numéro, recopié dans le profil. */
+export async function verifierCodeTelephone(telephone: string, code: string): Promise<void> {
+  const { error } = await sb().auth.verifyOtp({ phone: telephone, token: code, type: 'phone_change' });
+  if (error) throw new Error(messageSms(error.message));
+}
+
+function messageSms(m: string): string {
+  const t = m.toLowerCase();
+  if (t.includes('expired') || t.includes('invalid')) return 'Code incorrect ou expiré. Vérifiez-le, ou demandez-en un nouveau.';
+  if (t.includes('rate') || t.includes('seconds') || t.includes('too many')) return 'Trop de demandes : attendez une minute avant de redemander un code.';
+  if (t.includes('provider') || t.includes('sms') || t.includes('phone')) return 'L’envoi de SMS n’est pas encore réglé sur le projet Supabase.';
+  return m;
 }
 
 /** La ferme reliée à ce compte (créée par le serveur au moment de la liaison). */

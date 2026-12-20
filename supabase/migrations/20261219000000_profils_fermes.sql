@@ -9,7 +9,9 @@
 create table public.profils (
   id            uuid primary key references auth.users (id) on delete cascade,
   nom           text check (char_length(nom) <= 80),
-  telephone     text check (char_length(telephone) <= 30),
+  email         text,                 -- adresse du compte Google
+  telephone     text check (telephone ~ '^\+[1-9][0-9]{7,14}$'),   -- vérifié par SMS (Supabase)
+  telephone_verifie_le timestamptz,
   photo_google  text,                 -- photo du compte Google (adresse)
   photo_chemin  text,                 -- photo choisie dans l'app (espace « avatars »)
   position_lat  double precision check (position_lat between -90 and 90),
@@ -48,13 +50,15 @@ $$;
 revoke execute on function public.est_membre(uuid) from public, anon;
 grant execute on function public.est_membre(uuid) to authenticated;
 
--- Profil créé à la première connexion, avec le nom et la photo du compte Google.
+-- Profil créé à la première connexion, avec le nom, l'adresse et la photo du compte Google.
+-- Google ne donne pas le numéro de téléphone : l'éleveur le saisit et le vérifie par SMS.
 create function public.nouveau_profil() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  insert into public.profils (id, nom, photo_google)
+  insert into public.profils (id, nom, email, photo_google)
   values (new.id,
           left(coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name'), 80),
+          new.email,
           new.raw_user_meta_data ->> 'avatar_url')
   on conflict (id) do nothing;
   return new;
@@ -62,6 +66,24 @@ end $$;
 revoke execute on function public.nouveau_profil() from public, anon, authenticated;
 create trigger profil_a_la_creation after insert on auth.users
   for each row execute function public.nouveau_profil();
+
+-- Téléphone : l'app le demande à Supabase (updateUser), qui envoie un code à 6 chiffres par
+-- SMS ; une fois le code vérifié, Supabase remplit auth.users.phone_confirmed_at et on recopie
+-- le numéro dans le profil. Supabase garde le numéro sans « + » : on le remet.
+create function public.telephone_confirme() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.phone_confirmed_at is not null and new.phone is not null and new.phone <> '' then
+    update public.profils
+       set telephone = case when new.phone like '+%' then new.phone else '+' || new.phone end,
+           telephone_verifie_le = new.phone_confirmed_at
+     where id = new.id;
+  end if;
+  return new;
+end $$;
+revoke execute on function public.telephone_confirme() from public, anon, authenticated;
+create trigger telephone_a_la_confirmation after update of phone, phone_confirmed_at on auth.users
+  for each row execute function public.telephone_confirme();
 
 create function public.horodater() returns trigger
 language plpgsql set search_path = '' as $$
@@ -80,8 +102,9 @@ alter table public.membres enable row level security;
 revoke all on public.profils, public.fermes, public.membres from anon;
 revoke all on public.profils, public.fermes, public.membres from authenticated;
 
--- Profil : chacun lit et modifie le sien.
-grant select, update (nom, telephone, photo_chemin, position_lat, position_lng, position_le)
+-- Profil : chacun lit et modifie le sien, sauf le téléphone : il n'est écrit qu'après la
+-- vérification du code SMS par Supabase (sinon « vérifié » ne voudrait rien dire).
+grant select, update (nom, photo_chemin, position_lat, position_lng, position_le)
   on public.profils to authenticated;
 create policy "profil : lire le sien" on public.profils for select to authenticated
   using (id = (select auth.uid()));
