@@ -24,6 +24,7 @@ from bftsim3.states import (
 _EXEMPT_STATES: frozenset[int] = ENV_STATES | SEDIMENT_STATES | CLARIFIER_STATES | INTENSIVE_STATES
 _PART_PURGE_STATES: frozenset[int] = {int(st) for st in PARTICULATE_COD if st != S.XALG} | {int(S.XMIN)}
 _MOLAR_NA_OVER_CL: float = 22.98977 / 35.453
+_MOLAR_NAHCO3: float = 84.007            # g/mol : 1 éq d'alcalinité et 1 mol de C par mole
 
 
 @dataclass(frozen=True)
@@ -78,6 +79,24 @@ def _apply_purge(
     v_purge = volume * (tss - tss_cible) / (c_conc * (tss - tss_alg) + tss_alg)
     if v_purge <= 0.0:
         return y, None, 0.0, 0.0
+    return _purge_volume(y, volume, v_purge, c_conc, conv_vss, conv_ms, xmin_on, makeup)
+
+
+def _purge_volume(
+    y: np.ndarray,
+    volume: float,
+    v_purge: float,
+    c_conc: float,
+    conv_vss: float,
+    conv_ms: float,
+    xmin_on: bool,
+    makeup: Mapping[S, float],
+) -> tuple[np.ndarray, np.ndarray | None, float, float]:
+    """Purge d'un volume donné (m³) : le floc décanté sort concentré ×c_conc."""
+    v_purge = min(max(0.0, v_purge), volume)
+    if v_purge <= 0.0:
+        return y, None, 0.0, 0.0
+    tss = tss_gMS_m3(y, conv_vss, conv_ms, xmin_on)
     frac = v_purge / volume
     y2 = y.copy()
     # Les algues restent en suspension : elles quittent avec l'eau (facteur frac), pas
@@ -110,6 +129,19 @@ def _apply_exchange(
         )
     # Dilution vers le makeup : frac = (no3 - cible)/(no3 - makeup) tombe exactement sur la cible.
     frac = (no3 - no3_cible) / (no3 - m_no3)
+    return _dilution(y, volume, frac, makeup)
+
+
+def _dilution(
+    y: np.ndarray,
+    volume: float,
+    frac: float,
+    makeup: Mapping[S, float],
+) -> tuple[np.ndarray, np.ndarray | None, float]:
+    """Renouvellement d'une fraction ``frac`` du volume par l'eau d'appoint."""
+    frac = min(1.0, max(0.0, frac))
+    if frac <= 0.0:
+        return y, None, 0.0
     y2 = y.copy()
     for i in range(S.N_STATES):
         if i in _EXEMPT_STATES:
@@ -227,6 +259,15 @@ def run_v2(
     # Rejeu terrain (calage) : une valeur par jour depuis la mise en eau ; NaN = jour non noté.
     ration_imposee_kg_j: Sequence[float] | None = None,  # aliment distribué (kg/j, bassin)
     temp_imposee_c: Sequence[float] | None = None,       # température moyenne du jour (°C)
+    # Rejeu des apports et des retraits d'eau notés. Une série donnée remplace l'action
+    # automatique correspondante pendant tout le cycle : la quantité du jour j est apportée au
+    # début du jour j ; NaN ou 0 = rien ce jour-là.
+    carbone_impose_kg_j: Sequence[float] | None = None,      # produit carboné (kg/j)
+    bicarbonate_impose_kg_j: Sequence[float] | None = None,  # NaHCO3 (kg/j)
+    purge_imposee_m3_j: Sequence[float] | None = None,       # eau purgée avec les boues (m³/j)
+    echange_impose_m3_j: Sequence[float] | None = None,      # eau renouvelée (m³/j)
+    sel_impose_kg_j: Sequence[float] | None = None,          # NaCl (kg/j)
+    phosphore_impose_g_j: Sequence[float] | None = None,     # phosphore (g P/j)
 ) -> RunResult:
     t0_wall = time.perf_counter()
     if duration_d <= 0.0 or dt_max_min <= 0.0 or record_min < dt_max_min or volume_m3 <= 0.0 or depth_m <= 0.0:
@@ -251,6 +292,17 @@ def run_v2(
     dt_macro = record_d / n_split_per_rec
 
     bp = replace(bio_params) if bio_params is not None else BioParams()
+    rejeu_carbone = carbone_impose_kg_j is not None
+    if bicarbonate_impose_kg_j is not None:
+        bp.pH_cible = 0.0                       # dosage automatique de NaHCO3 coupé
+    if purge_imposee_m3_j is not None:
+        purge_tss_cible = None
+    if echange_impose_m3_j is not None:
+        exchange_no3_cible = None
+    if sel_impose_kg_j is not None:
+        salt_no2_cible_ratio = None
+    if phosphore_impose_g_j is not None:
+        po4_min_cible = None
     if env_params is None:
         ep = EnvParams(
             k_La_20=bp.k_La_20, theta_aer=bp.theta_aer, alpha_aer=bp.alpha_aer,
@@ -490,12 +542,95 @@ def run_v2(
     mk = makeup or {S.ALK: 2.0, S.O2: 7.0, S.DIC: 10.0, S.NO3: 0.5, S.SO4: 0.0}
     conv_org = bp.conv_COD_VSS if bp.xmin_on else bp.conv_COD_MS
 
+    def _quantite(serie: Sequence[float] | None, j: int) -> float:
+        if serie is None or j >= len(serie):
+            return 0.0
+        v = float(serie[j])
+        return max(0.0, v) if math.isfinite(v) else 0.0
+
+    def _rejouer_jour(yy: np.ndarray, j: int, t_d: float) -> np.ndarray:
+        """Apports et retraits notés du jour j, au début du jour."""
+        nonlocal carb_pulse_g, alk_dose_eq, water_used_m3, purged_water_m3, purged_ms_kg
+        nonlocal exchanged_water_m3, salt_added_kg, po4_added_gP, ext_acc, n_purges, n_exch
+        kg = _quantite(carbone_impose_kg_j, j)
+        if kg > 0.0:
+            src_j = carbon_source(bp.carbon_source)
+            cod = kg * 1000.0 * src_j.g_cod_per_g          # g DCO dans le bassin
+            dvec = np.zeros(S.N_STATES, dtype=float)
+            dvec[int(S.XS if src_j.route == "XS" else S.SMEL)] = cod / volume_m3
+            yy = yy + dvec
+            ext_acc += COMP @ (dvec * volume_m3)
+            carb_pulse_g += cod
+            action_log.append({"t_d": t_d, "kind": "carbon", "amount_gCOD": cod,
+                               "source": src_j.key, "amount_product_g": kg * 1000.0,
+                               "rejeu": 1.0})
+        kg = _quantite(bicarbonate_impose_kg_j, j)
+        if kg > 0.0:
+            eq = kg * 1000.0 / _MOLAR_NAHCO3
+            dvec = np.zeros(S.N_STATES, dtype=float)
+            dvec[int(S.ALK)] = eq / volume_m3
+            dvec[int(S.DIC)] = eq * bp.C_per_eq / volume_m3
+            yy = yy + dvec
+            ext_acc += COMP @ (dvec * volume_m3)
+            alk_dose_eq += eq
+            action_log.append({"t_d": t_d, "kind": "bicarbonate", "amount_kg": kg, "rejeu": 1.0})
+        m3 = _quantite(purge_imposee_m3_j, j)
+        if m3 > 0.0:
+            yy, d_el, v_w, p_ms = _purge_volume(yy, volume_m3, m3, purge_c_conc, bp.conv_COD_VSS,
+                                                bp.conv_COD_MS, bp.xmin_on, mk)
+            if d_el is not None:
+                ext_acc += d_el
+                water_used_m3 += v_w
+                purged_water_m3 += v_w
+                purged_ms_kg += p_ms
+                n_purges += 1
+                action_log.append({"t_d": t_d, "kind": "purge", "amount_m3": v_w,
+                                   "amount_kg_ms": p_ms, "rejeu": 1.0})
+        m3 = _quantite(echange_impose_m3_j, j)
+        if m3 > 0.0:
+            yy, d_el, v_w = _dilution(yy, volume_m3, m3 / volume_m3, mk)
+            if d_el is not None:
+                ext_acc += d_el
+                water_used_m3 += v_w
+                exchanged_water_m3 += v_w
+                n_exch += 1
+                action_log.append({"t_d": t_d, "kind": "exchange", "amount_m3": v_w,
+                                   "rejeu": 1.0})
+        kg = _quantite(sel_impose_kg_j, j)
+        if kg > 0.0:
+            d_nacl_g_m3 = kg * 1000.0 / volume_m3
+            cl_now = float(yy[S.CL]) if float(yy[S.CL]) > 0.0 else 0.55 * max(0.0, float(yy[S.SAL]))
+            yy = yy.copy()
+            yy[S.CL] = cl_now + d_nacl_g_m3 / (1.0 + _MOLAR_NA_OVER_CL)
+            yy[S.SAL] = float(yy[S.SAL]) + d_nacl_g_m3
+            salt_added_kg += kg
+            action_log.append({"t_d": t_d, "kind": "salt", "amount_kg": kg, "rejeu": 1.0})
+        g_p = _quantite(phosphore_impose_g_j, j)
+        if g_p > 0.0:
+            dvec = np.zeros(S.N_STATES, dtype=float)
+            dvec[int(S.PO4)] = g_p / volume_m3
+            yy = yy + dvec
+            ext_acc += COMP @ (dvec * volume_m3)
+            po4_added_gP += g_p
+            action_log.append({"t_d": t_d, "kind": "po4_dose", "amount_gP": g_p, "rejeu": 1.0})
+        return yy
+
+    rejeu_apports = any(x is not None for x in (
+        carbone_impose_kg_j, bicarbonate_impose_kg_j, purge_imposee_m3_j, echange_impose_m3_j,
+        sel_impose_kg_j, phosphore_impose_g_j))
+    dernier_jour_rejoue = -1
+
     step_idx = 0
     for rec in range(1, n_records + 1):
         for _ in range(n_split_per_rec):
             t_sub = step_idx * dt_macro
             step_idx += 1
             y = _with_env(y, t_sub)
+            if rejeu_apports:
+                j_now = int(math.floor(t_sub + 1e-9))
+                if j_now > dernier_jour_rejoue:
+                    dernier_jour_rejoue = j_now
+                    y = _rejouer_jour(y, j_now, t_sub)
             bio.clear_cache()
             env.clear_cache()
 
@@ -531,7 +666,7 @@ def run_v2(
                 fex = fish.exchange(y, dt_macro)
                 ex_vec = fex.rates
                 load = fex.tan_load_gN_m3_d * advice["carbon_scale"]
-                bio.set_fish_tan_load(load if carbon_interval_d <= 1.0 else 0.0)
+                bio.set_fish_tan_load(load if carbon_interval_d <= 1.0 and not rejeu_carbone else 0.0)
             else:
                 fex = None
                 ex_vec = np.zeros(S.N_STATES, dtype=float)
@@ -577,7 +712,7 @@ def run_v2(
                 if fish is not None:
                     fex = fish.exchange(y, dt_sub)
                     ex_vec = fex.rates
-                    if carbon_interval_d <= 1.0:
+                    if carbon_interval_d <= 1.0 and not rejeu_carbone:
                         bio.set_fish_tan_load(fex.tan_load_gN_m3_d * advice["carbon_scale"])
                 solver.fallback = fallback
                 y = solver.advance(y, dt_sub)
@@ -601,7 +736,7 @@ def run_v2(
                 break
 
             t_next = step_idx * dt_macro
-            if carbon_interval_d > 1.0 and t_next + 1e-12 >= next_carbon:
+            if carbon_interval_d > 1.0 and not rejeu_carbone and t_next + 1e-12 >= next_carbon:
                 dvec, cod = bio.carbon_pulse(y, tan_load_acc, 1.0)
                 y = y + dvec
                 ext_acc += COMP @ (dvec * volume_m3)

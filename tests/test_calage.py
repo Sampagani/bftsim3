@@ -92,6 +92,9 @@ def test_page_calage(db, params):
                       "vrais": jm["vrais"]}, lambda f, m: None)
     jid = jobs.soumettre("calage", "c", {"params": params, "donnees": don}, par="ch@x.org")
     jobs._maj(jid, statut="termine", resultat=jobs._json(r), fin="2027-01-01T00:00:00+00:00")
+    debut = next(x for x in terrain.bassins() if x["bassin"] == b)["mise_en_eau"]
+    terrain.enregistrer(b, __import__("datetime").date.fromisoformat(debut), {"carbone": 2.0},
+                        par="t")
 
     def page():
         import streamlit as st
@@ -103,9 +106,76 @@ def test_page_calage(db, params):
     at = AppTest.from_function(page, default_timeout=120)
     at.run()
     assert not at.exception, at.exception
+    assert any("Apports rejoués" in i.value and "Carbone" in i.value for i in at.info)
+    assert any("Décidés par le modèle" in c.value for c in at.caption)
     next(x for x in at.button if x.label == "Lancer le calage").click()
     at.run()
     assert not at.exception, at.exception
     j = jobs.lister()[0]
     assert j["type"] == "calage" and j["statut"] == "en_attente"
     assert any("retrouvé" in s.value for s in [*at.warning, *at.success])
+
+
+def test_rejeu_des_apports():
+    """Carbone, bicarbonate, purge, renouvellement, sel et phosphore notés : rejoués tels quels."""
+    from bftsim3.states import S
+
+    warnings.simplefilter("ignore")
+    n = 12
+    cfg = replace(ScenarioConfig(), duration_d=float(n))
+    r0 = run_from_config(cfg)
+    # Le carbone automatique du modèle, rejoué jour par jour : même total, même croissance.
+    carb = [0.0] * n
+    for a in r0.action_log:
+        if a["kind"] == "carbon":
+            carb[min(n - 1, int(np.floor(a["t_d"] - 1e-9)))] += a["amount_product_g"] / 1000.0
+    r1 = run_from_config(cfg, carbone_impose_kg_j=carb)
+    assert r1.inputs_used["carbon_product_g"] == pytest.approx(r0.inputs_used["carbon_product_g"])
+    assert r1.w_mean_ts[-1] == pytest.approx(r0.w_mean_ts[-1], rel=0.01)
+    assert max(r1.drift_max.values()) < 1e-10
+    # Rien de noté (zéros ou NaN) : aucune action automatique remplacée ne se déclenche.
+    rien = run_from_config(cfg, carbone_impose_kg_j=[float("nan")] * n,
+                           bicarbonate_impose_kg_j=[0.0] * n, purge_imposee_m3_j=[0.0] * n,
+                           echange_impose_m3_j=[0.0] * n, sel_impose_kg_j=[0.0] * n,
+                           phosphore_impose_g_j=[0.0] * n)
+    iu = rien.inputs_used
+    assert iu["carbon_product_g"] == 0 and iu["alk_eq"] == 0 and iu["water_m3"] == 0
+    assert iu["salt_added_kg"] == 0 and iu["po4_added_gP"] == 0
+    # Chaque apport noté arrive en entier, le jour noté ; le bilan de matière reste fermé.
+    r2 = run_from_config(cfg, carbone_impose_kg_j=carb, bicarbonate_impose_kg_j=[0.5] * n,
+                         purge_imposee_m3_j=[0.0] * 3 + [2.0] + [0.0] * (n - 4),
+                         echange_impose_m3_j=[0.0] * 6 + [5.0] + [0.0] * (n - 7),
+                         sel_impose_kg_j=[0.0] * 4 + [3.0] + [0.0] * (n - 5),
+                         phosphore_impose_g_j=[0.0] * 8 + [20.0] + [0.0] * (n - 9))
+    iu = r2.inputs_used
+    assert iu["alk_eq"] == pytest.approx(n * 500.0 / 84.007)
+    assert iu["purged_water_m3"] == pytest.approx(2.0)
+    assert iu["exchanged_water_m3"] == pytest.approx(5.0)
+    assert iu["salt_added_kg"] == pytest.approx(3.0) and iu["po4_added_gP"] == pytest.approx(20.0)
+    jours = {a["kind"]: a["t_d"] for a in r2.action_log if a.get("rejeu")
+             and a["kind"] != "carbon" and a["kind"] != "bicarbonate"}
+    assert jours == {"purge": 3.0, "exchange": 6.0, "salt": 4.0, "po4_dose": 8.0}
+    assert max(r2.drift_max.values()) < 1e-10
+    assert r2.y[-1, S.ALK] > rien.y[-1, S.ALK]                   # le bicarbonate tamponne
+
+
+def test_donnees_bassin_avec_apports(db, params):
+    from datetime import date, timedelta
+
+    jm = calage.jumeau(params, {"fish.f_floc_diet_max": 0.5}, duree_d=10, graine=1)
+    b = calage.enregistrer_jumeau("ap", jm, par="x@y.org")
+    debut = date.fromisoformat(next(x for x in terrain.bassins() if x["bassin"] == b)["mise_en_eau"])
+    terrain.enregistrer(b, debut + timedelta(days=2), {"carbone": 4.0, "purge_m3": 1.5}, par="t")
+    terrain.enregistrer(b, debut + timedelta(days=5), {"carbone": 3.0}, par="t")
+    don = calage.donnees_bassin(b)
+    assert set(don["actions"]) == {"carbone", "purge_m3"}         # jamais notés : modèle
+    assert don["actions"]["carbone"][2] == 4.0 and don["actions"]["carbone"][5] == 3.0
+    assert don["actions"]["carbone"][3] == 0.0                    # non noté = rien fait
+    assert don["actions"]["purge_m3"][2] == 1.5
+    eng = calage.preparer(params, don)["engine_opts"]
+    assert eng["carbone_impose_kg_j"][2] == 4.0 and "sel_impose_kg_j" not in eng
+    # Un ancien jeu de données, sans « actions », reste rejouable.
+    ancien = {k: v for k, v in don.items() if k != "actions"}
+    assert "carbone_impose_kg_j" not in calage.preparer(params, ancien)["engine_opts"]
+    res, _ = calage._lancer(calage.preparer(params, don))
+    assert res.inputs_used["carbon_product_g"] == pytest.approx(7000.0)

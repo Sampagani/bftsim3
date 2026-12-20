@@ -69,7 +69,24 @@ MESURES: tuple[Mesure, ...] = (
     Mesure("aliment", "Aliment distribué", "kg", 0.0, 1e5, "Conduite", 0.1),
     Mesure("carbone", "Carbone ajouté (mélasse…)", "kg", 0.0, 1e5, "Conduite", 0.1),
     Mesure("bicarbonate", "Bicarbonate ajouté", "kg", 0.0, 1e5, "Conduite", 0.1),
+    Mesure("purge_m3", "Purge des boues (eau retirée)", "m³", 0.0, 1e4, "Conduite", 0.1,
+           aide="Volume d'eau sorti avec les boues du décanteur ou du fond."),
+    Mesure("echange_m3", "Renouvellement d'eau", "m³", 0.0, 1e4, "Conduite", 0.1,
+           aide="Eau neuve ajoutée pour remplacer de l'eau du bassin (hors appoint "
+                "d'évaporation)."),
+    Mesure("sel_kg", "Sel ajouté (NaCl)", "kg", 0.0, 1e5, "Conduite", 0.1),
+    Mesure("phosphore_g", "Phosphore ajouté", "g P", 0.0, 1e6, "Conduite", 1.0,
+           aide="En phosphore (P), pas en produit."),
 )
+# Apports et retraits notés que le calage rejoue : clé de saisie → argument du moteur.
+REJEU_ACTIONS = {
+    "carbone": "carbone_impose_kg_j",
+    "bicarbonate": "bicarbonate_impose_kg_j",
+    "purge_m3": "purge_imposee_m3_j",
+    "echange_m3": "echange_impose_m3_j",
+    "sel_kg": "sel_impose_kg_j",
+    "phosphore_g": "phosphore_impose_g_j",
+}
 PAR_CLE = {m.cle: m for m in MESURES}
 GROUPES = tuple(dict.fromkeys(m.groupe for m in MESURES))
 

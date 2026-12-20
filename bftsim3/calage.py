@@ -2,8 +2,11 @@
 
 Principe :
 
-* les **actions notées** au bassin (aliment distribué, température du jour) sont **rejouées**
-  telles quelles par le moteur (``ration_imposee_kg_j``, ``temp_imposee_c``) ;
+* les **actions notées** au bassin sont **rejouées** telles quelles par le moteur : aliment
+  distribué et température du jour (un jour non noté reprend la valeur du modèle), puis carbone,
+  bicarbonate, purge, renouvellement d'eau, sel et phosphore. Pour ces apports, dès qu'un seul
+  jour est noté, l'action automatique du modèle est coupée pour tout le cycle et un jour non noté
+  compte comme « rien fait » ;
 * les **mesures** (pesées, TAN, NO2, NO3, MES…) servent de cible ;
 * on cale **par blocs**, peu de paramètres à la fois (croissance, puis nitrification, puis
   solides), avec :func:`bftsim3.calib.calibrate_v2`.
@@ -100,6 +103,13 @@ def donnees_bassin(bassin: str, path: Path | None = None) -> dict[str, Any]:
             aliment[int(r["j"])] = float(r["aliment"])
         if "temp" in df.columns and r.get("temp") == r.get("temp"):
             temp[int(r["j"])] = float(r["temp"])
+    actions: dict[str, list[float]] = {}
+    for cle in terrain.REJEU_ACTIONS:
+        if cle in df.columns and df[cle].notna().any():
+            serie = [0.0] * duree                         # jour non noté = rien fait
+            for _, r in df[df[cle].notna()].iterrows():
+                serie[int(r["j"])] = float(r[cle])
+            actions[cle] = serie
     obs = [{k: v for k, v in o.items() if k != "temp"}       # la température est rejouée
            for o in terrain.observations_calage(bassin, path)]
     obs = [o for o in obs if len(o) > 1 and o["t_d"] < duree]
@@ -109,6 +119,7 @@ def donnees_bassin(bassin: str, path: Path | None = None) -> dict[str, Any]:
         "volume_m3": info.get("volume_m3"), "n_poissons": info.get("n_poissons"), "w0_g": w0,
         "aliment_kg_j": aliment, "temp_c": temp, "observations": obs,
         "jours_aliment": sum(1 for a in aliment if a == a),
+        "actions": actions,
     }
 
 
@@ -128,6 +139,8 @@ def preparer(params: Mapping[str, Any], donnees: Mapping[str, Any]) -> dict[str,
     eng = dict(p.get("engine_opts") or {})
     eng["ration_imposee_kg_j"] = [float(a) for a in donnees["aliment_kg_j"]]
     eng["temp_imposee_c"] = [float(t) for t in donnees["temp_c"]]
+    for cle, serie in (donnees.get("actions") or {}).items():   # absent des anciens calages
+        eng[terrain.REJEU_ACTIONS[cle]] = [float(v) for v in serie]
     p["engine_opts"] = eng
     return p
 
@@ -253,6 +266,7 @@ def caler(job: Mapping[str, Any], rapport: Rapport) -> dict[str, Any]:
         "bassin": donnees.get("bassin"), "empreinte": empreinte(donnees),
         "duree_d": donnees["duree_d"], "n_mesures": sum(len(o) - 1 for o in obs),
         "jours_aliment": donnees.get("jours_aliment", 0),
+        "actions_rejouees": sorted(donnees.get("actions") or {}),
         "etapes": etapes, "valeurs": valeurs,
         "rmse_avant": rmse_avant, "rmse_apres": _rmse(res1, cfg1, obs),
         "observations": obs, "courbes_avant": courbes_avant,

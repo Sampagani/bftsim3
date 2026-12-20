@@ -1163,6 +1163,7 @@ _ACTION_LABELS = {
     "floc_seed": "Ensemencement en floc", "carbon": "Carbone", "purge": "Purge des boues",
     "exchange": "Échange d'eau", "sludge_drain": "Curage du sédiment", "salt": "Salage",
     "po4_dose": "Apport de phosphore", "probiotic": "Probiotique", "outage": "Panne d'aération",
+    "bicarbonate": "Bicarbonate (rejeu)",
 }
 
 
@@ -2546,6 +2547,18 @@ def _calage_page() -> None:
                     st.warning("L'aliment n'est noté que pour une partie des jours : les autres "
                                "jours, le modèle reprend sa propre ration. Le calage de la "
                                "croissance sera peu fiable.", icon=":material/warning:")
+                rejoues = [terrain.PAR_CLE[k].libelle for k in terrain.REJEU_ACTIONS
+                            if k in don["actions"]]
+                auto = [terrain.PAR_CLE[k].libelle for k in terrain.REJEU_ACTIONS
+                        if k not in don["actions"]]
+                if rejoues:
+                    st.info("**Apports rejoués tels que notés** : " + ", ".join(rejoues)
+                            + ". Pour ceux-là, le modèle ne décide plus rien : un jour sans "
+                              "valeur compte comme « rien fait ».", icon=":material/replay:")
+                if auto:
+                    st.caption("Décidés par le modèle (jamais notés pour ce bassin) : "
+                               + ", ".join(auto) + ". Si la ferme les a faits autrement, le "
+                               "calage en sera faussé : notez-les.")
                 if n_pes < 4:
                     st.warning("Moins de 4 pesées : la croissance ne peut pas être calée "
                                "sérieusement.", icon=":material/warning:")
@@ -2638,7 +2651,9 @@ def _calage_page() -> None:
 def _resultat_calage(job: dict[str, Any], email: str, droits: frozenset[str]) -> None:
     r = job["resultat"]
     st.caption(f"Bassin **{r['bassin']}** · {r['duree_d']} j · {r['n_mesures']} mesures · "
-               f"aliment noté {r['jours_aliment']} j · empreinte des données `{r['empreinte']}`")
+               f"aliment noté {r['jours_aliment']} j · apports rejoués : "
+               f"{', '.join(terrain.PAR_CLE[k].libelle.lower() for k in r.get('actions_rejouees', [])) or 'aucun'}"
+               f" · empreinte des données `{r['empreinte']}`")
     if r.get("retrouves"):
         ok = sum(1 for x in r["retrouves"] if x["retrouve"])
         n = len(r["retrouves"])
