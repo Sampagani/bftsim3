@@ -281,8 +281,13 @@ FICHE: tuple[Champ, ...] = (
     Champ("ration_pct", "Ration (en % de la table d'alimentation)", "nombre", "Alimentation",
           "%", 60, 100, 1, dv="ration", facteur=0.01,
           aide="82 % par défaut : le pilote l'ajuste ensuite selon l'eau."),
+    Champ("monnaie", "Monnaie des prix", "choix", "Économie", dv="monnaie",
+          choix=(("", "Non précisée"), ("DZD", "Dinar algérien (DZD)"), ("TND", "Dinar tunisien (TND)"),
+                 ("EUR", "Euro (EUR)"), ("USD", "Dollar (USD)")),
+          aide="Celle du responsable de la ferme par défaut. Les prix ne sont pas convertis."),
     Champ("prix_aliment", "Prix de l'aliment", "nombre", "Économie", "par kg", 0, 5000, 0.05,
-          dv="fee_price"),
+          dv="fee_price", aide="Prix de l'aliment par défaut. Les aliments par tranche de poids "
+                               "du responsable de la ferme gardent leurs propres prix."),
     Champ("carbone", "Source de carbone", "choix", "Floc", dv="carbon", choix=()),
     Champ("ratio_cn", "Rapport C:N visé", "nombre", "Floc", "g DCO/g N", 8, 25, 0.5,
           dv="ratio_cn", aide="Laisser la valeur par défaut si vous ne savez pas."),
@@ -324,16 +329,53 @@ def _dash():
     return dashboard_advanced
 
 
-def _defauts_dv() -> dict[str, Any]:
+def _defauts_dv(ferme_id: int | None = None, path: Path | None = None) -> dict[str, Any]:
+    """Réglages par défaut ; avec ``ferme_id`` : prix et monnaie du responsable de la ferme
+    (le compte qui l'a créée), s'il en a gardé."""
     d = _dash()
     base = d._base_config(d.DEFAULT_YAML)
-    return d._widget_defaults(base, None)
+    dv = d._widget_defaults(base, None)
+    dv["monnaie"] = ""
+    resp = responsable(ferme_id, path) if ferme_id is not None else ""
+    if resp:
+        dv.update(d._mes_prix(resp))
+        dv["monnaie"] = d._ma_monnaie(resp)
+        dv["molasses_price"] = dv.get(f"{dv['carbon']}_price", dv["molasses_price"])
+    return dv
 
 
-def schema_fiche() -> list[dict[str, Any]]:
+def responsable(ferme_id: int, path: Path | None = None) -> str:
+    """Compte responsable de la ferme : celui qui l'a créée."""
+    f = ferme(ferme_id, path)
+    return str(f["cree_par"] or "") if f else ""
+
+
+def aliments_du_responsable(ferme_id: int, path: Path | None = None) -> dict[str, Any] | None:
+    """Programme d'aliments du responsable et les aliments qu'il utilise (None : par défaut)."""
+    from bftsim3 import aliments as al
+    from bftsim3 import store
+
+    resp = responsable(ferme_id, path)
+    if not resp:
+        return None
+    try:
+        gardes = store.aliments_de(resp)
+    except Exception:
+        return None
+    prog = gardes.get("programme") or []
+    cat = {a["nom"]: a for a in gardes.get("aliments") or [] if a.get("nom")}
+    if not prog or al.est_defaut(prog) or al.controler_programme(prog, list(cat)):
+        return None
+    utilises = {t["aliment"] for t in prog if t["aliment"] != al.DEFAUT}
+    return {"programme": [dict(t) for t in prog],
+            "catalogue": {n: dict(cat[n]) for n in sorted(utilises)}}
+
+
+def schema_fiche(ferme_id: int | None = None) -> list[dict[str, Any]]:
     """Champs de la fiche avec leurs valeurs par défaut (l'app mobile construit son formulaire
-    à partir de cette liste)."""
-    dv = _defauts_dv()
+    à partir de cette liste). Avec ``ferme_id`` : préremplie avec les prix et la monnaie du
+    responsable de la ferme."""
+    dv = _defauts_dv(ferme_id)
     out = []
     for c in FICHE:
         r = asdict(c)
@@ -354,13 +396,16 @@ def schema_fiche() -> list[dict[str, Any]]:
     return out
 
 
-def valider_fiche(entree: Mapping[str, Any]) -> dict[str, Any]:
+def valider_fiche(entree: Mapping[str, Any], ferme_id: int | None = None) -> dict[str, Any]:
     """Fiche complète (valeurs par défaut ajoutées) ; lève ValueError avec tous les problèmes."""
-    defauts = {c["cle"]: c["defaut"] for c in schema_fiche()}
+    defauts = {c["cle"]: c["defaut"] for c in schema_fiche(ferme_id)}
     fiche: dict[str, Any] = {}
     erreurs: list[str] = []
     for c in FICHE:
         v = entree.get(c.cle, defauts.get(c.cle))
+        if c.cle == "monnaie" and (v is None or not str(v).strip()):
+            fiche[c.cle] = ""                    # monnaie non précisée : permise
+            continue
         if v is None or (isinstance(v, str) and not v.strip()):
             erreurs.append(f"{c.libelle} : manquant")
             continue
@@ -417,6 +462,10 @@ def params_depuis_fiche(fiche: Mapping[str, Any], precision: str = "Standard") -
         dv[f"{dv['carbon']}_price"] = float(fiche["prix_carbone"])
     dv["duration"] = int(fiche["duree_j"])
     dv["precision"] = precision
+    dv["monnaie"] = str(fiche.get("monnaie") or "")
+    al = fiche.get("aliments")                  # programme copié à la création du bassin
+    if al:
+        dv["programme"], dv["catalogue"] = al["programme"], al.get("catalogue") or {}
     return d._build_params(dv, d.DEFAULT_YAML, base)
 
 
@@ -431,7 +480,10 @@ def creer_bassin(ferme_id: int, entree: Mapping[str, Any], *, par: str = "",
     """Enregistre un bassin et sa fiche ; renvoie son identifiant (``F<ferme>-<NOM>``)."""
     if ferme(ferme_id, path) is None:
         raise ValueError(f"ferme {ferme_id} introuvable")
-    fiche = valider_fiche(entree)
+    fiche = valider_fiche(entree, ferme_id)
+    al = aliments_du_responsable(ferme_id, path)
+    if al is not None:                           # figé avec la fiche, donc avec le plan
+        fiche["aliments"] = al
     bassin = f"F{ferme_id}-{_slug(fiche['nom'])}"
     with _Db(path) as con:
         if con.execute("SELECT 1 FROM bassins_ferme WHERE bassin = ? OR (ferme_id = ? AND nom = ?)",
@@ -656,6 +708,7 @@ def construire_plan(data: Mapping[str, Any], duree: int, repas: tuple[float, ...
         "fcr": _num(np.asarray(data["fcr"], dtype=float)[idx[-1]], 3),
         "marge": _num(eco.get("net_margin", float("nan")), 0),
         "libelle_marge": eco.get("margin_label", ""),
+        "monnaie": str((data.get("meta") or {}).get("monnaie") or ""),
     }
     return {"duree_d": duree, "series": series,
             "unites": {c: (lib, u) for c, _, lib, u in SERIES},

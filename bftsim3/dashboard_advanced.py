@@ -4020,7 +4020,8 @@ def _dialogue_prix_plan(email: str, b: dict[str, Any]) -> None:
 
     lignes = [{"Prix": c.libelle, "Valeur": fiche.get(c.cle), "Unité": c.unite,
                "Origine": "exemple" if _exemple(c.cle) else "fiche"}
-              for c in ferme.FICHE if c.groupe == "Économie"]
+              for c in ferme.FICHE if c.groupe == "Économie" and c.type == "nombre"]
+    st.markdown(f"**Monnaie** : {libelle_monnaie(fiche.get('monnaie'))}")
     st.dataframe(pd.DataFrame(lignes), hide_index=True, width="stretch",
                  column_config={"Valeur": st.column_config.NumberColumn(format="%.2f")})
     exemples = [x["Prix"] for x in lignes if x["Origine"] == "exemple"]

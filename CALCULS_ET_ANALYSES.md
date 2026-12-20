@@ -53,6 +53,9 @@ H₂S, CO₂, etc.
 ### E. Économie
 Prix de l'aliment (par produit), du carbone, du bicarbonate, du sel, de l'électricité, de l'eau,
 des alevins et du poisson vendu. Coût fixe par jour.
+Chaque compte a sa monnaie (DZD, TND, EUR, USD ; aucune conversion) et ses prix ; ils sont
+montrés avant chaque calcul. Un bassin de ferme part de ceux du responsable de la ferme et
+garde ceux de son plan.
 
 ### F. Calcul numérique
 Précision du solveur, pas de temps, fréquence d'enregistrement.

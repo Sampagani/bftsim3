@@ -370,3 +370,49 @@ def test_plan_calcule_entre_au_journal_economique(db):
     assert x["origine"] == "plan de bassin" and b in x["nom"]
     assert x["prix"]["Poisson vendu"] == 4.5 and x["duree_d"] == 30
     assert x["chiffre_affaires"] > 0
+
+
+def test_fiche_preremplie_par_le_responsable_et_plan_fige(db, monkeypatch):
+    """Phase E : fiche aux prix, à la monnaie et aux aliments du responsable ; plan figé."""
+    from fastapi.testclient import TestClient
+
+    from bftsim3 import aliments as al
+    from bftsim3 import api, journal_eco, store
+
+    monkeypatch.setattr(ferme, "params_depuis_fiche",
+                        lambda f, precision="Standard", _o=ferme.params_depuis_fiche: _o(f, "Rapide"))
+    chef = "chef@ferme.org"
+    fid = ferme.creer_ferme("Ferme du lac", par=chef)
+    store.enregistrer_prix(chef, {"f_price": 750.0, "fee_price": 160.0, "kwh_price": 12.0},
+                           "DZD")
+    ex = al.exemples(180.0)
+    store.enregistrer_aliments(chef, aliments=ex, programme=[
+        {"jusqu_a_g": 30.0, "aliment": ex[0]["nom"]},
+        {"jusqu_a_g": None, "aliment": al.DEFAUT}])
+
+    h = {"Authorization": "Bearer " + ferme.creer_acces(fid, "Ali")}
+    cl = TestClient(api.app)
+    schema = {c["cle"]: c["defaut"] for c in cl.get("/api/fiche", headers=h).json()}
+    assert schema["monnaie"] == "DZD" and schema["prix_poisson"] == 750.0
+    assert schema["prix_aliment"] == 160.0 and schema["prix_kwh"] == 12.0
+    assert {c["cle"]: c["defaut"] for c in ferme.schema_fiche()}["monnaie"] == ""   # sans ferme
+
+    r = cl.post("/api/bassins", json=_fiche(duree=30), headers=h)
+    assert r.status_code == 201 and r.json()["monnaie"] == "DZD"
+    b = r.json()["bassin"]
+    fiche = ferme.bassin_de_ferme(b, None)["fiche"]
+    assert fiche["aliments"]["programme"][0]["aliment"] == ex[0]["nom"]
+    _calculer(b)
+    resume = cl.get(f"/api/bassins/{b}/plan", headers=h).json()["contenu"]["resume"]
+    assert resume["monnaie"] == "DZD"
+    (j,) = journal_eco.lire()
+    assert j["prix"]["Poisson vendu"] == 750.0 and j["monnaie"] == "DZD"
+    assert [t["aliment"] for t in j["programme"]] == [ex[0]["nom"], al.DEFAUT]
+
+    # Le responsable change ses prix : le plan déjà calculé ne bouge pas, un nouveau bassin suit.
+    pid = int(ferme.plan_reference(b)["id"])
+    store.enregistrer_prix(chef, {"f_price": 800.0}, "DZD")
+    assert ferme.contenu_plan(pid)["resume"] == resume
+    assert ferme.bassin_de_ferme(b, None)["fiche"]["prix_poisson"] == 750.0
+    r2 = cl.post("/api/bassins", json=_fiche(nom="Bassin 2", duree=30), headers=h)
+    assert ferme.bassin_de_ferme(r2.json()["bassin"], None)["fiche"]["prix_poisson"] == 800.0

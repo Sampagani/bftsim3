@@ -183,21 +183,42 @@ dans ce document quand elle sera terminée et testée.
 - Tests : `tests/test_journal_eco.py` (deux prix, deux lignes, écart de marge égal à l'écart de
   chiffre d'affaires ; chacun ses calculs), `test_plan_calcule_entre_au_journal_economique`.
 
-## Phase E : fiche bassin, app mobile, tests et documentation (≈ 1 jour)
+## Phase E : fiche bassin, app mobile, tests et documentation (≈ 1 jour) — **fait** (20/12/2026)
 
-### E1 (point 5). Fiche bassin préremplie
+### E1 (point 5). Fiche bassin préremplie — **fait**
 - La fiche d'un nouveau bassin reprend la monnaie, les prix et les aliments du responsable de la
   ferme. Il ne change que ce qui diffère pour ce bassin.
 - Le plan figé du bassin garde sa monnaie et ses prix, même si le responsable change les siens
   ensuite.
 
-### E2 (point 6). App mobile
+### E2 (point 6). App mobile — **fait**
 - La monnaie s'affiche avec la marge et les coûts du plan (« Marge 2 340 TND »).
 - L'API envoie la monnaie avec le résumé du bassin.
 
-### E3 (point 7). Tests et documentation
+### E3 (point 7). Tests et documentation — **fait**
 - Tests de chaque phase (voir les critères « Fait quand »), et suite complète au vert.
 - README, `CALCULS_ET_ANALYSES.md` et ce plan mis à jour.
+
+### Ce qui a été livré dans la phase E
+- Le **responsable d'une ferme** est le compte qui l'a créée. Le formulaire « nouveau bassin »
+  de l'app mobile (`/api/fiche`) est prérempli avec sa monnaie et ses prix (« Mes prix ») ;
+  l'éleveur ne change que ce qui diffère. Nouveau champ **Monnaie des prix** (« Non précisée »
+  possible).
+- À la création du bassin, le **programme d'aliments** du responsable (tranches et aliments
+  utilisés, avec leurs prix) est copié dans la fiche. Le plan est calculé avec, puis figé :
+  si le responsable change ensuite ses prix ou ses aliments, le plan déjà calculé ne bouge pas ;
+  seuls les nouveaux bassins prennent les nouveaux prix.
+- La monnaie est dans le résumé du plan et dans la réponse de l'API pour chaque bassin ; l'app
+  mobile (web et Expo) l'affiche après la marge (« Marge … 2 340 DZD »). La fenêtre « Relancer le
+  calcul du plan » du tableau de bord affiche la monnaie de la fiche.
+- Tests : `test_fiche_preremplie_par_le_responsable_et_plan_fige` (`tests/test_ferme.py`) ;
+  suite complète : 103 tests au vert, autotest du tableau de bord OK, app Expo compilée
+  (`tsc --noEmit`).
+
+## Bilan
+Les cinq phases sont faites. Chaque compte a sa monnaie, ses prix et ses aliments ; chaque
+calcul montre les prix avant de partir et laisse une ligne dans le journal économique ; les
+bassins des fermes partent des prix de leur responsable et gardent ceux de leur plan.
 
 ---
 

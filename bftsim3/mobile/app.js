@@ -304,7 +304,7 @@ async function ongletPlan() {
     <span>Survie</span><span class="v">${nombre(s.survie_pct, 1)} %</span>
     <span>Aliment total</span><span class="v">${nombre(s.aliment_total_kg, 0)} kg</span>
     <span>Indice de conversion (FCR)</span><span class="v">${nombre(s.fcr, 2)}</span>
-    <span>${esc(s.libelle_marge || "Marge")}</span><span class="v">${nombre(s.marge, 0)}</span></div>
+    <span>${esc(s.libelle_marge || "Marge")}</span><span class="v">${nombre(s.marge, 0)}${s.monnaie ? " " + esc(s.monnaie) : ""}</span></div>
     <p class="gris">Plan calculé le ${esc((r.plan.pret_le || "").slice(0, 10))} et figé. Ce sont des valeurs théoriques d'un modèle pas encore validé sur votre ferme : vos mesures servent justement à le vérifier.</p>
     <h2>Semaine par semaine</h2><div class="carte"><table><tr><th>Semaine</th><th>Aliment (kg)</th><th>Carbone (kg)</th><th>Poids fin (g)</th></tr>`;
   for (let w = 0; w * 7 < c.length; w++) {

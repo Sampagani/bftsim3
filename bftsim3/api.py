@@ -135,7 +135,7 @@ def lier(corps: Liaison, request: Request) -> dict[str, Any]:
 
 @app.get("/api/fiche")
 def fiche_schema(a: dict[str, Any] = Depends(acces)) -> list[dict[str, Any]]:
-    return ferme.schema_fiche()
+    return ferme.schema_fiche(int(a["ferme_id"]))    # prix et monnaie du responsable
 
 
 @app.get("/api/mesures")
@@ -148,6 +148,7 @@ def mesures_schema(a: dict[str, Any] = Depends(acces)) -> list[dict[str, Any]]:
 def _resume_bassin(b: dict[str, Any]) -> dict[str, Any]:
     ref = ferme.plan_reference(b["bassin"])
     return {"bassin": b["bassin"], "nom": b["nom"], "fiche": b["fiche"],
+            "monnaie": str(b["fiche"].get("monnaie") or ""),
             "jour": ferme.jour_du_cycle(b),
             "plan": None if ref is None else {k: ref.get(k) for k in
                                               ("id", "statut", "message", "progression",

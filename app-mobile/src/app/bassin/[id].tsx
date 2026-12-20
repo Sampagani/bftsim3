@@ -335,7 +335,7 @@ function OngletPlan({ bassin }: { bassin: string }) {
               ['Poids moyen final', avecUnite(s.poids_final_g, 'g', 0)],
               ['Biomasse finale', avecUnite(s.biomasse_finale_kg, 'kg', 0)],
               ['Aliment total', avecUnite(s.aliment_total_kg, 'kg', 0)],
-              [s.libelle_marge || 'Marge', nombre(s.marge, 0)],
+              [s.libelle_marge || 'Marge', nombre(s.marge, 0) + (s.monnaie ? '\u202f' + s.monnaie : '')],
             ]}
           />
         </Card>
