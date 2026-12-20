@@ -21,6 +21,20 @@ _DEFAULT_CARBON_PRICES: dict[str, float] = {
 }
 
 
+# Monnaies proposées à l'utilisateur. Aucune conversion : l'application n'a pas de taux de change.
+MONNAIES: dict[str, str] = {
+    "DZD": "Dinar algérien (DZD)",
+    "TND": "Dinar tunisien (TND)",
+    "EUR": "Euro (EUR)",
+    "USD": "Dollar (USD)",
+}
+
+
+def libelle_monnaie(code: str | None) -> str:
+    """Code affiché après un montant ; « monnaie non précisée » pour un ancien résultat."""
+    return code if code in MONNAIES else "monnaie non précisée"
+
+
 def compute_economics(
     res: RunResult,
     cfg: ScenarioConfig,

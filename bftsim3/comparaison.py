@@ -21,8 +21,8 @@ INDICATEURS: tuple[tuple[str, str, str, int, int], ...] = (
     ("fcr", "FCR ingéré", "", 3, -1),
     ("survie", "Survie", "%", 1, +1),
     ("aliment", "Aliment distribué", "kg", 0, 0),
-    ("marge", "Marge", "u. éco.", 0, +1),
-    ("cout_kg", "Coût par kg de poisson", "u. éco./kg", 2, -1),
+    ("marge", "Marge", "¤", 0, +1),
+    ("cout_kg", "Coût par kg de poisson", "¤/kg", 2, -1),
     ("kwh_kg", "Électricité par kg", "kWh/kg", 2, -1),
     ("o2_min", "O₂ minimum", "mg/L", 2, +1),
     ("nh3_max", "NH₃ libre maximum", "mg N/L", 3, -1),
@@ -36,6 +36,24 @@ INDICATEURS: tuple[tuple[str, str, str, int, int], ...] = (
     ("purges", "Nombre de purges", "", 0, 0),
 )
 LIBELLES = {k: lab for k, lab, *_ in INDICATEURS}
+# Indicateurs exprimés dans une monnaie : « ¤ » dans l'unité est remplacé par le code de monnaie.
+MONETAIRES = tuple(k for k, _, unite, *_ in INDICATEURS if "¤" in unite)
+
+
+def monnaie_de(data: Mapping[str, Any]) -> str:
+    """Code de monnaie d'un résultat ("" pour un résultat d'avant le choix de la monnaie)."""
+    return str((data.get("meta") or {}).get("monnaie") or "")
+
+
+def monnaie_commune(codes: Sequence[str]) -> str | None:
+    """Le code si tous les résultats ont la même monnaie précisée, sinon None."""
+    uniques = set(codes)
+    return uniques.pop() if len(uniques) == 1 and "" not in uniques else None
+
+
+def unite(unite_brute: str, monnaie: str | None) -> str:
+    """Unité affichée : « ¤ » remplacé par la monnaie (ou par « monnaie » si elle varie)."""
+    return unite_brute.replace("¤", monnaie or "monnaie")
 
 # Courbes proposées : colonne de data["frame"] -> libellé avec unité
 COURBES: dict[str, str] = {
@@ -108,13 +126,15 @@ def indicateurs(data: Mapping[str, Any], cfgp: Mapping[str, Any]) -> dict[str, f
     }
 
 
-def tableau_indicateurs(resultats: Sequence[tuple[str, Mapping[str, float]]]) -> pd.DataFrame:
+def tableau_indicateurs(resultats: Sequence[tuple[str, Mapping[str, float]]],
+                        monnaie: str | None = None) -> pd.DataFrame:
     """Une ligne par indicateur, une colonne par scénario, puis l'écart (%) de chaque scénario
-    au premier, qui sert de référence."""
+    au premier, qui sert de référence. ``monnaie`` : code commun aux résultats, ou None."""
     noms = [n for n, _ in resultats]
     lignes = []
-    for cle, lab, unite, _, _ in INDICATEURS:
-        ligne: dict[str, Any] = {"indicateur": f"{lab} ({unite})" if unite else lab}
+    for cle, lab, brute, _, _ in INDICATEURS:
+        u = unite(brute, monnaie)
+        ligne: dict[str, Any] = {"indicateur": f"{lab} ({u})" if u else lab}
         ref = resultats[0][1].get(cle, float("nan"))
         for nom, ind in resultats:
             ligne[nom] = ind.get(cle, float("nan"))
@@ -128,11 +148,13 @@ def tableau_indicateurs(resultats: Sequence[tuple[str, Mapping[str, float]]]) ->
     return df[["indicateur"] + noms + [c for c in df.columns if c.startswith("écart ")]]
 
 
-def meilleur(resultats: Sequence[tuple[str, Mapping[str, float]]]) -> dict[str, str]:
-    """Pour chaque indicateur orienté, le nom du scénario le meilleur (égalité : aucun)."""
+def meilleur(resultats: Sequence[tuple[str, Mapping[str, float]]],
+             ignorer: Sequence[str] = ()) -> dict[str, str]:
+    """Pour chaque indicateur orienté, le nom du scénario le meilleur (égalité : aucun).
+    ``ignorer`` : indicateurs sans gagnant (montants dans des monnaies différentes)."""
     out: dict[str, str] = {}
     for cle, _, _, chiffres, sens in INDICATEURS:
-        if sens == 0:
+        if sens == 0 or cle in ignorer:
             continue
         vals = [(round(ind.get(cle, float("nan")), chiffres), nom) for nom, ind in resultats]
         vals = [(v, n) for v, n in vals if math.isfinite(v)]

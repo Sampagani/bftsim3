@@ -58,7 +58,8 @@ CREATE INDEX IF NOT EXISTS journal_horodatage ON journal (horodatage);
 CREATE TABLE IF NOT EXISTS prix_utilisateur (
     email   TEXT PRIMARY KEY,
     prix    TEXT NOT NULL,
-    maj_le  TEXT NOT NULL
+    maj_le  TEXT NOT NULL,
+    monnaie TEXT NOT NULL DEFAULT ''
 );
 """
 
@@ -144,6 +145,14 @@ def utilisateurs(path: Path | None = None) -> list[dict[str, object]]:
     return [dict(r) for r in rows]
 
 
+def monnaie_de(email: str, path: Path | None = None) -> str:
+    """Monnaie choisie par ce compte ("" s'il n'en a pas encore choisi)."""
+    with connexion(path) as con:
+        r = con.execute("SELECT monnaie FROM prix_utilisateur WHERE email = ?",
+                        (_norm(email),)).fetchone()
+    return str(r["monnaie"]) if r else ""
+
+
 def prix_de(email: str, path: Path | None = None) -> dict[str, float]:
     """Prix des intrants que ce compte a saisis (vide s'il n'en a jamais saisi)."""
     with connexion(path) as con:
@@ -157,15 +166,16 @@ def prix_de(email: str, path: Path | None = None) -> dict[str, float]:
         return {}
 
 
-def enregistrer_prix(email: str, prix: dict[str, float], path: Path | None = None) -> None:
-    """Garde les prix d'un compte : chaque utilisateur a les siens."""
+def enregistrer_prix(email: str, prix: dict[str, float], monnaie: str = "",
+                     path: Path | None = None) -> None:
+    """Garde les prix et la monnaie d'un compte : chaque utilisateur a les siens."""
     propres = {str(k): float(v) for k, v in prix.items()}
     with connexion(path) as con:
-        con.execute("INSERT INTO prix_utilisateur (email, prix, maj_le) VALUES (?, ?, ?) "
-                    "ON CONFLICT(email) DO UPDATE SET prix = excluded.prix, "
-                    "maj_le = excluded.maj_le",
+        con.execute("INSERT INTO prix_utilisateur (email, prix, maj_le, monnaie) "
+                    "VALUES (?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET prix = excluded.prix, "
+                    "maj_le = excluded.maj_le, monnaie = excluded.monnaie",
                     (_norm(email) or "local", json.dumps(propres, sort_keys=True),
-                     _maintenant()))
+                     _maintenant(), str(monnaie or "")))
 
 
 def journaliser(email: str, action: str, detail: str = "", path: Path | None = None) -> None:

@@ -31,15 +31,15 @@ dans ce document quand elle sera terminée et testée.
 
 ---
 
-## Phase A : monnaie et prix gardés (≈ 1 jour)
+## Phase A : monnaie et prix gardés (≈ 1 jour) — **fait** (20/12/2026)
 
-### A1. Case « Garder ces prix comme les miens »
+### A1. Case « Garder ces prix comme les miens » — **fait**
 - Sous Mes prix, une case cochée par défaut.
 - Décochée : le calcul utilise les prix affichés **sans** remplacer les prix gardés du compte (test
   « et si l'aliment montait ? »).
 - *Fait quand* : un test vérifie que les prix gardés ne bougent pas quand la case est décochée.
 
-### A2. Monnaie par compte
+### A2. Monnaie par compte — **fait**
 - Liste de choix en tête de Mes prix : DZD, TND, EUR, USD. Gardée avec les prix du compte.
 - La monnaie s'affiche partout où il y a un montant :
   - simulateur : marge, coût par kg, graphique des coûts par poste, onglet Synthèse, export CSV ;
@@ -52,13 +52,22 @@ dans ce document quand elle sera terminée et testée.
 - *Fait quand* : chaque montant affiché porte sa monnaie ; un test le vérifie sur la Synthèse et
   sur Comparer.
 
-### A3. Monnaie enregistrée avec chaque résultat, contrôle dans Comparer
+### A3. Monnaie enregistrée avec chaque résultat, contrôle dans Comparer — **fait**
 - Chaque résultat enregistré garde sa monnaie. Les anciens résultats sont marqués « monnaie non
   précisée ».
 - Comparer : si les résultats choisis n'ont pas tous la même monnaie, un avertissement s'affiche,
   et **aucun « meilleur » n'est désigné** sur la marge et les coûts. Les indicateurs techniques
   (poids, FCR, survie, O₂…) restent comparés.
 - *Fait quand* : un test compare un résultat en DZD et un en EUR et vérifie l'avertissement.
+
+### Trouvé et corrigé pendant la phase A
+- **Plafonds des prix trop bas pour le dinar algérien** : le prix du poisson était limité à 50 par
+  kg, alors qu'il se compte en centaines de DZD. Les plafonds conviennent maintenant aux 4
+  monnaies (poisson jusqu'à 10 000 par kg, etc.), dans Mes prix comme dans la fiche du bassin.
+- **Comparer, Sensibilité et Optimisation ignoraient Mes prix** : ils repartaient des prix
+  d'exemple du scénario. Ils utilisent maintenant les prix et la monnaie du compte.
+- Sans monnaie choisie, un avertissement le demande ; le calcul reste possible, les montants
+  s'affichent alors sans unité (la vérification avant calcul de la phase C le rappellera).
 
 ## Phase B : un aliment et un prix par tranche de poids (≈ 2 jours)
 

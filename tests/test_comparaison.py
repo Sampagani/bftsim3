@@ -87,3 +87,30 @@ def test_moyenne_journaliere_et_couleurs():
     assert list(tj) == [0.5, 1.5, 2.5] and np.allclose(yj, 5.0)
     spec = cmp.spec_superposee([("A", t, y), ("B", t, y)], "", journalier=True)
     assert len(spec["series"][0]["data"]) == 3 and len(set(spec["color"])) == 4
+
+
+def test_monnaies_dans_la_comparaison():
+    assert cmp.monnaie_commune(["DZD", "DZD"]) == "DZD"
+    assert cmp.monnaie_commune(["DZD", "EUR"]) is None
+    assert cmp.monnaie_commune(["", ""]) is None                 # ancien résultat : non précisée
+    a = {k: 1.0 for k, *_ in cmp.INDICATEURS}
+    b = dict(a, marge=5.0, cout_kg=0.5, w_final=2.0)
+    assert set(cmp.meilleur([("A", a), ("B", b)])) >= {"marge", "cout_kg"}
+    sans = cmp.meilleur([("A", a), ("B", b)], ignorer=cmp.MONETAIRES)
+    assert "marge" not in sans and "cout_kg" not in sans and sans["w_final"] == "B"
+    lib = list(cmp.tableau_indicateurs([("A", a), ("B", b)], "TND")["indicateur"])
+    assert "Marge (TND)" in lib and "Coût par kg de poisson (TND/kg)" in lib
+    lib = list(cmp.tableau_indicateurs([("A", a), ("B", b)])["indicateur"])
+    assert "Marge (monnaie)" in lib
+    assert not any("u. éco" in x for x in lib)
+
+
+def test_comparer_avec_mes_prix_et_monnaie(db):
+    import bftsim3.dashboard_advanced as dash
+    store.enregistrer_prix("ch@x.org", {"f_price": 750.0, "fee_price": 160.0}, "DZD")
+    (_, p), = dash._params_compares([dash.DEFAULT_SCENARIO], [], 10, "Rapide", "ch@x.org")
+    assert p["monnaie"] == "DZD" and p["sections"]["eco"]["fish_per_kg"] == 750.0
+    (_, p0), = dash._params_compares([dash.DEFAULT_SCENARIO], [], 10, "Rapide")
+    assert p0["monnaie"] == "" and p0["sections"]["eco"]["fish_per_kg"] != 750.0
+    data, _ = dash._simulate(p, p["yaml"])
+    assert cmp.monnaie_de(data) == "DZD"

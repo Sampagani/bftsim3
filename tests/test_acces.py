@@ -97,12 +97,16 @@ def test_connexion_configuree_exige_un_compte(db):
 
 
 def test_chaque_compte_saisit_ses_prix(db, monkeypatch):
-    store.enregistrer_prix("A@ferme.org", {"f_price": 9.5, "salt_price": 0.3})
+    store.enregistrer_prix("A@ferme.org", {"f_price": 9.5, "salt_price": 0.3}, "TND")
     assert store.prix_de("a@ferme.org") == {"f_price": 9.5, "salt_price": 0.3}
-    assert store.prix_de("b@ferme.org") == {}                 # chacun les siens
+    assert store.monnaie_de("a@ferme.org") == "TND"
+    assert store.prix_de("b@ferme.org") == {} and store.monnaie_de("b@ferme.org") == ""
 
     at = _app(db, monkeypatch, "operateur")
     assert "Mes prix" in _expanders(at)                       # visible même pour l'opérateur
+    monnaie = next(sb for sb in at.sidebar.selectbox if sb.label == "Monnaie")
+    assert monnaie.value is None                              # à choisir
+    monnaie.set_value("DZD")
     prix = {n.label: n for n in at.sidebar.number_input}
     assert {"Mélasse (par kg)", "Bicarbonate (par kg)", "Sel (par kg)",
             "Charges fixes et main-d'œuvre (par jour)"} <= set(prix)
@@ -116,8 +120,23 @@ def test_chaque_compte_saisit_ses_prix(db, monkeypatch):
     assert gardes["f_price"] == 7.25 and gardes["alk_price"] == 1.4
     eco = at.session_state["params"]["sections"]["eco"]
     assert eco["fish_per_kg"] == 7.25 and eco["alk_per_kg"] == 1.4
+    assert at.session_state["params"]["monnaie"] == "DZD" and store.monnaie_de("local") == "DZD"
+    assert any("DZD" in str(m.value) for m in at.metric)      # marge affichée avec sa monnaie
 
     # Nouvelle session : les prix gardés reviennent par défaut.
     at2 = _app(db, monkeypatch, "operateur")
     prix2 = {n.label: n.value for n in at2.sidebar.number_input}
     assert prix2["Poisson vendu (par kg)"] == 7.25 and prix2["Bicarbonate (par kg)"] == 1.4
+    assert next(sb for sb in at2.sidebar.selectbox if sb.label == "Monnaie").value == "DZD"
+
+    # Prix « pour voir » : case décochée, le calcul les utilise sans remplacer les miens.
+    prix2 = {n.label: n for n in at2.sidebar.number_input}
+    prix2["Aliment (par kg)"].set_value(3.5)
+    next(c for c in at2.sidebar.checkbox if c.label == "Garder ces prix comme les miens"
+         ).uncheck()
+    at2.sidebar.select_slider[0].set_value(10)
+    at2.sidebar.button[0].click()
+    at2.run()
+    assert not at2.exception, at2.exception
+    assert at2.session_state["params"]["sections"]["eco"]["feed_per_kg"] == 3.5
+    assert store.prix_de("local").get("fee_price") != 3.5

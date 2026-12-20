@@ -39,7 +39,7 @@ from bftsim3 import store
 from bftsim3 import terrain
 from bftsim3.biology import CARBON_SOURCES, BioParams
 from bftsim3.chemistry import MOLAR_MASS_P, co2_sat_weiss, o2_sat_bk, pka_h2s, pka_nh4, speciate_newton
-from bftsim3.economics import compute_economics, run_from_config
+from bftsim3.economics import MONNAIES, compute_economics, libelle_monnaie, run_from_config
 from bftsim3.scenario import ScenarioConfig, load_scenario_v2
 from bftsim3.states import PARTICULATE_COD, S, tss_gMS_m3
 
@@ -288,7 +288,8 @@ def _simulate(params: dict[str, Any], yaml_path: str,
         "meta": {"elapsed_s": float(res.elapsed_s), "purges": int(res.n_purges),
                  "exchanges": int(res.n_exchanges), "drains": int(res.n_drains),
                  "nan": int(res.nan_count), "n_ts": int(len(t)),
-                 "duration_d": float(cfg.duration_d)},
+                 "duration_d": float(cfg.duration_d),
+                 "monnaie": str(params.get("monnaie") or "")},
         "warnings": list(cfg.warnings),
     }
     return data, _plain(cfg)
@@ -530,8 +531,8 @@ def _widget_defaults(base: ScenarioConfig, saved: dict[str, Any] | None) -> dict
         "rice_bran_price": float(base.eco.rice_bran_per_kg),
         "alk_price": float(base.eco.alk_per_kg),
         "salt_price": float(base.eco.salt_per_kg),
-        "fing_price": _clamp(eco_o.get("fingerling_price") or 0.0, 0.0, 5.0),
-        "fixed_day": _clamp(eco_o.get("fixed_cost_per_d") or 0.0, 0.0, 1000.0),
+        "fing_price": _clamp(eco_o.get("fingerling_price") or 0.0, 0.0, 1000.0),
+        "fixed_day": _clamp(eco_o.get("fixed_cost_per_d") or 0.0, 0.0, 1.0e7),
         "exch_on": base.exchange_no3_cible is not None,
         "exch_no3": int(_clamp(base.exchange_no3_cible or 150, 50, 250)),
         "exch_int": _clamp(base.exchange_interval_d, 1.0, 14.0),
@@ -635,6 +636,8 @@ def _build_params(v: dict[str, Any], yaml_path: str, base: ScenarioConfig) -> di
             "fingerling_price": float(v["fing_price"]),
             "fixed_cost_per_d": float(v["fixed_day"]),
         },
+        # Monnaie des prix ci-dessus (choix du compte) : affichée avec chaque montant.
+        "monnaie": str(v.get("monnaie") or ""),
     }
 
 
@@ -650,18 +653,19 @@ _CLES_EXPERTES = (
 # Prix des intrants : chaque compte saisit les siens (tous les rôles), gardés d'une simulation
 # à l'autre. (clé du formulaire, libellé, unité, maximum, pas)
 PRIX: tuple[tuple[str, str, str, float, float], ...] = (
-    ("f_price", "Poisson vendu", "par kg", 50.0, 0.05),
-    ("fee_price", "Aliment", "par kg", 20.0, 0.05),
-    ("fing_price", "Alevin", "par poisson", 5.0, 0.01),
-    ("molasses_price", "Mélasse", "par kg", 10.0, 0.01),
-    ("wheat_flour_price", "Farine de blé", "par kg", 10.0, 0.01),
-    ("wheat_bran_price", "Son de blé", "par kg", 10.0, 0.01),
-    ("rice_bran_price", "Son de riz", "par kg", 10.0, 0.01),
-    ("alk_price", "Bicarbonate", "par kg", 10.0, 0.01),
-    ("salt_price", "Sel", "par kg", 10.0, 0.01),
-    ("kwh_price", "Électricité", "par kWh", 2.0, 0.01),
-    ("water_price", "Eau", "par m³", 10.0, 0.05),
-    ("fixed_day", "Charges fixes et main-d'œuvre", "par jour", 1000.0, 1.0),
+    # Plafonds larges : ils doivent convenir au dinar algérien comme à l'euro (≈ 1 : 150).
+    ("f_price", "Poisson vendu", "par kg", 10000.0, 0.05),
+    ("fee_price", "Aliment", "par kg", 5000.0, 0.05),
+    ("fing_price", "Alevin", "par poisson", 1000.0, 0.01),
+    ("molasses_price", "Mélasse", "par kg", 2000.0, 0.01),
+    ("wheat_flour_price", "Farine de blé", "par kg", 2000.0, 0.01),
+    ("wheat_bran_price", "Son de blé", "par kg", 2000.0, 0.01),
+    ("rice_bran_price", "Son de riz", "par kg", 2000.0, 0.01),
+    ("alk_price", "Bicarbonate", "par kg", 2000.0, 0.01),
+    ("salt_price", "Sel", "par kg", 2000.0, 0.01),
+    ("kwh_price", "Électricité", "par kWh", 500.0, 0.01),
+    ("water_price", "Eau", "par m³", 2000.0, 0.05),
+    ("fixed_day", "Charges fixes et main-d'œuvre", "par jour", 1.0e7, 1.0),
 )
 CLES_PRIX = tuple(k for k, *_ in PRIX)
 
@@ -673,6 +677,20 @@ def _mes_prix(email: str) -> dict[str, float]:
     except Exception:
         return {}
     return {k: _clamp(float(gardes[k]), 0.0, maxi) for k, _, _, maxi, _ in PRIX if k in gardes}
+
+
+def _ma_monnaie(email: str) -> str:
+    try:
+        code = store.monnaie_de(email)
+    except Exception:
+        return ""
+    return code if code in MONNAIES else ""
+
+
+def _m(d: dict[str, Any], suffixe: str = "") -> str:
+    """« 12 DZD » : monnaie d'un résultat, à mettre après un montant."""
+    code = str(d.get("meta", {}).get("monnaie") or "")
+    return f" {code}{suffixe}" if code in MONNAIES else ""
 
 
 def _journaliser(email: str, action: str, detail: str = "") -> None:
@@ -724,6 +742,7 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
         dv = _widget_defaults(base, saved)
         mes_prix = _mes_prix(email)
         dv.update(mes_prix)
+        dv["monnaie"] = _ma_monnaie(email)
         reference = _build_params(dv, yaml_path, base)
 
         last = st.session_state.get("params_origin")
@@ -765,8 +784,19 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                                           dv["ratio_cn"], 0.1)
 
             with st.expander("Mes prix", icon=":material/payments:"):
-                st.caption("Vos propres coûts, dans votre monnaie. Ils sont gardés pour vos "
-                           "prochaines simulations ; chaque compte a les siens."
+                codes = list(MONNAIES)
+                v["monnaie"] = st.selectbox(
+                    "Monnaie", codes, index=codes.index(dv["monnaie"]) if dv["monnaie"] in codes
+                    else None, format_func=MONNAIES.get, placeholder="Choisissez votre monnaie",
+                    help="Les prix sont ceux que vous saisissez : changer de monnaie ne les "
+                         "convertit pas. Vérifiez-les dans la nouvelle monnaie.")
+                if not v["monnaie"]:
+                    st.warning("Choisissez votre monnaie : sans elle, les montants s'affichent "
+                               "sans unité.", icon=":material/payments:")
+                elif dv["monnaie"] and v["monnaie"] != dv["monnaie"]:
+                    st.info("Les prix ne sont pas convertis : vérifiez-les dans la nouvelle "
+                            "monnaie.", icon=":material/currency_exchange:")
+                st.caption("Vos propres coûts. Chaque compte a les siens."
                            + ("" if mes_prix else " Valeurs d'exemple tant que vous n'avez "
                               "rien enregistré : remplacez-les par vos prix."))
                 cols = st.columns(2)
@@ -774,6 +804,10 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                     v[cle] = cols[i % 2].number_input(
                         f"{lib} ({unite})", 0.0, maxi, float(min(dv[cle], maxi)), pas,
                         format="%.2f" if pas < 1 else "%.0f")
+                v["_garder_prix"] = st.checkbox(
+                    "Garder ces prix comme les miens", True,
+                    help="Décochez pour tester un prix (« et si l'aliment montait ? ») sans "
+                         "remplacer vos prix habituels. Le résultat garde les prix testés.")
 
             if expert:
                 with st.expander("Système, aliment, économie", icon=":material/eco:"):
@@ -899,9 +933,11 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
         save_clicked = False
     if submitted or save_clicked:
         nouveaux = {k: float(v[k]) for k in CLES_PRIX}
-        if nouveaux != {k: float(dv[k]) for k in CLES_PRIX}:
+        change = (nouveaux != {k: float(dv[k]) for k in CLES_PRIX}
+                  or (v["monnaie"] or "") != dv["monnaie"])
+        if change and v.get("_garder_prix", True):
             try:
-                store.enregistrer_prix(email, nouveaux)
+                store.enregistrer_prix(email, nouveaux, v["monnaie"] or "")
             except Exception as exc:
                 st.toast(f"Prix non gardés : {exc}", icon=":material/warning:")
         params = _build_params(v, yaml_path, base)
@@ -950,7 +986,8 @@ def _kpis(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
     st.caption(f"{m['duration_d']:.0f} j simulés · {m['n_ts']} points · "
                f"{m['elapsed_s']:.2f} s de calcul · {m['purges']} purges · "
                f"{m['exchanges']} échanges · {m['drains']} curages · "
-               f"{eco.get('margin_label', 'marge').lower()} {_fmt(eco.get('net_margin'), '', 0)}")
+               f"{eco.get('margin_label', 'marge').lower()} {_fmt(eco.get('net_margin'), '', 0)}"
+               f"{_m(d)}")
     if m["nan"]:
         st.error(f"Simulation interrompue sur {m['nan']} valeur(s) non finie(s) : "
                  "résultats tronqués, ne pas conclure.")
@@ -1030,10 +1067,11 @@ def _bilans_block(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
 
         eco = d["eco"]
         for col, (label, value, tip) in zip(st.columns(4), [
-            (eco.get("margin_label", "Marge"), _fmt(eco.get("net_margin"), "", 0),
+            (eco.get("margin_label", "Marge"), _fmt(eco.get("net_margin"), "", 0) + _m(d),
              "Revenu poisson − coûts" + ("" if eco.get("costs_complete") else
                                          " (sans alevins ni frais fixes)")),
-            ("Coût / kg", _fmt(eco.get("cost_per_kg_fish"), "", 2), "Coût total / biomasse"),
+            ("Coût / kg", _fmt(eco.get("cost_per_kg_fish"), "", 2) + _m(d, "/kg"),
+             "Coût total / biomasse"),
             ("kWh / kg", _fmt(eco.get("kwh_per_kg_fish"), "", 2), "Énergie / biomasse"),
             ("Part du floc", _fmt(b["Part du floc dans l'énergie digestible (%)"], " %"),
              "Part de l'énergie digestible d'origine floc"),
@@ -1352,7 +1390,8 @@ def _audit(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
     costs = {k: v for k, v in eco.get("costs", {}).items() if not k.startswith("feed:")}
     if costs:
         table = pd.DataFrame({"Poste": list(costs), "Coût": list(costs.values())})
-        _bar_chart(table, "Poste", "Coût", "Postes de coût", horizontal=True,
+        _bar_chart(table, "Poste", "Coût", f"Postes de coût ({libelle_monnaie(d['meta'].get('monnaie'))})",
+                   horizontal=True,
                    height=60 + 30 * len(costs), fmt="%,.0f",
                    alt="Coût du cycle par poste")
 
@@ -1581,9 +1620,10 @@ def _md_bytes(d: dict[str, Any], cfgp: dict[str, Any]) -> str:
              "La croissance attribuée au floc est une estimation (part de l'énergie "
              "digestible), pas une mesure.", "",
              "## Économie", "",
-             f"- Chiffre d'affaires : {_fmt(eco.get('revenue'), '', 0)}",
-             f"- Coût total : {_fmt(eco.get('total_cost'), '', 0)}",
-             f"- {eco.get('margin_label', 'Marge')} : {_fmt(eco.get('net_margin'), '', 0)}",
+             f"- Monnaie : {libelle_monnaie(d['meta'].get('monnaie'))}",
+             f"- Chiffre d'affaires : {_fmt(eco.get('revenue'), '', 0)}{_m(d)}",
+             f"- Coût total : {_fmt(eco.get('total_cost'), '', 0)}{_m(d)}",
+             f"- {eco.get('margin_label', 'Marge')} : {_fmt(eco.get('net_margin'), '', 0)}{_m(d)}",
              f"- kWh/kg : {_fmt(eco.get('kwh_per_kg_fish'), '', 2)}", "",
              "## Réserves", "",
              "Simulation, pas une mesure : une cohorte agrégée, oxygène dissous résultat "
@@ -1961,6 +2001,7 @@ def _resultats_page() -> None:
         "Auteur": r["cree_par"], "Durée (j)": r["duree_d"],
         "Poids final (g)": r["indicateurs"].get("w_final"), "FCR": r["indicateurs"].get("fcr"),
         "Survie (%)": r["indicateurs"].get("survie"), "Marge": r["indicateurs"].get("marge"),
+        "Monnaie": r.get("monnaie") or "—",
         "O₂ min (mg/L)": r["indicateurs"].get("o2_min"),
         "Modèle": "actuel" if r["empreinte_modele"] == actuelle else "ancien",
         "Note": r["note"]} for r in liste])
@@ -2043,7 +2084,12 @@ def _reglages_scenario(nom: str) -> tuple[dict[str, Any], str, ScenarioConfig]:
 
 
 def _params_compares(choix: list[str], variantes: list[dict[str, Any]],
-                     duree: int | None, precision: str | None) -> list[tuple[str, dict[str, Any]]]:
+                     duree: int | None, precision: str | None,
+                     email: str | None = None) -> list[tuple[str, dict[str, Any]]]:
+    """Paramètres de chaque scénario ou variante. Avec ``email`` : prix et monnaie du compte
+    (Mes prix) à la place de ceux du scénario, comme sur la page Simulation."""
+    prix = _mes_prix(email) if email else {}
+    monnaie = _ma_monnaie(email) if email else ""
     out = []
     demandes = [(n, n, None, None) for n in choix] + [
         (v["nom"], v["base"], v["cle"], v["valeur"]) for v in variantes]
@@ -2055,6 +2101,8 @@ def _params_compares(choix: list[str], variantes: list[dict[str, Any]],
             dv["duration"] = duree
         if precision is not None:
             dv["precision"] = precision
+        dv.update(prix)
+        dv["monnaie"] = monnaie
         out.append((nom, _build_params(dv, yaml_path, base)))
     return out
 
@@ -2134,7 +2182,8 @@ def _comparer_page() -> None:
 
     if lancer:
         st.session_state["cmp_demande"] = _params_compares(
-            choix, variantes, duree if meme_duree else None, precision if meme_prec else None)
+            choix, variantes, duree if meme_duree else None, precision if meme_prec else None,
+            email)
         _journaliser(email, "comparaison",
                      " | ".join(n for n, _ in st.session_state["cmp_demande"]))
     demande: list[tuple[str, dict[str, Any]]] | None = st.session_state.get("cmp_demande")
@@ -2166,12 +2215,21 @@ def _afficher_comparaison(resultats: list[tuple[str, dict[str, Any], dict[str, A
             st.error(f"« {nom} » : simulation interrompue (valeurs non finies), ne pas conclure.",
                      icon=":material/error:")
     inds = [(nom, cmp.indicateurs(data, cfgp)) for nom, data, cfgp in resultats]
+    monnaies = [cmp.monnaie_de(data) for _, data, _ in resultats]
+    monnaie = cmp.monnaie_commune(monnaies)
+    if monnaie is None:
+        detail = ", ".join(f"« {nom} » : {libelle_monnaie(c)}"
+                           for (nom, _, _), c in zip(resultats, monnaies))
+        st.warning("Ces résultats ne sont pas tous dans la même monnaie précisée ("
+                   f"{detail}). La marge et le coût par kg ne sont pas comparables : aucun "
+                   "« meilleur » n'est désigné pour eux. Les indicateurs techniques restent "
+                   "comparables.", icon=":material/currency_exchange:")
 
     st.subheader("Indicateurs", anchor=False)
     st.caption(f"Écarts en % par rapport au premier scénario, « {inds[0][0]} ». "
                "La colonne « Meilleur » ne tient compte que de cet indicateur.")
-    df = cmp.tableau_indicateurs(inds)
-    best = cmp.meilleur(inds)
+    df = cmp.tableau_indicateurs(inds, monnaie)
+    best = cmp.meilleur(inds, ignorer=() if monnaie else cmp.MONETAIRES)
     df["Meilleur"] = [best.get(k, "") for k, *_ in cmp.INDICATEURS]
     config: dict[str, Any] = {"indicateur": st.column_config.TextColumn("Indicateur", pinned=True)}
     for nom, _ in inds:
@@ -2211,7 +2269,8 @@ def _afficher_comparaison(resultats: list[tuple[str, dict[str, Any], dict[str, A
 
 
 # --------------------------------------------------------------------------- calculs longs
-_LIB_IND = {k: f"{lab} ({u})" if u else lab for k, lab, u, *_ in cmp.INDICATEURS}
+_LIB_IND = {k: f"{lab} ({cmp.unite(u, None)})" if u else lab
+            for k, lab, u, *_ in cmp.INDICATEURS}
 
 
 def _droit_calculs() -> tuple[str, frozenset[str]] | None:
@@ -2233,7 +2292,7 @@ def _scenario_et_conditions(prefixe: str, precision_def: str = "Standard"
                              index=list(PRECISIONS).index(precision_def), key=f"{prefixe}_prec",
                              help="« Rapide » : écart < 0,01 % sur poids, FCR, O₂ min et NO₃ "
                                   "par rapport à « Référence » (validé sur 180 j), ≈ 5× plus vite.")
-    params = _params_compares([scen], [], duree, precision)[0][1]
+    params = _params_compares([scen], [], duree, precision, _acces()[0])[0][1]
     return scen, params, duree, precision
 
 
@@ -2464,6 +2523,8 @@ def _optimisation_page() -> None:
         if job is None:
             return
         r = job["resultat"]
+        code = str(((job.get("params") or {}).get("params") or {}).get("monnaie") or "")
+        code = code if code in MONNAIES else None
         best = r["departs"][r["meilleur"]]
         dep0 = r["departs"][0]["x0"]
         c1, c2, c3, c4 = st.columns(4)
@@ -2474,7 +2535,8 @@ def _optimisation_page() -> None:
         c3.metric("MES cible (mg/L)", f"{best['tss_cible']:.0f}",
                   f"{best['tss_cible'] - dep0[2]:+.0f}", delta_color="off")
         gain = r["ind_opt"]["marge"] - r["ind_base"]["marge"]
-        c4.metric("Marge", _fmt(r["ind_opt"]["marge"], "", 0), f"{gain:+.0f}")
+        c4.metric("Marge" + (f" ({code})" if code else ""), _fmt(r["ind_opt"]["marge"], "", 0),
+                  f"{gain:+.0f}")
         if best["penalty"] and best["penalty"] > 0:
             st.error("Même le meilleur réglage dépasse une limite sanitaire : assouplissez les "
                      "limites ou changez le scénario.", icon=":material/error:")
@@ -2496,7 +2558,8 @@ def _optimisation_page() -> None:
                     icon=":material/info:")
 
         st.subheader("Scénario contre optimum", anchor=False)
-        df = cmp.tableau_indicateurs([("Scénario", r["ind_base"]), ("Optimum", r["ind_opt"])])
+        df = cmp.tableau_indicateurs([("Scénario", r["ind_base"]), ("Optimum", r["ind_opt"])],
+                                     code)
         st.dataframe(df, hide_index=True, width="stretch", column_config={
             "Scénario": st.column_config.NumberColumn(format="%.4g"),
             "Optimum": st.column_config.NumberColumn(format="%.4g"),
@@ -2561,7 +2624,7 @@ def _params_calage(prefixe: str) -> tuple[str, dict[str, Any], str]:
                              "de poissons, aliment et température viennent du bassin.")
     precision = c2.selectbox("Précision", list(PRECISIONS), index=list(PRECISIONS).index("Rapide"),
                              key=f"{prefixe}_prec")
-    return scen, _params_compares([scen], [], None, precision)[0][1], precision
+    return scen, _params_compares([scen], [], None, precision, _acces()[0])[0][1], precision
 
 
 def _choix_blocs(prefixe: str) -> tuple[list[str], int]:

@@ -186,7 +186,7 @@ def enregistrer(data: Mapping[str, Any], cfgp: Mapping[str, Any], params: Mappin
 
 
 _COLS = ("id, nom, cree_le, cree_par, duree_d, empreinte_modele, version_code, indicateurs, "
-         "taille, note")
+         "taille, note, COALESCE(json_extract(params, '$.monnaie'), '') AS monnaie")
 
 
 def _ligne(r: Any) -> dict[str, Any]:
