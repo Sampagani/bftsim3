@@ -42,7 +42,7 @@ Le menu de gauche dépend du rôle :
 
 | Rôle | Pages | Réglages de simulation |
 |---|---|---|
-| Opérateur | Simulation, Saisie terrain, Mesures, Check-list terrain, Catalogue | durée et conduite seulement ; le reste vient du scénario choisi ; ne peut pas enregistrer de scénario ni supprimer de mesures |
+| Opérateur | Simulation, Saisie terrain, Mesures, Check-list terrain, Catalogue | durée, conduite et ses propres prix ; le reste vient du scénario choisi ; ne peut pas enregistrer de scénario ni supprimer de mesures |
 | Chercheur | idem + Comparer, Sensibilité, Optimisation, Calculs | tous les réglages ; enregistre des scénarios ; supprime des mesures |
 | Administrateur | idem + pages Chercheur, Comptes et rôles, Journal d'activité, Fermes et app mobile, Maintenance ; voit et annule tous les calculs | tous |
 
