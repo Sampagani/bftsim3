@@ -37,7 +37,7 @@ from bftsim3 import admin, calage, comptes, etudes, ferme, fiches, jobs, suivi
 from bftsim3 import resultats as sims
 from bftsim3 import store
 from bftsim3 import terrain
-from bftsim3.biology import CARBON_SOURCES
+from bftsim3.biology import CARBON_SOURCES, BioParams
 from bftsim3.chemistry import MOLAR_MASS_P, co2_sat_weiss, o2_sat_bk, pka_h2s, pka_nh4, speciate_newton
 from bftsim3.economics import compute_economics, run_from_config
 from bftsim3.scenario import ScenarioConfig, load_scenario_v2
@@ -545,7 +545,9 @@ def _widget_defaults(base: ScenarioConfig, saved: dict[str, Any] | None) -> dict
         "drain_int": _clamp(base.sludge_interval_d, 1.0, 14.0),
         "outages": pd.DataFrame(list(base.outages),
                                 columns=["debut_j", "fin_j", "aer_mult"], dtype=float),
-        "probiotic": base.bio.probiotic_interval_d > 0.0,
+        # Probiotique entretenu : niveau au-dessus du fond, gardé tout le cycle.
+        "probiotic": (base.bio.probiotic_interval_d > 0.0
+                      or base.bio.probiotic_cfu_ml > base.bio.probiotic_ref_cfu),
         "prob_prot": int(round(100.0 * base.fish.probiotic_uia_protection)),
         "precision": next((k for k, v in PRECISIONS.items()
                            if v[0] == eng.get("solver_rtol")), "Standard"),
@@ -561,6 +563,11 @@ def _widget_defaults(base: ScenarioConfig, saved: dict[str, Any] | None) -> dict
 
 def _build_params(v: dict[str, Any], yaml_path: str, base: ScenarioConfig) -> dict[str, Any]:
     """Traduit les valeurs des curseurs en paramètres de simulation (format enregistré)."""
+    # Entretenu = l'effet est maintenu tout le cycle (niveau constant, pleine efficacité) ;
+    # l'éleveur n'a ni dose ni calendrier à saisir.
+    prob = {"probiotic_interval_d": 0.0,
+            "probiotic_cfu_ml": float(base.bio.probiotic_full_cfu_ml if v["probiotic"]
+                                      else base.bio.probiotic_ref_cfu)}
     drain_ms = v["drain_load_ms"] if v["drain_mode"] == DRAIN_MODES[0] else None
     drain_cod = v["drain_load_cod"] if v["drain_mode"] == DRAIN_MODES[1] else None
     return {
@@ -591,9 +598,7 @@ def _build_params(v: dict[str, Any], yaml_path: str, base: ScenarioConfig) -> di
             "bio": {"DO_cible": float(v["do"]), "k_La_20": float(v["kla"]),
                     "alpha_aer": float(v["alpha"]), "alpha_tss_k": float(v["alpha_tss"]),
                     "carbon_source": v["carbon"], "carbon_ratio": float(v["ratio_cn"]),
-                    "probiotic_interval_d": 15.0 if v["probiotic"] else 0.0,
-                    "probiotic_cfu_ml": float(base.bio.probiotic_cfu_ml
-                                              if v["probiotic"] else base.bio.probiotic_ref_cfu)},
+                    **prob},
             "fish": {"feed_frac": float(v["ration"]), "cp_scale": float(v["cp_scale"]),
                      "ne_on": bool(v["ne_on"]),
                      "ed_inc_const": float(v["ed_inc"]),
@@ -795,10 +800,14 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                                 default=0.0, format="%.2f"),
                         },
                     )
+
+                with st.expander("Probiotique", icon=":material/biotech:"):
                     v["probiotic"] = st.checkbox(
-                        "Probiotique tous les 15 j", dv["probiotic"],
-                        help="Effets modélisés : bactéries hétérotrophes plus rapides (max +24 %) et "
-                             "mortalité due au NH₃ réduite. Pas d'effet sur la mortalité de fond, la "
+                        "Probiotique entretenu", dv["probiotic"],
+                        help="L'effet du probiotique est maintenu tout le cycle, comme le fait "
+                             "l'éleveur avec son produit habituel : pas de dose à saisir. Effets "
+                             "modélisés : bactéries hétérotrophes plus rapides (+24 %) et mortalité "
+                             "due au NH₃ réduite. Pas d'effet sur la mortalité de fond, la "
                              "digestibilité ni le NO₂ (non significatif ou sans données).")
                     v["prob_prot"] = st.slider(
                         "Protection NH₃ du probiotique (%)", 0, 100, dv["prob_prot"], 5,
@@ -1304,10 +1313,28 @@ def _probiotic_panel(d: dict[str, Any]) -> None:
     doses = [a for a in d["actions"] if a.get("kind") == "probiotic"]
     with st.container(border=True):
         st.markdown("**Probiotique**")
-        if not doses:
-            fond = float(d["probiotic"][0]) if len(d["probiotic"]) else float("nan")
-            niveau = f"{fond:.0e} UFC/mL" if np.isfinite(fond) else "niveau de fond"
-            st.caption(f"Aucune dose programmée (niveau initial : {niveau}).")
+        niveaux = np.asarray(d["probiotic"], dtype=float)
+        entretenu = (not doses and len(niveaux) > 0 and np.isfinite(niveaux[0])
+                     and niveaux[0] > BioParams().probiotic_ref_cfu * 1.0001
+                     and float(np.nanmin(niveaux)) == float(np.nanmax(niveaux)))
+        if not doses and not entretenu:
+            st.caption("Pas de probiotique dans ce scénario.")
+            return
+        if entretenu:
+            c1, c2, c3 = st.columns(3)
+            with c1:
+                _metric("Mode", "Entretenu", help="Effet maintenu tout le cycle")
+            with c2:
+                _metric("Protection NH₃", _fmt(100.0 * float(s.get("probiotic_uia_protection") or 0.0), " %", 0),
+                        help="Baisse de la mortalité due au NH₃ libre")
+            with c3:
+                _metric("Poissons épargnés", _fmt(s.get("probiotic_saved_fish"), "", 0),
+                        help="Mortalité due au NH₃ évitée grâce à la protection")
+            st.caption("D'après la littérature (Liao 2023, Zabidi 2021, Oliveira 2025, Maas 2021) : "
+                       "pas d'effet significatif sur la survie ni la croissance en biofloc stable, "
+                       "mais une meilleure résistance aux crises (NH₃, pathogènes). Si « Poissons "
+                       "épargnés » vaut 0, le NH₃ n'a jamais atteint le seuil de mortalité : c'est "
+                       "attendu dans un bassin bien conduit.")
             return
         left, right = st.columns([3, 2])
         with left:
@@ -1318,7 +1345,8 @@ def _probiotic_panel(d: dict[str, Any]) -> None:
         with right:
             c1, c2 = st.columns(2)
             with c1:
-                _metric("Doses", f"{len(doses)}", help="Une dose tous les 15 j, demi-vie 7 j")
+                _metric("Doses", f"{len(doses)}",
+                        help="Doses programmées dans le fichier de scénario")
                 _metric("Poissons épargnés", _fmt(s.get("probiotic_saved_fish"), "", 0),
                         help="Mortalité due au NH₃ évitée grâce à la protection")
             with c2:
@@ -3024,6 +3052,11 @@ def _saisie_page() -> None:
             deja = terrain.tableau(bassin)
             deja = deja[deja["jour"] == jour] if not deja.empty else deja
             avant = deja.iloc[0].to_dict() if len(deja) else {}
+            urgences, rappels = ferme.rappels_du_jour(bassin, jour)
+            for texte_u in urgences:
+                st.error(texte_u, icon=":material/warning:")
+            for texte_r in rappels:
+                st.info(texte_r, icon=":material/biotech:")
             if avant:
                 st.info("Des mesures existent déjà pour ce jour : elles sont pré-remplies et "
                         "seront remplacées par vos modifications.", icon=":material/history:")
@@ -3063,6 +3096,8 @@ def _saisie_page() -> None:
                                    f"{jour:%d/%m/%Y}.", icon=":material/check:")
                         for msg in msgs:
                             st.warning(msg, icon=":material/warning:")
+                        for texte_u in ferme.rappels_du_jour(bassin, jour)[0]:
+                            st.error(texte_u, icon=":material/warning:")
                 except ValueError as exc:
                     st.error(str(exc), icon=":material/error:")
 

@@ -75,6 +75,9 @@ class BioParams:
     probiotic_interval_d: float = 0.0
     probiotic_dose_cfu_ml: float = 1.0e8
     probiotic_half_life_d: float = 7.0
+    # « Pleine dose » des essais publiés : la protection NH3 du poisson (FishParams) est entière
+    # à ce niveau dans l'eau, et proportionnelle au log du niveau en dessous.
+    probiotic_full_cfu_ml: float = 1.0e8
     floc_seed_startup_d: float = 7.0
     T_min_bact: float = 5.0
     T_opt_bact: float = 30.0

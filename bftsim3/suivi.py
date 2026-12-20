@@ -175,6 +175,11 @@ def etat_bassin(b: Mapping[str, Any], aujourd_hui: date | None = None,
             break
 
     en_cours = 0 <= j_cur < duree
+    for j in (j_cur, j_cur - 1):
+        chute = ferme.chute_du_floc(par_jour, j)
+        if chute:
+            oranges.append(f"j{j} : {chute}")
+            break
     if en_cours:
         attente = j_cur - (derniere if derniere is not None else -1)
         if derniere is None and j_cur >= JOURS_SANS_SAISIE:

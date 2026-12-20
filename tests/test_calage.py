@@ -231,3 +231,55 @@ def test_nouvelles_observations_et_imhoff(db, params):
     imh2 = calage.donnees_bassin(b)["imhoff"]
     assert not imh2["utilisable"] and "variable" in imh2["raison"]
     assert imh2["jours_convertis"] == 0
+
+
+def test_probiotique_entretenu():
+    from bftsim3.biology import BioParams
+
+    n = 8
+    bio = BioParams()
+    cfg = replace(ScenarioConfig(), duration_d=float(n),
+                  bio=replace(bio, probiotic_interval_d=0.0,
+                              probiotic_cfu_ml=bio.probiotic_full_cfu_ml))
+    with warnings.catch_warnings(record=True) as alertes:
+        warnings.simplefilter("always")
+        r = run_from_config(cfg)
+    assert not [w for w in alertes if "probiotic" in str(w.message)]   # mode voulu
+    # Effet maintenu : niveau constant à pleine dose, aucune dose à programmer.
+    assert np.allclose(r.probiotic_ts, bio.probiotic_full_cfu_ml)
+    assert not [a for a in r.action_log if a["kind"] == "probiotic"]
+    assert max(r.drift_max.values()) < 1e-10
+    # Le carnet note le produit versé, sans le rejouer dans le modèle.
+    assert "probiotique_g" in terrain.PAR_CLE and "probiotique_g" not in terrain.REJEU_ACTIONS
+
+
+def test_probiotique_seul_l_apport_decroit():
+    from bftsim3.biology import BioParams
+
+    warnings.simplefilter("ignore")
+    bio = BioParams()
+    dose = 10.0 * bio.probiotic_ref_cfu                      # dose faible devant le fond
+    cfg = replace(ScenarioConfig(), duration_d=6.0,
+                  bio=replace(bio, probiotic_interval_d=30.0, probiotic_dose_cfu_ml=dose,
+                              probiotic_half_life_d=2.0))
+    r = run_from_config(cfg)
+    ppj = int(round(1.0 / (r.t[1] - r.t[0])))
+    exces = r.probiotic_ts[2 * ppj] - bio.probiotic_ref_cfu
+    # Deux jours = une demi-vie : il reste la moitié de l'apport (avant, la dose disparaissait).
+    assert exces == pytest.approx(0.5 * (dose - bio.probiotic_ref_cfu), rel=0.05)
+    assert min(r.probiotic_ts) >= bio.probiotic_ref_cfu * (1 - 1e-9)
+
+
+def test_probiotique_entretenu_dans_le_tableau_de_bord():
+    import bftsim3.dashboard_advanced as d
+
+    base = d._base_config(d.DEFAULT_YAML)
+    dv = d._widget_defaults(base, None)
+    assert not ({"prob_g", "prob_ufc_g", "prob_int", "prob_demi_vie"} & set(dv))
+    dv.update(probiotic=True)
+    p = d._build_params(dv, d.DEFAULT_YAML, base)["sections"]["bio"]
+    assert p["probiotic_interval_d"] == 0.0
+    assert p["probiotic_cfu_ml"] == base.bio.probiotic_full_cfu_ml
+    dv.update(probiotic=False)
+    p = d._build_params(dv, d.DEFAULT_YAML, base)["sections"]["bio"]
+    assert p["probiotic_cfu_ml"] == base.bio.probiotic_ref_cfu

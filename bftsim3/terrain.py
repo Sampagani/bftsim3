@@ -90,6 +90,9 @@ MESURES: tuple[Mesure, ...] = (
            aide="En phosphore (P), pas en produit."),
     Mesure("curage_m3", "Curage du fond (boue retirée)", "m³", 0.0, 1e4, "Conduite", 0.1,
            aide="Volume de boue pompée ou vidangée du fond du bassin."),
+    Mesure("probiotique_g", "Probiotique ajouté (produit)", "g", 0.0, 1e5, "Conduite", 1.0,
+           aide="Pour le cahier d'élevage : le modèle ne le rejoue pas (il suppose l'effet "
+                "du probiotique entretenu tout le cycle)."),
 )
 # Apports et retraits notés que le calage rejoue : clé de saisie → argument du moteur.
 REJEU_ACTIONS = {

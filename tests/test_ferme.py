@@ -88,7 +88,7 @@ def test_plan_fige_consignes_et_alertes(db):
     assert mesures_j0[-2:] == ["poids_moyen", "n_peses"]
     si_fait = [p for p in ferme.prelevements(1) if p["si_fait"]]      # tous les jours
     assert {p["cle"] for p in si_fait} == {"carbone", "bicarbonate", "purge_m3", "echange_m3",
-                                           "curage_m3", "sel_kg", "phosphore_g"}
+                                           "curage_m3", "sel_kg", "phosphore_g", "probiotique_g"}
     assert all("si fait" in p["quand"] for p in si_fait)
     assert "tan" in [p["cle"] for p in ferme.prelevements(2)]
     assert "tan" not in [p["cle"] for p in ferme.prelevements(1)]
@@ -280,3 +280,36 @@ def test_page_fermes_calage(db):
     assert not at.exception, at.exception
     assert ferme.fiche_calage_de(f1)["id"] == valide
     assert any("Ferme A v1" in str(df.value) for df in at.dataframe)
+
+
+def test_rappel_probiotique_et_chute_du_floc(db):
+    from bftsim3 import suivi
+
+    assert ferme.valider_fiche(_fiche())["probiotique_j"] == "7"
+    with pytest.raises(ValueError, match="Rappel probiotique"):
+        ferme.valider_fiche({**_fiche(), "probiotique_j": "10"})
+    # Calendrier : rappel le jour 0 puis au rythme choisi, sans en faire une mesure manquante.
+    rappel = lambda j, n=7: [p for p in ferme.prelevements(j, n) if p["rappel"]]   # noqa: E731
+    assert [p["cle"] for p in rappel(0)] == ["probiotique_g"]
+    assert rappel(7) and not rappel(8) and not rappel(7, 15) and rappel(15, 15)
+    assert "rappel du probiotique" in rappel(14)[0]["quand"]
+
+    fid = ferme.creer_ferme("Ferme R", par="a")
+    b = ferme.creer_bassin(fid, {**_fiche("Quinze", recul=15), "probiotique_j": "15"})
+    bb = ferme.bassin_de_ferme(b, fid)
+    d = ferme.journee(bb, 15)
+    assert d["rappels"] and "15 jours" in d["rappels"][0] and not d["actions_alerte"]
+    assert not ferme.journee(bb, 7)["rappels"]
+    # Le floc s'effondre : urgence le jour même, à la place du simple rappel.
+    debut = date.fromisoformat(bb["fiche"]["mise_en_eau"])
+    terrain.enregistrer(b, debut + timedelta(days=12), {"imhoff": 30}, par="t")
+    terrain.enregistrer(b, debut + timedelta(days=15), {"imhoff": 8}, par="t")
+    d = ferme.journee(bb, 15)
+    assert any("floc s'effondre" in a for a in d["actions_alerte"]) and not d["rappels"]
+    urg, rap = ferme.rappels_du_jour(b, debut + timedelta(days=15))
+    assert urg and not rap
+    etat = suivi.etat_bassin(bb)
+    assert etat["niveau"] in ("orange", "rouge")
+    assert any("floc s'effondre" in r for r in etat["raisons"])
+    # Une baisse modérée n'est pas une chute.
+    assert ferme.chute_du_floc({1: {"tss": 400}, 2: {"tss": 300}}, 2) is None

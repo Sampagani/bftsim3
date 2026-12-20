@@ -485,12 +485,10 @@ def run_v2(
     tan_load_acc = 0.0
     next_carbon = carbon_interval_d if carbon_interval_d > 1.0 else 0.0
     next_probiotic = 0.0
+    # Sans programme de doses, le niveau reste constant : « probiotique entretenu » si
+    # probiotic_cfu_ml est au-dessus du fond (l'éleveur maintient l'effet tout le cycle).
     if bp.probiotic_interval_d > 0.0:
         bp.probiotic_cfu_ml = bp.probiotic_ref_cfu
-    elif bp.probiotic_cfu_ml > bp.probiotic_ref_cfu:
-        warnings.warn(
-            f"probiotic_cfu_ml={bp.probiotic_cfu_ml:.0e} constant sans programme : "
-            "effet probiotique permanent", RuntimeWarning, stacklevel=2)
 
     def _kla_eff_d(vec: np.ndarray) -> float:
         o2 = max(0.0, float(vec[S.O2]))
@@ -707,13 +705,14 @@ def run_v2(
                 })
                 next_probiotic += bp.probiotic_interval_d
             if bp.probiotic_interval_d > 0.0:
-                bp.probiotic_cfu_ml = max(
-                    bp.probiotic_ref_cfu,
-                    bp.probiotic_cfu_ml * 0.5 ** (dt_macro / max(1e-9, bp.probiotic_half_life_d)),
-                )
+                # Seul l'apport au-dessus du fond décroît : appliquée au total, la demi-vie
+                # effaçait en quelques heures une dose faible devant le fond.
+                exces = max(0.0, bp.probiotic_cfu_ml - bp.probiotic_ref_cfu)
+                bp.probiotic_cfu_ml = bp.probiotic_ref_cfu + exces * 0.5 ** (
+                    dt_macro / max(1e-9, bp.probiotic_half_life_d))
             if fish is not None:
                 # Efficacité 0..1 : log10 du niveau au-dessus du fond, rapporté à la dose pleine.
-                span = math.log10(max(bp.probiotic_dose_cfu_ml, 10.0 * bp.probiotic_ref_cfu)
+                span = math.log10(max(bp.probiotic_full_cfu_ml, 10.0 * bp.probiotic_ref_cfu)
                                   / max(1.0, bp.probiotic_ref_cfu))
                 fish.probiotic_eff = min(1.0, max(0.0, math.log10(
                     max(bp.probiotic_cfu_ml, 1.0) / max(1.0, bp.probiotic_ref_cfu)) / span))

@@ -286,6 +286,10 @@ FICHE: tuple[Champ, ...] = (
     Champ("carbone", "Source de carbone", "choix", "Floc", dv="carbon", choix=()),
     Champ("ratio_cn", "Rapport C:N visé", "nombre", "Floc", "g DCO/g N", 8, 25, 0.5,
           dv="ratio_cn", aide="Laisser la valeur par défaut si vous ne savez pas."),
+    Champ("probiotique_j", "Rappel probiotique (réensemencer le floc)", "choix", "Floc",
+          defaut="7", choix=(("7", "Tous les 7 jours"), ("15", "Tous les 15 jours")),
+          aide="Le calendrier rappelle de donner le probiotique à ce rythme, et tout de suite "
+               "si le floc s'effondre."),
     Champ("mes_cible", "MES visées (purge au-delà)", "nombre", "Floc", "mg/L", 300, 650, 10,
           dv="tss"),
     Champ("o2_cible", "Oxygène visé", "nombre", "Aération", "mg/L", 3, 7, 0.25, dv="do"),
@@ -473,18 +477,52 @@ PROTOCOLE = {
     "tss_imhoff": (0, 3),
     "alk": (0, 3),
     "pesee_j": 14,
+    "probiotique_j": 7,             # rappel par défaut ; la fiche du bassin peut dire 15
     # Chaque jour, à noter seulement si c'est fait : le calage les rejoue, et une case vide
     # compte comme « rien fait » dès qu'un apport a été noté une fois.
     "si_fait": ("carbone", "bicarbonate", "purge_m3", "echange_m3", "curage_m3", "sel_kg",
-                "phosphore_g"),
+                "phosphore_g", "probiotique_g"),
 }
 HEURE = {"o2": "le matin, avant le premier repas (valeur la plus basse)",
          "temp": "le matin, avec l'oxygène", "ph": "le matin",
          "aliment": "total distribué dans la journée", "morts": "le soir"}
 
 
-def prelevements(j: int) -> list[dict[str, str]]:
+# Chute du floc : la dernière mesure tombe sous cette part du plus haut des 7 jours d'avant.
+CHUTE_FLOC = 0.5
+
+
+def rythme_probiotique(fiche: Mapping[str, Any] | None) -> int:
+    """Jours entre deux rappels de probiotique (fiche du bassin, sinon 7)."""
+    try:
+        return int((fiche or {}).get("probiotique_j", PROTOCOLE["probiotique_j"]))
+    except (TypeError, ValueError):
+        return int(PROTOCOLE["probiotique_j"])
+
+
+def rappel_probiotique(j: int, tous_les: int = 7) -> bool:
+    """Jour de rappel : le jour 0 (ensemencement), puis tous les ``tous_les`` jours."""
+    return j >= 0 and j % max(1, int(tous_les)) == 0
+
+
+def chute_du_floc(par_jour: Mapping[int, Mapping[str, float]], j: int) -> str | None:
+    """Texte si l'Imhoff ou les MES du jour ``j`` ont chuté de moitié en une semaine."""
+    for cle, nom, unite in (("imhoff", "Imhoff", "mL/L"), ("tss", "MES", "mg/L")):
+        v = par_jour.get(j, {}).get(cle)
+        avant = [par_jour[k][cle] for k in range(j - 7, j) if cle in par_jour.get(k, {})]
+        if v is None or not avant:
+            continue
+        haut = max(avant)
+        if haut > 0 and v < CHUTE_FLOC * haut:
+            return (f"Le floc s'effondre ({nom} {haut:g} → {v:g} {unite}) : donnez le "
+                    "probiotique et la source de carbone aujourd'hui pour réensemencer, sans "
+                    "attendre le rappel.")
+    return None
+
+
+def prelevements(j: int, probiotique_j: int | None = None) -> list[dict[str, Any]]:
     """Ce qu'il faut mesurer ou noter le jour ``j`` du cycle."""
+    rappel = rappel_probiotique(j, probiotique_j or PROTOCOLE["probiotique_j"])
     s = j % 7
     cles = list(PROTOCOLE["quotidien"])
     if s in PROTOCOLE["tan_no2"]:
@@ -506,8 +544,12 @@ def prelevements(j: int) -> list[dict[str, str]]:
             quand = "pesée d'au moins 30 poissons, avant le repas"
         if k in PROTOCOLE["si_fait"]:
             quand = "si fait aujourd'hui : quantité totale de la journée"
+        if k == "probiotique_g" and rappel:
+            quand = ("à faire aujourd'hui : rappel du probiotique (réensemencer le floc). "
+                     "Notez la quantité versée")
         out.append({"cle": k, "libelle": m.libelle, "unite": m.unite, "quand": quand,
                     "si_fait": k in PROTOCOLE["si_fait"],
+                    "rappel": k == "probiotique_g" and rappel,
                     "aide": m.aide, "mini": m.mini, "maxi": m.maxi, "pas": m.pas})
     return out
 
@@ -749,6 +791,40 @@ def _mesures_du_jour(bassin: str, jour: date, path: Path | None) -> dict[str, fl
             if m.cle in r and r[m.cle] == r[m.cle]}
 
 
+def _floc_recent(bassin: str, debut: date, j: int, path: Path | None
+                 ) -> dict[int, dict[str, float]]:
+    """Imhoff et MES saisis du jour ``j - 7`` au jour ``j``, par jour du cycle."""
+    df = terrain.tableau(bassin, path)
+    out: dict[int, dict[str, float]] = {}
+    if df.empty:
+        return out
+    for _, r in df.iterrows():
+        k = (r["jour"] - debut).days
+        if j - 7 <= k <= j:
+            out[k] = {c: float(r[c]) for c in ("imhoff", "tss") if c in r and r[c] == r[c]}
+    return out
+
+
+def rappels_du_jour(bassin: str, jour: date, path: Path | None = None
+                    ) -> tuple[list[str], list[str]]:
+    """(urgences, rappels) du probiotique pour un bassin à une date : chute du floc, ou jour
+    de rappel au rythme de la fiche (7 j si le bassin n'a pas de fiche de ferme)."""
+    info = {b["bassin"]: b for b in terrain.bassins(path)}.get(bassin)
+    if not info or not info.get("mise_en_eau"):
+        return [], []
+    debut = date.fromisoformat(str(info["mise_en_eau"]))
+    j = (jour - debut).days
+    chute = chute_du_floc(_floc_recent(bassin, debut, j, path), j)
+    if chute:
+        return [chute], []
+    b = bassin_de_ferme(bassin, None, path)
+    tous_les = rythme_probiotique(b["fiche"] if b else None)
+    if rappel_probiotique(j, tous_les):
+        return [], [f"Rappel : donnez le probiotique aujourd'hui pour entretenir et "
+                    f"réensemencer le floc (tous les {tous_les} jours)."]
+    return [], []
+
+
 def journee(b: Mapping[str, Any], j: int, path: Path | None = None) -> dict[str, Any]:
     """Consignes, prélèvements, valeurs prévues et saisies, alertes pour le jour ``j``."""
     debut = date.fromisoformat(b["fiche"]["mise_en_eau"])
@@ -766,6 +842,14 @@ def journee(b: Mapping[str, Any], j: int, path: Path | None = None) -> dict[str,
     saisi = _mesures_du_jour(b["bassin"], jour, path)
     alertes = terrain.alertes(saisi)
     actions_alerte = []
+    tous_les = rythme_probiotique(b["fiche"])
+    chute = chute_du_floc(_floc_recent(b["bassin"], debut, j, path), j)
+    if chute:
+        actions_alerte.append(chute)
+    rappels = []
+    if not chute and 0 <= j < duree and rappel_probiotique(j, tous_les):
+        rappels.append(f"Rappel : donnez le probiotique aujourd'hui pour entretenir et "
+                              f"réensemencer le floc (tous les {tous_les} jours).")
     if any(a.startswith("Oxygène") for a in alertes):
         actions_alerte.append("Oxygène bas : renforcez l'aération tout de suite et réduisez ou "
                               "sautez le prochain repas, quoi que dise le plan.")
@@ -779,9 +863,10 @@ def journee(b: Mapping[str, Any], j: int, path: Path | None = None) -> dict[str,
     return {"j": j, "date": jour.isoformat(), "duree_d": duree,
             "hors_cycle": not (0 <= j < duree),
             "plan": None if ref is None else {k: ref[k] for k in ("id", "statut", "message")},
-            "consignes": consignes, "prelevements": prelevements(j) if 0 <= j < duree else [],
+            "consignes": consignes,
+            "prelevements": prelevements(j, tous_les) if 0 <= j < duree else [],
             "prevu": prevu, "saisi": saisi, "alertes": alertes,
-            "actions_alerte": actions_alerte}
+            "actions_alerte": actions_alerte, "rappels": rappels}
 
 
 def comparaison(b: Mapping[str, Any], path: Path | None = None) -> dict[str, Any]:

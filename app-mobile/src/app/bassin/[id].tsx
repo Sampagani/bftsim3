@@ -211,6 +211,7 @@ function OngletJour({ info, j, setJ }: { info: ResumeBassin; j: number; setJ: (j
       {ancien ? <Vigilance titre="Données du téléphone">Pas de réseau : voici les dernières consignes connues pour ce jour.</Vigilance> : null}
 
       {d.actions_alerte.map((a, i) => <Urgence key={'a' + i} titre="Urgence">{a}</Urgence>)}
+      {(d.rappels ?? []).map((a, i) => <Vigilance key={'r' + i} titre="Rappel">{a}</Vigilance>)}
       {(d.messages ?? []).map((m) => (
         <MessageCard key={m.id} quand={quand(m.cree_le)} texteMessage={m.texte} lu={m.statut === 'lu'} reponseDeja={m.reponse} onSuite={(st, rep) => suiteMessage(m.id, st, rep)} />
       ))}

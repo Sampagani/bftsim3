@@ -206,6 +206,7 @@ DESCRIPTIONS: dict[str, str] = {
     'bio.probiotic_interval_d': 'Intervalle entre doses de probiotique (j) ; 0 = jamais',
     'bio.probiotic_dose_cfu_ml': 'Dose de probiotique (UFC/mL)',
     'bio.probiotic_half_life_d': "Demi-vie du probiotique dans l'eau (j)",
+    'bio.probiotic_full_cfu_ml': "Niveau dans l'eau donnant la protection NH3 entière (UFC/mL)",
     'bio.floc_seed_startup_d': "Durée de l'ensemencement en floc au démarrage (j)",
     'bio.T_min_bact': 'Température minimale des bactéries (°C)',
     'bio.T_opt_bact': 'Température optimale des bactéries (°C)',

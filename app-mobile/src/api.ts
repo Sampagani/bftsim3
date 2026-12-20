@@ -120,6 +120,7 @@ export type Journee = {
   date: string;
   hors_cycle?: boolean;
   actions_alerte: string[];
+  rappels?: string[];
   alertes: string[];
   consignes: null | {
     aliment_kg: number;
