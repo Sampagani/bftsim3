@@ -14,6 +14,7 @@ Trois rôles, du plus limité au plus large :
 
 from __future__ import annotations
 
+import json
 import os
 import sqlite3
 from collections.abc import Iterator
@@ -54,6 +55,11 @@ CREATE TABLE IF NOT EXISTS journal (
     detail      TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS journal_horodatage ON journal (horodatage);
+CREATE TABLE IF NOT EXISTS prix_utilisateur (
+    email   TEXT PRIMARY KEY,
+    prix    TEXT NOT NULL,
+    maj_le  TEXT NOT NULL
+);
 """
 
 
@@ -136,6 +142,30 @@ def utilisateurs(path: Path | None = None) -> list[dict[str, object]]:
         rows = con.execute("SELECT email, nom, role, actif, cree_le, cree_par "
                            "FROM utilisateurs ORDER BY role DESC, email").fetchall()
     return [dict(r) for r in rows]
+
+
+def prix_de(email: str, path: Path | None = None) -> dict[str, float]:
+    """Prix des intrants que ce compte a saisis (vide s'il n'en a jamais saisi)."""
+    with connexion(path) as con:
+        r = con.execute("SELECT prix FROM prix_utilisateur WHERE email = ?",
+                        (_norm(email),)).fetchone()
+    if r is None:
+        return {}
+    try:
+        return {str(k): float(v) for k, v in json.loads(r["prix"]).items()}
+    except (TypeError, ValueError):
+        return {}
+
+
+def enregistrer_prix(email: str, prix: dict[str, float], path: Path | None = None) -> None:
+    """Garde les prix d'un compte : chaque utilisateur a les siens."""
+    propres = {str(k): float(v) for k, v in prix.items()}
+    with connexion(path) as con:
+        con.execute("INSERT INTO prix_utilisateur (email, prix, maj_le) VALUES (?, ?, ?) "
+                    "ON CONFLICT(email) DO UPDATE SET prix = excluded.prix, "
+                    "maj_le = excluded.maj_le",
+                    (_norm(email) or "local", json.dumps(propres, sort_keys=True),
+                     _maintenant()))
 
 
 def journaliser(email: str, action: str, detail: str = "", path: Path | None = None) -> None:

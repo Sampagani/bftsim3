@@ -313,3 +313,13 @@ def test_rappel_probiotique_et_chute_du_floc(db):
     assert any("floc s'effondre" in r for r in etat["raisons"])
     # Une baisse modérée n'est pas une chute.
     assert ferme.chute_du_floc({1: {"tss": 400}, 2: {"tss": 300}}, 2) is None
+
+
+def test_prix_de_la_fiche(db):
+    f = ferme.valider_fiche({**_fiche(), "carbone": "rice_bran", "prix_carbone": 0.9,
+                             "prix_bicarbonate": 1.2, "prix_sel": 0.25, "charges_fixes": 40,
+                             "prix_poisson": 30})
+    eco = ferme.params_depuis_fiche(f)["sections"]["eco"]
+    assert eco["rice_bran_per_kg"] == 0.9 and eco["alk_per_kg"] == 1.2
+    assert eco["salt_per_kg"] == 0.25 and eco["fish_per_kg"] == 30
+    assert ferme.params_depuis_fiche(f)["eco_opts"]["fixed_cost_per_d"] == 40

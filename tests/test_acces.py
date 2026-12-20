@@ -94,3 +94,30 @@ def test_connexion_configuree_exige_un_compte(db):
     assert not at.exception, at.exception
     assert [b for b in at.button if b.label == "Se connecter"]
     assert not at.sidebar.expander                     # aucun réglage avant connexion
+
+
+def test_chaque_compte_saisit_ses_prix(db, monkeypatch):
+    store.enregistrer_prix("A@ferme.org", {"f_price": 9.5, "salt_price": 0.3})
+    assert store.prix_de("a@ferme.org") == {"f_price": 9.5, "salt_price": 0.3}
+    assert store.prix_de("b@ferme.org") == {}                 # chacun les siens
+
+    at = _app(db, monkeypatch, "operateur")
+    assert "Mes prix" in _expanders(at)                       # visible même pour l'opérateur
+    prix = {n.label: n for n in at.sidebar.number_input}
+    assert {"Mélasse (par kg)", "Bicarbonate (par kg)", "Sel (par kg)",
+            "Charges fixes et main-d'œuvre (par jour)"} <= set(prix)
+    prix["Poisson vendu (par kg)"].set_value(7.25)
+    prix["Bicarbonate (par kg)"].set_value(1.4)
+    at.sidebar.select_slider[0].set_value(10)
+    at.sidebar.button[0].click()                              # « Lancer la simulation »
+    at.run()
+    assert not at.exception, at.exception
+    gardes = store.prix_de("local")
+    assert gardes["f_price"] == 7.25 and gardes["alk_price"] == 1.4
+    eco = at.session_state["params"]["sections"]["eco"]
+    assert eco["fish_per_kg"] == 7.25 and eco["alk_per_kg"] == 1.4
+
+    # Nouvelle session : les prix gardés reviennent par défaut.
+    at2 = _app(db, monkeypatch, "operateur")
+    prix2 = {n.label: n.value for n in at2.sidebar.number_input}
+    assert prix2["Poisson vendu (par kg)"] == 7.25 and prix2["Bicarbonate (par kg)"] == 1.4

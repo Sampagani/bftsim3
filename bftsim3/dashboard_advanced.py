@@ -524,8 +524,14 @@ def _widget_defaults(base: ScenarioConfig, saved: dict[str, Any] | None) -> dict
         "fee_price": float(base.eco.feed_per_kg),
         "kwh_price": float(base.eco.kwh),
         "water_price": float(base.eco.water_per_m3),
-        "fing_price": _clamp(eco_o.get("fingerling_price") or 0.0, 0.0, 2.0),
-        "fixed_day": _clamp(eco_o.get("fixed_cost_per_d") or 0.0, 0.0, 200.0),
+        "molasses_price": float(base.eco.molasses_per_kg),
+        "wheat_flour_price": float(base.eco.wheat_flour_per_kg),
+        "wheat_bran_price": float(base.eco.wheat_bran_per_kg),
+        "rice_bran_price": float(base.eco.rice_bran_per_kg),
+        "alk_price": float(base.eco.alk_per_kg),
+        "salt_price": float(base.eco.salt_per_kg),
+        "fing_price": _clamp(eco_o.get("fingerling_price") or 0.0, 0.0, 5.0),
+        "fixed_day": _clamp(eco_o.get("fixed_cost_per_d") or 0.0, 0.0, 1000.0),
         "exch_on": base.exchange_no3_cible is not None,
         "exch_no3": int(_clamp(base.exchange_no3_cible or 150, 50, 250)),
         "exch_int": _clamp(base.exchange_interval_d, 1.0, 14.0),
@@ -611,7 +617,12 @@ def _build_params(v: dict[str, Any], yaml_path: str, base: ScenarioConfig) -> di
                       "feed_frac_min": float(v["ff_min"]), "o2_hypoxia": float(v["hypoxia"]),
                       "uia_alert": float(v["uia_alert"]), "fcr_target_max": float(v["fcr_max"])},
             "eco": {"fish_per_kg": float(v["f_price"]), "feed_per_kg": float(v["fee_price"]),
-                    "kwh": float(v["kwh_price"]), "water_per_m3": float(v["water_price"])},
+                    "kwh": float(v["kwh_price"]), "water_per_m3": float(v["water_price"]),
+                    "molasses_per_kg": float(v["molasses_price"]),
+                    "wheat_flour_per_kg": float(v["wheat_flour_price"]),
+                    "wheat_bran_per_kg": float(v["wheat_bran_price"]),
+                    "rice_bran_per_kg": float(v["rice_bran_price"]),
+                    "alk_per_kg": float(v["alk_price"]), "salt_per_kg": float(v["salt_price"])},
         },
         "engine_opts": {
             "solver_rtol": PRECISIONS[v["precision"]][0],
@@ -629,12 +640,39 @@ def _build_params(v: dict[str, Any], yaml_path: str, base: ScenarioConfig) -> di
 
 # Réglages réservés aux rôles « chercheur » et « admin » (sections Système, Eau, Expert).
 _CLES_EXPERTES = (
-    "kla", "alpha", "alpha_tss", "cp_scale", "floc_cap", "ration_ft", "ne_on", "ed_inc", "f_price",
-    "fee_price", "kwh_price", "water_price", "fing_price", "fixed_day", "exch_on", "exch_no3",
+    "kla", "alpha", "alpha_tss", "cp_scale", "floc_cap", "ration_ft", "ne_on", "ed_inc", "exch_on", "exch_no3",
     "exch_int", "salt_on", "salt_ratio", "po4_on", "po4_min", "drain_on", "drain_mode",
     "drain_load_ms", "drain_load_cod", "drain_int", "outages", "probiotic", "prob_prot",
     "precision", "dt_max", "record", "pilot_on", "ff_min", "hypoxia", "uia_alert", "fcr_max",
 )
+
+
+# Prix des intrants : chaque compte saisit les siens (tous les rôles), gardés d'une simulation
+# à l'autre. (clé du formulaire, libellé, unité, maximum, pas)
+PRIX: tuple[tuple[str, str, str, float, float], ...] = (
+    ("f_price", "Poisson vendu", "par kg", 50.0, 0.05),
+    ("fee_price", "Aliment", "par kg", 20.0, 0.05),
+    ("fing_price", "Alevin", "par poisson", 5.0, 0.01),
+    ("molasses_price", "Mélasse", "par kg", 10.0, 0.01),
+    ("wheat_flour_price", "Farine de blé", "par kg", 10.0, 0.01),
+    ("wheat_bran_price", "Son de blé", "par kg", 10.0, 0.01),
+    ("rice_bran_price", "Son de riz", "par kg", 10.0, 0.01),
+    ("alk_price", "Bicarbonate", "par kg", 10.0, 0.01),
+    ("salt_price", "Sel", "par kg", 10.0, 0.01),
+    ("kwh_price", "Électricité", "par kWh", 2.0, 0.01),
+    ("water_price", "Eau", "par m³", 10.0, 0.05),
+    ("fixed_day", "Charges fixes et main-d'œuvre", "par jour", 1000.0, 1.0),
+)
+CLES_PRIX = tuple(k for k, *_ in PRIX)
+
+
+def _mes_prix(email: str) -> dict[str, float]:
+    """Prix gardés pour ce compte, limités aux bornes du formulaire."""
+    try:
+        gardes = store.prix_de(email)
+    except Exception:
+        return {}
+    return {k: _clamp(float(gardes[k]), 0.0, maxi) for k, _, _, maxi, _ in PRIX if k in gardes}
 
 
 def _journaliser(email: str, action: str, detail: str = "") -> None:
@@ -684,6 +722,8 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                 st.error(f"Réglages incompatibles dans « {choice} » : {exc}",
                          icon=":material/error:")
         dv = _widget_defaults(base, saved)
+        mes_prix = _mes_prix(email)
+        dv.update(mes_prix)
         reference = _build_params(dv, yaml_path, base)
 
         last = st.session_state.get("params_origin")
@@ -724,6 +764,17 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                 v["ratio_cn"] = st.slider("Ratio C:N du dosage (g COD/g N)", 8.0, 25.0,
                                           dv["ratio_cn"], 0.1)
 
+            with st.expander("Mes prix", icon=":material/payments:"):
+                st.caption("Vos propres coûts, dans votre monnaie. Ils sont gardés pour vos "
+                           "prochaines simulations ; chaque compte a les siens."
+                           + ("" if mes_prix else " Valeurs d'exemple tant que vous n'avez "
+                              "rien enregistré : remplacez-les par vos prix."))
+                cols = st.columns(2)
+                for i, (cle, lib, unite, maxi, pas) in enumerate(PRIX):
+                    v[cle] = cols[i % 2].number_input(
+                        f"{lib} ({unite})", 0.0, maxi, float(min(dv[cle], maxi)), pas,
+                        format="%.2f" if pas < 1 else "%.0f")
+
             if expert:
                 with st.expander("Système, aliment, économie", icon=":material/eco:"):
                     v["kla"] = st.slider("k_La à 20 °C (1/h)", 1.0, 15.0, dv["kla"], 0.5)
@@ -754,14 +805,6 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                     v["ne_on"] = st.checkbox("Énergie nette (NE)", dv["ne_on"],
                                              help="À utiliser avec une énergie du gain fixe : avec "
                                                   "l'ancienne droite, NE seule donne FCR 1,339.")
-                    v["f_price"] = st.number_input("Prix poisson (u. éco./kg)", 0.0, 20.0, dv["f_price"], 0.05)
-                    v["fee_price"] = st.number_input("Prix aliment (u. éco./kg)", 0.0, 10.0, dv["fee_price"], 0.05)
-                    v["kwh_price"] = st.number_input("Prix électricité (u. éco./kWh)", 0.0, 1.0, dv["kwh_price"], 0.01)
-                    v["water_price"] = st.number_input("Prix eau (u. éco./m³)", 0.0, 5.0, dv["water_price"], 0.05)
-                    v["fing_price"] = st.number_input("Prix alevin (u. éco./poisson)", 0.0, 2.0,
-                                                      dv["fing_price"], 0.01)
-                    v["fixed_day"] = st.number_input("Charges fixes / main-d'œuvre (u. éco./j)",
-                                                     0.0, 200.0, dv["fixed_day"], 1.0)
 
                 with st.expander("Eau, sel, PO₄, sédiment, pannes", icon=":material/valve:"):
                     v["exch_on"] = st.checkbox("Échange d'eau sur NO₃", dv["exch_on"])
@@ -855,6 +898,12 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
         st.sidebar.error("« Défaut » est protégé : choisis un autre nom.", icon=":material/lock:")
         save_clicked = False
     if submitted or save_clicked:
+        nouveaux = {k: float(v[k]) for k in CLES_PRIX}
+        if nouveaux != {k: float(dv[k]) for k in CLES_PRIX}:
+            try:
+                store.enregistrer_prix(email, nouveaux)
+            except Exception as exc:
+                st.toast(f"Prix non gardés : {exc}", icon=":material/warning:")
         params = _build_params(v, yaml_path, base)
         st.session_state["params"] = params
         st.session_state["params_origin"] = {
