@@ -1,0 +1,143 @@
+"""Aliments et programme par tranche de poids (phase B du plan prix et aliments)."""
+
+from __future__ import annotations
+
+import warnings
+from pathlib import Path
+
+import pytest
+
+from bftsim3 import aliments as al
+from bftsim3 import store
+
+APP = str(Path(__file__).resolve().parents[1] / "bftsim3" / "dashboard_advanced.py")
+
+
+@pytest.fixture()
+def db(tmp_path, monkeypatch):
+    monkeypatch.setenv("BFTSIM_DB", str(tmp_path / "a.db"))
+    monkeypatch.delenv("BFTSIM_ADMINS", raising=False)
+    warnings.simplefilter("ignore")
+    return tmp_path
+
+
+def _dv(d, base, duree=30):
+    dv = d._widget_defaults(base, None)
+    dv.update(duration=duree, precision="Rapide")
+    return dv
+
+
+def test_controles_et_energie():
+    ex = al.exemples(1.2)
+    assert [round(al.energie_digestible(a), 1) for a in ex] == [14.7, 13.6, 12.9]
+    assert all(a["prix"] == 1.2 and a["exemple"] and al.est_exemple(a) for a in ex)
+    assert not al.est_exemple({**ex[0], "cp": 0.41})
+    assert all(not al.controler(a) for a in ex)
+    assert al.energie_digestible({**ex[1], "DE": 15.0}) == 15.0
+    trop = {**ex[0], "nom": "X", "cp": 0.60, "fat": 0.30}
+    assert any("dépassent 100 %" in e for e in al.controler(trop))
+    assert al.controler({**ex[0], "nom": al.DEFAUT})
+    assert al.controler({**ex[0], "DE": 40.0})
+
+    noms = [a["nom"] for a in ex]
+    bon = [{"jusqu_a_g": 30.0, "aliment": noms[0]}, {"jusqu_a_g": None, "aliment": al.DEFAUT}]
+    assert not al.controler_programme(bon, noms)
+    assert al.controler_programme([{"jusqu_a_g": 30.0, "aliment": al.DEFAUT}], noms)  # pas ouverte
+    assert al.controler_programme([{"jusqu_a_g": 50.0, "aliment": al.DEFAUT},
+                                   {"jusqu_a_g": 20.0, "aliment": al.DEFAUT},
+                                   {"jusqu_a_g": None, "aliment": al.DEFAUT}], noms)
+    assert al.controler_programme([{"jusqu_a_g": None, "aliment": "Inconnu"}], noms)
+    assert al.vers_moteur(list(al.PROGRAMME_DEFAUT), {}, 1.0) == ()
+
+
+def test_tranches_par_defaut_donnent_le_calcul_sans_programme(db):
+    import bftsim3.dashboard_advanced as d
+    base = d._base_config(d.DEFAULT_YAML)
+    dv = _dv(d, base)
+    sans, _ = d._simulate(d._build_params(dv, d.DEFAULT_YAML, base), d.DEFAULT_YAML)
+    dv["programme"] = [{"jusqu_a_g": 20.0, "aliment": al.DEFAUT},
+                       {"jusqu_a_g": None, "aliment": al.DEFAUT}]
+    dv["catalogue"] = {}
+    p = d._build_params(dv, d.DEFAULT_YAML, base)
+    assert "aliments" in p
+    avec, _ = d._simulate(p, d.DEFAULT_YAML)
+    assert avec["stats"]["w_mean_g"] == pytest.approx(sans["stats"]["w_mean_g"], rel=1e-9)
+    assert avec["eco"]["total_cost"] == pytest.approx(sans["eco"]["total_cost"], rel=1e-9)
+    assert set(avec["eco"]["inputs"]["feed_by_product"]) == {al.DEFAUT}
+
+
+def test_programme_a_l_ecran_egal_au_fichier(db, tmp_path):
+    import bftsim3.dashboard_advanced as d
+    (tmp_path / "a.yaml").write_text("n_fish: 2000\n", encoding="utf-8")
+    (tmp_path / "b.yaml").write_text(
+        "n_fish: 2000\nfeeds:\n"
+        "  - {name: D40, cp: 0.40, DE: 14.67, P: 0.012, f_ash: 0.10, fat: 0.08, fiber: 0.04,"
+        " moisture: 0.10, price_per_kg: 1.5, w_max_g: 30}\n"
+        "  - {name: F28, cp: 0.28, DE: 12.87, P: 0.009, f_ash: 0.09, fat: 0.05, fiber: 0.06,"
+        " moisture: 0.10, price_per_kg: 1.1}\n", encoding="utf-8")
+    ya, yb = str(tmp_path / "a.yaml"), str(tmp_path / "b.yaml")
+    base_b = d._base_config(yb)
+    fichier, _ = d._simulate(d._build_params(_dv(d, base_b), yb, base_b), yb)
+
+    base_a = d._base_config(ya)
+    dv = _dv(d, base_a)
+    prog, cat = al.depuis_moteur(base_b.fish.feeds)          # même programme, saisi à l'écran
+    dv["programme"], dv["catalogue"] = prog, {a["nom"]: a for a in cat}
+    ecran, _ = d._simulate(d._build_params(dv, ya, base_a), ya)
+    for k in ("w_mean_g", "biomass_kg", "feed_kg", "fcr_eaten"):
+        assert ecran["stats"][k] == pytest.approx(fichier["stats"][k], rel=1e-9), k
+    assert ecran["eco"]["costs"] == pytest.approx(fichier["eco"]["costs"], rel=1e-9)
+    assert set(ecran["eco"]["inputs"]["feed_by_product"]) == {"D40", "F28"}
+    colonnes = d._csv_columns(ecran)                          # export : aliment de chaque instant
+    assert colonnes["aliment"][0] == "D40" and colonnes["aliment"][-1] == "F28"
+    rapport = d._md_bytes(ecran, _)
+    assert "Coût D40" in rapport and "Coût F28" in rapport
+
+
+def test_aliments_par_compte(db):
+    ex = al.exemples(1.0)
+    store.enregistrer_aliments("a@f.org", aliments=[{**ex[0], "prix": 2.0}])
+    store.enregistrer_aliments("a@f.org", programme=[{"jusqu_a_g": None, "aliment": al.DEFAUT}])
+    a = store.aliments_de("A@f.org")
+    assert a["aliments"][0]["prix"] == 2.0 and a["programme"][0]["aliment"] == al.DEFAUT
+    assert store.aliments_de("b@f.org") == {"aliments": [], "programme": []}
+
+
+def test_ecran_aliments(db, monkeypatch):
+    from streamlit.testing.v1 import AppTest
+    monkeypatch.setenv("BFTSIM_ROLE_LOCAL", "operateur")
+    at = AppTest.from_file(APP, default_timeout=120)
+    at.run()
+    assert not at.exception, at.exception
+    boutons = {b.label for b in at.sidebar.button}
+    assert {"Tranches", "Mes aliments"} <= boutons                  # aussi pour l'opérateur
+    assert any("Aliment par défaut" in c.value for c in at.sidebar.caption)
+
+    # Programme valable : 3 tranches, coût détaillé par aliment.
+    store.enregistrer_aliments("local", programme=[
+        {"jusqu_a_g": 30.0, "aliment": "Démarrage 40 % (exemple)"},
+        {"jusqu_a_g": 120.0, "aliment": al.DEFAUT},
+        {"jusqu_a_g": None, "aliment": "Finition 28 % (exemple)"}])
+    at = AppTest.from_file(APP, default_timeout=120)
+    at.run()
+    at.sidebar.select_slider[0].set_value(30)
+    next(b for b in at.sidebar.button if b.label == "Lancer la simulation").click()
+    at.run()
+    assert not at.exception, at.exception
+    p = at.session_state["params"]
+    assert p["aliments"]["programme"][0]["aliment"] == "Démarrage 40 % (exemple)"
+    assert set(p["aliments"]["catalogue"]) == {"Démarrage 40 % (exemple)",
+                                               "Finition 28 % (exemple)"}
+
+
+def test_energie_montree_mais_gardee_calculee():
+    """Le tableau montre l'énergie calculée au lieu de « None », sans la figer à l'enregistrement."""
+    from bftsim3 import dashboard_advanced as dash
+
+    ex = al.exemples(1.15)
+    df = dash._aliments_vers_tableau(ex)
+    assert df["Énergie digestible (MJ/kg)"].notna().all()
+    retour = dash._tableau_vers_aliments(df)
+    assert all(a["DE"] is None and a["exemple"] for a in retour)
+    df.loc[0, "Énergie digestible (MJ/kg)"] = 15.5                  # valeur de l'étiquette
+    assert dash._tableau_vers_aliments(df)[0]["DE"] == 15.5

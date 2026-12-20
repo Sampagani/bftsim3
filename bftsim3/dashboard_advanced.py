@@ -33,7 +33,7 @@ import yaml
 from bftsim3.advisor import FarmCheckInput, audit_farm_observations
 from bftsim3 import catalogue as cat
 from bftsim3 import comparaison as cmp
-from bftsim3 import admin, calage, comptes, etudes, ferme, fiches, jobs, suivi
+from bftsim3 import admin, aliments, calage, comptes, etudes, ferme, fiches, jobs, suivi
 from bftsim3 import resultats as sims
 from bftsim3 import store
 from bftsim3 import terrain
@@ -157,7 +157,14 @@ def _apply(cfg: ScenarioConfig, params: dict[str, Any]) -> ScenarioConfig:
     top = dict(params.get("top") or {})
     for sec, vals in (params.get("sections") or {}).items():
         top[sec] = replace(getattr(cfg, sec), **vals)
-    return replace(cfg, **top)
+    cfg = replace(cfg, **top)
+    al = params.get("aliments")
+    if al:
+        # Programme d'aliments de l'écran : il remplace celui du fichier du scénario.
+        feeds = aliments.vers_moteur(al["programme"], al.get("catalogue") or {},
+                                     cfg.eco.feed_per_kg)
+        cfg = replace(cfg, fish=replace(cfg.fish, feeds=feeds))
+    return cfg
 
 
 def _plain(o: Any) -> Any:
@@ -289,7 +296,8 @@ def _simulate(params: dict[str, Any], yaml_path: str,
                  "exchanges": int(res.n_exchanges), "drains": int(res.n_drains),
                  "nan": int(res.nan_count), "n_ts": int(len(t)),
                  "duration_d": float(cfg.duration_d),
-                 "monnaie": str(params.get("monnaie") or "")},
+                 "monnaie": str(params.get("monnaie") or ""),
+                 "tranches": [(f.name, float(f.w_max_g)) for f in cfg.fish.feeds]},
         "warnings": list(cfg.warnings),
     }
     return data, _plain(cfg)
@@ -638,7 +646,20 @@ def _build_params(v: dict[str, Any], yaml_path: str, base: ScenarioConfig) -> di
         },
         # Monnaie des prix ci-dessus (choix du compte) : affichée avec chaque montant.
         "monnaie": str(v.get("monnaie") or ""),
+        **_params_aliments(v, base),
     }
+
+
+def _params_aliments(v: dict[str, Any], base: ScenarioConfig) -> dict[str, Any]:
+    """Programme d'aliments à enregistrer avec les paramètres : seulement s'il diffère du
+    calcul sans programme (ou s'il remplace celui du fichier du scénario)."""
+    prog = v.get("programme")
+    if prog is None or (aliments.est_defaut(prog) and not base.fish.feeds):
+        return {}
+    cat = v.get("catalogue") or {}
+    utilises = {t["aliment"] for t in prog if t["aliment"] != aliments.DEFAUT}
+    return {"aliments": {"programme": [dict(t) for t in prog],
+                         "catalogue": {n: dict(cat[n]) for n in sorted(utilises) if n in cat}}}
 
 
 # Réglages réservés aux rôles « chercheur » et « admin » (sections Système, Eau, Expert).
@@ -693,6 +714,163 @@ def _m(d: dict[str, Any], suffixe: str = "") -> str:
     return f" {code}{suffixe}" if code in MONNAIES else ""
 
 
+# Colonnes du tableau « Mes aliments » : clé, libellé, pourcentage ?
+_COL_ALIMENTS = (("nom", "Nom", False), ("cp", "Protéine (%)", True),
+                 ("fat", "Lipides (%)", True), ("ash", "Cendres (%)", True),
+                 ("fiber", "Fibres (%)", True), ("moisture", "Humidité (%)", True),
+                 ("P", "Phosphore (%)", True), ("DE", "Énergie digestible (MJ/kg)", False),
+                 ("prix", "Prix (par kg)", False))
+
+
+def _mes_aliments(email: str, prix_defaut: float) -> list[dict[str, Any]]:
+    """Aliments du compte ; les exemples tant qu'il n'en a gardé aucun."""
+    try:
+        gardes = store.aliments_de(email)["aliments"]
+    except Exception:
+        gardes = []
+    return gardes or aliments.exemples(prix_defaut)
+
+
+def _aliments_vers_tableau(liste: list[dict[str, Any]]) -> pd.DataFrame:
+    lignes = []
+    for a in liste:
+        ligne = {}
+        for cle, lib, pct in _COL_ALIMENTS:
+            x = a.get(cle)
+            ligne[lib] = (None if x is None else round(100.0 * float(x), 3)) if pct else x
+        if a.get("DE") is None:                        # montrer l'énergie calculée, pas « None »
+            ligne["Énergie digestible (MJ/kg)"] = _energie_calculee(a)
+        lignes.append(ligne)
+    return pd.DataFrame(lignes, columns=[lib for _, lib, _ in _COL_ALIMENTS])
+
+
+def _energie_calculee(a: dict[str, Any]) -> float | None:
+    try:
+        return round(aliments.energie_digestible({**a, "DE": None}), 2)
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def _egal_2(x: float, y: float | None) -> bool:
+    return y is not None and abs(float(x) - y) < 0.006
+
+
+def _tableau_vers_aliments(df: pd.DataFrame) -> list[dict[str, Any]]:
+    out = []
+    for _, r in df.iterrows():
+        if all(pd.isna(r.get(lib)) or r.get(lib) == "" for _, lib, _ in _COL_ALIMENTS):
+            continue                                       # ligne vide ajoutée par erreur
+        a: dict[str, Any] = {}
+        for cle, lib, pct in _COL_ALIMENTS:
+            x = r.get(lib)
+            if cle == "nom":
+                a[cle] = " ".join(str(x or "").split())
+            elif x is None or pd.isna(x):
+                a[cle] = None
+            else:
+                a[cle] = float(x) / 100.0 if pct else float(x)
+        if a["DE"] is not None and _egal_2(a["DE"], _energie_calculee(a)):
+            a["DE"] = None                                 # énergie laissée calculée
+        a["exemple"] = aliments.est_exemple(a)
+        out.append(a)
+    return out
+
+
+@st.dialog("Mes aliments", width="large")
+def _dialogue_aliments(email: str, mes_aliments: list[dict[str, Any]]) -> None:
+    st.caption("Vos aliments, avec la composition de l'étiquette du fournisseur et leur prix "
+               "(par kg, dans votre monnaie). L'énergie digestible est calculée depuis la "
+               "composition, sauf si vous mettez celle de l'étiquette. Ajoutez une ligne pour un nouvel aliment."
+               + (" Les aliments « (exemple) » ont une composition type : remplacez-la par "
+                  "celle de votre étiquette." if any(a.get("exemple") for a in mes_aliments)
+                  else ""))
+    tab = st.data_editor(
+        _aliments_vers_tableau(mes_aliments), num_rows="dynamic", hide_index=True,
+        key=f"mes_aliments::{email}", width="stretch",
+        column_config={**{lib: (st.column_config.TextColumn(lib, required=True, width="medium")
+                                if cle == "nom" else
+                                st.column_config.NumberColumn(lib, min_value=0.0, format="%.2f"))
+                          for cle, lib, _ in _COL_ALIMENTS},
+                       "Énergie digestible (MJ/kg)": st.column_config.NumberColumn(
+                           "Énergie digestible (MJ/kg)", min_value=0.0, format="%.2f",
+                           help="Calculée depuis la composition ; remplacez-la par celle de "
+                                "l'étiquette si elle est donnée. Videz-la pour revenir au calcul.")})
+    if st.button("Garder mes aliments", icon=":material/save:", type="primary"):
+        nouveaux = _tableau_vers_aliments(tab)
+        noms = [a["nom"] for a in nouveaux]
+        erreurs = [e for a in nouveaux for e in aliments.controler(a)]
+        erreurs += [f"« {n} » apparaît deux fois" for n in sorted(set(noms))
+                    if noms.count(n) > 1]
+        if not nouveaux:
+            erreurs.append("gardez au moins un aliment")
+        if erreurs:
+            st.error("Aliments non gardés : " + " ; ".join(erreurs) + ".",
+                     icon=":material/error:")
+        else:
+            store.enregistrer_aliments(email, aliments=nouveaux)
+            st.session_state["_toast"] = f"{len(nouveaux)} aliment(s) gardé(s)"
+            st.rerun()
+
+
+_FIN = "fin du cycle"
+
+
+@st.dialog("Aliments par tranche de poids", width="large")
+def _dialogue_programme(email: str, cle: str, programme: list[dict[str, Any]],
+                        noms: list[str]) -> None:
+    st.caption("Une ligne par tranche de poids moyen. Pour chacune, gardez l'aliment par défaut "
+               "(protéine selon le poids, prix « Aliment » de Mes prix) ou choisissez un de vos "
+               f"aliments. La dernière tranche (« {_FIN} ») va jusqu'à la vente.")
+    ed = st.data_editor(
+        pd.DataFrame([{"Jusqu'à (g)": _FIN if t["jusqu_a_g"] is None else f"{t['jusqu_a_g']:g}",
+                       "Aliment": t["aliment"]}
+                      for t in programme], columns=["Jusqu'à (g)", "Aliment"]),
+        num_rows="dynamic", hide_index=True, width="stretch", key=f"ed::{cle}",
+        column_config={
+            "Jusqu'à (g)": st.column_config.TextColumn(
+                "Jusqu'à (g)", default=_FIN,
+                help=f"Poids moyen de fin de tranche, en grammes ; « {_FIN} » pour la dernière."),
+            "Aliment": st.column_config.SelectboxColumn(
+                "Aliment", options=[aliments.DEFAUT] + noms, required=True,
+                default=aliments.DEFAUT, width="large")})
+    if st.button("Utiliser ces tranches", icon=":material/check:", type="primary"):
+        nouveau, erreurs = [], []
+        for _, r in ed.iterrows():
+            brut = "" if pd.isna(r["Jusqu'à (g)"]) else str(r["Jusqu'à (g)"]).strip()
+            try:
+                poids = None if brut in ("", _FIN) else float(brut.replace(",", "."))
+            except ValueError:
+                erreurs.append(f"poids « {brut} » illisible (un nombre de grammes, ou « {_FIN} »)")
+                continue
+            nouveau.append({"jusqu_a_g": poids, "aliment": aliments.DEFAUT
+                            if pd.isna(r["Aliment"]) else str(r["Aliment"])})
+        erreurs += aliments.controler_programme(nouveau, noms)
+        if erreurs:
+            st.error("À corriger : " + " ; ".join(erreurs) + ".", icon=":material/error:")
+        else:
+            st.session_state[cle] = nouveau
+            try:
+                store.enregistrer_aliments(email, programme=nouveau)
+            except Exception as exc:
+                st.toast(f"Programme non gardé : {exc}", icon=":material/warning:")
+            st.rerun()
+
+
+def _programme_initial(base: ScenarioConfig, email: str,
+                       noms: list[str]) -> list[dict[str, Any]]:
+    """Programme du scénario s'il en a un, sinon le dernier programme du compte (s'il est
+    encore valable), sinon l'aliment par défaut."""
+    if base.fish.feeds:
+        return aliments.depuis_moteur(base.fish.feeds)[0]
+    try:
+        dernier = store.aliments_de(email)["programme"]
+    except Exception:
+        dernier = []
+    if dernier and not aliments.controler_programme(dernier, noms):
+        return dernier
+    return [dict(t) for t in aliments.PROGRAMME_DEFAUT]
+
+
 def _journaliser(email: str, action: str, detail: str = "") -> None:
     """Le journal ne doit jamais bloquer une simulation : une erreur d'écriture est signalée."""
     try:
@@ -743,7 +921,32 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
         mes_prix = _mes_prix(email)
         dv.update(mes_prix)
         dv["monnaie"] = _ma_monnaie(email)
+        mes_aliments = _mes_aliments(email, dv["fee_price"])
+        du_scenario = [a for a in aliments.depuis_moteur(base.fish.feeds)[1]
+                       if a["nom"] not in {m["nom"] for m in mes_aliments}]
+        catalogue = {a["nom"]: a for a in mes_aliments + du_scenario}
+        dv["catalogue"] = catalogue
+        cle_prog = f"programme::{choice}"
+        prog_session = st.session_state.get(cle_prog)
+        dv["programme"] = (prog_session if prog_session and not aliments.controler_programme(
+            prog_session, list(catalogue)) else _programme_initial(base, email, list(catalogue)))
         reference = _build_params(dv, yaml_path, base)
+
+        with st.container(border=True):
+            st.markdown("**Aliments par tranche de poids**")
+            for t in dv["programme"]:
+                a = catalogue.get(t["aliment"])
+                prix = dv["fee_price"] if a is None else a["prix"]
+                quand = ("jusqu'à la fin" if t["jusqu_a_g"] is None
+                         else f"jusqu'à {t['jusqu_a_g']:.0f} g")
+                st.caption(f"{quand} : **{t['aliment']}** · {_fmt(prix, '', 2)}"
+                           f"{' ' + dv['monnaie'] if dv['monnaie'] else ''}/kg")
+            if st.button("Tranches", icon=":material/scale:", width="stretch",
+                         help="Choisir l'aliment de chaque tranche de poids"):
+                _dialogue_programme(email, cle_prog, dv["programme"], list(catalogue))
+            if st.button("Mes aliments", icon=":material/set_meal:", width="stretch",
+                         help="Composition et prix de vos aliments"):
+                _dialogue_aliments(email, mes_aliments)
 
         last = st.session_state.get("params_origin")
         if last and last["choice"] == choice and last["modified"]:
@@ -808,6 +1011,9 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                     "Garder ces prix comme les miens", True,
                     help="Décochez pour tester un prix (« et si l'aliment montait ? ») sans "
                          "remplacer vos prix habituels. Le résultat garde les prix testés.")
+
+            v["programme"] = dv["programme"]
+            v["catalogue"] = catalogue
 
             if expert:
                 with st.expander("Système, aliment, économie", icon=":material/eco:"):
@@ -932,6 +1138,15 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
         st.sidebar.error("« Défaut » est protégé : choisis un autre nom.", icon=":material/lock:")
         save_clicked = False
     if submitted or save_clicked:
+        erreurs = aliments.controler_programme(v["programme"], list(catalogue))
+        if erreurs:
+            st.sidebar.error("Programme d'aliments à corriger : " + " ; ".join(erreurs) + ".",
+                             icon=":material/error:")
+            return st.session_state.get("params")
+        try:
+            store.enregistrer_aliments(email, programme=v["programme"])
+        except Exception as exc:
+            st.toast(f"Programme non gardé : {exc}", icon=":material/warning:")
         nouveaux = {k: float(v[k]) for k in CLES_PRIX}
         change = (nouveaux != {k: float(dv[k]) for k in CLES_PRIX}
                   or (v["monnaie"] or "") != dv["monnaie"])
@@ -1387,7 +1602,12 @@ def _audit(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
                 st.markdown(f"- {rec}")
 
     eco = d["eco"]
-    costs = {k: v for k, v in eco.get("costs", {}).items() if not k.startswith("feed:")}
+    tous = eco.get("costs", {})
+    par_aliment = {f"Aliment : {k[5:]}": v for k, v in tous.items() if k.startswith("feed:")}
+    costs = {k: v for k, v in tous.items() if not k.startswith("feed:")}
+    if par_aliment:                       # programme d'aliments : un poste par produit
+        costs.pop("feed", None)
+        costs = {**par_aliment, **costs}
     if costs:
         table = pd.DataFrame({"Poste": list(costs), "Coût": list(costs.values())})
         _bar_chart(table, "Poste", "Coût", f"Postes de coût ({libelle_monnaie(d['meta'].get('monnaie'))})",
@@ -1566,6 +1786,10 @@ def _csv_columns(d: dict[str, Any]) -> dict[str, Any]:
             cols[name] = d[key]
     if d.get("probiotic") is not None:
         cols["probiotique_ufc_ml"] = d["probiotic"]
+    tranches = d.get("meta", {}).get("tranches") or []
+    if tranches and d["w"] is not None:                    # aliment donné à chaque instant
+        cols["aliment"] = [next((nom for nom, w_max in tranches if w <= w_max), tranches[-1][0])
+                           for w in np.asarray(d["w"], dtype=float)]
     return cols
 
 
@@ -1624,6 +1848,8 @@ def _md_bytes(d: dict[str, Any], cfgp: dict[str, Any]) -> str:
              f"- Chiffre d'affaires : {_fmt(eco.get('revenue'), '', 0)}{_m(d)}",
              f"- Coût total : {_fmt(eco.get('total_cost'), '', 0)}{_m(d)}",
              f"- {eco.get('margin_label', 'Marge')} : {_fmt(eco.get('net_margin'), '', 0)}{_m(d)}",
+             *[f"- Coût {k[5:]} : {_fmt(v, '', 0)}{_m(d)}"
+               for k, v in (eco.get("costs") or {}).items() if k.startswith("feed:")],
              f"- kWh/kg : {_fmt(eco.get('kwh_per_kg_fish'), '', 2)}", "",
              "## Réserves", "",
              "Simulation, pas une mesure : une cohorte agrégée, oxygène dissous résultat "
@@ -2091,6 +2317,8 @@ def _params_compares(choix: list[str], variantes: list[dict[str, Any]],
     prix = _mes_prix(email) if email else {}
     monnaie = _ma_monnaie(email) if email else ""
     out = []
+    catalogue = ({a["nom"]: a for a in _mes_aliments(email, prix.get("fee_price", 1.15))}
+                 if email else {})
     demandes = [(n, n, None, None) for n in choix] + [
         (v["nom"], v["base"], v["cle"], v["valeur"]) for v in variantes]
     for nom, base_nom, cle, valeur in demandes:
@@ -2103,6 +2331,9 @@ def _params_compares(choix: list[str], variantes: list[dict[str, Any]],
             dv["precision"] = precision
         dv.update(prix)
         dv["monnaie"] = monnaie
+        if email and not base.fish.feeds:     # même programme d'aliments que la Simulation
+            dv["catalogue"] = catalogue
+            dv["programme"] = _programme_initial(base, email, list(catalogue))
         out.append((nom, _build_params(dv, yaml_path, base)))
     return out
 

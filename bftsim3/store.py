@@ -21,6 +21,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 ROLES = ("operateur", "chercheur", "admin")
 LIBELLE_ROLE = {"operateur": "Opérateur", "chercheur": "Chercheur", "admin": "Administrateur"}
@@ -60,6 +61,12 @@ CREATE TABLE IF NOT EXISTS prix_utilisateur (
     prix    TEXT NOT NULL,
     maj_le  TEXT NOT NULL,
     monnaie TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS aliments_utilisateur (
+    email      TEXT PRIMARY KEY,
+    aliments   TEXT NOT NULL DEFAULT '[]',
+    programme  TEXT NOT NULL DEFAULT '[]',
+    maj_le     TEXT NOT NULL
 );
 """
 
@@ -176,6 +183,32 @@ def enregistrer_prix(email: str, prix: dict[str, float], monnaie: str = "",
                     "maj_le = excluded.maj_le, monnaie = excluded.monnaie",
                     (_norm(email) or "local", json.dumps(propres, sort_keys=True),
                      _maintenant(), str(monnaie or "")))
+
+
+def aliments_de(email: str, path: Path | None = None) -> dict[str, list[dict[str, Any]]]:
+    """Aliments (« Mes aliments ») et dernier programme d'un compte ; listes vides sinon."""
+    with connexion(path) as con:
+        r = con.execute("SELECT aliments, programme FROM aliments_utilisateur WHERE email = ?",
+                        (_norm(email),)).fetchone()
+    if r is None:
+        return {"aliments": [], "programme": []}
+    return {"aliments": list(json.loads(r["aliments"])),
+            "programme": list(json.loads(r["programme"]))}
+
+
+def enregistrer_aliments(email: str, *, aliments: list[dict[str, Any]] | None = None,
+                         programme: list[dict[str, Any]] | None = None,
+                         path: Path | None = None) -> None:
+    """Garde les aliments et/ou le programme d'un compte (None : inchangé)."""
+    actuel = aliments_de(email, path)
+    a = actuel["aliments"] if aliments is None else aliments
+    pr = actuel["programme"] if programme is None else programme
+    with connexion(path) as con:
+        con.execute("INSERT INTO aliments_utilisateur (email, aliments, programme, maj_le) "
+                    "VALUES (?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET "
+                    "aliments = excluded.aliments, programme = excluded.programme, "
+                    "maj_le = excluded.maj_le",
+                    (_norm(email) or "local", json.dumps(a), json.dumps(pr), _maintenant()))
 
 
 def journaliser(email: str, action: str, detail: str = "", path: Path | None = None) -> None:

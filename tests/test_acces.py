@@ -70,7 +70,7 @@ def test_operateur_ne_voit_que_la_conduite(db, monkeypatch):
     assert not [b for b in at.sidebar.button if "Enregistrer" in b.label]
 
     at.sidebar.select_slider[0].set_value(10)
-    at.sidebar.button[0].click()            # « Lancer la simulation »
+    next(b for b in at.sidebar.button if b.label == "Lancer la simulation").click()
     at.run()
     assert not at.exception, at.exception
     j = [r for r in store.lire_journal() if r["action"] == "simulation"]
@@ -113,7 +113,7 @@ def test_chaque_compte_saisit_ses_prix(db, monkeypatch):
     prix["Poisson vendu (par kg)"].set_value(7.25)
     prix["Bicarbonate (par kg)"].set_value(1.4)
     at.sidebar.select_slider[0].set_value(10)
-    at.sidebar.button[0].click()                              # « Lancer la simulation »
+    next(b for b in at.sidebar.button if b.label == "Lancer la simulation").click()
     at.run()
     assert not at.exception, at.exception
     gardes = store.prix_de("local")
@@ -135,7 +135,7 @@ def test_chaque_compte_saisit_ses_prix(db, monkeypatch):
     next(c for c in at2.sidebar.checkbox if c.label == "Garder ces prix comme les miens"
          ).uncheck()
     at2.sidebar.select_slider[0].set_value(10)
-    at2.sidebar.button[0].click()
+    next(b for b in at2.sidebar.button if b.label == "Lancer la simulation").click()
     at2.run()
     assert not at2.exception, at2.exception
     assert at2.session_state["params"]["sections"]["eco"]["feed_per_kg"] == 3.5

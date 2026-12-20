@@ -20,7 +20,9 @@ et les précautions pour interpréter.
 - Ration en % de la table d'alimentation
 - Nombre et heures des repas
 - Composition de l'aliment : protéine, lipides, cendres, fibres, humidité, énergie. Plusieurs
-  aliments peuvent se succéder selon le poids des poissons.
+  aliments peuvent se succéder selon le poids des poissons : à l'écran, « Mes aliments » et
+  « Tranches » (aliment par défaut ou un des siens pour chaque tranche). Énergie digestible non
+  donnée : 23,6 × 0,88 × protéine + 39,5 × 0,90 × lipides + 17,2 × 0,73 × glucides (MJ/kg).
 - Plafond de floc dans la ration (part du floc broutée par rapport au granulé)
 - Paramètres de croissance (bioénergétique) et seuils de mortalité :
   - O₂ critique ;
@@ -129,7 +131,7 @@ manque (Monod), et un arrêt total de la nitrification à 42 °C.
 - Comptage des valeurs impossibles (NaN) et des flux coupés au plancher
 
 ### G. Économie
-- Coût par poste : aliment, carbone, bicarbonate, électricité, eau, sel, alevins, coût fixe
+- Coût par poste : aliment (détaillé par aliment), carbone, bicarbonate, électricité, eau, sel, alevins, coût fixe
 - Chiffre d'affaires, marge nette, coût par kg produit, kWh par kg produit
 
 ---

@@ -83,6 +83,9 @@ class FeedSpec:
     moisture: float = 0.10
     ADC_Fat: float = 0.90
     ADC_Carb: float = 0.73
+    # Tranche « aliment par défaut » : protéine selon la table du modèle et composition des
+    # paramètres du poisson ; seuls le nom et le prix servent (coûts par produit).
+    defaut: bool = False
 
     def carb_g_g(self) -> float:
         if self.carb >= 0.0:
@@ -386,6 +389,9 @@ class CohortsL0:
                 break
         if feed is None and p.feeds:
             feed = p.feeds[-1]
+        nom_aliment = feed.name if feed is not None else ""
+        if feed is not None and feed.defaut:
+            feed = None                      # composition du modèle, comme sans programme
         self.feed_last = feed
 
         r_phys = self.N * p.a_F * (self.W ** p.b_F) * f_t * f_do * f_uia * f_no2 * f_h2s * f_tss_app
@@ -679,7 +685,7 @@ class CohortsL0:
             "c_body": c_body, "c_dead": c_dead, "c_eaten": c_eaten, "c_dig": c_dig, "c_uneaten": c_uneaten, "c_residual": c_residual,
             "cod_body": cod_body, "cod_dead": cod_dead, "cod_eaten": cod_eaten, "cod_dig": cod_dig, "cod_residual": cod_residual,
             "p_ret": p_ret, "p_dead": p_dead, "catab_p": catab_p, "p_eaten": p_eaten, "p_dig": p_dig, "p_uneaten": p_uneaten,
-            "feed": feed.name if feed is not None else "",
+            "feed": nom_aliment,
             "cp": cp,
             "DP_pellet": DP_pellet,
             "DP_floc": DP_floc,

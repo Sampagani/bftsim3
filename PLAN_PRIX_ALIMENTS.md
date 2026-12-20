@@ -69,9 +69,9 @@ dans ce document quand elle sera terminée et testée.
 - Sans monnaie choisie, un avertissement le demande ; le calcul reste possible, les montants
   s'affichent alors sans unité (la vérification avant calcul de la phase C le rappellera).
 
-## Phase B : un aliment et un prix par tranche de poids (≈ 2 jours)
+## Phase B : un aliment et un prix par tranche de poids (≈ 2 jours) — **fait** (20/12/2026)
 
-### B1. Catalogue d'aliments
+### B1. Catalogue d'aliments — **fait**
 - **Aliments d'exemple** fournis par l'application : démarrage, croissance, finition, avec une
   composition type tilapia et un prix d'exemple. Ils sont marqués « exemple, à vérifier avec
   l'étiquette du fournisseur ».
@@ -82,7 +82,7 @@ dans ce document quand elle sera terminée et testée.
 - *Fait quand* : un compte crée un aliment, le retrouve à la session suivante, et ne voit pas
   ceux d'un autre compte.
 
-### B2. Programme par tranche de poids à l'écran
+### B2. Programme par tranche de poids à l'écran — **fait**
 - Nouvelle section « Aliments » dans la barre latérale du simulateur, visible par tous les rôles.
 - Un tableau, une ligne par tranche : « jusqu'à 30 g », « 30 à 200 g », « plus de 200 g »…
   - pour chaque tranche, **« aliment par défaut »** ou un autre aliment du catalogue ;
@@ -94,10 +94,35 @@ dans ce document quand elle sera terminée et testée.
 - *Fait quand* : un programme de 3 tranches saisi à l'écran donne le même résultat que le même
   programme écrit dans le fichier YAML.
 
-### B3. Coûts par aliment
+### B3. Coûts par aliment — **fait**
 - Le coût de l'aliment est détaillé par produit (déjà calculé par le moteur : kg distribués par
   aliment). Il apparaît dans le graphique des coûts et dans l'export CSV.
 - Le prix « Aliment » unique de Mes prix devient le prix de l'aliment par défaut.
+
+### Ce qui a été livré dans la phase B
+- **Mes aliments** (bouton de la barre latérale, grande fenêtre) : un tableau par compte (nom,
+  protéine, lipides, cendres, fibres, humidité, phosphore, énergie digestible, prix). Trois aliments
+  d'exemple (démarrage 40 %, croissance 32 %, finition 28 %) tant que le compte n'a rien gardé.
+  L'énergie digestible affichée est celle calculée depuis la composition ; elle n'est gardée que
+  si l'utilisateur met celle de l'étiquette. Contrôles : nom obligatoire et unique, composants
+  entre 0 et 100 %, total ≤ 100 %, énergie entre 5 et 25 MJ/kg, prix ≥ 0.
+- **Tranches** (bouton, grande fenêtre) : une ligne par tranche, « jusqu'à … g » puis
+  « fin du cycle » ; pour chacune « Aliment par défaut » ou un aliment de Mes aliments. La barre
+  latérale résume le programme avec le prix de chaque aliment. Le programme est gardé par compte
+  et enregistré avec chaque résultat (`params.aliments`).
+- **Aliment par défaut** dans une tranche : protéine selon le poids comme avant, prix « Aliment »
+  de Mes prix. Une seule tranche par défaut donne exactement le calcul d'avant (test).
+- **Coûts** : un poste par aliment dans le graphique des coûts et dans le rapport ; colonne
+  `aliment` dans l'export CSV ; Comparer, Sensibilité et Optimisation utilisent le programme et
+  les aliments du compte.
+- Tests : `tests/test_aliments.py` (contrôles, identité avec le fichier YAML, comptes séparés,
+  écran, export).
+
+### Reporté
+- Digestibilités modifiables par le chercheur : elles gardent les valeurs du modèle (protéine
+  0,88, lipides 0,90, glucides 0,73). À faire si un chercheur le demande.
+- Le prix d'un aliment se change dans « Mes aliments », pas dans la fenêtre des tranches : un
+  seul endroit, donc un seul prix par aliment.
 
 ## Phase C : vérification des prix avant chaque calcul (≈ ½ jour)
 
