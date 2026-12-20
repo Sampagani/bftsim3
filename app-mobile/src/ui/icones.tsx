@@ -21,6 +21,19 @@ export const HorsReseau = (p: P) => (
     <Path d="M4 4l16 16" />
   </Base>
 );
+export const Fleche = (p: P) => <Base {...p}><Path d="M5 12h14M13 6l6 6-6 6" /></Base>;
+export const Calcul = (p: P) => (
+  <Base {...p}>
+    <Path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
+    <Path d="M8 7h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01" />
+  </Base>
+);
+export const Cle = (p: P) => (
+  <Base {...p}>
+    <Circle cx="8" cy="15" r="4" />
+    <Path d="M10.8 12.2L20 3M16 7l3 3M14 9l2 2" />
+  </Base>
+);
 export const Plus = (p: P) => <Base {...p}><Path d="M12 6v12M6 12h12" /></Base>;
 export const Bas = (p: P) => <Base {...p}><Path d="M6 9l6 6 6-6" /></Base>;
 export const Sortie = (p: P) => (

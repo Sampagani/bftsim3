@@ -161,7 +161,7 @@ export function StatusChip({ etat, children }: { etat: 'stable' | 'vigilance' | 
 }
 
 // ------------------------------------------------------------------ Button
-type Genre = 'principal' | 'secondaire' | 'tertiaire' | 'surAccentClair' | 'surAccentContour';
+type Genre = 'principal' | 'fonce' | 'secondaire' | 'tertiaire' | 'surAccentClair' | 'surAccentContour';
 
 export function Button({ titre, onPress, genre = 'principal', desactive, chargement, icone, style }: {
   titre: string; onPress: () => void; genre?: Genre; desactive?: boolean; chargement?: boolean; icone?: ReactNode; style?: StyleProp<ViewStyle>;
@@ -169,6 +169,7 @@ export function Button({ titre, onPress, genre = 'principal', desactive, chargem
   const c = useCouleurs();
   const v = {
     principal: { fond: c.accent, texte: c.onAccent, bord: 'transparent' },
+    fonce: { fond: c.primary, texte: c.onPrimary, bord: 'transparent' },
     secondaire: { fond: 'transparent', texte: c.onSurface, bord: c.onSurface },
     tertiaire: { fond: 'transparent', texte: c.secondary, bord: 'transparent' },
     surAccentClair: { fond: c.onPrimary, texte: c.primary, bord: 'transparent' },
@@ -196,7 +197,7 @@ export function Button({ titre, onPress, genre = 'principal', desactive, chargem
   );
 }
 
-/** Bouton « Continuer avec Google » : fond blanc et « G » en couleurs, comme le demande
+/** Bouton « Se connecter avec Google » : fond blanc et « G » en couleurs, comme le demande
  * Google, dans la forme pilule du référentiel. */
 export function BoutonGoogle({ onPress, chargement, desactive }: { onPress: () => void; chargement?: boolean; desactive?: boolean }) {
   const c = useCouleurs();
@@ -209,7 +210,7 @@ export function BoutonGoogle({ onPress, chargement, desactive }: { onPress: () =
       accessibilityState={{ disabled: !!off, busy: !!chargement }}
       style={({ pressed }) => [s.bouton, { backgroundColor: '#FFFFFF', borderColor: c.outline, borderWidth: 1, gap: 10 }, off && { opacity: 0.45 }, pressed && { transform: [{ scale: 0.98 }] }]}>
       {chargement ? <ActivityIndicator color="#1F1F1F" /> : <I.G taille={20} />}
-      <Text style={[texte.labelLg, { color: '#1F1F1F' }]}>Continuer avec Google</Text>
+      <Text style={[texte.labelLg, { color: '#1F1F1F' }]}>Se connecter avec Google</Text>
     </Pressable>
   );
 }
@@ -240,7 +241,7 @@ export function Field({ libelle, aide, unite, nombreSaisi, ...props }: TextInput
         <TextInput
           {...props}
           accessibilityLabel={libelle + (unite ? ` (${unite})` : '')}
-          placeholderTextColor={c.onSurfaceVariant}
+          placeholderTextColor={c.outline}
           onFocus={(e) => { setFocus(true); props.onFocus?.(e); }}
           onBlur={(e) => { setFocus(false); props.onBlur?.(e); }}
           style={[nombreSaisi ? texte.monoInput : texte.bodyLg, { flex: 1, color: c.onSurface, paddingVertical: 10 }, { outlineStyle: 'none' } as any]}

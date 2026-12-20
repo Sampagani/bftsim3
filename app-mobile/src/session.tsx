@@ -18,6 +18,9 @@ export type SaisieEnAttente = {
 type Session = {
   pret: boolean;
   cfg: Config | null;
+  /** L'accueil (trois écrans de présentation) a déjà été vu sur ce téléphone. */
+  accueilVu: boolean;
+  marquerAccueilVu: () => Promise<void>;
   enLigne: boolean;
   attente: SaisieEnAttente[];
   connecter: (serveur: string, code: string) => Promise<void>;
@@ -47,13 +50,22 @@ export function useCfg(): Config {
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [pret, setPret] = useState(false);
   const [cfg, setCfg] = useState<Config | null>(null);
+  const [accueilVu, setAccueilVu] = useState(true);
   const [enLigne, setEnLigne] = useState(true);
   const [attente, setAttente] = useState<SaisieEnAttente[]>([]);
   const envoi = useRef(false);
 
   useEffect(() => {
     (async () => {
-      const [serveur, code, mode, file] = await Promise.all([lire(CLES.serveur), lire(CLES.code), lire(CLES.mode), lire(CLES.file)]);
+      const [serveur, code, mode, file, accueil] = await Promise.all([
+        lire(CLES.serveur),
+        lire(CLES.code),
+        lire(CLES.mode),
+        lire(CLES.file),
+        lire(CLES.accueil),
+      ]);
+      // Déjà connecté avant l'existence de l'accueil : on ne le montre pas.
+      setAccueilVu(accueil === '1' || !!serveur);
       if (serveur && mode === 'google') setCfg({ serveur, code: '', google: true });
       else if (serveur && code) setCfg({ serveur, code });
       try {
@@ -108,6 +120,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     () => ({
       pret,
       cfg,
+      accueilVu,
+      async marquerAccueilVu() {
+        setAccueilVu(true);
+        await ecrire(CLES.accueil, '1');
+      },
       enLigne,
       attente,
       async connecter(serveur, code) {
@@ -156,7 +173,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
       envoyerAttente,
     }),
-    [pret, cfg, enLigne, attente, garderFile, envoyerAttente],
+    [pret, cfg, accueilVu, enLigne, attente, garderFile, envoyerAttente],
   );
 
   return <Ctx.Provider value={valeur}>{children}</Ctx.Provider>;

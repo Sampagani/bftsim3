@@ -21,7 +21,7 @@ function etatBassin(b: ResumeBassin): { texte: string; etat?: 'stable' | 'vigila
 
 export default function Bassins() {
   const c = useCouleurs();
-  const { cfg, deconnecter } = useSession();
+  const { cfg, accueilVu, deconnecter } = useSession();
   const [moi, setMoi] = useState<Moi | null>(null);
   const [liste, setListe] = useState<ResumeBassin[] | null>(null);
   const [ancien, setAncien] = useState(false);
@@ -56,7 +56,7 @@ export default function Bassins() {
     }, [charger]),
   );
 
-  if (!cfg) return <Redirect href="/connexion" />;
+  if (!cfg) return <Redirect href={accueilVu ? '/connexion' : '/bienvenue'} />;
 
   const quitter = async () => {
     await deconnecter();

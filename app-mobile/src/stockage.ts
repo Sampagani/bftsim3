@@ -26,6 +26,7 @@ export const CLES = {
   code: 'bftsim.code',
   serveur: 'bftsim.serveur',
   mode: 'bftsim.mode',
+  accueil: 'bftsim.accueil',
   file: 'bftsim.file',
   cache: 'bftsim.cache.',
 } as const;
