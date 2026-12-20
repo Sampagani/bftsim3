@@ -38,6 +38,28 @@ _NOM_DB = "bftsim.db"
 _DOSSIER_SCN = "scenarios"
 _ROOT = Path(__file__).resolve().parents[1]
 STATUTS_FINIS = ("termine", "echec", "annule")
+# Une sauvegarde de nuit plus vieille que ça signale une sauvegarde automatique en panne.
+ALERTE_SAUVEGARDE_H = 36.0
+
+
+def dossier_sauvegardes() -> Path:
+    """Dossier des sauvegardes de nuit (``BFTSIM_SAUVEGARDES``, par défaut ``/sauvegardes``)."""
+    return Path(os.environ.get("BFTSIM_SAUVEGARDES", "/sauvegardes"))
+
+
+def derniere_sauvegarde(dossier: Path | None = None) -> dict[str, Any] | None:
+    """La plus récente archive du dossier, avec son âge en heures ; ``None`` s'il n'y en a pas."""
+    d = dossier or dossier_sauvegardes()
+    if not d.is_dir():
+        return None
+    archives = sorted(d.glob(f"{PREFIXE}*.zip"), key=lambda f: f.stat().st_mtime)
+    if not archives:
+        return None
+    f = archives[-1]
+    le = datetime.fromtimestamp(f.stat().st_mtime, timezone.utc)
+    return {"fichier": f.name, "le": le.isoformat(timespec="minutes"),
+            "age_h": (datetime.now(timezone.utc) - le).total_seconds() / 3600.0,
+            "taille_octets": f.stat().st_size, "nombre": len(archives)}
 
 
 def _horodatage() -> str:
@@ -149,6 +171,7 @@ def sauvegarder(dossier: Path, *, garder: int | None = None,
     cible = dossier / f"{PREFIXE}{_horodatage()}.zip"
     tmp = cible.with_suffix(".zip.part")
     tmp.write_bytes(archive_octets(path))
+    os.chmod(tmp, 0o640)              # comptes et mesures : pas lisibles par tous sur la machine
     tmp.replace(cible)
     if garder is not None and garder > 0:
         anciennes = sorted(dossier.glob(f"{PREFIXE}*.zip"))[:-garder]

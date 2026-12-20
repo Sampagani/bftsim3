@@ -3651,6 +3651,24 @@ def _maintenance_page() -> None:
                "fiches) et scénarios. Sur un serveur, programmez plutôt "
                "`python -m bftsim3.admin sauvegarder` chaque nuit. La restauration se fait en "
                "ligne de commande, application arrêtée.")
+    dos = admin.dossier_sauvegardes()
+    der = admin.derniere_sauvegarde(dos)
+    if not dos.is_dir():
+        st.warning(f"Dossier des sauvegardes de nuit introuvable (`{dos}`) : la sauvegarde "
+                   "automatique n'est pas installée (MISE_EN_SERVICE.md, section 6).",
+                   icon=":material/warning:")
+    elif der is None:
+        st.error(f"Aucune sauvegarde de nuit dans `{dos}`. Si la tâche de nuit est installée, "
+                 "elle échoue : voir `/var/log/bftsim-sauvegarde.log` sur le serveur.",
+                 icon=":material/error:")
+    elif der["age_h"] > admin.ALERTE_SAUVEGARDE_H:
+        st.error(f"Dernière sauvegarde de nuit il y a {der['age_h'] / 24:.1f} jours "
+                 f"(`{der['fichier']}`) : la sauvegarde automatique ne fonctionne plus. Voir "
+                 "`/var/log/bftsim-sauvegarde.log` sur le serveur.", icon=":material/error:")
+    else:
+        st.success(f"Dernière sauvegarde de nuit : il y a {der['age_h']:.0f} h "
+                   f"(`{der['fichier']}`, {der['nombre']} archives gardées). Pensez à copier "
+                   "ce dossier hors de la machine.", icon=":material/check_circle:")
     with st.container(horizontal=True, vertical_alignment="bottom"):
         if st.button("Préparer une sauvegarde", icon=":material/inventory_2:"):
             try:

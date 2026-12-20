@@ -7,6 +7,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     BFTSIM_VERSION=${BFTSIM_VERSION} \
     BFTSIM_DB=/data/bftsim.db \
     BFTSIM_SCENARIOS=/data/scenarios \
+    BFTSIM_SAUVEGARDES=/sauvegardes \
     BFTSIM_PARALLELES=1 \
     BFTSIM_EXIGER_CONNEXION=1 \
     STREAMLIT_SERVER_HEADLESS=true \
@@ -16,8 +17,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     STREAMLIT_CLIENT_TOOLBAR_MODE=viewer
 
 WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt requirements.lock ./
+# Versions exactes de requirements.lock : la même image donne le même logiciel, quel que soit le jour.
+RUN pip install --no-cache-dir -r requirements.txt -c requirements.lock
 
 COPY bftsim3 ./bftsim3
 COPY README.md MISE_EN_SERVICE.md ./

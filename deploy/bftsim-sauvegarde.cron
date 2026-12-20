@@ -1,3 +1,5 @@
 # Sauvegarde nocturne de BFTSim (à copier dans /etc/cron.d/ et adapter le chemin du dépôt).
 # 14 archives gardées dans <dépôt>/sauvegardes ; copiez ce dossier hors de la machine.
-17 2 * * * root cd /opt/bftsim3 && docker compose exec -T bftsim python -m bftsim3.admin sauvegarder /sauvegardes --garder 14 >> /var/log/bftsim-sauvegarde.log 2>&1
+# « -u root » : le dossier sauvegardes de la machine appartient à root, l'application tourne sous
+# l'utilisateur 1000 et ne peut pas y écrire (vérifié lors de l'exercice de restauration).
+17 2 * * * root cd /opt/bftsim3 && docker compose exec -T -u root bftsim python -m bftsim3.admin sauvegarder /sauvegardes --garder 14 >> /var/log/bftsim-sauvegarde.log 2>&1

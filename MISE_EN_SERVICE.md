@@ -106,7 +106,9 @@ Une sauvegarde est une archive zip : copie cohérente de la base (prise sans arr
 - **À la main** : page **Administration → Maintenance → Préparer une sauvegarde**, puis Télécharger.
 - **Chaque nuit** : copiez `deploy/bftsim-sauvegarde.cron` dans `/etc/cron.d/` (adaptez le chemin). Le fichier garde 14 archives dans `/opt/bftsim3/sauvegardes`.
 - **Hors de la machine** : une sauvegarde restée sur le serveur disparaît avec lui. Copiez le dossier `sauvegardes` ailleurs (rsync, rclone vers un stockage objet, disque de l'institut).
+- **Surveiller** : la page **Administration → Maintenance** affiche la date de la dernière sauvegarde de nuit, et une alerte rouge si elle a plus de 36 h (tâche de nuit en panne).
 - **Tester une restauration** une fois par trimestre, sur une autre machine ou une copie (section 8). Une sauvegarde jamais restaurée n'est pas une sauvegarde.
+- Les archives sont lisibles par leur propriétaire seulement (droits 640) : elles contiennent les adresses des comptes et toutes les mesures.
 
 Commandes utiles :
 
@@ -115,7 +117,7 @@ docker compose exec bftsim python -m bftsim3.admin etat
 ```
 
 ```bash
-docker compose exec bftsim python -m bftsim3.admin sauvegarder /sauvegardes --garder 14
+docker compose exec -u root bftsim python -m bftsim3.admin sauvegarder /sauvegardes --garder 14
 ```
 
 ```bash
@@ -142,21 +144,29 @@ Revenir en arrière : `git checkout <ancien commit>` puis la même commande de r
 
 ## 8. Restaurer
 
-Application arrêtée :
+Application **et API** arrêtées (l'API fait tourner les calculs, qui écrivent dans la base) :
 
 ```bash
-docker compose stop bftsim
+docker compose stop bftsim api
 ```
 
 ```bash
-docker compose run --rm bftsim python -m bftsim3.admin restaurer /sauvegardes/bftsim-AAAAMMJJ-HHMMSS.zip --oui
+docker compose run --rm -u root bftsim sh -c "python -m bftsim3.admin restaurer /sauvegardes/bftsim-AAAAMMJJ-HHMMSS.zip --oui && chown -R bftsim:bftsim /data"
 ```
 
 ```bash
-docker compose start bftsim
+docker compose start bftsim api
 ```
 
-La commande vérifie l'archive (intégrité de la base, chemins) avant de toucher à quoi que ce soit, et sauvegarde d'abord l'état actuel dans `/data/avant-restauration/`.
+`-u root` : les archives ne sont lisibles que par root ; `chown` rend ensuite les données à l'utilisateur de l'application, sinon elle ne pourrait plus écrire dans la base. La commande vérifie l'archive (intégrité de la base, chemins) avant de toucher à quoi que ce soit, et sauvegarde d'abord l'état actuel dans `/data/avant-restauration/`.
+
+### Exercice de restauration du 20/12/2026
+
+Fait avec Docker Compose sur une installation d'essai : bassin, plan figé, 25 mesures, fiche de calage, comptes, scénario ; sauvegarde par la commande de la tâche de nuit ; suppression complète des données (`docker compose down -v`) ; restauration ci-dessus sur une installation vide.
+
+- **Réussi** : toutes les tables identiques à l'octet près, plan toujours figé, contrôle d'intégrité « ok », API et tableau de bord en bonne santé, l'app mobile retrouve le bassin et ses mesures.
+- **Trouvé et corrigé** : (1) la tâche de nuit échouait sans bruit (dossier `sauvegardes` appartenant à root, application sous l'utilisateur 1000) : elle tourne maintenant avec `-u root` ; (2) les archives étaient lisibles et modifiables par tous : droits 640 ; (3) la procédure n'arrêtait pas l'API : elle l'arrête maintenant ; (4) rien ne signalait une sauvegarde en panne : la page Maintenance le dit.
+- **Pas dans la sauvegarde** : les fichiers posés à la main dans `/data` hors base et hors scénarios, et le fichier `.streamlit/secrets.toml` (à garder ailleurs, en lieu sûr).
 
 ## 9. Entretien courant
 
@@ -174,6 +184,15 @@ Journaux du serveur :
 ```bash
 docker compose logs --tail 200 bftsim
 ```
+
+### Mettre à jour les dépendances
+
+Les versions exactes installées sont dans `requirements.lock` : une image construite dans six mois contient le même Streamlit, le même pandas, etc. Pour passer à des versions plus récentes, volontairement :
+
+1. construire une image sans le verrou, sur une copie : `pip install -r requirements.txt` ;
+2. lancer les tests et l'autotest dans cette image : `python -m pytest -q tests` puis `python bftsim3/dashboard_advanced.py --selftest` ;
+3. s'ils passent, régénérer le verrou : `pip freeze --all`, sans pip, setuptools ni wheel, dans `requirements.lock` ;
+4. ouvrir chaque page du tableau de bord une fois avant de mettre en service.
 
 ## 10. Sans Docker
 

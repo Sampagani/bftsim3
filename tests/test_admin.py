@@ -133,3 +133,39 @@ def test_sauvegarde_sans_base_refusee(tmp_path, monkeypatch, capsys):
     assert admin.main(["sauvegarder", str(tmp_path / "s")]) == 1
     assert admin.main(["restaurer", str(tmp_path / "rien.zip"), "--oui"]) == 1
     assert "Erreur" in capsys.readouterr().err
+
+
+def test_suivi_des_sauvegardes_de_nuit(inst, monkeypatch):
+    import os
+    import time
+
+    from streamlit.testing.v1 import AppTest
+
+    dossier = inst / "nuit"
+    monkeypatch.setenv("BFTSIM_SAUVEGARDES", str(dossier))
+
+    def page():
+        import streamlit as st
+
+        import bftsim3.dashboard_advanced as dash
+        st.session_state["_acces"] = ("chef@ferme.org", "admin")
+        dash._maintenance_page()
+
+    def messages():
+        at = AppTest.from_function(page, default_timeout=120)
+        at.run()
+        assert not at.exception, at.exception
+        return " ".join(m.value for m in [*at.warning, *at.error, *at.success])
+
+    assert admin.derniere_sauvegarde() is None
+    assert "introuvable" in messages()                           # tâche de nuit pas installée
+    dossier.mkdir()
+    assert "Aucune sauvegarde de nuit" in messages()             # installée mais en échec
+    a = admin.sauvegarder(dossier)
+    assert oct(a.stat().st_mode & 0o777) == "0o640"               # pas lisible par tous
+    d = admin.derniere_sauvegarde()
+    assert d["fichier"] == a.name and d["age_h"] < 1 and d["nombre"] == 1
+    assert "Dernière sauvegarde de nuit : il y a" in messages()
+    vieux = time.time() - 3 * 86400                               # tâche de nuit en panne
+    os.utime(a, (vieux, vieux))
+    assert "ne fonctionne plus" in messages()
