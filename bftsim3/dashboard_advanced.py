@@ -347,8 +347,10 @@ def _bilans(d: dict[str, Any], cfgp: dict[str, Any]) -> dict[str, float | None]:
     return {
         "Aliment distribué (kg)": s.get("feed_nominal_kg"),
         "Aliment ingéré (kg)": s.get("feed_kg"),
+        # Le floc qui sédimente puis part au curage a aussi été produit : sans lui, le floc
+        # produit pouvait sortir plus petit que le floc brouté.
         "Floc produit (kg MS, approx.)": (None if grazed is None
-                                          else grazed + floc_net + purged),
+                                          else grazed + floc_net + purged + drained),
         "Floc ingéré (kg MS)": grazed,
         "Floc purgé (kg MS)": purged,
         "Boues curées (kg MS)": drained,
@@ -1653,7 +1655,8 @@ def _bilans_block(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
             ("Aliment ingéré", _fmt(b["Aliment ingéré (kg)"], " kg"),
              "Réellement consommé"),
             ("Floc produit (approx.)", _fmt(b["Floc produit (kg MS, approx.)"], " kg MS"),
-             "Floc brouté + variation du floc organique + MS purgée (minéral compris)"),
+             "Floc brouté + variation du floc en suspension + MS purgée + MS curée au fond "
+             "(minéral compris)"),
             ("Floc purgé", _fmt(b["Floc purgé (kg MS)"], " kg MS"),
              "Masse sèche exportée par les purges TSS"),
             ("Boues curées", _fmt(b["Boues curées (kg MS)"], " kg MS"),
@@ -1666,6 +1669,13 @@ def _bilans_block(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
                 with col:
                     _metric(label, value, help=tip)
 
+        if not b["Source carbonée — COD (kg)"]:
+            st.warning("Aucun apport de carbone pendant ce cycle. En mode « seulement quand le "
+                       "TAN dépasse le seuil », c'est normal si le TAN reste sous le seuil : les "
+                       "bactéries nitrifiantes du modèle le gardent bas. Le floc ne vit alors que "
+                       "de l'aliment (moins de floc, pas de purge, plus de bicarbonate). Baissez "
+                       "le seuil ou choisissez un autre mode d'apport.",
+                       icon=":material/science:")
         vol = float(cfgp.get("volume_m3") or 0.0)
         purge_m3 = b["Eau purgée, remplacée par de l'eau claire (m³)"] or 0.0
         n_p = int(b["Purges (nombre)"] or 0)
