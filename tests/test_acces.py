@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from bftsim3 import store
-from tests.ui import lancer, regler_prix
+from tests.ui import lancer, regler_prix, scenario_court
 
 APP = str(Path(__file__).resolve().parents[1] / "bftsim3" / "dashboard_advanced.py")
 
@@ -70,7 +70,18 @@ def test_operateur_ne_voit_que_la_conduite(db, monkeypatch):
     assert not labels & {"Expert", "Système, aliment, économie", "Eau, sel, PO₄, sédiment, pannes"}
     assert not [b for b in at.sidebar.button if "Enregistrer" in b.label]
 
+    # Réglages modifiés sans enregistrement : rien ne se lance.
     at.sidebar.select_slider[0].set_value(10)
+    next(b for b in at.sidebar.button if b.label == "Lancer la simulation").click()
+    at.run()
+    assert not at.exception, at.exception
+    assert any("non enregistrés" in e.value for e in at.sidebar.error)
+    assert not [b for b in at.button if b.label == "Lancer avec ces prix"]
+    assert not [r for r in store.lire_journal() if r["action"] == "simulation"]
+
+    # Scénario enregistré, lancé tel quel : il part.
+    at = _app(db, monkeypatch, "operateur")
+    scenario_court(at)
     lancer(at)
     assert not at.exception, at.exception
     j = [r for r in store.lire_journal() if r["action"] == "simulation"]
@@ -113,7 +124,7 @@ def test_chaque_compte_saisit_ses_prix(db, monkeypatch):
     regler_prix(at, monnaie="DZD", Poisson_vendu=7.25, Bicarbonate=1.4)
     assert store.prix_de("local")["f_price"] == 7.25                # gardés dès la fenêtre
     assert any("Prix (DZD)" in m.value and "7.25\u00a0/\u00a0kg" in m.value for m in at.sidebar.markdown)
-    at.sidebar.select_slider[0].set_value(10)
+    scenario_court(at)
     lancer(at)
     assert not at.exception, at.exception
     gardes = store.prix_de("local")
@@ -131,7 +142,7 @@ def test_chaque_compte_saisit_ses_prix(db, monkeypatch):
     # Prix « pour voir » : case décochée, le calcul les utilise sans remplacer les miens.
     regler_prix(at2, garder=False, Aliment=3.5)
     assert any("Prix pour voir" in c.value for c in at2.sidebar.caption)
-    at2.sidebar.select_slider[0].set_value(10)
+    scenario_court(at2)
     lancer(at2)
     assert not at2.exception, at2.exception
     assert at2.session_state["params"]["sections"]["eco"]["feed_per_kg"] == 3.5

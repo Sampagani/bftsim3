@@ -91,6 +91,46 @@ section C). Voici ce que chacune justifie :
     - Classes : alevins de 5 à 20 g, juvéniles de 20 à 100 g, grossissement au-delà de 100 g.
     - BFTSim en garde le seuil de 100 g pour l'aliment de finition.
 
+## Probiotique
+
+Effets du probiotique dans BFTSim (seulement quand il est donné, proportionnels à son
+efficacité) : digestion (`fish.probiotic_adc_gain`, +4 % par défaut), stress
+(`fish.probiotic_stress_protection`, 30 %), mortalité due au NH₃
+(`fish.probiotic_uia_protection`, 65 %), eau (`bio.k_probiotic` +12 % et
+`bio.k_probiotic_nit` +10 % de croissance bactérienne par facteur 10 de dose). Les preuves sont
+réelles mais variables selon la souche, la dose et le système : les valeurs par défaut sont
+prudentes et réglables.
+
+11. **Méta-analyse : les probiotiques alimentaires améliorent la croissance, la réponse
+    immunitaire et la résistance aux maladies du tilapia**, *à vérifier* :
+    <https://www.researchgate.net/publication/377952821_Meta-analyses_indicate_that_dietary_probiotics_significantly_improve_growth_immune_response_and_disease_resistance_in_tilapia>
+    - Conclusion générale positive (croissance, immunité, résistance). Les tailles d'effet
+      n'ont pas pu être relues.
+12. **Oliveira et al. (2025), Aquaculture Nutrition, probiotiques chez le tilapia en biofloc à
+    forte densité**, *à vérifier* :
+    <https://onlinelibrary.wiley.com/doi/full/10.1155/anu/5868806>
+    - Pas de différence de croissance dans deux essais, sauf le FCR dans un essai. C'est la
+      raison des valeurs prudentes en biofloc.
+13. **Bacillus subtilis chez les alevins de tilapia : croissance, enzymes digestives,
+    immunité** :
+    <https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12071117/>
+    - Enzymes digestives plus actives, meilleure croissance et efficacité alimentaire, survie
+      inchangée. Base de l'effet « digestion ».
+14. **Bien-être et croissance du tilapia avec probiotique alimentaire** :
+    <https://pmc.ncbi.nlm.nih.gov/articles/PMC11018433/>
+    - Indicateurs de bien-être et de stress. Base de l'effet « stress », avec la revue
+      ci-dessous (cortisol plus bas 24 h après un stress de transport).
+15. **Revue : Bacillus comme probiotiques en élevage de tilapia**, *à vérifier* :
+    <https://www.researchgate.net/publication/378531961_Bacillus_sp_as_potential_probiotics_for_use_in_tilapia_fish_farming_aquaculture_-_a_review>
+    - Les Bacillus baissent l'ammoniac, le phosphate, le nitrate, le nitrite et la DCO.
+16. **Bacillus multisouche en biofloc tilapia (MDPI, 2025)**, *à vérifier* :
+    <https://www.mdpi.com/2673-9496/6/3/33>
+    - Moins d'ammoniac toxique et de nitrate ; nitrite d'environ 12,8 à 6,3 mg/L par rapport au
+      témoin. Base de l'effet « nitrification ».
+17. **Liao et al. (2023), Animal Nutrition 15:375, doi 10.1016/j.aninu.2023.05.016** :
+    - Mortalité au challenge NH₃ aigu de 25 % à 8,75 % à la dose efficace : protection NH₃ de
+      65 %.
+
 ## Ce que ces sources ne disent pas
 
 - **« Une fois par semaine »** : aucune des sources trouvées n'en fait une règle. C'est

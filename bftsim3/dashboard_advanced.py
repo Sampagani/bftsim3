@@ -9,6 +9,7 @@ Auto-vérification hors Streamlit :
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import math
@@ -575,6 +576,8 @@ def _widget_defaults(base: ScenarioConfig, saved: dict[str, Any] | None) -> dict
         "probiotic": (base.bio.probiotic_interval_d > 0.0
                       or base.bio.probiotic_cfu_ml > base.bio.probiotic_ref_cfu),
         "prob_prot": int(round(100.0 * base.fish.probiotic_uia_protection)),
+        "prob_dig": int(round(100.0 * base.fish.probiotic_adc_gain)),
+        "prob_stress": int(round(100.0 * base.fish.probiotic_stress_protection)),
         "precision": next((k for k, v in PRECISIONS.items()
                            if v[0] == eng.get("solver_rtol")), "Standard"),
         "dt_max": int(base.dt_max_min) if base.dt_max_min in (5, 15, 30) else 15,
@@ -631,7 +634,9 @@ def _build_params(v: dict[str, Any], yaml_path: str, base: ScenarioConfig) -> di
                      "ration_ft_on": bool(v["ration_ft"]),
                      "f_floc_diet_max": float(v["floc_cap"]) / 100.0,
                      # Sans probiotique, le niveau reste au fond (efficacité 0) : sans effet.
-                     "probiotic_uia_protection": float(v["prob_prot"]) / 100.0},
+                     "probiotic_uia_protection": float(v["prob_prot"]) / 100.0,
+                     "probiotic_adc_gain": float(v["prob_dig"]) / 100.0,
+                     "probiotic_stress_protection": float(v["prob_stress"]) / 100.0},
             "pilot": {"enabled": bool(v["pilot_on"]), "target_do": float(v["do"]),
                       "tss_cible": float(v["tss"]), "feed_frac_base": float(v["ration"]),
                       "feed_frac_min": float(v["ff_min"]), "o2_hypoxia": float(v["hypoxia"]),
@@ -680,7 +685,7 @@ def _params_aliments(v: dict[str, Any], base: ScenarioConfig) -> dict[str, Any]:
 _CLES_EXPERTES = (
     "kla", "alpha", "alpha_tss", "cp_scale", "floc_cap", "ration_ft", "ne_on", "ed_inc", "exch_on", "exch_no3",
     "exch_int", "salt_on", "salt_ratio", "po4_on", "po4_min", "drain_on", "drain_mode",
-    "drain_load_ms", "drain_load_cod", "drain_int", "outages", "probiotic", "prob_prot",
+    "drain_load_ms", "drain_load_cod", "drain_int", "outages", "probiotic", "prob_prot", "prob_dig", "prob_stress",
     "precision", "dt_max", "record", "pilot_on", "ff_min", "hypoxia", "uia_alert", "fcr_max",
 )
 
@@ -1072,21 +1077,38 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
         v: dict[str, Any] = {}
         with st.form(f"scenario::{choice}", border=False):
             v["duration"] = st.select_slider("Durée (jours)", [10, 30, 60, 90, 120, 150, 180],
-                                             dv["duration"])
+                                             dv["duration"],
+                help="Nombre de jours d'élevage simulés, de la mise en charge à la récolte.")
 
             with st.expander("Conduite", expanded=True, icon=":material/water:"):
                 c1, c2 = st.columns(2)
-                v["n_fish"] = c1.number_input("Poissons", 100.0, 20000.0, dv["n_fish"], 100.0)
-                v["w0"] = c2.number_input("Poids initial (g)", 1.0, 200.0, dv["w0"], 1.0)
-                v["volume"] = c1.number_input("Volume (m³)", 1.0, 2000.0, dv["volume"], 1.0)
-                v["depth"] = c2.number_input("Profondeur (m)", 0.3, 4.0, dv["depth"], 0.1)
-                v["t_c"] = st.slider("Température (°C)", 23.0, 32.0, dv["t_c"], 0.5)
+                v["n_fish"] = c1.number_input("Poissons", 100.0, 20000.0, dv["n_fish"], 100.0,
+                    help="Nombre d'alevins mis dans le bassin au départ.")
+                v["w0"] = c2.number_input("Poids initial (g)", 1.0, 200.0, dv["w0"], 1.0,
+                    help="Poids moyen d'un alevin le jour de la mise en charge.")
+                v["volume"] = c1.number_input("Volume (m³)", 1.0, 2000.0, dv["volume"], 1.0,
+                    help="Volume d'eau du bassin.")
+                v["depth"] = c2.number_input("Profondeur (m)", 0.3, 4.0, dv["depth"], 0.1,
+                    help="Hauteur d'eau. Elle sert à calculer la surface du fond, où la boue "
+                         'se dépose.')
+                v["t_c"] = st.slider("Température (°C)", 23.0, 32.0, dv["t_c"], 0.5,
+                    help="Température moyenne de l'eau. Le tilapia grandit le mieux vers 28-30"
+                         ' °C.')
                 v["temp_amp"] = st.slider("Amplitude thermique diurne (°C)", 0.0, 6.0,
                                           dv["temp_amp"], 0.5,
-                                          help="0 = température fixe ; >0 = cycle jour/nuit en serre ou extérieur.")
+                                          help='Écart de température entre le jour et la nuit.'
+                                               ' 0 = eau à température fixe (bassin chauffé ou'
+                                               ' couvert) ; 2 à 4 °C = serre ou plein air.')
                 v["ration"] = st.slider("Ration nominale (pilote)", 0.60, 1.00, dv["ration"], 0.01,
-                                        help="Écrit fish.feed_frac ET pilot.feed_frac_base.")
-                v["do"] = st.slider("Consigne O₂ (mg/L)", 3.0, 7.0, dv["do"], 0.25)
+                                        help="Quantité d'aliment donnée, en part de la table "
+                                             "d'alimentation (1,00 = toute la table, 0,82 = 82"
+                                             ' %). Le pilote ne donne jamais plus ; il donne '
+                                             "moins seulement quand l'eau devient dangereuse "
+                                             'ou que le floc nourrit déjà les poissons.')
+                v["do"] = st.slider("Consigne O₂ (mg/L)", 3.0, 7.0, dv["do"], 0.25,
+                    help="Oxygène que l'aération cherche à garder dans l'eau. Plus haut = "
+                         "poissons plus à l'aise mais plus d'électricité. 5 mg/L est un bon "
+                         'repère.')
                 v["purge_on"] = st.checkbox(
                     "Purge active", dv["purge_on"],
                     help="Purge selon les MES (TSS) : à chaque intervalle de purge, si les "
@@ -1095,15 +1117,27 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                          "Le même volume d'eau claire est remis aussitôt. Le volume purgé est "
                          "donné dans la Synthèse et dans l'onglet Actions.")
                 v["tss"] = st.slider("TSS cible de purge (g MS/m³)", 300, 650, dv["tss"], 10,
-                                     help="450 ≈ 45 mL/L au cône Imhoff.")
-                v["c_conc"] = st.slider("Concentration du floc purgé (×)", 1.0, 20.0, dv["c_conc"], 0.5)
-                v["interval"] = st.slider("Intervalle de purge (j)", 1.0, 7.0, dv["interval"], 1.0)
+                                     help='Quantité de floc en suspension (MES) au-delà de '
+                                          'laquelle on purge le décanteur. Trop de floc gêne '
+                                          "les branchies et consomme l'oxygène. 450 g/m³ ≈ 45 "
+                                          'mL/L au cône Imhoff.')
+                v["c_conc"] = st.slider("Concentration du floc purgé (×)", 1.0, 20.0, dv["c_conc"], 0.5,
+                    help="Combien de fois l'eau purgée est plus chargée que l'eau du bassin "
+                         "(le floc décanté sort épais). Plus c'est haut, moins on jette d'eau "
+                         'pour sortir le même floc.')
+                v["interval"] = st.slider("Intervalle de purge (j)", 1.0, 7.0, dv["interval"], 1.0,
+                    help='Tous les combien de jours on vérifie les MES et on purge si besoin.')
                 src_list = list(CARBON_SOURCES)
                 v["carbon"] = st.selectbox("Source de carbone", src_list,
                                            index=src_list.index(dv["carbon"]),
-                                           format_func=lambda k: CARBON_SOURCES[k].label)
+                                           format_func=lambda k: CARBON_SOURCES[k].label,
+                    help='Produit sucré ou amylacé ajouté pour nourrir les bactéries du floc, '
+                         "qui transforment l'ammoniac en floc (mélasse, farine, son…).")
                 v["ratio_cn"] = st.slider("Ratio C:N du dosage (g COD/g N)", 8.0, 25.0,
-                                          dv["ratio_cn"], 0.1)
+                                          dv["ratio_cn"], 0.1,
+                    help="Quantité de carbone donnée pour chaque gramme d'ammoniac à traiter. "
+                         '15 à 20 est la valeur classique du biofloc ; plus haut = plus de '
+                         'floc et plus de besoin en oxygène.')
                 modes = list(MODES_CARBONE)
                 v["carbon_mode"] = st.radio(
                     "Apport du carbone", modes, index=modes.index(dv["carbon_mode"]),
@@ -1135,27 +1169,40 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
 
             if expert:
                 with st.expander("Système, aliment, économie", icon=":material/eco:"):
-                    v["kla"] = st.slider("k_La à 20 °C (1/h)", 1.0, 15.0, dv["kla"], 0.5)
-                    v["alpha"] = st.slider("α eau chargée / eau propre", 0.3, 1.0, dv["alpha"], 0.01)
+                    v["kla"] = st.slider("k_La à 20 °C (1/h)", 1.0, 15.0, dv["kla"], 0.5,
+                        help="Puissance de l'aération : vitesse à laquelle l'oxygène de l'air "
+                             "passe dans l'eau. Plus haut = aérateurs plus puissants.")
+                    v["alpha"] = st.slider("α eau chargée / eau propre", 0.3, 1.0, dv["alpha"], 0.01,
+                        help="Perte d'efficacité de l'aération en eau chargée de floc par "
+                             "rapport à l'eau propre (1 = aucune perte, 0,6 = 40 % de perte).")
                     v["alpha_tss"] = st.number_input("α — atténuation par TSS (m³/g MS)",
-                                                     0.0, 5e-4, dv["alpha_tss"], 1e-5, format="%.5f")
+                                                     0.0, 5e-4, dv["alpha_tss"], 1e-5, format="%.5f",
+                        help="Combien l'aération perd d'efficacité pour chaque gramme de floc "
+                             'en plus. Réglage de spécialiste : laisser la valeur par défaut.')
                     v["cp_scale"] = st.slider("Échelle protéines aliment (table FAO)",
-                                              0.85, 1.15, dv["cp_scale"], 0.01)
+                                              0.85, 1.15, dv["cp_scale"], 0.01,
+                        help='Multiplie la protéine des aliments de la table FAO. 1,0 = '
+                             'aliment standard ; moins de 1 = aliment moins riche en protéine.')
                     v["floc_cap"] = st.select_slider(
                         "Plafond du floc dans la ration", list(range(0, 105, 5)), dv["floc_cap"],
                         format_func=lambda x: "sans plafond" if x == 0 else f"{x} %",
-                        help="Floc mangé au maximum, en % de la ration de granulés (f_floc_diet_max). "
+                        help='Floc mangé au maximum, en % de la ration de granulés '
+                             '(f_floc_diet_max). '
                              "C'est lui qui limite le broutage dans le modèle : il fixe presque seul "
                              "la part de floc dans l'énergie. Valeur du modèle : 40 %, non mesurée ; "
                              "plage tirée de la littérature : 30 à 60 % (calcul approché). "
                              "Attention : à 0, le modèle ne met AUCUN plafond (floc illimité), il "
                              "ne supprime pas le floc.")
-                    v["ration_ft"] = st.checkbox("Ration modulée par T° (ration_ft_on)", dv["ration_ft"])
+                    v["ration_ft"] = st.checkbox("Ration modulée par T° (ration_ft_on)", dv["ration_ft"],
+                        help="Coché : les poissons mangent moins quand l'eau est froide ou "
+                             'trop chaude. Décoché : la table est suivie quelle que soit la '
+                             'température.')
                     v["ed_inc"] = st.select_slider(
                         "Énergie du gain (kJ/g)", [0.0] + [round(6.0 + 0.1 * i, 1) for i in range(9)],
                         dv["ed_inc"],
                         format_func=lambda x: "ancienne droite (sans source)" if x == 0 else f"{x:.1f}",
-                        help="Énergie stockée par gramme de poisson gagné (ed_inc_const). Plage de la "
+                        help='Énergie stockée par gramme de poisson gagné (ed_inc_const). '
+                             'Plage de la '
                              "littérature : 6,0 (Xie et al. 1997) à 6,8 (Lupatsch et al. 2010) ; "
                              "défaut 6,5. Le contrôle interne du modèle (composition corporelle) "
                              "attend 6,28. « Ancienne droite » = a_ED + 2·b_ED·W, sans source, qui "
@@ -1165,30 +1212,52 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                                                   "l'ancienne droite, NE seule donne FCR 1,339.")
 
                 with st.expander("Eau, sel, PO₄, sédiment, pannes", icon=":material/valve:"):
-                    v["exch_on"] = st.checkbox("Échange d'eau sur NO₃", dv["exch_on"])
-                    v["exch_no3"] = st.slider("NO₃ cible (g N/m³)", 50, 250, dv["exch_no3"], 10)
-                    v["exch_int"] = st.slider("Intervalle d'échange (j)", 1.0, 14.0, dv["exch_int"], 1.0)
-                    v["salt_on"] = st.checkbox("Protection sel auto sur NO₂ (Cl⁻/NO₂⁻)", dv["salt_on"])
-                    v["salt_ratio"] = st.slider("Ratio Cl⁻ / NO₂⁻ cible", 4.0, 12.0, dv["salt_ratio"], 0.5)
-                    v["po4_on"] = st.checkbox("Maintien plancher PO₄ (mg P/L)", dv["po4_on"])
+                    v["exch_on"] = st.checkbox("Échange d'eau sur NO₃", dv["exch_on"],
+                        help="Remplace une partie de l'eau par de l'eau claire quand les "
+                             'nitrates (NO₃) dépassent la cible.')
+                    v["exch_no3"] = st.slider("NO₃ cible (g N/m³)", 50, 250, dv["exch_no3"], 10,
+                        help="Niveau de nitrates au-delà duquel on change de l'eau.")
+                    v["exch_int"] = st.slider("Intervalle d'échange (j)", 1.0, 14.0, dv["exch_int"], 1.0,
+                        help='Tous les combien de jours on vérifie les nitrates.')
+                    v["salt_on"] = st.checkbox("Protection sel auto sur NO₂ (Cl⁻/NO₂⁻)", dv["salt_on"],
+                        help='Ajoute du sel quand le nitrite (NO₂) monte : le chlorure du sel '
+                             "empêche le nitrite d'entrer dans le sang des poissons.")
+                    v["salt_ratio"] = st.slider("Ratio Cl⁻ / NO₂⁻ cible", 4.0, 12.0, dv["salt_ratio"], 0.5,
+                        help='Quantité de chlorure visée pour chaque gramme de nitrite. 6 et '
+                             'plus protège bien les poissons.')
+                    v["po4_on"] = st.checkbox("Maintien plancher PO₄ (mg P/L)", dv["po4_on"],
+                        help="Ajoute du phosphore si l'eau en manque : sans phosphore, les "
+                             'bactéries du floc poussent mal.')
                     v["po4_min"] = st.slider("Seuil déclenchement PO₄ (mg P/L)", 0.02, 0.20,
-                                             dv["po4_min"], 0.01)
-                    v["drain_on"] = st.checkbox("Curage du sédiment", dv["drain_on"])
+                                             dv["po4_min"], 0.01,
+                        help='Niveau de phosphate en dessous duquel on en ajoute.')
+                    v["drain_on"] = st.checkbox("Curage du sédiment", dv["drain_on"],
+                        help='Retire la boue déposée au fond (vanne ou pompe du fond). La '
+                             'purge ne retire que le floc en suspension : sans curage, la boue'
+                             " s'accumule, pourrit et gâte l'eau.")
                     v["drain_mode"] = st.radio("Critère de curage", DRAIN_MODES,
                                                index=DRAIN_MODES.index(dv["drain_mode"]),
-                                               horizontal=True)
+                                               horizontal=True,
+                        help='Mesure de la boue qui déclenche le curage : toute la boue '
+                             '(organique + minérale) ou seulement la partie organique.')
                     if v["drain_mode"] == DRAIN_MODES[0]:
                         v["drain_load_ms"] = st.slider(
                             "Charge sédimentaire totale cible (g MS/m²)", 50, 400,
                             dv["drain_load_ms_def"], 10,
-                            help="Plafonne le sédiment organique + minéral (XSED_MIN inclus).")
+                            help='Quantité de boue au fond (en grammes sec par m² de fond) '
+                                 'au-delà de laquelle on cure. 200 g/m² est une couche mince.')
                         v["drain_load_cod"] = None
                     else:
                         v["drain_load_cod"] = st.slider(
                             "Charge benthique organique cible (g COD/m²)", 20, 150,
-                            dv["drain_load_cod_def"], 5)
+                            dv["drain_load_cod_def"], 5,
+                            help='Quantité de boue organique au fond au-delà de laquelle on '
+                                 'cure.')
                         v["drain_load_ms"] = None
-                    v["drain_int"] = st.slider("Intervalle de curage (j)", 1.0, 14.0, dv["drain_int"], 1.0)
+                    v["drain_int"] = st.slider("Intervalle de curage (j)", 1.0, 14.0, dv["drain_int"], 1.0,
+                        help='Tous les combien de jours on vérifie la boue et on cure si '
+                             'besoin. 1 = chaque jour, comme une vidange quotidienne du cône '
+                             'central.')
                     v["outages"] = st.data_editor(
                         dv["outages"], num_rows="dynamic", key=f"outages::{choice}",
                         column_config={
@@ -1207,12 +1276,26 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                         "Probiotique entretenu", dv["probiotic"],
                         help="L'effet du probiotique est maintenu tout le cycle, comme le fait "
                              "l'éleveur avec son produit habituel : pas de dose à saisir. Effets "
-                             "modélisés : bactéries hétérotrophes plus rapides (+24 %) et mortalité "
-                             "due au NH₃ réduite. Pas d'effet sur la mortalité de fond, la "
-                             "digestibilité ni le NO₂ (non significatif ou sans données).")
+                             "modélisés : meilleure digestion de l'aliment, moins de stress "
+                             "(appétit et survie quand l'O₂ baisse ou que NH₃ et NO₂ montent), "
+                             "eau meilleure (bactéries hétérotrophes +24 %, nitrification +20 %). "
+                             "Pas d'effet sur la mortalité de fond. Les trois curseurs ci-dessous "
+                             "règlent l'ampleur ; voir REFERENCES.md.")
+                    c1, c2 = st.columns(2)
+                    v["prob_dig"] = c1.slider(
+                        "Digestion améliorée (%)", 0, 15, dv["prob_dig"], 1,
+                        help="Gain de digestibilité de l'aliment (protéine, lipides, glucides, "
+                             "énergie). Les essais Bacillus chez le tilapia trouvent des enzymes "
+                             "plus actives et un FCR plus bas ; en biofloc l'effet est plus faible. "
+                             "4 % par défaut, prudent.")
+                    v["prob_stress"] = c2.slider(
+                        "Protection contre le stress (%)", 0, 100, dv["prob_stress"], 5,
+                        help="Part de la perte d'appétit (O₂ bas, NH₃, NO₂) et de la mortalité due "
+                             "à l'O₂ bas et au NO₂ évitée par le probiotique. 30 % par défaut.")
                     v["prob_prot"] = st.slider(
                         "Protection NH₃ du probiotique (%)", 0, 100, dv["prob_prot"], 5,
-                        help="Baisse de la mortalité due au NH₃ libre, à pleine dose. 65 % = Liao et "
+                        help='Baisse de la mortalité due au NH₃ libre, à pleine dose. 65 % = '
+                             'Liao et '
                              "al. 2023 (mortalité au challenge NH₃ aigu 25 % → 8,75 %). Ne joue que si "
                              "le NH₃ libre dépasse le seuil de mortalité (0,15 mg N/L).")
 
@@ -1221,14 +1304,35 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                         "Précision du solveur", list(PRECISIONS), dv["precision"],
                         help="Rapide ≈ 5× plus vite que Référence, écart < 0,01 % sur poids, FCR, "
                              "O₂ min et NO₃ (validé sur 180 j). Référence = ancien réglage.")
-                    v["dt_max"] = st.select_slider("Pas macro (min)", [5, 15, 30], dv["dt_max"])
-                    v["record"] = st.select_slider("Pas d'enregistrement (min)", [30, 60, 120], dv["record"])
-                    v["pilot_on"] = st.checkbox("Pilote adaptatif", dv["pilot_on"])
-                    v["ff_min"] = st.slider("Ration plancher", 0.40, 0.80, dv["ff_min"], 0.01)
-                    v["hypoxia"] = st.slider("Seuil hypoxie (mg/L)", 1.5, 5.0, dv["hypoxia"], 0.1)
+                    v["dt_max"] = st.select_slider("Pas macro (min)", [5, 15, 30], dv["dt_max"],
+                        help='Pas de calcul. Plus petit = plus précis mais plus lent. Laisser '
+                             '15 min.')
+                    v["record"] = st.select_slider("Pas d'enregistrement (min)", [30, 60, 120], dv["record"],
+                        help='Tous les combien de minutes les valeurs sont gardées pour les '
+                             'graphiques.')
+                    v["pilot_on"] = st.checkbox("Pilote adaptatif", dv["pilot_on"],
+                        help="Un « éleveur automatique » qui surveille l'eau pendant le cycle "
+                             ": il baisse la ration quand l'O₂, l'ammoniac, le nitrite, le H₂S"
+                             ' ou le floc deviennent dangereux, freine le carbone quand il y a'
+                             " déjà assez de floc et augmente l'O₂ visé quand la biomasse "
+                             'grossit. Décoché : ration fixe, carbone sans frein. Comparez les'
+                             " deux dans l'onglet Actions (« Calculer sans le pilote »).")
+                    v["ff_min"] = st.slider("Ration plancher", 0.40, 0.80, dv["ff_min"], 0.01,
+                        help='Ration la plus basse que le pilote donne quand le floc est riche'
+                             ' et nourrit déjà les poissons. En cas de danger (O₂ très bas, '
+                             'ammoniac…), il peut couper davantage.')
+                    v["hypoxia"] = st.slider("Seuil hypoxie (mg/L)", 1.5, 5.0, dv["hypoxia"], 0.1,
+                        help='Oxygène en dessous duquel le pilote réduit la ration : un '
+                             "poisson qui manque d'air digère mal et l'aliment pollue l'eau.")
                     v["uia_alert"] = st.slider("Seuil NH₃ libre du pilote (mg N/L)", 0.02, 0.30,
-                                               dv["uia_alert"], 0.01)
-                    v["fcr_max"] = st.slider("FCR cible max", 1.10, 1.60, dv["fcr_max"], 0.01)
+                                               dv["uia_alert"], 0.01,
+                        help='Ammoniac toxique (NH₃) au-dessus duquel le pilote réduit la '
+                             'ration.')
+                    v["fcr_max"] = st.slider("FCR cible max", 1.10, 1.60, dv["fcr_max"], 0.01,
+                        help="Indice de consommation à ne pas dépasser (kg d'aliment pour 1 kg"
+                             " de poisson gagné). Il ne change pas le calcul : s'il est "
+                             'dépassé à la fin, une recommandation « revoir la ration » '
+                             "s'affiche.")
             else:
                 # Opérateur : ces réglages restent ceux du scénario choisi.
                 v.update({k: dv[k] for k in _CLES_EXPERTES})
@@ -1255,6 +1359,16 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
     if save_clicked and _is_default_name(save_name):
         st.sidebar.error("« Défaut » est protégé : choisis un autre nom.", icon=":material/lock:")
         save_clicked = False
+    if submitted and not save_clicked and _build_params(v, yaml_path, base) != reference:
+        # Jamais de calcul sur des réglages non enregistrés : on ne pourrait pas le retrouver.
+        st.sidebar.error(
+            "**Réglages modifiés, non enregistrés** : un scénario non enregistré ne se lance "
+            "pas. " + ("Donnez-lui un nom ci-dessus puis « Enregistrer et lancer »."
+                       if peut_enregistrer else
+                       "Un opérateur lance les scénarios enregistrés tels quels : rechargez la "
+                       "page pour revenir aux valeurs du scénario, ou demandez à un chercheur "
+                       "d'enregistrer ces réglages."), icon=":material/save:")
+        submitted = False
     if submitted or save_clicked:
         erreurs = aliments.controler_programme(v["programme"], list(catalogue))
         if erreurs:
@@ -1391,6 +1505,10 @@ def _executer_lancement(p: dict[str, Any]) -> None:
         st.session_state["params_origin"] = {"choice": path.stem, "modified": False}
         if path.stem != choice:
             st.session_state["_pending_choice"] = path.stem
+        # La barre latérale change (scénario choisi, nom, bannière) : le calcul attend que la
+        # page soit redessinée en entier, sinon l'ancienne barre reste affichée, figée, sous la
+        # nouvelle pendant tout le calcul.
+        st.session_state["_calcul_differe"] = 1
         st.rerun()  # rafraîchit aussi la bannière « modifié » (même nom écrasé)
     else:
         st.rerun()  # rafraîchit le bandeau « modifié » de la barre latérale
@@ -1434,7 +1552,7 @@ def _kpis(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
 
 def _overview(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
     frame = d["frame"]
-    left, right = st.columns([3, 2])
+    left = right = st.container()   # un graphique par ligne, pleine largeur
     with left:
         if d["w"] is not None:
             _chart(frame, [("Poids moyen (g)", "w")], "Croissance et biomasse",
@@ -1458,7 +1576,7 @@ def _overview(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
             with _panel("Limite dominante"):
                 st.caption("Pilote adaptatif désactivé : diagnostic de limitation non affiché.")
 
-    left, right = st.columns(2)
+    left = right = st.container()   # un graphique par ligne, pleine largeur
     with left:
         if d["feed_kg"] is not None:
             _chart(frame, [("Ingéré cumulé (kg)", "feed")], "Aliment distribué",
@@ -1547,7 +1665,7 @@ def _production(d: dict[str, Any]) -> None:
     if d["w"] is None:
         st.caption("Run sans poisson : pas de série de production.")
         return
-    left, right = st.columns(2)
+    left = right = st.container()   # un graphique par ligne, pleine largeur
     with left:
         _chart(frame, [("Poids moyen (g)", "w")], "Poids moyen par poisson",
                ylabel="g", height=300)
@@ -1555,7 +1673,7 @@ def _production(d: dict[str, Any]) -> None:
         _chart(frame, [("Effectif", "n"), ("Densité (kg/m³)", "density")],
                "Effectif et densité", ylabel="poissons / kg/m³",
                axis2=["Densité (kg/m³)"], ylabel2="kg/m³", height=300)
-    left, right = st.columns(2)
+    left = right = st.container()   # un graphique par ligne, pleine largeur
     with left:
         _chart(frame, [("Ingéré (kg/j)", "feed_rate")], "Ingéré journalier",
                ylabel="kg/j", area=True, height=300, fmt="%,.3f")
@@ -1564,7 +1682,7 @@ def _production(d: dict[str, Any]) -> None:
                thresholds=((s.get("fcr_eaten", float("nan")), "FCR final"),),
                height=300)
 
-    left, right = st.columns([2, 3])
+    left = right = st.container()   # un graphique par ligne, pleine largeur
     with left:
         cp = pd.DataFrame({"Origine": ["Plateau (besoin)", "CP servi (cycle)"],
                            "CP (%)": [s.get("cp_plateau_pct", np.nan),
@@ -1599,7 +1717,7 @@ def _oxygen(d: dict[str, Any]) -> None:
            windows=[(o[0], o[1], "panne") for o in d["outages"]],
            alt="Oxygène dissous et taux de saturation, seuils d'hypoxie et d'anoxie")
     g = d["gas"]
-    left, right = st.columns(2)
+    left = right = st.container()   # un graphique par ligne, pleine largeur
     with left:
         if g:
             with _panel("Flux d'oxygène"):
@@ -1648,7 +1766,7 @@ def _water(d: dict[str, Any]) -> None:
            "Azote ammoniacal et nitrite", ylabel="mg N/L (échelle log)", log=True,
            thresholds=((0.08, "alerte 0,08"), (0.15, "mortalité 0,15")), height=340,
            alt="TAN, nitrite et ammoniac libre en échelle logarithmique, seuils de toxicité")
-    left, right = st.columns(2)
+    left = right = st.container()   # un graphique par ligne, pleine largeur
     with left:
         _chart(frame, [("NO₃ (g N/m³)", "no3"), ("N total (g N/m³)", "tn")],
                "Nitrate et azote total", ylabel="g N/m³",
@@ -1657,7 +1775,7 @@ def _water(d: dict[str, Any]) -> None:
         _chart(frame, [("pH", "ph"), ("Température (°C)", "temp")], "pH et température",
                ylabel="pH", axis2=["Température (°C)"], ylabel2="°C",
                bands=((6.5, 9.0, "fenêtre nitrification"),), height=300)
-    left, right = st.columns(2)
+    left = right = st.container()   # un graphique par ligne, pleine largeur
     with left:
         _chart(frame, [("CO₂ libre (g C/m³)", "co2"), ("CO₂ saturé (g C/m³)", "co2sat")],
                "CO₂ dissous", ylabel="g C/m³", height=300)
@@ -1684,7 +1802,7 @@ def _floc(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
            "Composition particulaire (COD)", ylabel="g COD/m³", stack=True,
            area=True, height=320,
            alt="Composition du floc : hétérotrophes, substrat, algues, EPS et inertes")
-    left, right = st.columns(2)
+    left = right = st.container()   # un graphique par ligne, pleine largeur
     with left:
         _chart(frame, [("Minéraux (g/m³)", "xmin")], "Fraction minérale",
                ylabel="g/m³", height=280)
@@ -1693,7 +1811,7 @@ def _floc(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
                        ("Sulfate (g S/m³)", "so4")],
                "Soufre et H₂S libre", ylabel="g S/m³",
                axis2=["Sulfate (g S/m³)"], ylabel2="g S/m³", height=280)
-    left, right = st.columns(2)
+    left = right = st.container()   # un graphique par ligne, pleine largeur
     with left:
         _chart(frame, [("Sédiment organique", "xsed"), ("Sédiment minéral", "xsedmin")],
                "Sédiment du fond (concentrations)", ylabel="g/m³", height=280)
@@ -1750,7 +1868,7 @@ def _actions(d: dict[str, Any]) -> None:
     if pil and len(pil.get("feed_frac", [])) == len(d["t"]):
         dfp = pd.DataFrame({"t": d["t"], "ration": pil["feed_frac"], "o2": pil["do_cible"],
                             "carbone": 100.0 * pil["carbon_scale"]})
-        left, right = st.columns(2)
+        left = right = st.container()   # un graphique par ligne, pleine largeur
         with left:
             _chart(dfp, [("Ration appliquée (part de la table)", "ration")],
                    "Décision du pilote : ration", ylabel="part de la table", height=280,
@@ -1762,9 +1880,66 @@ def _actions(d: dict[str, Any]) -> None:
                    alt="Consigne d'oxygène et part du carbone autorisée par le pilote")
 
 
+def _sans_pilote(d: dict[str, Any], params: dict[str, Any]) -> None:
+    """Même scénario, pilote coupé : ce qui se passe si le pilote ne fonctionne pas."""
+    pil = (params.get("sections") or {}).get("pilot") or {}
+    if not pil.get("enabled", False):
+        st.caption("Pilote coupé dans ce scénario (Expert › Pilote adaptatif) : la ration reste "
+                   "celle choisie tout le cycle.")
+        return
+    ration = float(pil.get("feed_frac_base", 0.0))
+    with _panel("Et si le pilote ne fonctionne pas ?",
+                f"Votre ration ({ration:.2f} de la table) est la ration de base du pilote : il "
+                "ne la dépasse jamais ; il la baisse seulement quand l'O₂, le NH₃, le NO₂, le "
+                "H₂S ou les MES deviennent dangereux, et un peu quand le floc est riche (les "
+                "poissons le broutent). Sans pilote, la ration reste fixe, le carbone n'est plus "
+                "freiné près de la MES visée et l'O₂ visé ne s'ajuste plus à la biomasse."):
+        cle = f"sans_pilote::{st.session_state.get('_lancement_n', 0)}"
+        if not st.session_state.get(cle):
+            if st.button("Calculer sans le pilote", icon=":material/compare_arrows:",
+                         help="Relance le même scénario, pilote coupé (même durée de calcul)."):
+                st.session_state[cle] = True
+                st.rerun()
+            return
+        p2 = copy.deepcopy(params)
+        p2["sections"]["pilot"]["enabled"] = False
+        try:
+            d2, _ = _cached_simulate(p2, p2["yaml"], _yaml_signature(p2["yaml"]))
+        except Exception as exc:
+            st.error(f"Calcul sans pilote impossible : {type(exc).__name__}: {exc}",
+                     icon=":material/error:")
+            return
+        s1, s2 = d["stats"], d2["stats"]
+        lignes = [
+            ("Poids final (g)", s1.get("w_mean_g"), s2.get("w_mean_g"), 1),
+            ("Survie (%)", s1.get("survival_pct"), s2.get("survival_pct"), 1),
+            ("FCR ingéré", s1.get("fcr_eaten"), s2.get("fcr_eaten"), 3),
+            ("Aliment ingéré (kg)", s1.get("feed_kg"), s2.get("feed_kg"), 0),
+            ("O₂ minimum (mg/L)", (d.get("diag") or {}).get("min_o2"),
+             (d2.get("diag") or {}).get("min_o2"), 2),
+            ("NH₃ libre maximum (mg N/L)", (d.get("diag") or {}).get("max_uia"),
+             (d2.get("diag") or {}).get("max_uia"), 3),
+            ("MES maximum (g/m³)", float(np.nanmax(d["tss"])), float(np.nanmax(d2["tss"])), 0),
+            ((d["eco"].get("margin_label") or "Marge").capitalize(),
+             d["eco"].get("net_margin"), d2["eco"].get("net_margin"), 0),
+        ]
+        st.dataframe(pd.DataFrame(
+            [{"": nom, "Avec pilote": _fmt(a, "", n), "Sans pilote": _fmt(b, "", n)}
+             for nom, a, b, n in lignes]), hide_index=True, width="stretch")
+        f1, f2 = d["frame"], d2["frame"]
+        if "w" in f1 and "w" in f2:
+            dfw = pd.concat([f1[["t", "w"]].rename(columns={"w": "avec"}),
+                             f2[["t", "w"]].rename(columns={"w": "sans"})]).sort_values("t")
+            _chart(dfw, [("Avec pilote", "avec"), ("Sans pilote", "sans")],
+                   "Poids moyen avec et sans pilote", ylabel="g", height=280,
+                   alt="Poids moyen au cours du cycle, avec et sans pilote")
+        st.caption("Les deux calculs partent des mêmes réglages ; seul le pilote change. "
+                   "Un écart faible veut dire que le pilote a peu agi dans ce scénario.")
+
+
 def _audit(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
     s = d["stats"]
-    left, right = st.columns(2)
+    left = right = st.container()   # un graphique par ligne, pleine largeur
     with left:
         energy = pd.DataFrame({"Énergie": ["GE", "DE calculée", "DE utilisée", "NE"],
                                "MJ/kg": [s.get("ge_mj_kg"), s.get("de_calc_mj_kg"),
@@ -1776,7 +1951,7 @@ def _audit(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
         _bar_chart(dpde, "Indicateur", "g/MJ", "Protéines digestibles par MJ",
                    caption="Repères 17 et 22 g/MJ", height=280,
                    alt="Protéines digestibles par mégajoule d'énergie digestible")
-    left, right = st.columns(2)
+    left = right = st.container()   # un graphique par ligne, pleine largeur
     with left:
         ne_on = bool(s.get("ne_on"))
         maint_val = s.get("maint_real_kj_kg08_d")
@@ -1803,7 +1978,7 @@ def _audit(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
         with col:
             _metric(label, value, help=tip)
 
-    left, right = st.columns(2)
+    left = right = st.container()   # un graphique par ligne, pleine largeur
     with left:
         drift = pd.DataFrame({"Élément": list(d["drift"]),
                               "Drift": [max(float(v), 1e-18) for v in d["drift"].values()]})
@@ -1885,7 +2060,7 @@ def _probiotic_panel(d: dict[str, Any]) -> None:
                        "épargnés » vaut 0, le NH₃ n'a jamais atteint le seuil de mortalité : c'est "
                        "attendu dans un bassin bien conduit.")
             return
-        left, right = st.columns([3, 2])
+        left = right = st.container()   # un graphique par ligne, pleine largeur
         with left:
             st.echarts_chart(_line(d["frame"], [("Probiotique (UFC/mL)", "probiotic")],
                                    ylabel="UFC/mL (échelle log)", log=True, zoom=False,
@@ -1991,7 +2166,8 @@ def _export(d: dict[str, Any], cfgp: dict[str, Any], cfg_hash: str,
                                           allow_unicode=True, sort_keys=False).encode("utf-8"),
                            f"scenario_{cfg_hash}.yaml", "text/yaml",
                            icon=":material/save:", width="stretch",
-                           help="À copier dans le dossier « scenarios » pour le retrouver dans la liste.")
+                           help='À copier dans le dossier « scenarios » pour le retrouver dans'
+                                ' la liste.')
         st.download_button("Configuration complète (lecture seule)",
                            yaml_txt.encode("utf-8"),
                            f"bftsim3_config_{cfg_hash}.yaml", "text/yaml",
@@ -2128,6 +2304,7 @@ def _dashboard(d: dict[str, Any], cfgp: dict[str, Any], params: dict[str, Any]) 
                 _floc(d, cfgp)
             elif tab is tabs[5]:
                 _actions(d)
+                _sans_pilote(d, params)
             elif tab is tabs[6]:
                 _audit(d, cfgp)
             elif tab is tabs[7]:
@@ -2408,6 +2585,11 @@ def _simulation_page() -> None:
             st.info("Choisis un scénario dans la barre latérale, puis "
                     "**Lancer la simulation**.", icon=":material/tune:")
         return
+    if st.session_state.get("_calcul_differe"):
+        with slot:
+            st.info("Scénario enregistré : le calcul démarre…", icon=":material/save:")
+        _calcul_apres_affichage()
+        return
 
     try:
         with slot:
@@ -2421,6 +2603,19 @@ def _simulation_page() -> None:
                  icon=":material/error:")
     st.caption("Modèle BFTSim v2 · une simulation n'est pas une mesure : "
                "valider sur pilote avant décision d'investissement.")
+
+
+@st.fragment(run_every=0.3)
+def _calcul_apres_affichage() -> None:
+    """Relance la page pour calculer, une fois celle-ci entièrement affichée.
+
+    Le premier passage (pendant l'affichage) ne fait que marquer l'attente ; le suivant, déclenché
+    par la minuterie après la fin de l'affichage, relance toute la page, qui calcule."""
+    if st.session_state.get("_calcul_differe") == 1:
+        st.session_state["_calcul_differe"] = 2
+        return
+    st.session_state.pop("_calcul_differe", None)
+    st.rerun(scope="app")
 
 
 def _resultat_enregistre(data: dict[str, Any], cfgp: dict[str, Any], params: dict[str, Any],
@@ -2691,7 +2886,8 @@ def _comparer_page() -> None:
         c1, c2 = st.columns(2)
         meme_duree = c1.toggle("Même durée pour tous", True)
         duree = c1.select_slider("Durée (jours)", [10, 30, 60, 90, 120, 150, 180], 180,
-                                 disabled=not meme_duree)
+                                 disabled=not meme_duree,
+            help="Nombre de jours d'élevage simulés, de la mise en charge à la récolte.")
         meme_prec = c2.toggle("Même précision du solveur", True)
         precision = c2.select_slider("Précision", list(PRECISIONS), "Standard",
                                      disabled=not meme_prec)
@@ -2779,7 +2975,7 @@ def _afficher_comparaison(resultats: list[tuple[str, dict[str, Any], dict[str, A
     journalier = st.toggle("Moyenne par jour", True, key=f"{cle}_jour",
                            help="Efface le cycle jour/nuit (O₂, pH, nitrite oscillent chaque "
                                 "jour) pour lire la tendance. Désactivez pour voir les minima.")
-    cols = st.columns(2)
+    cols = [st.container()] * 2          # un graphique par ligne, pleine largeur
     for i, col in enumerate(courbes):
         spec = cmp.spec_superposee([(nom, d["frame"]["t"].to_numpy(), d["frame"][col].to_numpy())
                                     for nom, d, _ in resultats], "", journalier=journalier)
@@ -2816,7 +3012,8 @@ def _scenario_et_conditions(prefixe: str, precision_def: str = "Standard"
     c1, c2, c3 = st.columns([2, 2, 1])
     scen = c1.selectbox("Scénario de départ", noms, key=f"{prefixe}_scen")
     duree = c2.select_slider("Durée (jours)", [10, 30, 60, 90, 120, 150, 180], 180,
-                             key=f"{prefixe}_duree")
+                             key=f"{prefixe}_duree",
+        help="Nombre de jours d'élevage simulés, de la mise en charge à la récolte.")
     precision = c3.selectbox("Précision", list(PRECISIONS),
                              index=list(PRECISIONS).index(precision_def), key=f"{prefixe}_prec",
                              help="« Rapide » : écart < 0,01 % sur poids, FCR, O₂ min et NO₃ "
@@ -3885,7 +4082,7 @@ def _releves_24h(bassin: str, debut: date | None, email: str, droits: Sequence[s
                                           for c in ("o2", "temp", "ph") if c in d["frame"]}})
             else:
                 st.caption(f"La simulation ne couvre pas le jour {k} du cycle.")
-    cols = st.columns(3)
+    cols = [st.container()] * 3          # un graphique par ligne, pleine largeur
     for i, (cle, lab) in enumerate((("o2", "O₂ dissous (mg/L)"), ("temp", "Température (°C)"),
                                     ("ph", "pH"))):
         if rel[cle].isna().all():
@@ -3923,7 +4120,8 @@ def _mesures_page() -> None:
             c1, c2, c3 = st.columns(3)
             d = c1.date_input("Mise en eau des poissons (jour 0)", value=debut,
                               format="DD/MM/YYYY")
-            vol = c2.number_input("Volume (m³)", 0.0, 1e5, info.get("volume_m3"), 1.0)
+            vol = c2.number_input("Volume (m³)", 0.0, 1e5, info.get("volume_m3"), 1.0,
+                help="Volume d'eau du bassin.")
             nf = c3.number_input("Poissons empoissonnés", 0.0, 1e7, info.get("n_poissons"), 100.0)
             if st.form_submit_button("Enregistrer la fiche", icon=":material/save:"):
                 terrain.regler_bassin(bassin, mise_en_eau=d, volume_m3=vol, n_poissons=nf)
@@ -3952,7 +4150,7 @@ def _mesures_page() -> None:
         default=[c for c in ("o2", "tan", "no2", "poids_moyen") if c in df.columns],
         format_func=lambda c: _libelle(terrain.PAR_CLE[c]) if c in terrain.PAR_CLE
         else "NH₃ libre (mg N/L)")
-    cols = st.columns(2)
+    cols = [st.container()] * 2          # un graphique par ligne, pleine largeur
     for i, cle in enumerate(choix):
         lab = _libelle(terrain.PAR_CLE[cle]) if cle in terrain.PAR_CLE else "NH₃ libre (mg N/L)"
         seuils = [(s, f"{'min' if sens == '<' else 'max'} {s:g}")
@@ -4182,7 +4380,7 @@ def _suivi_page() -> None:
     b = ferme.bassin_de_ferme(sel, None)
     st.subheader(f"{e['ferme']} · {e['nom']} — jour {e['j']} / {e['duree']}", anchor=False)
     comp = ferme.comparaison(b)
-    c1, c2 = st.columns(2)
+    c1 = c2 = st.container()             # un graphique par ligne, pleine largeur
     for col, (cle, titre) in zip((c1, c2), (("poids_moyen", "Poids moyen (g)"),
                                             ("o2", "Oxygène (mg/L)"))):
         with col:

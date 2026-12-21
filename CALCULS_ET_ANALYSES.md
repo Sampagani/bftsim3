@@ -57,11 +57,18 @@ et les précautions pour interpréter.
   aussitôt. La Synthèse donne l'eau purgée (m³, nombre de purges, part du volume du bassin),
   l'eau renouvelée et l'eau claire ajoutée au total (payée au prix de l'eau).
 - Renouvellement d'eau quand les nitrates montent (interrupteur)
-- Curage des boues du fond : seuil de charge, intervalle
+- Curage des boues du fond (actif par défaut : 200 g MS/m², vérifié chaque jour) : il retire le
+  **sédiment déposé au fond**, que la purge ne touche pas (elle ne retire que les MES en
+  suspension). Sans curage, la charge du fond monte sans arrêt (≈ 1,8 kg MS/m² en 180 j au
+  scénario par défaut) ; avec lui, elle reste vers 200 g MS/m², avec un petit dépassement en
+  fin de cycle, quand l'aliment est au plus haut.
 - Sel pour protéger du nitrite (rapport Cl:NO₂)
 - Phosphore, si le PO₄ est trop bas
 - Ensemencement de floc au démarrage
-- Probiotique « entretenu » (case à cocher : effet maintenu tout le cycle, sans dose à saisir)
+- Probiotique « entretenu » (case à cocher : effet maintenu tout le cycle, sans dose à saisir),
+  avec trois effets réglables : digestion (+4 % de digestibilité), stress (30 % de stress O₂,
+  NH₃ et NO₂ en moins sur l'appétit et la mortalité, 65 % de mortalité NH₃ en moins) et eau
+  (+10 % de croissance des bactéries nitrifiantes, +12 % des hétérotrophes)
 - Pannes d'aération : début, fin, part d'air restante
 
 ### D. Pilote adaptatif (interrupteur)
@@ -137,7 +144,7 @@ manque (Monod), et un arrêt total de la nitrification à 42 °C.
 - Mortalité = mortalité de fond + stress dû à :
   - l'O₂ bas ;
   - le NH₃ libre (réduit par le probiotique) ;
-  - le NO₂ (réduit par le chlorure) ;
+  - le NO₂ (réduit par le chlorure et, en partie, par le probiotique) ;
   - le H₂S libre ;
   - une température hors plage.
 
@@ -227,9 +234,11 @@ manque (Monod), et un arrêt total de la nitrification à 42 °C.
 3. **La croissance a une faiblesse connue**, signalée dans les recommandations :
    - l'énergie du gain et l'entretien sont hors des valeurs publiées ;
    - a_ED se compense avec le plafond de floc et ne peut pas être calé sur des pesées seules.
-4. **Le probiotique** suit la littérature : pas d'effet sur la croissance en biofloc stable,
-   seulement une protection en cas de crise de NH₃. « 0 poisson épargné » est normal dans un
-   bassin bien conduit.
+4. **Le probiotique** a trois effets (digestion, stress, qualité de l'eau). Les études
+   montrent des gains réels mais variables selon la souche, la dose et le système ; en biofloc
+   à forte densité, un essai n'a vu qu'un meilleur FCR. Les valeurs par défaut sont donc
+   prudentes (sur 120 j : poids +6 %, FCR −2,5 %) et réglables dans « Probiotique ».
+   « 0 poisson épargné » reste normal dans un bassin bien conduit.
 5. **Le diamètre du floc** est réservé dans le modèle, mais aucun calcul ne l'utilise.
 6. **La qualité du calage dépend des mesures** : l'aliment noté chaque jour, une vraie MES par
    semaine (l'Imhoff seul ne suffit pas), du TAN et du NO₂ au moins 3 fois par semaine.

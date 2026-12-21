@@ -111,8 +111,10 @@ class ScenarioConfig:
     exchange_no3_cible: float | None = None
     exchange_interval_d: float = 7.0
     sludge_target_gCOD_m2: float | None = None    # cible organique historique (g COD/m²)
-    sludge_target_ms_gMS_m2: float | None = None  # cible totale organique + minéral (g MS/m²)
-    sludge_interval_d: float = 7.0
+    # Curage du fond actif par défaut : sans lui, le sédiment s'accumule (≈ 1,8 kg MS/m² en
+    # 180 j au scénario par défaut) ; la purge ne retire que les MES en suspension.
+    sludge_target_ms_gMS_m2: float | None = 200.0  # cible totale organique + minéral (g MS/m²)
+    sludge_interval_d: float = 1.0
     sludge_conc_gMS_m3: float = 20000.0
     makeup: dict[S, float] = field(default_factory=dict)
     outages: tuple[tuple[float, float, float], ...] = ()
@@ -405,7 +407,10 @@ def load_scenario_v2(path: str | Path, *, force_smart_pilot: bool = False) -> Sc
             cfg.makeup.update(_map_state_dict(exch["makeup"], "exchange.makeup", warnings=cfg.warnings))
 
     drain = raw.get("sludge_drain") or {}
+    if "sludge_drain" in raw and not drain.get("enabled", False):
+        cfg.sludge_target_gCOD_m2 = cfg.sludge_target_ms_gMS_m2 = None   # curage coupé
     if drain.get("enabled", False):
+        cfg.sludge_target_gCOD_m2 = cfg.sludge_target_ms_gMS_m2 = None  # cibles du YAML seules
         if drain.get("target_gCOD_m2") is not None:
             cfg.sludge_target_gCOD_m2 = _pos_finite(
                 drain["target_gCOD_m2"], "sludge_drain.target_gCOD_m2", allow_zero=True

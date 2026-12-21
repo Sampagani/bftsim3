@@ -9,7 +9,7 @@ import pytest
 
 from bftsim3 import aliments as al
 from bftsim3 import store
-from tests.ui import lancer
+from tests.ui import lancer, scenario_court
 
 APP = str(Path(__file__).resolve().parents[1] / "bftsim3" / "dashboard_advanced.py")
 
@@ -127,7 +127,7 @@ def test_ecran_aliments(db, monkeypatch):
         {"jusqu_a_g": None, "aliment": "Finition 28 %"}])
     at = AppTest.from_file(APP, default_timeout=120)
     at.run()
-    at.sidebar.select_slider[0].set_value(30)
+    scenario_court(at, duree=30)
     lancer(at)
     assert not at.exception, at.exception
     p = at.session_state["params"]

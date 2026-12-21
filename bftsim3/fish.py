@@ -205,8 +205,18 @@ class FishParams:
     # Probiotique : réduction relative de la mortalité due au NH3 (UIA) à pleine efficacité.
     # 0,65 = Liao et al. 2023 (Anim Nutr 15:375, doi:10.1016/j.aninu.2023.05.016) :
     # mortalité au challenge NH3 aigu 25 % -> 8,75 % à la dose efficace. 0 = aucun effet.
-    # Aucun effet sur Z_0, la digestibilité ni le NO2 : non significatif ou pas de données.
-    probiotic_uia_protection: float = 0.0
+    # Pas d'effet sur Z_0 (mortalité de fond). Les trois effets ci-dessous ne jouent que si le
+    # probiotique est donné (efficacité > 0) ; ils sont proportionnels à l'efficacité (0..1).
+    probiotic_uia_protection: float = 0.65
+    # Digestion : gain relatif de digestibilité de l'aliment (protéine, lipides, glucides,
+    # matière sèche, énergie) à pleine efficacité. Essais Bacillus chez le tilapia : enzymes
+    # digestives plus actives et FCR plus bas ; en biofloc l'effet est plus faible et variable
+    # (REFERENCES.md). 0,04 = +4 %, valeur prudente.
+    probiotic_adc_gain: float = 0.04
+    # Stress : part de l'effet du stress (O2 bas, NH3, NO2) sur l'appétit et sur la mortalité
+    # (O2, NO2) que le probiotique évite à pleine efficacité (cortisol plus bas, meilleure
+    # résistance). 0,30 = prudent ; le NH3 garde sa propre protection (probiotic_uia_protection).
+    probiotic_stress_protection: float = 0.30
     Z_temp_max: float = 0.25         # d^-1 choc thermique hors [T_min, T_max]
     UIA_crit_mort: float = 0.15
     NO2_crit_mort: float = 10.0
@@ -375,6 +385,11 @@ class CohortsL0:
         k_no2_eff = p.K_I_NO2 * cl_prot
         f_no2 = 1.0 / (1.0 + (no2 / k_no2_eff) ** p.n_hill_tox) if k_no2_eff > 0.0 else 1.0
         f_h2s = 1.0 / (1.0 + (h2s_free / p.K_I_H2S) ** p.n_hill_tox) if p.K_I_H2S > 0.0 else 1.0
+        prot_stress = min(1.0, max(0.0, p.probiotic_stress_protection * self.probiotic_eff))
+        if prot_stress > 0.0:                # probiotique : moins de perte d'appétit au stress
+            f_do = 1.0 - (1.0 - f_do) * (1.0 - prot_stress)
+            f_uia = 1.0 - (1.0 - f_uia) * (1.0 - prot_stress)
+            f_no2 = 1.0 - (1.0 - f_no2) * (1.0 - prot_stress)
         f_tss_app = (1.0 / (1.0 + ((tss_tot - p.TSS_gill_crit) / p.TSS_gill_scale) ** p.n_hill_tox)
                      if (tss_tot > p.TSS_gill_crit and p.TSS_gill_scale > 0.0) else 1.0)
         f_t = self._f_T(tc)
@@ -428,6 +443,14 @@ class CohortsL0:
         elif carb_feed < 0.0:
             carb_feed = nfe_by_difference(cp, fat_feed, f_ash_c, p.fiber_pellet,
                                           p.moisture_pellet)
+        gain_dig = max(0.0, p.probiotic_adc_gain * self.probiotic_eff)
+        if gain_dig > 0.0:                   # probiotique : aliment mieux digéré
+            k_dig = 1.0 + gain_dig
+            adc_p_pellet = min(0.97, adc_p_pellet * k_dig)
+            adc_fat = min(0.97, adc_fat * k_dig)
+            adc_carb = min(0.97, adc_carb * k_dig)
+            adc_dm_feed = min(0.97, adc_dm_feed * k_dig)
+            de_sp *= k_dig
         if p.ne_on:
             de_sp = (23.6 * adc_p_pellet * cp + 39.5 * adc_fat * fat_feed
                      + 17.2 * adc_carb * carb_feed)
@@ -569,16 +592,21 @@ class CohortsL0:
         # Mortalité basale + stress aigu/chronique (O2, UIA, NO2 modulé par Cl-, H2S, T° extrême)
         z_base = p.Z_0 * (self.W ** (-p.b_Z))
         z_stress = 0.0
+        z_uia_avoided = 0.0                  # mortalité évitée par le probiotique (NH3, O2, NO2)
         if o2 < p.DO_crit:
-            z_stress += p.Z_o2_max * ((p.DO_crit - o2) / p.DO_crit) ** 2
-        z_uia_avoided = 0.0
+            z_o2 = p.Z_o2_max * ((p.DO_crit - o2) / p.DO_crit) ** 2
+            z_stress += z_o2 * (1.0 - prot_stress)
+            z_uia_avoided += z_o2 * prot_stress
         if uia > p.UIA_crit_mort:
             z_uia = p.Z_tox_max * ((uia - p.UIA_crit_mort) / (p.UIA_crit_mort + uia)) ** 2
-            z_uia_avoided = z_uia * min(1.0, max(0.0, p.probiotic_uia_protection * self.probiotic_eff))
-            z_stress += z_uia - z_uia_avoided
+            evite = z_uia * min(1.0, max(0.0, p.probiotic_uia_protection * self.probiotic_eff))
+            z_uia_avoided += evite
+            z_stress += z_uia - evite
         no2_crit_eff = p.NO2_crit_mort * cl_prot
         if no2 > no2_crit_eff:
-            z_stress += p.Z_tox_max * ((no2 - no2_crit_eff) / (no2_crit_eff + no2)) ** 2
+            z_no2 = p.Z_tox_max * ((no2 - no2_crit_eff) / (no2_crit_eff + no2)) ** 2
+            z_stress += z_no2 * (1.0 - prot_stress)
+            z_uia_avoided += z_no2 * prot_stress
         if h2s_free > p.H2S_crit_mort:
             z_stress += p.Z_tox_max * ((h2s_free - p.H2S_crit_mort) / (p.H2S_crit_mort + h2s_free)) ** 2
         if p.Z_temp_max > 0.0:

@@ -72,6 +72,9 @@ class BioParams:
     probiotic_cfu_ml: float = 1.0e6
     probiotic_ref_cfu: float = 1.0e6
     k_probiotic: float = 0.12
+    # Nitrification : bactéries AOB et NOB plus rapides par log10 de probiotique au-dessus du
+    # fond (Bacillus : TAN et NO2 plus bas dans plusieurs essais en biofloc, REFERENCES.md).
+    k_probiotic_nit: float = 0.10
     probiotic_interval_d: float = 0.0
     probiotic_dose_cfu_ml: float = 1.0e8
     probiotic_half_life_d: float = 7.0
@@ -339,6 +342,9 @@ class BioSystem:
             f_prob = 1.0 + p.k_probiotic * math.log10(p.probiotic_cfu_ml / max(1.0, p.probiotic_ref_cfu))
         else:
             f_prob = 1.0
+        f_prob_nit = (1.0 + p.k_probiotic_nit * math.log10(p.probiotic_cfu_ml
+                                                          / max(1.0, p.probiotic_ref_cfu))
+                      if p.probiotic_cfu_ml > p.probiotic_ref_cfu else 1.0)
         den_s = p.K_S + ss + smel
         lim_h = (ft_h * f_prob * p.mu_max_H * _monod(tan, p.K_NH4_H) * _monod(o2, p.K_O2_H)
                  * _monod(po4, p.K_PO4_het) * xh)
@@ -367,10 +373,10 @@ class BioSystem:
         f_alg_hi = (1.0 if tc <= p.T_opt_alg_hi
                     else (max(0.0, (p.T_max_alg - tc) / (p.T_max_alg - p.T_opt_alg_hi)) ** 2))
         f_ph_nit = min(1.0, (1.0 / (1.0 + 10.0 ** (p.pH_lo_nit - ph) + 10.0 ** (ph - p.pH_hi_nit))) / self._norm_ph)
-        r_aob = (p.mu_max_AOB * ft_n * f_nit_hi * f_ph_nit / (1.0 + (fa / p.K_I_FA_AOB) ** p.n_hill_fa)
+        r_aob = (p.mu_max_AOB * f_prob_nit * ft_n * f_nit_hi * f_ph_nit / (1.0 + (fa / p.K_I_FA_AOB) ** p.n_hill_fa)
                  * _monod(tan, p.K_NH4_AOB) * _monod(o2, p.K_O2_AOB) * _monod(alk, p.K_ALK)
                  * _monod(po4, p.K_PO4_nit) * xaob) if (tan > 0.0 and o2 > 0.0 and xaob > 0.0 and po4 > 0.0 and alk > 0.0 and dic > 0.0 and f_nit_hi > 0.0) else 0.0
-        r_nob = (p.mu_max_NOB * ft_n_nob * f_nit_hi * f_ph_nit / ((1.0 + fa / p.K_I_FA_NOB) * (1.0 + fna / p.K_I_FNA))
+        r_nob = (p.mu_max_NOB * f_prob_nit * ft_n_nob * f_nit_hi * f_ph_nit / ((1.0 + fa / p.K_I_FA_NOB) * (1.0 + fna / p.K_I_FNA))
                  * _monod(no2, p.K_NO2_NOB) * _monod(o2, p.K_O2_NOB)
                  * _monod(po4, p.K_PO4_nit) * xnob) if (no2 > 0.0 and o2 > 0.0 and xnob > 0.0 and po4 > 0.0 and dic > 0.0 and f_nit_hi > 0.0) else 0.0
 

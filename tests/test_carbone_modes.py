@@ -80,12 +80,15 @@ def test_choix_du_mode_dans_le_tableau_de_bord(db, monkeypatch):
     from tests.test_acces import _app
     from tests.ui import lancer
 
-    at = _app(db, monkeypatch, "operateur")
+    at = _app(db, monkeypatch, "chercheur")
     radio = next(r for r in at.sidebar.radio if r.label == "Apport du carbone")
     assert radio.value == "continu"
     radio.set_value("tan")
     next(n for n in at.sidebar.number_input if n.label == "Seuil de TAN (mg N/L)").set_value(1.5)
-    lancer(at)
+    at.sidebar.select_slider[0].set_value(10)
+    next(t for t in at.sidebar.text_input if t.label == "Nom du nouveau scénario").set_value(
+        "Carbone au seuil de TAN")
+    lancer(at, bouton="Enregistrer et lancer")
     assert not at.exception, at.exception
     eng = at.session_state["params"]["engine_opts"]
     assert (eng["carbon_mode"], eng["carbon_tan_seuil"], eng["carbon_heure_h"]) == ("tan", 1.5, 13.0)

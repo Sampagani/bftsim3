@@ -9,7 +9,7 @@ import pytest
 from bftsim3 import resultats as sims
 from bftsim3 import store
 from tests.test_acces import APP
-from tests.ui import lancer
+from tests.ui import lancer, scenario_court
 
 
 @pytest.fixture()
@@ -95,7 +95,7 @@ def test_simulation_enregistree_automatiquement(db, monkeypatch):
     monkeypatch.setenv("BFTSIM_ROLE_LOCAL", "chercheur")
     at = AppTest.from_file(APP, default_timeout=180)
     at.run()
-    at.sidebar.select_slider[0].set_value(10)
+    scenario_court(at)
     lancer(at)
     assert not at.exception, at.exception
     liste = sims.lister()

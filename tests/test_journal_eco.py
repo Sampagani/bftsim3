@@ -6,13 +6,13 @@ import pytest
 
 from bftsim3 import journal_eco, store
 from tests.test_acces import _app
-from tests.ui import lancer, regler_prix
+from tests.ui import lancer, regler_prix, scenario_court
 
 
 def test_deux_calculs_deux_prix_deux_lignes(db, monkeypatch):
     at = _app(db, monkeypatch, "operateur")
     regler_prix(at, monnaie="TND")
-    at.sidebar.select_slider[0].set_value(10)
+    scenario_court(at)
     lancer(at)
     assert not at.exception, at.exception
     at.run()                                         # un nouvel affichage n'ajoute rien
