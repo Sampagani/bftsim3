@@ -521,6 +521,10 @@ def _widget_defaults(base: ScenarioConfig, saved: dict[str, Any] | None) -> dict
         "interval": _clamp(base.purge_interval_d, 1.0, 7.0),
         "carbon": base.bio.carbon_source if base.bio.carbon_source in src_list else src_list[0],
         "ratio_cn": _clamp(base.bio.carbon_ratio, 8.0, 25.0),
+        "carbon_mode": (eng.get("carbon_mode") or base.carbon_mode)
+        if (eng.get("carbon_mode") or base.carbon_mode) in MODES_CARBONE else "continu",
+        "carbon_heure": int(_clamp(float(eng.get("carbon_heure_h", base.carbon_heure_h)), 0.0, 23.0)),
+        "carbon_seuil": _clamp(float(eng.get("carbon_tan_seuil", base.carbon_tan_seuil)), 0.5, 5.0),
         "kla": _clamp(base.bio.k_La_20, 1.0, 15.0),
         "alpha": _clamp(base.bio.alpha_aer, 0.3, 1.0),
         "alpha_tss": _clamp(base.bio.alpha_tss_k, 0.0, 5e-4),
@@ -638,6 +642,9 @@ def _build_params(v: dict[str, Any], yaml_path: str, base: ScenarioConfig) -> di
             "solver_rtol": PRECISIONS[v["precision"]][0],
             "solver_atol": PRECISIONS[v["precision"]][1],
             "temp_amp_c": float(v["temp_amp"]),
+            "carbon_mode": str(v["carbon_mode"]),
+            "carbon_heure_h": float(v["carbon_heure"]),
+            "carbon_tan_seuil": float(v["carbon_seuil"]),
             "salt_no2_cible_ratio": float(v["salt_ratio"]) if v["salt_on"] else None,
             "po4_min_cible": float(v["po4_min"]) if v["po4_on"] else None,
         },
@@ -986,6 +993,25 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                                            format_func=lambda k: CARBON_SOURCES[k].label)
                 v["ratio_cn"] = st.slider("Ratio C:N du dosage (g COD/g N)", 8.0, 25.0,
                                           dv["ratio_cn"], 0.1)
+                modes = list(MODES_CARBONE)
+                v["carbon_mode"] = st.radio(
+                    "Apport du carbone", modes, index=modes.index(dv["carbon_mode"]),
+                    format_func=MODES_CARBONE.get,
+                    help="Continu : un peu de carbone en permanence, selon l'ammoniac rejeté par "
+                         "les poissons ; le pilote le réduit quand l'oxygène baisse. "
+                         "Une fois par jour : méthode classique d'Avnimelech, un apport à l'heure "
+                         "choisie, dosé sur l'ammoniac rejeté depuis la veille. "
+                         "Quand le TAN dépasse le seuil : le TAN est contrôlé chaque jour à "
+                         "l'heure choisie ; au-dessus du seuil, un apport dosé sur le TAN "
+                         "présent dans l'eau, sinon rien.")
+                c1, c2 = st.columns(2)
+                v["carbon_heure"] = c1.number_input(
+                    "Heure de l'apport (h)", 0, 23, dv["carbon_heure"], 1,
+                    help="Modes « une fois par jour » et « quand le TAN dépasse le seuil » : "
+                         "heure de l'apport, ou du contrôle du TAN. Sans effet en continu.")
+                v["carbon_seuil"] = c2.number_input(
+                    "Seuil de TAN (mg N/L)", 0.5, 5.0, float(dv["carbon_seuil"]), 0.1,
+                    help="Mode « quand le TAN dépasse le seuil » seulement.")
 
             with st.expander("Mes prix", icon=":material/payments:"):
                 codes = list(MONNAIES)
@@ -1566,6 +1592,12 @@ def _floc(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
                thresholds=((float(cible_ms), f"cible {float(cible_ms):.0f} g MS/m²"),) if cible_ms else (),
                height=280)
 
+
+MODES_CARBONE = {
+    "continu": "Continu, réglé par le pilote",
+    "quotidien": "Une fois par jour (méthode classique d'Avnimelech)",
+    "tan": "Seulement quand le TAN dépasse le seuil",
+}
 
 _ACTION_LABELS = {
     "floc_seed": "Ensemencement en floc", "carbon": "Carbone", "purge": "Purge des boues",

@@ -250,6 +250,9 @@ def _retirer_sediment(
     return y2, COMP @ ((y2 - y) * volume), v_drain, drained_ms_kg
 
 
+
+CARBON_MODES = ("continu", "quotidien", "tan")
+
 def run_v2(
     *,
     duration_d: float = 180.0,
@@ -293,6 +296,14 @@ def run_v2(
     solver_rtol: float = 1.0e-4,
     solver_atol: float = 1.0e-7,
     carbon_interval_d: float = 1.0,
+    # Mode d'apport du carbone : « continu » (dosage continu réglé par le pilote, ou en
+    # impulsions si carbon_interval_d > 1), « quotidien » (méthode classique d'Avnimelech : un
+    # apport par jour à carbon_heure_h, dosé sur le TAN excrété depuis l'apport précédent),
+    # « tan » (à la demande : le TAN est contrôlé chaque jour à carbon_heure_h ; s'il dépasse
+    # carbon_tan_seuil mg N/L, un apport de carbon_ratio × TAN présent).
+    carbon_mode: str = "continu",
+    carbon_heure_h: float = 13.0,
+    carbon_tan_seuil: float = 2.0,
     # Protections fermes réelles (neutres par défaut = rétrocompatibilité exacte)
     salt_no2_cible_ratio: float | None = None,  # ex. 8.0 -> maintient Cl-/NO2- >= 8 via NaCl
     salt_no2_trigger: float = 1.0,              # mg N/L : seuil NO2 déclenchant le salage
@@ -337,6 +348,12 @@ def run_v2(
 
     bp = replace(bio_params) if bio_params is not None else BioParams()
     rejeu_carbone = carbone_impose_kg_j is not None
+    if carbon_mode not in CARBON_MODES:
+        raise ValueError(f"carbon_mode inconnu : {carbon_mode!r} (attendu : {', '.join(CARBON_MODES)})")
+    if not (0.0 <= carbon_heure_h < 24.0) or not (carbon_tan_seuil > 0.0):
+        raise ValueError("carbon_heure_h doit être dans [0, 24[ et carbon_tan_seuil > 0")
+    continu_carbone = carbon_mode == "continu" and carbon_interval_d <= 1.0
+    pas_carbone_d = carbon_interval_d if carbon_mode == "continu" else 1.0
     if bicarbonate_impose_kg_j is not None:
         bp.pH_cible = 0.0                       # dosage automatique de NaHCO3 coupé
     if purge_imposee_m3_j is not None:
@@ -483,7 +500,10 @@ def run_v2(
         })
     carb_rec0 = 0.0
     tan_load_acc = 0.0
-    next_carbon = carbon_interval_d if carbon_interval_d > 1.0 else 0.0
+    if carbon_mode == "continu":
+        next_carbon = carbon_interval_d if carbon_interval_d > 1.0 else 0.0
+    else:
+        next_carbon = carbon_heure_h / 24.0
     next_probiotic = 0.0
     # Sans programme de doses, le niveau reste constant : « probiotique entretenu » si
     # probiotic_cfu_ml est au-dessus du fond (l'éleveur maintient l'effet tout le cycle).
@@ -723,7 +743,7 @@ def run_v2(
                 fex = fish.exchange(y, dt_macro)
                 ex_vec = fex.rates
                 load = fex.tan_load_gN_m3_d * advice["carbon_scale"]
-                bio.set_fish_tan_load(load if carbon_interval_d <= 1.0 and not rejeu_carbone else 0.0)
+                bio.set_fish_tan_load(load if continu_carbone and not rejeu_carbone else 0.0)
             else:
                 fex = None
                 ex_vec = np.zeros(S.N_STATES, dtype=float)
@@ -769,7 +789,7 @@ def run_v2(
                 if fish is not None:
                     fex = fish.exchange(y, dt_sub)
                     ex_vec = fex.rates
-                    if carbon_interval_d <= 1.0 and not rejeu_carbone:
+                    if continu_carbone and not rejeu_carbone:
                         bio.set_fish_tan_load(fex.tan_load_gN_m3_d * advice["carbon_scale"])
                 solver.fallback = fallback
                 y = solver.advance(y, dt_sub)
@@ -782,7 +802,7 @@ def run_v2(
                     water_used_m3 += ep.evap_rate_d * volume_m3 * dt_eff
 
                 if fex is not None:
-                    if carbon_interval_d > 1.0:
+                    if not continu_carbone:
                         tan_load_acc += fex.tan_load_gN_m3_d * advice["carbon_scale"] * dt_eff
                     pools_acc += (fex.fish_body + fex.solids) * dt_eff
                     ext_acc += fex.feed_ext * dt_eff
@@ -793,8 +813,15 @@ def run_v2(
                 break
 
             t_next = step_idx * dt_macro
-            if carbon_interval_d > 1.0 and not rejeu_carbone and t_next + 1e-12 >= next_carbon:
-                dvec, cod = bio.carbon_pulse(y, tan_load_acc, 1.0)
+            if not continu_carbone and not rejeu_carbone and t_next + 1e-12 >= next_carbon:
+                tan_mesure = float(y[S.TAN])
+                if carbon_mode == "tan":
+                    if tan_mesure > carbon_tan_seuil:
+                        dvec, cod = bio.carbon_pulse(y, tan_mesure, 1.0)
+                    else:
+                        dvec, cod = np.zeros(S.N_STATES, dtype=float), 0.0
+                else:
+                    dvec, cod = bio.carbon_pulse(y, tan_load_acc, 1.0)
                 y = y + dvec
                 ext_acc += COMP @ (dvec * volume_m3)
                 carb_pulse_g += cod * volume_m3
@@ -802,9 +829,10 @@ def run_v2(
                     action_log.append({
                         "t_d": t_next, "kind": "carbon", "amount_gCOD": cod * volume_m3,
                         "source": src.key, "amount_product_g": cod * volume_m3 / src.g_cod_per_g,
+                        "mode": carbon_mode, "tan_mg_l": tan_mesure,
                     })
                 tan_load_acc = 0.0
-                next_carbon += carbon_interval_d
+                next_carbon += pas_carbone_d
 
             if purge_tss_cible is not None and t_next + 1e-12 >= next_purge:
                 y, d_el, v_w, p_ms = _apply_purge(
@@ -896,7 +924,7 @@ def run_v2(
 
         if nan_count > 0:
             break
-        if carbon_interval_d <= 1.0:
+        if continu_carbone:
             carb_rec = carb_dose_g - carb_rec0
             if carb_rec > 1e-9:
                 action_log.append({

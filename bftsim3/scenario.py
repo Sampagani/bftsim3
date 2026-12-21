@@ -120,6 +120,9 @@ class ScenarioConfig:
     # Réglages moteur (mêmes défauts que run_v2) : lisibles depuis le YAML racine
     temp_amp_c: float = 0.0                     # amplitude thermique diurne (°C)
     carbon_interval_d: float = 1.0              # <= 1 : dosage continu ; > 1 : impulsions
+    carbon_mode: str = "continu"                # continu (pilote) | quotidien (Avnimelech) | tan
+    carbon_heure_h: float = 13.0                # quotidien / tan : heure de l'apport ou du contrôle
+    carbon_tan_seuil: float = 2.0               # tan : mg N/L déclenchant un apport
     salt_no2_cible_ratio: float | None = None   # ex. 8.0 : maintient Cl-/NO2- via NaCl
     salt_no2_trigger: float = 1.0               # mg N/L déclenchant le salage
     po4_min_cible: float | None = None          # mg P/L déclenchant un apport P
@@ -442,6 +445,17 @@ def load_scenario_v2(path: str | Path, *, force_smart_pilot: bool = False) -> Sc
         else:
             cfg.bio.P_atm_kPa = pression_altitude_kpa(alt)
     cfg.carbon_interval_d = _pos_finite(raw.get("carbon_interval_d", cfg.carbon_interval_d), "carbon_interval_d")
+    carb = raw.get("carbon_dosing") or {}
+    mode = str(carb.get("mode", cfg.carbon_mode)).strip().lower()
+    if mode not in ("continu", "quotidien", "tan"):
+        raise ValueError(f"carbon_dosing.mode invalide : {mode!r} (continu, quotidien ou tan)")
+    cfg.carbon_mode = mode
+    cfg.carbon_heure_h = _pos_finite(carb.get("heure_h", cfg.carbon_heure_h), "carbon_dosing.heure_h",
+                                     allow_zero=True)
+    if cfg.carbon_heure_h >= 24.0:
+        raise ValueError("carbon_dosing.heure_h doit être < 24")
+    cfg.carbon_tan_seuil = _pos_finite(carb.get("tan_seuil", cfg.carbon_tan_seuil),
+                                       "carbon_dosing.tan_seuil")
     salt = raw.get("salt_dosing") or {}
     if salt.get("enabled", False):
         cfg.salt_no2_cible_ratio = _pos_finite(salt.get("cl_no2_ratio", 8.0), "salt_dosing.cl_no2_ratio")

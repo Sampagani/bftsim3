@@ -128,7 +128,8 @@ _CONDUITE = {
     "racine.volume_m3", "racine.depth_m", "racine.purge_tss_cible", "racine.purge_c_conc",
     "racine.purge_interval_d", "racine.exchange_no3_cible", "racine.exchange_interval_d",
     "racine.sludge_target_gCOD_m2", "racine.sludge_target_ms_gMS_m2", "racine.sludge_interval_d",
-    "racine.carbon_interval_d", "racine.salt_no2_cible_ratio", "racine.salt_no2_trigger",
+    "racine.carbon_interval_d", "racine.carbon_mode", "racine.carbon_heure_h",
+    "racine.carbon_tan_seuil", "racine.salt_no2_cible_ratio", "racine.salt_no2_trigger",
     "racine.po4_min_cible", "racine.po4_dose_target",
     "bio.carbon_ratio", "bio.carbon_source", "bio.pH_cible", "bio.DO_cible", "bio.k_La_20",
     "bio.probiotic_interval_d", "bio.probiotic_dose_cfu_ml",
@@ -623,6 +624,12 @@ DISPOSITIFS: list[dict[str, str]] = [
     {"nom": "Apport de phosphore", "yaml": "po4_dosing: {enabled: true, min: 0.05, target: 0.3}",
      "defaut": "off", "effet": "Remonte le PO4 s'il passe sous le seuil.",
      "interet": "Aliment pauvre en P."},
+    {"nom": "Mode d'apport du carbone",
+     "yaml": "carbon_dosing: {mode: quotidien, heure_h: 13, tan_seuil: 2}", "defaut": "continu",
+     "effet": "continu : dosage permanent réglé par le pilote ; quotidien : un apport par jour à "
+              "heure_h (méthode d'Avnimelech) ; tan : apport seulement si le TAN contrôlé à "
+              "heure_h dépasse tan_seuil mg N/L.",
+     "interet": "Comparer le dosage du modèle aux pratiques des fermes (voir REFERENCES.md)."},
     {"nom": "Carbone en impulsions", "yaml": "carbon_interval_d: 3", "defaut": "1 (continu)",
      "effet": "> 1 : carbone apporté tous les N jours au lieu de continu.",
      "interet": "Comparer dosage continu et manuel."},
@@ -662,8 +669,10 @@ DISPOSITIFS: list[dict[str, str]] = [
 ACTIONS: list[dict[str, str]] = [
     {"kind": "floc_seed", "action": "Ensemencement en floc", "declencheur": "démarrage (7 premiers jours)",
      "quantites": "amount_ms (kg MS)", "reglage": "bio.floc_seed_startup_d ; floc_seed_on"},
-    {"kind": "carbon", "action": "Apport de carbone", "declencheur": "TAN excrété × carbon_ratio × carbon_scale du pilote",
-     "quantites": "amount_gCOD, amount_product_g, source", "reglage": "bio.carbon_ratio, carbon_source, carbon_interval_d"},
+    {"kind": "carbon", "action": "Apport de carbone", "declencheur": "continu ou quotidien : TAN excrété × carbon_ratio × carbon_scale du pilote ; "
+                                                                  "tan : TAN présent × carbon_ratio si TAN > seuil",
+     "quantites": "amount_gCOD, amount_product_g, source (+ mode, tan_mg_l hors continu)",
+     "reglage": "bio.carbon_ratio, carbon_source, carbon_interval_d, carbon_dosing"},
     {"kind": "purge", "action": "Purge des boues", "declencheur": "MES > cible, vérifiée tous les interval_d",
      "quantites": "amount_m3, amount_kg_ms", "reglage": "purge.overrides.TSS_cible, c_conc, interval_d"},
     {"kind": "exchange", "action": "Échange d'eau", "declencheur": "NO3 > cible",

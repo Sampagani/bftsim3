@@ -32,8 +32,21 @@ et les précautions pour interpréter.
   - températures minimale et maximale.
 
 ### C. Conduite du floc et de l'eau
-- Carbone : source (mélasse, farine de blé, son de blé, son de riz) et rapport C:N visé. Apport
-  continu ou par impulsions.
+- Carbone : source (mélasse, farine de blé, son de blé, son de riz) et rapport C:N visé. Trois
+  modes d'apport, au choix (barre latérale « Apport du carbone », ou `carbon_dosing` dans le
+  scénario) :
+  - **Continu, réglé par le pilote** (par défaut) : un apport permanent proportionnel à
+    l'ammoniac rejeté par les poissons, réduit par le pilote quand l'O₂ baisse. C'est un
+    réglage idéal pour le modèle : aucune ferme ne dose ainsi. `carbon_interval_d` > 1 le
+    remplace par un apport tous les N jours.
+  - **Une fois par jour (méthode classique d'Avnimelech)** : un apport à l'heure choisie
+    (13 h par défaut, après le repas de midi), égal à C:N × ammoniac rejeté depuis l'apport
+    précédent.
+  - **Seulement quand le TAN dépasse un seuil** (2 mg N/L par défaut) : le TAN est contrôlé
+    chaque jour à l'heure choisie ; au-dessus du seuil, un apport de C:N × TAN présent dans
+    l'eau, sinon rien.
+  Le journal des actions donne pour chaque apport le mode et le TAN au moment de l'apport.
+  Sources : REFERENCES.md.
 - Bicarbonate : pH visé, ou apport imposé
 - Aération : capacité k_La et O₂ visé
 - Purge du décanteur : MES visées, purge au-delà
