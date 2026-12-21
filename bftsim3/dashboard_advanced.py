@@ -339,6 +339,8 @@ def _bilans(d: dict[str, Any], cfgp: dict[str, Any]) -> dict[str, float | None]:
     purged_m3 = float(ins.get("purged_water_m3", 0.0))
     n_purges = sum(1 for a in d.get("actions") or () if a.get("kind") == "purge")
     drained = float(ins.get("drained_ms_kg", 0.0))
+    drained_m3 = sum(float(a.get("amount_m3") or 0.0) for a in d.get("actions") or ()
+                     if a.get("kind") == "sludge_drain")
     grazed = s.get("grazed_ms_kg")
     de_p, de_f = s.get("de_pellet_mj"), s.get("de_floc_mj")
     share = None
@@ -366,6 +368,7 @@ def _bilans(d: dict[str, Any], cfgp: dict[str, Any]) -> dict[str, float | None]:
         "Eau purgée, remplacée par de l'eau claire (m³)": purged_m3,
         "Purges (nombre)": float(n_purges),
         "Eau renouvelée (m³)": ins.get("exchanged_water_m3", 0.0),
+        "Eau sortie avec les boues curées (m³)": drained_m3,
         "Eau claire ajoutée au total (m³)": ins.get("water_m3"),
     }
 
@@ -1680,14 +1683,18 @@ def _bilans_block(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
         purge_m3 = b["Eau purgée, remplacée par de l'eau claire (m³)"] or 0.0
         n_p = int(b["Purges (nombre)"] or 0)
         part = f" · {100.0 * purge_m3 / vol:.0f} % du bassin" if vol > 0 else ""
-        for col, (label, value, tip) in zip(st.columns(3), [
+        for col, (label, value, tip) in zip(st.columns(4), [
             ("Eau purgée", _fmt(purge_m3, " m³", 1),
              f"{n_p} purge(s){part}. Eau chargée de floc retirée quand les MES dépassent la "
              "cible ; le même volume d'eau claire est remis aussitôt dans le bassin."),
             ("Eau renouvelée", _fmt(b["Eau renouvelée (m³)"], " m³", 1),
              "Renouvellements d'eau (contre le nitrate), remplacés par de l'eau claire"),
+            ("Eau sortie au curage", _fmt(b["Eau sortie avec les boues curées (m³)"], " m³", 1),
+             "La boue aspirée au fond est liquide (environ 20 kg de MS par m³) : chaque "
+             "curage retire aussi de l'eau, remplacée par de l'eau claire"),
             ("Eau claire ajoutée au total", _fmt(b["Eau claire ajoutée au total (m³)"], " m³", 1),
-             "Purges + renouvellements + curages + évaporation compensée : c'est l'eau payée "
+             "Purges + renouvellements + eau sortie au curage + évaporation compensée : c'est "
+             "l'eau payée "
              "au prix de l'eau"),
         ]):
             with col:
