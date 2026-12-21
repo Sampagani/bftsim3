@@ -314,9 +314,38 @@ def _simulate(params: dict[str, Any], yaml_path: str,
     return data, _plain(cfg)
 
 
-_cached_simulate = st.cache_data(
-    show_spinner="Simulation en cours…", max_entries=4, persist="disk"
-)(_simulate)
+def _signature_code() -> str:
+    """Empreinte du code du modèle. Le cache de Streamlit ne regarde que le code de la
+    fonction mise en cache, pas celui du moteur qu'elle appelle : sans cette empreinte, un
+    résultat calculé avant une mise à jour du moteur resterait servi après."""
+    h = hashlib.sha256()
+    for f in sorted(Path(__file__).parent.glob("*.py")):
+        if f.name not in ("dashboard_advanced.py", "api.py", "app.py"):
+            h.update(f.name.encode())
+            h.update(f.read_bytes())
+    return h.hexdigest()[:16]
+
+
+CODE_SIGNATURE = _signature_code()
+
+
+def _simulate_versionne(params: dict[str, Any], yaml_path: str, yaml_sig: str = "",
+                        code_sig: str = "") -> tuple[dict[str, Any], dict[str, Any]]:
+    """_simulate, avec l'empreinte du code dans la clé du cache."""
+    return _simulate(params, yaml_path, yaml_sig)
+
+
+_cache_simulation = st.cache_data(
+    show_spinner="Simulation en cours…", max_entries=40, persist="disk"
+)(_simulate_versionne)
+
+
+def _cached_simulate(params: dict[str, Any], yaml_path: str,
+                     yaml_sig: str = "") -> tuple[dict[str, Any], dict[str, Any]]:
+    return _cache_simulation(params, yaml_path, yaml_sig, CODE_SIGNATURE)
+
+
+_cached_simulate.clear = _cache_simulation.clear  # type: ignore[attr-defined]
 
 
 def _bilans(d: dict[str, Any], cfgp: dict[str, Any]) -> dict[str, float | None]:
@@ -2950,11 +2979,13 @@ def _comparer_page() -> None:
 
         st.markdown("**3. Conditions communes**")
         c1, c2 = st.columns(2)
-        meme_duree = c1.toggle("Même durée pour tous", True)
+        meme_duree = c1.toggle("Même durée pour tous", False,
+                               help="Désactivé : chaque scénario garde sa propre durée, et ses chiffres sont ceux de la page Simulation.")
         duree = c1.select_slider("Durée (jours)", [10, 30, 60, 90, 120, 150, 180], 180,
                                  disabled=not meme_duree,
             help="Nombre de jours d'élevage simulés, de la mise en charge à la récolte.")
-        meme_prec = c2.toggle("Même précision du solveur", True)
+        meme_prec = c2.toggle("Même précision du solveur", False,
+                              help="Désactivé : chaque scénario garde sa propre précision, comme sur la page Simulation.")
         precision = c2.select_slider("Précision", list(PRECISIONS), "Standard",
                                      disabled=not meme_prec)
         total = len(choix) + len(variantes)

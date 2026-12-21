@@ -65,6 +65,10 @@ def test_page_comparer(db):
     next(b for b in at.button if b.label == "Ajouter la variante").click()
     at.run()
     assert len(at.session_state["variantes"]) == 1
+    for tg in at.toggle:
+        if tg.label.startswith("Même "):
+            tg.set_value(True)
+    at.run()
     at.select_slider[0].set_value(10)
     at.select_slider[1].set_value("Rapide")
     next(b for b in at.button if b.label.startswith("Comparer")).click()
@@ -125,3 +129,12 @@ def test_entrees_modifiees_libelles_lisibles():
     lignes = {r["entrée"]: (r["A"], r["B"]) for _, r in df.iterrows()}
     assert lignes == {"Température de l'eau (°C)": ("28", "31"),
                       "Pilote adaptatif activé": ("oui", "non")}
+
+
+def test_cache_simulation_suit_le_code():
+    """Le cache des simulations change de clé quand le code du moteur change."""
+    from bftsim3 import dashboard_advanced as dash
+    sig = dash._signature_code()
+    assert sig == dash.CODE_SIGNATURE and len(sig) == 16
+    import inspect
+    assert "code_sig" in inspect.signature(dash._simulate_versionne).parameters
