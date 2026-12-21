@@ -125,6 +125,15 @@ def save_scenario(name: str, params: dict[str, Any], folder: Path = SCENARIO_DIR
     return path
 
 
+def scenario_description(name: str, folder: Path = SCENARIO_DIR) -> str:
+    """Texte « quoi / pourquoi » d'un scénario (exemples de scenarios_exemples.py) ; sinon ""."""
+    try:
+        raw = yaml.safe_load((folder / f"{_slug(name)}.yaml").read_text(encoding="utf-8"))
+    except (OSError, ValueError, yaml.YAMLError):
+        return ""
+    return str(raw.get("description") or "") if isinstance(raw, dict) else ""
+
+
 def load_scenario(name: str, folder: Path = SCENARIO_DIR) -> dict[str, Any]:
     """Relit un scénario enregistré et rétablit les types attendus par le moteur."""
     raw = yaml.safe_load((folder / f"{_slug(name)}.yaml").read_text(encoding="utf-8"))
@@ -370,6 +379,34 @@ def _fmt(v: Any, unit: str = "", digits: int = 1) -> str:
     return f"{fv:,.{digits}f}{unit}".replace(",", " ")
 
 
+# Couleurs des séries (ordre fixe, palette vérifiée pour le daltonisme) et animation des
+# courbes : tracé de gauche à droite à l'ouverture d'un graphique.
+COULEURS = ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2",
+            "#ec4647")
+ANIMATION: dict[str, Any] = {
+    "animation": True, "animationDuration": 1400, "animationEasing": "cubicOut",
+    "animationDurationUpdate": 400, "animationThreshold": 50000,
+}
+
+
+def _couleurs(series: Sequence[tuple[str, str]]) -> list[str]:
+    """Une seule courbe : couleur fixée par la grandeur (l'O₂ garde la sienne d'un graphique
+    à l'autre) ; plusieurs : ordre fixe de la palette."""
+    if len(series) == 1:
+        cle = series[0][1]
+        i = int(hashlib.sha256(cle.encode("utf-8")).hexdigest(), 16) % len(COULEURS)
+        return [COULEURS[i], *COULEURS[:i], *COULEURS[i + 1:]]
+    return list(COULEURS)
+
+
+def _degrade(couleur: str, haut: float = 0.35) -> dict[str, Any]:
+    """Remplissage sous la courbe : la couleur de la série qui s'efface vers le bas."""
+    r, g, b = (int(couleur[i:i + 2], 16) for i in (1, 3, 5))
+    return {"type": "linear", "x": 0, "y": 0, "x2": 0, "y2": 1,
+            "colorStops": [{"offset": 0, "color": f"rgba({r},{g},{b},{haut})"},
+                           {"offset": 1, "color": f"rgba({r},{g},{b},0.02)"}]}
+
+
 def _line(df: pd.DataFrame, series: Sequence[tuple[str, str]], *, ylabel: str,
           ylabel2: str = "", axis2: Sequence[str] = (), area: bool = False,
           stack: bool = False, log: bool = False, thresholds: Sequence[tuple[float, str]] = (),
@@ -377,14 +414,18 @@ def _line(df: pd.DataFrame, series: Sequence[tuple[str, str]], *, ylabel: str,
           windows: Sequence[tuple[float, float, str]] = (), zoom: bool = True,
           fmt: str = "%,.2f") -> dict[str, Any]:
     traces: list[dict[str, Any]] = []
-    for label, col in series:
+    palette = _couleurs(series)
+    for k, (label, col) in enumerate(series):
         trace: dict[str, Any] = {
             "name": label, "type": "line", "showSymbol": False, "connectNulls": True,
             "encode": {"x": "t", "y": col},
             "lineStyle": {"width": 2.0 if len(series) == 1 else 1.5},
         }
-        if area or stack:
-            trace["areaStyle"] = {"opacity": 0.5 if stack else 0.15}
+        if stack:
+            trace["areaStyle"] = {"opacity": 0.6}
+        elif area or len(series) == 1:
+            trace["areaStyle"] = {"color": _degrade(palette[k % len(palette)],
+                                                    0.35 if area else 0.18)}
         if stack:
             trace["stack"] = "total"
         if label in axis2:
@@ -414,7 +455,8 @@ def _line(df: pd.DataFrame, series: Sequence[tuple[str, str]], *, ylabel: str,
         yaxis.append({"type": "value", "name": ylabel2, "nameLocation": "end",
                       "nameGap": 10, "scale": True, "splitLine": {"show": False}})
     spec: dict[str, Any] = {
-        "animation": False,
+        **ANIMATION,
+        "color": palette,
         "dataset": {"source": df},
         "tooltip": {"trigger": "axis", "valueFormatter": fmt,
                     "axisPointer": {"type": "line"}},
@@ -440,12 +482,16 @@ def _bars(df: pd.DataFrame, cat: str, val: str, *, horizontal: bool = False,
     axis = {"xAxis": value, "yAxis": category} if horizontal else \
            {"xAxis": {**category, "inverse": False}, "yAxis": value}
     return {
-        "animation": False,
+        **ANIMATION,
+        "color": list(COULEURS),
         "dataset": {"source": df},
         "tooltip": {"trigger": "axis", "valueFormatter": fmt},
         "grid": {"left": 12, "right": 24, "top": 16, "bottom": 8, "containLabel": True},
         "series": [{"type": "bar", "encode": {"x": val, "y": cat} if horizontal
                     else {"x": cat, "y": val},
+                    # Une couleur par barre (ordre fixe), coins arrondis côté valeur.
+                    "colorBy": "data",
+                    "itemStyle": {"borderRadius": [0, 4, 4, 0] if horizontal else [4, 4, 0, 0]},
                     "label": {"show": True, "formatter": fmt, "fontSize": 11,
                               "position": "right" if horizontal else "top"}}],
         **axis,
@@ -1002,6 +1048,10 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                 saved = load_scenario(choice)
             except Exception as exc:  # fichier modifié à la main, YAML cassé...
                 st.error(f"Impossible de lire « {choice} » : {exc}", icon=":material/error:")
+            texte = scenario_description(choice)
+            if texte:   # replié : la barre latérale reste courte
+                with st.expander("À quoi sert ce scénario ?", icon=":material/lightbulb:"):
+                    st.caption(texte.replace("\n", "  \n"))
         if saved is not None:
             yaml_path = saved["yaml"]
         elif not expert:
@@ -1313,14 +1363,14 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                     v["pilot_on"] = st.checkbox("Pilote adaptatif", dv["pilot_on"],
                         help="Un « éleveur automatique » qui surveille l'eau pendant le cycle "
                              ": il baisse la ration quand l'O₂, l'ammoniac, le nitrite, le H₂S"
-                             ' ou le floc deviennent dangereux, freine le carbone quand il y a'
-                             " déjà assez de floc et augmente l'O₂ visé quand la biomasse "
-                             'grossit. Décoché : ration fixe, carbone sans frein. Comparez les'
-                             " deux dans l'onglet Actions (« Calculer sans le pilote »).")
+                             ' ou les MES (au-delà de 700) deviennent dangereux, freine le '
+                             'carbone quand la purge ne suffit plus à tenir la MES visée et '
+                             "augmente l'O₂ visé quand la biomasse grossit. Décoché : ration fixe, carbone sans frein. "
+                             "Comparez les deux dans l'onglet Actions (« Calculer sans le pilote »).")
                     v["ff_min"] = st.slider("Ration plancher", 0.40, 0.80, dv["ff_min"], 0.01,
-                        help='Ration la plus basse que le pilote donne quand le floc est riche'
-                             ' et nourrit déjà les poissons. En cas de danger (O₂ très bas, '
-                             'ammoniac…), il peut couper davantage.')
+                        help='Ration de base la plus basse que le pilote accepte : si votre '
+                             'ration est plus basse, il la remonte à ce niveau. En cas de '
+                             'danger (O₂ très bas, ammoniac…), il peut couper en dessous.')
                     v["hypoxia"] = st.slider("Seuil hypoxie (mg/L)", 1.5, 5.0, dv["hypoxia"], 0.1,
                         help='Oxygène en dessous duquel le pilote réduit la ration : un '
                              "poisson qui manque d'air digère mal et l'aliment pollue l'eau.")
@@ -1891,9 +1941,8 @@ def _sans_pilote(d: dict[str, Any], params: dict[str, Any]) -> None:
     with _panel("Et si le pilote ne fonctionne pas ?",
                 f"Votre ration ({ration:.2f} de la table) est la ration de base du pilote : il "
                 "ne la dépasse jamais ; il la baisse seulement quand l'O₂, le NH₃, le NO₂, le "
-                "H₂S ou les MES deviennent dangereux, et un peu quand le floc est riche (les "
-                "poissons le broutent). Sans pilote, la ration reste fixe, le carbone n'est plus "
-                "freiné près de la MES visée et l'O₂ visé ne s'ajuste plus à la biomasse."):
+                "H₂S ou les MES deviennent dangereux. Sans pilote, la ration reste fixe, le "
+                "carbone n'est plus freiné quand la MES dépasse la cible et l'O₂ visé ne s'ajuste plus à la biomasse."):
         cle = f"sans_pilote::{st.session_state.get('_lancement_n', 0)}"
         if not st.session_state.get(cle):
             if st.button("Calculer sans le pilote", icon=":material/compare_arrows:",
@@ -3164,7 +3213,7 @@ def _sensibilite_page() -> None:
                        + ". Réduisez la plage de ces paramètres.", icon=":material/warning:")
         noms = [f"{x['cle']} ({x['bas']:g} → {x['haut']:g})" for x in lignes][::-1]
         spec = {
-            "animation": False, "color": [cmp.PALETTE[0], cmp.PALETTE[1]],
+            **ANIMATION, "color": [cmp.PALETTE[0], cmp.PALETTE[1]],
             "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"},
                         "valueFormatter": "%+,.3g"},
             "legend": {"top": 0},
@@ -3314,7 +3363,7 @@ def _optimisation_page() -> None:
                                                      for k, h in enumerate(d["history"])]})
         with _panel("Marge à chaque évaluation", "Les points pénalisés (limites dépassées) "
                     "restent tracés avec leur marge brute."):
-            st.echarts_chart({"animation": False, "color": list(cmp.PALETTE),
+            st.echarts_chart({**ANIMATION, "color": list(cmp.PALETTE),
                               "tooltip": {"trigger": "axis"}, "legend": {"top": 0},
                               "grid": {"left": 12, "right": 18, "top": 30, "bottom": 24,
                                        "containLabel": True},
@@ -3597,7 +3646,7 @@ def _resultat_calage(job: dict[str, Any], email: str, droits: frozenset[str]) ->
              "data": [[j, round(v, 4)] for j, v in zip(jours, r["courbes_apres"][k])]},
             {"name": "mesures", "type": "scatter", "symbolSize": 7, "data": mes},
         ]
-        st.echarts_chart({"animation": False, "color": list(cmp.PALETTE),
+        st.echarts_chart({**ANIMATION, "color": list(cmp.PALETTE),
                           "tooltip": {"trigger": "axis"}, "legend": {"top": 0},
                           "grid": {"left": 12, "right": 18, "top": 30, "bottom": 24,
                                    "containLabel": True},
@@ -4304,7 +4353,7 @@ def _spec_prevu_mesure(prevu: list[float | None] | None, reel: list[list[float]]
                        "data": [[j, v] for j, v in enumerate(prevu)], "connectNulls": True,
                        "lineStyle": {"width": 2}})
     series.append({"name": "mesuré", "type": "scatter", "symbolSize": 8, "data": reel})
-    return {"animation": False, "color": list(cmp.PALETTE),
+    return {**ANIMATION, "color": list(cmp.PALETTE),
             "tooltip": {"trigger": "item", "valueFormatter": "%,.3g"},
             "legend": {"top": 0}, "grid": {"left": 12, "right": 18, "top": 36, "bottom": 28,
                                             "containLabel": True},

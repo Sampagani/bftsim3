@@ -195,7 +195,7 @@ def ecarts_reglages(params: Sequence[tuple[str, Mapping[str, Any]]]) -> pd.DataF
 
 
 # Quatre teintes nettement distinctes (aussi pour les daltonismes courants).
-PALETTE = ("#2563EB", "#EA580C", "#059669", "#9333EA")
+PALETTE = ("#257de0", "#f47230", "#00b894", "#6a4ce2")   # même ordre que les graphiques
 
 
 def moyenne_journaliere(t: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -224,7 +224,8 @@ def spec_superposee(series: Sequence[tuple[str, np.ndarray, np.ndarray]], titre_
         traces.append({"name": nom, "type": "line", "showSymbol": False, "data": data,
                        "connectNulls": True, "lineStyle": {"width": 1.8}})
     return {
-        "animation": False,
+        "animation": True, "animationDuration": 1400, "animationEasing": "cubicOut",
+        "animationThreshold": 50000,
         "color": list(PALETTE),
         "tooltip": {"trigger": "axis", "valueFormatter": "%,.3g"},
         "legend": {"top": 0, "type": "scroll", "itemWidth": 14, "itemHeight": 8},

@@ -76,6 +76,18 @@ Il corrige seul la ration, l'O₂ visé et l'apport de carbone selon l'état de 
 trentaine de seuils réglables : hypoxie, NH₃, NO₂, MES, densité de poissons, pH, alcalinité,
 H₂S, CO₂, etc.
 
+Réglage par défaut (corrigé en décembre 2026) : il ne baisse plus la ration quand le floc est
+riche, coupe la ration au-delà de 700 g MS/m³ de MES (et non plus 550, la cible de purge) et ne
+freine le carbone qu'au-delà de la MES cible. Avant, ces trois règles cumulées coûtaient
+environ 80 g par poisson sur 180 jours. Scénario par défaut, 180 jours :
+
+| | Pilote avant | Sans pilote | Pilote corrigé |
+|---|---|---|---|
+| Poids final | 575 g | 656 g | 651 g |
+| FCR | 1,05 | 0,92 | 0,94 |
+| O₂ minimum | 4,6 mg/L | 3,8 mg/L | 4,2 mg/L |
+| Marge | 2539 | 2645 | 2767 |
+
 ### E. Économie
 Prix de l'aliment (par produit), du carbone, du bicarbonate, du sel, de l'électricité, de l'eau,
 des alevins et du poisson vendu. Coût fixe par jour.

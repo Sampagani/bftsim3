@@ -111,7 +111,7 @@ GROUPES = tuple(dict.fromkeys(m.groupe for m in MESURES))
 REPERES = {
     "o2": ("<", 3.0, "hypoxie (seuil du pilote)"),
     "no2": (">", 2.0, "nitrite chronique (seuil du pilote)"),
-    "tss": (">", 550.0, "approche du colmatage des branchies (seuil du pilote)"),
+    "tss": (">", 550.0, "approche du colmatage des branchies (seuil prudent de terrain)"),
     "imhoff": (">", 50.0, "floc trop chargé : purger (audit terrain)"),
     "alk": ("<", 1.6 * MG_CACO3_PAR_EQ, "alcalinité basse : tamponner (seuil du pilote)"),
     "po4": ("<", 0.05, "phosphore limitant (seuil du pilote)"),

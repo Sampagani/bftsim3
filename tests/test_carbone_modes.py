@@ -36,7 +36,7 @@ def test_continu_garde_le_comportement_historique(cfg):
     a = run_from_config(cfg)
     b = run_from_config(cfg, carbon_mode="continu", carbon_heure_h=5.0, carbon_tan_seuil=4.0)
     assert len(_carbone(a)) == len(_carbone(b)) > 6       # une ligne par pas d'enregistrement
-    assert a.y[-1, S.TAN] == b.y[-1, S.TAN]
+    assert a.y[-1, S.TAN] == pytest.approx(b.y[-1, S.TAN], rel=1e-9)   # arrondi flottant
 
 
 def test_tan_rien_sous_le_seuil(cfg):

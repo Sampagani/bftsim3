@@ -26,7 +26,7 @@ class PilotConfig:
     do_margin_ff: float = 0.8
     # Carbone adaptatif : réduit sous hypoxie ou à l'approche de TSS_cible
     tss_cible: float = 500.0
-    carbon_tss_cutoff: float = 0.90
+    carbon_tss_cutoff: float = 1.00    # le carbone baisse au-delà de cette part de tss_cible
     # Co-pilotage ration × broutage
     smart_feed_on: bool = True
     feed_frac_base: float = 0.82
@@ -40,7 +40,8 @@ class PilotConfig:
     # Seuils de stress et de diagnostic (ex-magic numbers)
     uia_cut_floor: float = 0.3        # plancher de ration sous stress UIA
     uia_cut_slope: float = 0.15       # mg N/L au-dessus de uia_alert : pente du stress
-    graz_bonus: float = 0.07          # bonus de ration si le floc est riche
+    graz_bonus: float = 0.0           # baisse de ration si le floc est riche (0 : à 0,07 la
+                                      # croissance chutait sans gain de FCR)
     ff_boost: float = 0.5             # amplitude de l'anticipation DO
     bio_ref_kg_m3: float = 25.0       # biomasse de saturation de l'anticipation DO
     uia_alert_diag: float = UIA_ALERT_DIAG_MG_N_L
@@ -55,7 +56,8 @@ class PilotConfig:
     po4_min_alert: float = 0.05       # mg P/L (risque blocage hétérotrophes/nit.)
     alk_min_alert: float = 1.6        # eq/m³ d'alcalinité TITRÉE (~80 mg CaCO3/L), comparable au terrain
     co2_free_alert_mg_l: float = 20.0 # mg CO2/L
-    tss_gill_alert: float = 550.0     # g MS/m³ (approche colmatage branchial)
+    tss_gill_alert: float = 700.0     # g MS/m³ (approche colmatage branchial ; 550 = la cible
+                                      # de purge : le pilote coupait la ration en continu)
     ph_min_alert: float = 6.5
     ph_max_alert: float = 8.5
     ph_swing_alert: float = 0.6       # amplitude pH max
@@ -212,14 +214,18 @@ class AdaptivePilot:
             nominal = max(cfg.feed_frac_min, cfg.feed_frac_base - bonus_graz)
             feed_frac = nominal * stress_cut
 
-        # 2. Carbone adaptatif : baisse quand TSS approche la cible de purge
-        tss_ratio = tss / max(1.0, cfg.tss_cible)
-        if tss_ratio >= 1.0:
-            carbon_scale = 0.0
-        elif tss_ratio > cfg.carbon_tss_cutoff:
-            carbon_scale = (1.0 - tss_ratio) / max(1e-6, 1.0 - cfg.carbon_tss_cutoff)
-        else:
+        # 2. Carbone adaptatif : la purge tient déjà la MES autour de sa cible ; le carbone
+        # n'est réduit qu'au-delà (la purge ne suit plus), jusqu'à 0 à l'alerte branchies.
+        # Couper dès 90 % de la cible privait le floc de carbone presque tout le cycle
+        # (-80 g/poisson sur 180 j avec le bonus de broutage et l'alerte à 550).
+        debut = cfg.carbon_tss_cutoff * max(1.0, cfg.tss_cible)
+        fin = max(debut + 1.0, cfg.tss_gill_alert)
+        if tss <= debut:
             carbon_scale = 1.0
+        elif tss >= fin:
+            carbon_scale = 0.0
+        else:
+            carbon_scale = (fin - tss) / (fin - debut)
 
         # 3. Aération prédictive
         ff_boost = cfg.ff_boost * min(1.0, bio_kg_m3 / cfg.bio_ref_kg_m3)
