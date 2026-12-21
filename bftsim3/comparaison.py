@@ -180,6 +180,84 @@ def _aplatir(d: Mapping[str, Any], prefixe: str = "") -> dict[str, Any]:
     return out
 
 
+# Noms lisibles des entrées les plus courantes (clé aplatie -> libellé). Les autres gardent
+# leur nom technique, préfixé de leur groupe.
+LIBELLES_ENTREES: dict[str, str] = {
+    "top.duration_d": "Durée du cycle (j)",
+    "top.volume_m3": "Volume du bassin (m³)",
+    "top.depth_m": "Profondeur (m)",
+    "top.t_c": "Température de l'eau (°C)",
+    "top.n_fish": "Nombre de poissons",
+    "top.w0_g": "Poids initial (g)",
+    "top.purge_tss_cible": "Purge : MES cible (g/m³)",
+    "top.purge_interval_d": "Purge : intervalle (j)",
+    "top.purge_c_conc": "Purge : facteur de concentration",
+    "top.exchange_no3_cible": "Renouvellement : nitrate cible (mg N/L)",
+    "top.exchange_interval_d": "Renouvellement : intervalle (j)",
+    "top.sludge_target_ms_gMS_m2": "Curage : boue cible (g MS/m²)",
+    "top.sludge_target_gCOD_m2": "Curage : boue organique cible (g DCO/m²)",
+    "top.sludge_interval_d": "Curage : intervalle (j)",
+    "top.dt_max_min": "Précision : pas de calcul (min)",
+    "top.record_min": "Précision : pas d'enregistrement (min)",
+    "top.solver_rtol": "Précision : tolérance du solveur",
+    "top.outages": "Pannes d'aération (début, fin, puissance)",
+    "engine_opts.carbon_mode": "Carbone : mode d'apport",
+    "engine_opts.carbon_heure_h": "Carbone : heure de l'apport (h)",
+    "engine_opts.carbon_tan_seuil": "Carbone : seuil de TAN (mg N/L)",
+    "engine_opts.carbon_interval_d": "Carbone : intervalle (j)",
+    "engine_opts.temp_amp_c": "Amplitude jour/nuit de la température (°C)",
+    "sections.pilot.enabled": "Pilote adaptatif activé",
+    "sections.pilot.feed_frac_base": "Ration (part de la table)",
+    "sections.pilot.feed_frac_min": "Ration plancher",
+    "sections.pilot.fcr_target_max": "FCR cible max",
+    "sections.pilot.tss_cible": "Pilote : MES cible (g/m³)",
+    "sections.pilot.o2_hypoxia": "Pilote : seuil d'hypoxie (mg/L)",
+    "sections.pilot.uia_alert": "Pilote : alerte NH₃ (mg N/L)",
+    "sections.pilot.target_do": "Pilote : O₂ visé (mg/L)",
+    "sections.bio.carbon_source": "Carbone : source",
+    "sections.bio.carbon_ratio": "Carbone : rapport C/N",
+    "sections.bio.DO_cible": "O₂ visé par l'aération (mg/L)",
+    "sections.bio.k_La_20": "Puissance d'aération (kLa à 20 °C)",
+    "sections.fish.feed_frac": "Ration (part de la table)",
+    "sections.fish.cp_scale": "Protéine de l'aliment (facteur)",
+    "sections.fish.f_floc_diet_max": "Part maximale de floc dans le régime",
+    "sections.fish.probiotic_cfu_ml": "Probiotique : dose (UFC/mL)",
+    "sections.fish.probiotic_interval_d": "Probiotique : intervalle (j)",
+    "sections.eco.fish_per_kg": "Prix de vente du poisson (/kg)",
+    "sections.eco.feed_per_kg": "Prix de l'aliment (/kg)",
+    "sections.eco.molasses_per_kg": "Prix de la mélasse (/kg)",
+    "sections.eco.kwh": "Prix du kWh",
+    "sections.eco.water_per_m3": "Prix de l'eau (/m³)",
+    "sections.eco.alk_per_kg": "Prix du bicarbonate (/kg)",
+    "monnaie": "Monnaie",
+}
+_ENTREES_IGNOREES = ("yaml",)
+
+
+def _valeur_lisible(v: Any) -> str:
+    if isinstance(v, bool):
+        return "oui" if v else "non"
+    if v is None:
+        return "—"
+    if isinstance(v, float):
+        return f"{v:.6g}"
+    return str(v)
+
+
+def entrees_modifiees(params: Sequence[tuple[str, Mapping[str, Any]]]) -> pd.DataFrame:
+    """Entrées qui changent d'un scénario à l'autre, avec un nom lisible et des valeurs en
+    texte : une ligne par entrée, une colonne par scénario."""
+    df = ecarts_reglages(params)
+    df = df[~df["réglage"].isin(_ENTREES_IGNOREES)]
+    noms = [n for n, _ in params]
+    lignes = []
+    for _, ligne in df.iterrows():
+        cle = str(ligne["réglage"])
+        lib = LIBELLES_ENTREES.get(cle) or cle.split(".", 1)[-1].replace("sections.", "")
+        lignes.append({"entrée": lib, **{n: _valeur_lisible(ligne[n]) for n in noms}})
+    return pd.DataFrame(lignes, columns=["entrée"] + noms)
+
+
 def ecarts_reglages(params: Sequence[tuple[str, Mapping[str, Any]]]) -> pd.DataFrame:
     """Réglages qui diffèrent entre scénarios (format de paramètres du tableau de bord).
 

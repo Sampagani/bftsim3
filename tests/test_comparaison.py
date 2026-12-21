@@ -114,3 +114,14 @@ def test_comparer_avec_mes_prix_et_monnaie(db):
     assert p0["monnaie"] == "" and p0["sections"]["eco"]["fish_per_kg"] != 750.0
     data, _ = dash._simulate(p, p["yaml"])
     assert cmp.monnaie_de(data) == "DZD"
+
+
+def test_entrees_modifiees_libelles_lisibles():
+    from bftsim3 import comparaison as cmp
+    a = {"yaml": "x", "top": {"t_c": 28.0, "n_fish": 5600.0}, "sections": {"pilot": {"enabled": True}}}
+    b = {"yaml": "y", "top": {"t_c": 31.0, "n_fish": 5600.0}, "sections": {"pilot": {"enabled": False}}}
+    df = cmp.entrees_modifiees([("A", a), ("B", b)])
+    assert list(df.columns) == ["entrée", "A", "B"]
+    lignes = {r["entrée"]: (r["A"], r["B"]) for _, r in df.iterrows()}
+    assert lignes == {"Température de l'eau (°C)": ("28", "31"),
+                      "Pilote adaptatif activé": ("oui", "non")}

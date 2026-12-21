@@ -3016,7 +3016,18 @@ def _afficher_comparaison(resultats: list[tuple[str, dict[str, Any], dict[str, A
                    "« meilleur » n'est désigné pour eux. Les indicateurs techniques restent "
                    "comparables.", icon=":material/currency_exchange:")
 
-    st.subheader("Indicateurs", anchor=False)
+    st.subheader("Entrées qui changent d'un scénario à l'autre", anchor=False)
+    entrees = cmp.entrees_modifiees([(nom, params) for nom, params in demande])
+    if entrees.empty:
+        st.info("Toutes les entrées sont identiques.", icon=":material/info:")
+    else:
+        st.caption("Seules les entrées qui diffèrent sont listées. Si plusieurs changent à la "
+                   "fois, l'écart des résultats mélange leurs effets.")
+        st.dataframe(entrees, hide_index=True, width="stretch",
+                     column_config={"entrée": st.column_config.TextColumn("Entrée", pinned=True)},
+                     height=36 * (len(entrees) + 1) + 4)
+
+    st.subheader("Résultats", anchor=False)
     st.caption(f"Écarts en % par rapport au premier scénario, « {inds[0][0]} ». "
                "La colonne « Meilleur » ne tient compte que de cet indicateur.")
     df = cmp.tableau_indicateurs(inds, monnaie)
@@ -3049,14 +3060,6 @@ def _afficher_comparaison(resultats: list[tuple[str, dict[str, Any], dict[str, A
             with _panel(cmp.COURBES[col]):
                 st.echarts_chart(spec, height=280, alt=cmp.COURBES[col])
 
-    st.subheader("Ce qui diffère entre les scénarios", anchor=False)
-    ecarts = cmp.ecarts_reglages([(nom, params) for nom, params in demande])
-    if ecarts.empty:
-        st.info("Tous les réglages sont identiques.", icon=":material/info:")
-    else:
-        st.caption("Vérifiez que seuls les réglages que vous voulez comparer changent : "
-                   "sinon l'écart mélange plusieurs effets.")
-        st.dataframe(ecarts.astype(str), hide_index=True, width="stretch")
 
 
 # --------------------------------------------------------------------------- calculs longs
