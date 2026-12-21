@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from bftsim3 import store
-from tests.ui import lancer
+from tests.ui import lancer, regler_prix
 
 APP = str(Path(__file__).resolve().parents[1] / "bftsim3" / "dashboard_advanced.py")
 
@@ -103,15 +103,16 @@ def test_chaque_compte_saisit_ses_prix(db, monkeypatch):
     assert store.prix_de("b@ferme.org") == {} and store.monnaie_de("b@ferme.org") == ""
 
     at = _app(db, monkeypatch, "operateur")
-    assert "Mes prix" in _expanders(at)                       # visible même pour l'opérateur
-    monnaie = next(sb for sb in at.sidebar.selectbox if sb.label == "Monnaie")
-    assert monnaie.value is None                              # à choisir
-    monnaie.set_value("DZD")
-    prix = {n.label: n for n in at.sidebar.number_input}
+    assert "Prix et monnaie" in {b.label for b in at.sidebar.button}   # aussi pour l'opérateur
+    assert any("Monnaie : **à choisir**" in m.value for m in at.sidebar.markdown)
+    next(b for b in at.sidebar.button if b.label == "Prix et monnaie").click()
+    at.run()
+    assert next(sb for sb in at.selectbox if sb.label == "Monnaie").value is None   # à choisir
     assert {"Mélasse (par kg)", "Bicarbonate (par kg)", "Sel (par kg)",
-            "Charges fixes et main-d'œuvre (par jour)"} <= set(prix)
-    prix["Poisson vendu (par kg)"].set_value(7.25)
-    prix["Bicarbonate (par kg)"].set_value(1.4)
+            "Charges fixes et main-d'œuvre (par jour)"} <= {n.label for n in at.number_input}
+    regler_prix(at, monnaie="DZD", Poisson_vendu=7.25, Bicarbonate=1.4)
+    assert store.prix_de("local")["f_price"] == 7.25                # gardés dès la fenêtre
+    assert any("Prix (DZD)" in m.value and "7.25\u00a0/\u00a0kg" in m.value for m in at.sidebar.markdown)
     at.sidebar.select_slider[0].set_value(10)
     lancer(at)
     assert not at.exception, at.exception
@@ -124,15 +125,12 @@ def test_chaque_compte_saisit_ses_prix(db, monkeypatch):
 
     # Nouvelle session : les prix gardés reviennent par défaut.
     at2 = _app(db, monkeypatch, "operateur")
-    prix2 = {n.label: n.value for n in at2.sidebar.number_input}
-    assert prix2["Poisson vendu (par kg)"] == 7.25 and prix2["Bicarbonate (par kg)"] == 1.4
-    assert next(sb for sb in at2.sidebar.selectbox if sb.label == "Monnaie").value == "DZD"
+    assert any("Dinar algérien" in m.value and "Prix (DZD)" in m.value and "7.25\u00a0/\u00a0kg" in m.value
+               for m in at2.sidebar.markdown)
 
     # Prix « pour voir » : case décochée, le calcul les utilise sans remplacer les miens.
-    prix2 = {n.label: n for n in at2.sidebar.number_input}
-    prix2["Aliment (par kg)"].set_value(3.5)
-    next(c for c in at2.sidebar.checkbox if c.label == "Garder ces prix comme les miens"
-         ).uncheck()
+    regler_prix(at2, garder=False, Aliment=3.5)
+    assert any("Prix pour voir" in c.value for c in at2.sidebar.caption)
     at2.sidebar.select_slider[0].set_value(10)
     lancer(at2)
     assert not at2.exception, at2.exception

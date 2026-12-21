@@ -74,6 +74,23 @@ section C). Voici ce que chacune justifie :
      `biology.py` pour la source « farine de blé ».
    - Le son de blé, glucide à dégradation lente, peut simplifier la conduite.
 
+## Aliments par tranche de poids (programme par défaut)
+
+9. **FAO, Aquaculture Feed and Fertilizer Resources Information System (AFFRIS), fiche « Nile
+   tilapia : nutritional requirements »**, *à vérifier* :
+   <https://fao.org/fishery/affris/species-profiles/nile-tilapia/nutritional-requirements/en>
+   - Jeunes juvéniles de 0,02 à 10 g : régime plus riche en protéines, lipides, vitamines et
+     minéraux (protéine 35 à 40 %, 45 à 50 % pour les larves).
+   - Subadultes de 10 à 25 g : plus d'énergie venant des lipides et glucides, moins de protéine.
+   - Adultes de plus de 25 g : encore moins de protéine.
+   - BFTSim en tire ses tranches par défaut : 40 % jusqu'à 10 g, 35 % de 10 à 25 g, 30 % de 25 à
+     100 g, 28 % au-delà. Les valeurs 35, 30 et 28 % sont choisies dans les fourchettes des revues
+     (juvéniles 30 à 40 %, adultes 20 à 30 %) ; la page FAO n'a pas pu être relue en entier.
+10. **FAO, table d'alimentation du tilapia en étang (AFFRIS, table 24)**, *à vérifier* :
+    <https://www.fao.org/fileadmin/user_upload/affris/img/Niletilapia_table/table_24.pdf>
+    - Classes : alevins de 5 à 20 g, juvéniles de 20 à 100 g, grossissement au-delà de 100 g.
+    - BFTSim en garde le seuil de 100 g pour l'aliment de finition.
+
 ## Ce que ces sources ne disent pas
 
 - **« Une fois par semaine »** : aucune des sources trouvées n'en fait une règle. C'est

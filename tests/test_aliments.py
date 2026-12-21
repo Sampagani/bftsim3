@@ -30,7 +30,7 @@ def _dv(d, base, duree=30):
 
 def test_controles_et_energie():
     ex = al.exemples(1.2)
-    assert [round(al.energie_digestible(a), 1) for a in ex] == [14.7, 13.6, 12.9]
+    assert [round(al.energie_digestible(a), 1) for a in ex] == [14.7, 14.1, 13.4, 12.9]
     assert all(a["prix"] == 1.2 and a["exemple"] and al.est_exemple(a) for a in ex)
     assert not al.est_exemple({**ex[0], "cp": 0.41})
     assert all(not al.controler(a) for a in ex)
@@ -112,22 +112,28 @@ def test_ecran_aliments(db, monkeypatch):
     assert not at.exception, at.exception
     boutons = {b.label for b in at.sidebar.button}
     assert {"Tranches", "Mes aliments"} <= boutons                  # aussi pour l'opérateur
-    assert any("Aliment par défaut" in c.value for c in at.sidebar.caption)
+    # Rien d'enregistré : programme FAO par défaut, en tableau.
+    tableau = next(m.value for m in at.sidebar.markdown if "| Poids |" in m.value)
+    nb = "\u00a0"
+    assert all(x in tableau for x in (f"≤{nb}10{nb}g", f"Alevin 40{nb}%", f"10\u2060–\u206025{nb}g",
+                                      f"25\u2060–\u2060100{nb}g", f">{nb}100{nb}g", f"Finition 28{nb}%"))
+    assert any("classes de poids et protéines repères de la FAO" in c.value
+               for c in at.sidebar.caption)
 
     # Programme valable : 3 tranches, coût détaillé par aliment.
     store.enregistrer_aliments("local", programme=[
-        {"jusqu_a_g": 30.0, "aliment": "Démarrage 40 % (exemple)"},
+        {"jusqu_a_g": 30.0, "aliment": "Alevin 40 %"},
         {"jusqu_a_g": 120.0, "aliment": al.DEFAUT},
-        {"jusqu_a_g": None, "aliment": "Finition 28 % (exemple)"}])
+        {"jusqu_a_g": None, "aliment": "Finition 28 %"}])
     at = AppTest.from_file(APP, default_timeout=120)
     at.run()
     at.sidebar.select_slider[0].set_value(30)
     lancer(at)
     assert not at.exception, at.exception
     p = at.session_state["params"]
-    assert p["aliments"]["programme"][0]["aliment"] == "Démarrage 40 % (exemple)"
-    assert set(p["aliments"]["catalogue"]) == {"Démarrage 40 % (exemple)",
-                                               "Finition 28 % (exemple)"}
+    assert p["aliments"]["programme"][0]["aliment"] == "Alevin 40 %"
+    assert set(p["aliments"]["catalogue"]) == {"Alevin 40 %",
+                                               "Finition 28 %"}
 
 
 def test_energie_montree_mais_gardee_calculee():

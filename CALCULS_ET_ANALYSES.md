@@ -49,7 +49,13 @@ et les précautions pour interpréter.
   Sources : REFERENCES.md.
 - Bicarbonate : pH visé, ou apport imposé
 - Aération : capacité k_La et O₂ visé
-- Purge du décanteur : MES visées, purge au-delà
+- Purge du décanteur (case « Purge active ») : elle se règle sur les **MES (TSS)**, c'est-à-dire
+  le floc et la matière minérale en suspension. À chaque intervalle de purge, si les MES
+  dépassent la cible, le modèle retire juste le volume d'eau chargée de floc qui les ramène à la
+  cible (le floc décanté sort concentré × « concentration du floc purgé ») :
+  V = volume × (MES − cible) / (c × MES floc + MES algues). Le même volume d'eau claire est remis
+  aussitôt. La Synthèse donne l'eau purgée (m³, nombre de purges, part du volume du bassin),
+  l'eau renouvelée et l'eau claire ajoutée au total (payée au prix de l'eau).
 - Renouvellement d'eau quand les nitrates montent (interrupteur)
 - Curage des boues du fond : seuil de charge, intervalle
 - Sel pour protéger du nitrite (rapport Cl:NO₂)

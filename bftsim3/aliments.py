@@ -2,8 +2,10 @@
 
 * **Aliment par défaut** : l'aliment du modèle. Sa protéine suit une table selon le poids du
   poisson (44 % au début, 28 % en fin de cycle) et son prix est celui de « Aliment » dans Mes prix.
-* **Catalogue** : des aliments d'exemple (composition type, à vérifier avec l'étiquette) et les
-  aliments de chaque compte (« Mes aliments »), chacun avec son prix.
+* **Catalogue** : quatre aliments par défaut, un par classe de poids FAO (composition type, à
+  vérifier avec l'étiquette), et les aliments de chaque compte (« Mes aliments »), chacun avec
+  son prix.
+* **Programme par défaut du tableau de bord** : ``PROGRAMME_FAO`` (10 g, 25 g, 100 g, fin).
 * **Programme** : une liste de tranches ``{"jusqu_a_g": poids de fin ou None, "aliment": nom}``.
   La dernière tranche reste ouverte (``None``). Un programme d'une seule tranche « Aliment par
   défaut » donne exactement le calcul sans programme.
@@ -27,14 +29,27 @@ COMPOSANTS = ("cp", "fat", "ash", "fiber", "moisture")
 LIBELLES = {"cp": "Protéine", "fat": "Lipides", "ash": "Cendres", "fiber": "Fibres",
             "moisture": "Humidité", "P": "Phosphore"}
 
-# Compositions types d'aliments tilapia du commerce (ordres de grandeur, pas un fournisseur réel).
+# Aliments par défaut : un aliment par classe de poids de la FAO pour le tilapia du Nil (fiche
+# AFFRIS « nutritional requirements » : 0,02-10 g, 10-25 g, plus de 25 g ; puis plus de 100 g
+# comme dans les tables d'alimentation en étang de la FAO). Protéine : 35-40 % sous 10 g, moins
+# entre 10 et 25 g, 25-30 % au-delà (REFERENCES.md). Le reste de la composition est un ordre de
+# grandeur d'aliment du commerce, pas un fournisseur réel : à remplacer par l'étiquette.
 EXEMPLES: tuple[dict[str, Any], ...] = (
-    {"nom": "Démarrage 40 % (exemple)", "cp": 0.40, "fat": 0.08, "ash": 0.10, "fiber": 0.04,
+    {"nom": "Alevin 40 %", "cp": 0.40, "fat": 0.08, "ash": 0.10, "fiber": 0.04,
      "moisture": 0.10, "P": 0.012, "DE": None},
-    {"nom": "Croissance 32 % (exemple)", "cp": 0.32, "fat": 0.06, "ash": 0.09, "fiber": 0.05,
+    {"nom": "Juvénile 35 %", "cp": 0.35, "fat": 0.07, "ash": 0.09, "fiber": 0.045,
+     "moisture": 0.10, "P": 0.011, "DE": None},
+    {"nom": "Grossissement 30 %", "cp": 0.30, "fat": 0.06, "ash": 0.09, "fiber": 0.05,
      "moisture": 0.10, "P": 0.010, "DE": None},
-    {"nom": "Finition 28 % (exemple)", "cp": 0.28, "fat": 0.05, "ash": 0.09, "fiber": 0.06,
+    {"nom": "Finition 28 %", "cp": 0.28, "fat": 0.05, "ash": 0.09, "fiber": 0.06,
      "moisture": 0.10, "P": 0.009, "DE": None},
+)
+# Programme par défaut du tableau de bord (classes de poids FAO), modifiable par chacun.
+PROGRAMME_FAO: tuple[dict[str, Any], ...] = (
+    {"jusqu_a_g": 10.0, "aliment": "Alevin 40 %"},
+    {"jusqu_a_g": 25.0, "aliment": "Juvénile 35 %"},
+    {"jusqu_a_g": 100.0, "aliment": "Grossissement 30 %"},
+    {"jusqu_a_g": None, "aliment": "Finition 28 %"},
 )
 NOMS_EXEMPLES = frozenset(e["nom"] for e in EXEMPLES)
 

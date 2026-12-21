@@ -326,6 +326,8 @@ def _bilans(d: dict[str, Any], cfgp: dict[str, Any]) -> dict[str, float | None]:
 
     floc_net = (org(-1) - org(0)) * vol / 1000.0
     purged = float(ins.get("purged_ms_kg", 0.0))
+    purged_m3 = float(ins.get("purged_water_m3", 0.0))
+    n_purges = sum(1 for a in d.get("actions") or () if a.get("kind") == "purge")
     drained = float(ins.get("drained_ms_kg", 0.0))
     grazed = s.get("grazed_ms_kg")
     de_p, de_f = s.get("de_pellet_mj"), s.get("de_floc_mj")
@@ -349,6 +351,10 @@ def _bilans(d: dict[str, Any], cfgp: dict[str, Any]) -> dict[str, float | None]:
         "Source carbonée — COD (kg)": ins.get("smel_g", 0.0) / 1000.0,
         "Sel NaCl ajouté (kg)": ins.get("salt_added_kg", 0.0),
         "Énergie d'aération (kWh)": ins.get("kwh_aer"),
+        "Eau purgée, remplacée par de l'eau claire (m³)": purged_m3,
+        "Purges (nombre)": float(n_purges),
+        "Eau renouvelée (m³)": ins.get("exchanged_water_m3", 0.0),
+        "Eau claire ajoutée au total (m³)": ins.get("water_m3"),
     }
 
 
@@ -789,8 +795,8 @@ def _dialogue_aliments(email: str, mes_aliments: list[dict[str, Any]]) -> None:
     st.caption("Vos aliments, avec la composition de l'étiquette du fournisseur et leur prix "
                "(par kg, dans votre monnaie). L'énergie digestible est calculée depuis la "
                "composition, sauf si vous mettez celle de l'étiquette. Ajoutez une ligne pour un nouvel aliment."
-               + (" Les aliments « (exemple) » ont une composition type : remplacez-la par "
-                  "celle de votre étiquette." if any(a.get("exemple") for a in mes_aliments)
+               + (" Les aliments par défaut (un par classe de poids FAO) ont une composition "
+                  "type : remplacez-la par celle de votre étiquette." if any(a.get("exemple") for a in mes_aliments)
                   else ""))
     tab = st.data_editor(
         _aliments_vers_tableau(mes_aliments), num_rows="dynamic", hide_index=True,
@@ -864,10 +870,91 @@ def _dialogue_programme(email: str, cle: str, programme: list[dict[str, Any]],
             st.rerun()
 
 
+_PRIX_RESUME = ("f_price", "fee_price", "fing_price", "kwh_price")
+
+
+def _tableau_prix(dv: dict[str, Any]) -> str:
+    """Résumé des prix : monnaie, puis les quatre prix principaux."""
+    code = dv.get("monnaie") or ""
+    lignes = [f"Monnaie : **{MONNAIES.get(code, 'à choisir')}**", "",
+              f"| Intrant | Prix{' (' + code + ')' if code else ''} |", "|:--|--:|"]
+    for cle, lib, unite, _, _ in PRIX:
+        if cle in _PRIX_RESUME:
+            lignes.append(f"| {lib} | {_prix_lisible(dv[cle])}\u00a0/\u00a0"
+                          f"{unite.removeprefix('par ')} |")
+    lignes.append(f"| *+ {len(PRIX) - len(_PRIX_RESUME)} autres* | |")
+    return "\n".join(lignes)
+
+
+@st.dialog("Prix et monnaie", width="large")
+def _dialogue_mes_prix(email: str, dv: dict[str, Any], gardes: bool) -> None:
+    codes = list(MONNAIES)
+    monnaie = st.selectbox(
+        "Monnaie", codes, index=codes.index(dv["monnaie"]) if dv["monnaie"] in codes else None,
+        format_func=MONNAIES.get, placeholder="Choisissez votre monnaie",
+        help="Les prix sont ceux que vous saisissez : changer de monnaie ne les convertit pas.")
+    if not monnaie:
+        st.warning("Choisissez votre monnaie : sans elle, les montants s'affichent sans unité.",
+                   icon=":material/payments:")
+    elif dv["monnaie"] and monnaie != dv["monnaie"]:
+        st.info("Les prix ne sont pas convertis : vérifiez-les dans la nouvelle monnaie.",
+                icon=":material/currency_exchange:")
+    st.caption("Vos propres coûts. Chaque compte a les siens."
+               + ("" if gardes else " Valeurs d'exemple tant que vous n'avez rien enregistré : "
+                  "remplacez-les par vos prix."))
+    prix: dict[str, float] = {}
+    cols = st.columns(3)
+    for i, (cle, lib, unite, maxi, pas) in enumerate(PRIX):
+        prix[cle] = cols[i % 3].number_input(
+            f"{lib} ({unite})", 0.0, maxi, float(min(dv[cle], maxi)), pas,
+            format="%.2f" if pas < 1 else "%.0f")
+    garder = st.checkbox(
+        "Garder ces prix comme les miens", True,
+        help="Décochez pour tester un prix (« et si l'aliment montait ? ») sans remplacer vos "
+             "prix habituels. Le résultat garde les prix testés.")
+    if st.button("Utiliser ces prix", type="primary", icon=":material/check:"):
+        cle_essai = f"prix_essai::{email}"
+        if garder:
+            st.session_state.pop(cle_essai, None)
+            try:
+                store.enregistrer_prix(email, prix, monnaie or "")
+            except Exception as exc:
+                st.toast(f"Prix non gardés : {exc}", icon=":material/warning:")
+        else:
+            st.session_state[cle_essai] = {"prix": prix, "monnaie": monnaie or ""}
+        st.rerun()
+
+
+def _tableau_programme(programme: list[dict[str, Any]], catalogue: dict[str, Any],
+                       prix_defaut: float, monnaie: str) -> str:
+    """Le programme en petit tableau (étroit, pour la barre latérale) : tranche de poids et
+    aliment avec sa protéine ; le prix seulement s'il diffère du prix « Aliment »."""
+    nb = "\u00a0"                                     # espace insécable : « 10 g » sur une ligne
+    lignes = ["| Poids | Aliment |", "|:--|:--|"]
+    debut = 0.0
+    for t in programme:
+        a = catalogue.get(t["aliment"])
+        fin = t["jusqu_a_g"]
+        if fin is None:
+            poids = f">{nb}{debut:g}{nb}g" if debut > 0 else "tout"
+        else:
+            poids = f"≤{nb}{fin:g}{nb}g" if debut == 0 else f"{debut:g}\u2060–\u2060{fin:g}{nb}g"
+        if a is None:                                      # aliment du modèle (table de protéine)
+            texte = "Aliment du modèle (44→28 %)"
+        else:
+            texte = t["aliment"].replace(" %", nb + "%")
+            if t["aliment"] not in aliments.NOMS_EXEMPLES and abs(a["prix"] - prix_defaut) > 1e-9:
+                texte += f" · {_prix_lisible(a['prix'])}{nb + monnaie if monnaie else ''}/kg"
+        lignes.append(f"| {poids} | {texte} |")
+        debut = fin if fin is not None else debut
+    return "\n".join(lignes)
+
+
 def _programme_initial(base: ScenarioConfig, email: str,
                        noms: list[str]) -> list[dict[str, Any]]:
     """Programme du scénario s'il en a un, sinon le dernier programme du compte (s'il est
-    encore valable), sinon l'aliment par défaut."""
+    encore valable), sinon le programme FAO (si ses aliments sont au catalogue), sinon
+    l'aliment par défaut du modèle."""
     if base.fish.feeds:
         return aliments.depuis_moteur(base.fish.feeds)[0]
     try:
@@ -876,6 +963,8 @@ def _programme_initial(base: ScenarioConfig, email: str,
         dernier = []
     if dernier and not aliments.controler_programme(dernier, noms):
         return dernier
+    if not aliments.controler_programme(list(aliments.PROGRAMME_FAO), noms):
+        return [dict(t) for t in aliments.PROGRAMME_FAO]       # classes de poids FAO
     return [dict(t) for t in aliments.PROGRAMME_DEFAUT]
 
 
@@ -916,7 +1005,7 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
             with st.expander("YAML de base (avancé)", icon=":material/description:"):
                 yaml_path = st.text_input("Fichier (vide = valeurs du moteur)", DEFAULT_YAML,
                                           key="yaml_default")
-        if yaml_path.strip() and _resolve_yaml(yaml_path) is None:
+        if yaml_path.strip() and yaml_path != DEFAULT_YAML and _resolve_yaml(yaml_path) is None:
             st.caption(f"`{yaml_path}` introuvable : valeurs par défaut du moteur.")
         base = _base_config(yaml_path)
         if saved is not None:
@@ -929,6 +1018,11 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
         mes_prix = _mes_prix(email)
         dv.update(mes_prix)
         dv["monnaie"] = _ma_monnaie(email)
+        essai = st.session_state.get(f"prix_essai::{email}")
+        if essai:                                       # prix « pour voir », non gardés
+            dv.update(essai["prix"])
+            dv["monnaie"] = essai["monnaie"]
+            dv["_garder_prix"] = False
         mes_aliments = _mes_aliments(email, dv["fee_price"])
         du_scenario = [a for a in aliments.depuis_moteur(base.fish.feeds)[1]
                        if a["nom"] not in {m["nom"] for m in mes_aliments}]
@@ -942,19 +1036,30 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
 
         with st.container(border=True):
             st.markdown("**Aliments par tranche de poids**")
-            for t in dv["programme"]:
-                a = catalogue.get(t["aliment"])
-                prix = dv["fee_price"] if a is None else a["prix"]
-                quand = ("jusqu'à la fin" if t["jusqu_a_g"] is None
-                         else f"jusqu'à {t['jusqu_a_g']:.0f} g")
-                st.caption(f"{quand} : **{t['aliment']}** · {_fmt(prix, '', 2)}"
-                           f"{' ' + dv['monnaie'] if dv['monnaie'] else ''}/kg")
+            st.markdown(_tableau_programme(dv["programme"], catalogue, dv["fee_price"],
+                                           dv["monnaie"]))
+            if all(t["aliment"] in aliments.NOMS_EXEMPLES or t["aliment"] == aliments.DEFAUT
+                   for t in dv["programme"]):
+                st.caption("Par défaut : classes de poids et protéines repères de la FAO, "
+                           "composition type. Modifiez-les avec vos aliments.")
             if st.button("Tranches", icon=":material/scale:", width="stretch",
                          help="Choisir l'aliment de chaque tranche de poids"):
                 _dialogue_programme(email, cle_prog, dv["programme"], list(catalogue))
             if st.button("Mes aliments", icon=":material/set_meal:", width="stretch",
                          help="Composition et prix de vos aliments"):
                 _dialogue_aliments(email, mes_aliments)
+
+        with st.container(border=True):
+            st.markdown("**Mes prix**")
+            st.markdown(_tableau_prix(dv))
+            if essai:
+                st.caption("Prix pour voir : utilisés pour les calculs, pas gardés.")
+            elif not mes_prix:
+                st.caption("Prix d'exemple : remplacez-les par les vôtres.")
+            if st.button("Prix et monnaie", icon=":material/payments:", width="stretch",
+                         help="Votre monnaie et vos prix (poisson, aliment, alevin, carbone, "
+                              "bicarbonate, sel, électricité, eau, charges fixes)"):
+                _dialogue_mes_prix(email, dv, bool(mes_prix))
 
         last = st.session_state.get("params_origin")
         if last and last["choice"] == choice and last["modified"]:
@@ -982,7 +1087,13 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                 v["ration"] = st.slider("Ration nominale (pilote)", 0.60, 1.00, dv["ration"], 0.01,
                                         help="Écrit fish.feed_frac ET pilot.feed_frac_base.")
                 v["do"] = st.slider("Consigne O₂ (mg/L)", 3.0, 7.0, dv["do"], 0.25)
-                v["purge_on"] = st.checkbox("Purge active", dv["purge_on"])
+                v["purge_on"] = st.checkbox(
+                    "Purge active", dv["purge_on"],
+                    help="Purge selon les MES (TSS) : à chaque intervalle de purge, si les "
+                         "matières en suspension (floc + matière minérale) dépassent la cible, "
+                         "on retire juste assez d'eau chargée de floc pour revenir à la cible. "
+                         "Le même volume d'eau claire est remis aussitôt. Le volume purgé est "
+                         "donné dans la Synthèse et dans l'onglet Actions.")
                 v["tss"] = st.slider("TSS cible de purge (g MS/m³)", 300, 650, dv["tss"], 10,
                                      help="450 ≈ 45 mL/L au cône Imhoff.")
                 v["c_conc"] = st.slider("Concentration du floc purgé (×)", 1.0, 20.0, dv["c_conc"], 0.5)
@@ -1013,31 +1124,11 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                     "Seuil de TAN (mg N/L)", 0.5, 5.0, float(dv["carbon_seuil"]), 0.1,
                     help="Mode « quand le TAN dépasse le seuil » seulement.")
 
-            with st.expander("Mes prix", icon=":material/payments:"):
-                codes = list(MONNAIES)
-                v["monnaie"] = st.selectbox(
-                    "Monnaie", codes, index=codes.index(dv["monnaie"]) if dv["monnaie"] in codes
-                    else None, format_func=MONNAIES.get, placeholder="Choisissez votre monnaie",
-                    help="Les prix sont ceux que vous saisissez : changer de monnaie ne les "
-                         "convertit pas. Vérifiez-les dans la nouvelle monnaie.")
-                if not v["monnaie"]:
-                    st.warning("Choisissez votre monnaie : sans elle, les montants s'affichent "
-                               "sans unité.", icon=":material/payments:")
-                elif dv["monnaie"] and v["monnaie"] != dv["monnaie"]:
-                    st.info("Les prix ne sont pas convertis : vérifiez-les dans la nouvelle "
-                            "monnaie.", icon=":material/currency_exchange:")
-                st.caption("Vos propres coûts. Chaque compte a les siens."
-                           + ("" if mes_prix else " Valeurs d'exemple tant que vous n'avez "
-                              "rien enregistré : remplacez-les par vos prix."))
-                cols = st.columns(2)
-                for i, (cle, lib, unite, maxi, pas) in enumerate(PRIX):
-                    v[cle] = cols[i % 2].number_input(
-                        f"{lib} ({unite})", 0.0, maxi, float(min(dv[cle], maxi)), pas,
-                        format="%.2f" if pas < 1 else "%.0f")
-                v["_garder_prix"] = st.checkbox(
-                    "Garder ces prix comme les miens", True,
-                    help="Décochez pour tester un prix (« et si l'aliment montait ? ») sans "
-                         "remplacer vos prix habituels. Le résultat garde les prix testés.")
+            # Prix et monnaie : réglés dans la fenêtre « Prix et monnaie » (hors formulaire).
+            for cle in CLES_PRIX:
+                v[cle] = dv[cle]
+            v["monnaie"] = dv["monnaie"]
+            v["_garder_prix"] = dv.get("_garder_prix", True)
 
             v["programme"] = dv["programme"]
             v["catalogue"] = catalogue
@@ -1203,7 +1294,11 @@ def _recap_prix(p: dict[str, Any]) -> dict[str, Any]:
                         else f"jusqu'à {t['jusqu_a_g']:g} g"),
             "Aliment": t["aliment"],
             "Prix (par kg)": float(v["fee_price"]) if a is None else float(a["prix"]),
-            "exemple": (prix[1]["exemple"] if a is None
+            # Aliment par défaut (modèle ou classes FAO) pas encore à soi : son prix est celui
+            # de « Aliment » dans Mes prix, vérifié avec lui.
+            "exemple": (prix[1]["exemple"]
+                        if a is None or (t["aliment"] in aliments.NOMS_EXEMPLES
+                                         and t["aliment"] not in noms_gardes)
                         else t["aliment"] not in noms_gardes)})
     exemples = ([x["Intrant"] for x in prix if x["exemple"]]
                 + sorted({x["Aliment"] for x in tranches
@@ -1255,8 +1350,8 @@ def _dialogue_prix(p: dict[str, Any]) -> None:
             st.session_state[f"sans_confirmation::{p['choice']}"] = True
         _executer_lancement(p)
     if b2.button("Modifier", icon=":material/edit:", width="stretch",
-                 help="Fermer sans calculer : changez les prix dans « Mes prix » ou « Mes "
-                      "aliments », puis relancez."):
+                 help="Fermer sans calculer : changez les prix avec « Prix et monnaie » ou "
+                      "« Mes aliments », puis relancez."):
         st.rerun()
 
 
@@ -1402,6 +1497,23 @@ def _bilans_block(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
             for col, (label, value, tip) in zip(st.columns(3), rows[start:start + 3]):
                 with col:
                     _metric(label, value, help=tip)
+
+        vol = float(cfgp.get("volume_m3") or 0.0)
+        purge_m3 = b["Eau purgée, remplacée par de l'eau claire (m³)"] or 0.0
+        n_p = int(b["Purges (nombre)"] or 0)
+        part = f" · {100.0 * purge_m3 / vol:.0f} % du bassin" if vol > 0 else ""
+        for col, (label, value, tip) in zip(st.columns(3), [
+            ("Eau purgée", _fmt(purge_m3, " m³", 1),
+             f"{n_p} purge(s){part}. Eau chargée de floc retirée quand les MES dépassent la "
+             "cible ; le même volume d'eau claire est remis aussitôt dans le bassin."),
+            ("Eau renouvelée", _fmt(b["Eau renouvelée (m³)"], " m³", 1),
+             "Renouvellements d'eau (contre le nitrate), remplacés par de l'eau claire"),
+            ("Eau claire ajoutée au total", _fmt(b["Eau claire ajoutée au total (m³)"], " m³", 1),
+             "Purges + renouvellements + curages + évaporation compensée : c'est l'eau payée "
+             "au prix de l'eau"),
+        ]):
+            with col:
+                _metric(label, value, help=tip)
 
         eco = d["eco"]
         for col, (label, value, tip) in zip(st.columns(4), [
