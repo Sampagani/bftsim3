@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import math
 
 import pytest
@@ -76,6 +78,15 @@ def test_page_comparer(db):
     assert not at.exception, at.exception
     assert len(at.dataframe) == 2                                 # indicateurs + écarts
     assert store.lire_journal()[0]["action"] == "comparaison"
+    from bftsim3 import resultats as sims
+    assert len(sims.lister()) == 1             # le scénario est enregistré, pas la variante
+    assert any("calculé et enregistré" in c.value for c in at.caption)
+    next(b for b in at.button if b.label.startswith("Comparer")).click()
+    at.run()                                             # deuxième fois : repris tels quels
+    assert not at.exception, at.exception
+    assert len(sims.lister()) == 1
+    assert any(c.value.count("sans recalcul") == 1 and "variante calculée" in c.value
+               for c in at.caption)
 
 
 def test_operateur_sans_comparaison():
@@ -138,3 +149,34 @@ def test_cache_simulation_suit_le_code():
     assert sig == dash.CODE_SIGNATURE and len(sig) == 16
     import inspect
     assert "code_sig" in inspect.signature(dash._simulate_versionne).parameters
+
+
+def test_memes_reglages_que_la_page_simulation(db):
+    """Sans conditions communes, la comparaison reconstruit exactement les réglages de la page
+    Simulation : elle retrouve donc le résultat enregistré au lieu de recalculer."""
+    from bftsim3 import aliments
+    from bftsim3 import dashboard_advanced as dash
+    from bftsim3 import scenarios_exemples
+    ecrits = scenarios_exemples.ecrire(dash.SCENARIO_DIR)
+    try:
+        _memes_reglages(dash, aliments)
+    finally:
+        for f in ecrits:                    # le dossier des scénarios est lu à l'import
+            Path(f).unlink(missing_ok=True)
+
+
+def _memes_reglages(dash, aliments):
+    email = "ch@x.org"
+    for nom in ("Opérateur 3 - Forte densité", "Chercheur 2 - Carbone une fois par jour"):
+        dv, yaml_path, base = dash._reglages_scenario(nom)      # comme la barre latérale
+        dv.update(dash._mes_prix(email))
+        dv["monnaie"] = dash._ma_monnaie(email)
+        mes = dash._mes_aliments(email, dv["fee_price"])
+        du_scen = [a for a in aliments.depuis_moteur(base.fish.feeds)[1]
+                   if a["nom"] not in {m["nom"] for m in mes}]
+        catalogue = {a["nom"]: a for a in mes + du_scen}
+        dv["catalogue"] = catalogue
+        dv["programme"] = dash._programme_initial(base, email, list(catalogue))
+        page_simulation = dash._build_params(dv, yaml_path, base)
+        [(_, compare)] = dash._params_compares([nom], [], None, None, email)
+        assert compare == page_simulation
