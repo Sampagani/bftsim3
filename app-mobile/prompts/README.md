@@ -21,5 +21,9 @@ Quinze prompts à donner à Claude Code dans l'ordre, un par session. Chacun ren
 | 14 | Serveur : plan enrichi et API des tâches (au lieu de Vision Agents) | R |
 | 15 | Brancher l'app au plan enrichi, synchro, calculatrices, académie | F, J, M, N |
 
+Vérification commune à tous les prompts qui touchent un écran : `npx expo start --web`, captures
+Playwright 360 × 800 en clair et en sombre (banc de la tâche A09), puis dire ce qui reste à confirmer
+sur téléphone (modules natifs, clavier, retour Android, RTL). Aucun élément HTML dans le code partagé.
+
 Modèle de chaque prompt : `<context>`, `<read_first>`, `<task>`, `<constraints>`, `<steps>`,
 `<verification>`, `<done_when>`, `<out_of_scope>`.

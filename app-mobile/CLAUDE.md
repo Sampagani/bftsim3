@@ -25,7 +25,8 @@ Ne jamais parler d'un fichier sans l'avoir ouvert. Avant toute modification :
 Depuis `app-mobile/` :
 - `EXPO_OFFLINE=1 npx expo install <paquet>` : seule façon d'ajouter un paquet ;
 - `npx tsc --noEmit` ; `EXPO_OFFLINE=1 npx expo lint` ;
-- `npx expo start` (le téléphone de l'utilisateur, pas le cloud) ;
+- `npx expo start --web` : version web, utilisable dans le cloud (captures Playwright au format 360 × 800) ;
+- `npx expo start` : téléphone de l'utilisateur seulement ;
 - tests (à créer, tâche A04) : `npm test`.
 Depuis la racine : `python -m pytest tests/test_<module>.py -q`.
 </commands>
@@ -39,6 +40,21 @@ Depuis la racine : `python -m pytest tests/test_<module>.py -q`.
 - Couleurs uniquement via `useCouleurs()` ; espacements et textes via `src/theme.ts`.
 - Pas de `any` nouveau ; types partagés dans `src/api.ts` (puis générés depuis OpenAPI, tâche E02).
 </architecture_rules>
+
+<web_first_workflow>
+Un seul code pour Android, iPhone et web (react-native-web). On avance vite en web, on confirme sur téléphone.
+- Dans le cloud : pas d'émulateur (pas de /dev/kvm), pas d'iOS, SDK Android absent (dl.google.com bloqué),
+  api.expo.dev bloqué. On vérifie donc en web : `npx expo start --web`, puis Playwright (Chromium
+  préinstallé) au format 360 × 800, clair et sombre, captures envoyées à l'utilisateur.
+- Jamais d'élément HTML (`div`, `iframe`…) ni de bibliothèque web seulement dans le code partagé :
+  une version web différente va dans un fichier `.web.tsx` (exemple : `src/ui/carte.web.tsx`).
+- « Marche en web » ne prouve pas « marche sur téléphone » : modules natifs (carte, caméra, position,
+  SecureStore, notifications, SQLite), clavier, bouton retour Android, zone sûre, RTL, performances.
+  Le dire à chaque fois.
+- Vérification native : téléphone de l'utilisateur (`npx expo run:android`) ou simulateur cloud
+  d'Expo (outils Expo, projet `extra.eas.projectId` requis). Le cloud Expo reçoit le code : accord
+  explicite de l'utilisateur avant chaque build ou session de simulateur.
+</web_first_workflow>
 
 <avoid_overengineering>
 Faire ce que la tâche demande, rien de plus. Pas de nouvelle bibliothèque sans raison écrite dans
@@ -62,7 +78,7 @@ RTL (`marginStart`, `paddingEnd`, pas `left/right`). Tester en clair et en sombr
 
 <verification>
 Avant de dire « fini » : `npx tsc --noEmit` ; `EXPO_OFFLINE=1 npx expo lint` ; tests touchés ;
-pour le serveur, le fichier pytest concerné. Dire honnêtement ce qui n'a pas pu être vérifié
+pour le serveur, le fichier pytest concerné ; pour un écran, captures web 360 × 800. Dire honnêtement ce qui n'a pas pu être vérifié
 (téléphone réel, Google, SMS, notifications, cartes).
 </verification>
 

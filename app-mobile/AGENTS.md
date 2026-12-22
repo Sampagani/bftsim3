@@ -23,7 +23,8 @@ Les consignes détaillées pour Claude sont dans `CLAUDE.md` ; l'état du projet
 ```bash
 npm install
 EXPO_OFFLINE=1 npx expo install <paquet>   # toujours, jamais npm add (api.expo.dev bloqué dans le cloud)
-npx expo start                              # serveur de dev
+npx expo start                              # serveur de dev (téléphone)
+npx expo start --web                        # version web (vérification possible dans le cloud)
 npx tsc --noEmit                            # types
 EXPO_OFFLINE=1 npx expo lint                # lint
 npx expo-doctor                             # demande le réseau Expo : peut échouer dans le cloud, le dire
@@ -45,6 +46,9 @@ Côté serveur (racine du dépôt) : `python -m pytest tests/ -q` (long : viser 
 5. Interface en français simple (éleveurs), préparée pour l'arabe et la darja (RTL).
 6. Hors ligne d'abord : toute saisie est gardée sur le téléphone puis envoyée.
 7. Pas de dossier `ios/` ni `android/` (CNG) : tout passe par `app.json` / `app.config.js`.
+8. Un seul code pour mobile et web : pas d'élément HTML dans le code partagé ; une version web
+   différente va dans un fichier `.web.tsx`. Ce qui est vérifié en web doit être confirmé sur
+   téléphone (ou simulateur cloud Expo, avec l'accord de l'utilisateur).
 
 ## Sécurité
 
@@ -56,6 +60,6 @@ Côté serveur (racine du dépôt) : `python -m pytest tests/ -q` (long : viser 
 
 ## Fini veut dire
 
-`npx tsc --noEmit` et `EXPO_OFFLINE=1 npx expo lint` passent, les tests touchés passent, le
-comportement est décrit honnêtement (ce qui n'a pas été essayé sur téléphone est dit), et
+`npx tsc --noEmit` et `EXPO_OFFLINE=1 npx expo lint` passent, les tests touchés passent, les
+écrans touchés sont regardés en web (360 × 800, clair et sombre), le comportement est décrit honnêtement (ce qui n'a pas été essayé sur téléphone est dit), et
 `progress.txt` est à jour.

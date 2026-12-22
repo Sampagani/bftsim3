@@ -28,6 +28,7 @@
   *Fini quand* (le critère vérifiable).
 - Cocher `[x]` et noter la ligne dans `progress.txt`.
 - Ordre conseillé : phases 1 → 6 ci-dessous.
+- Méthode : développer et vérifier en version web (A09), confirmer en natif à chaque fin de phase (U04).
 
 | Phase | Contenu | Tâches |
 |-------|---------|--------|
@@ -50,7 +51,7 @@
 - [ ] **A06** · P2 · — Prettier aligné sur le style actuel (largeur 160, quotes simples) ; `npm run format`. *Fini quand :* aucun diff sur le code actuel hors espaces.
 - [ ] **A07** · P2 · — Hook git `pre-commit` léger (typecheck + lint sur fichiers modifiés). *Fini quand :* un commit avec erreur de type est refusé.
 - [ ] **A08** · P2 · — `npx expo-doctor` lancé (sur une machine avec réseau) et ses remarques traitées. *Fini quand :* 0 erreur, ou écarts expliqués dans README.
-- [ ] **A09** · P3 · — Analyse de la taille du bundle (`npx expo export` + source-map-explorer). *Fini quand :* rapport dans `docs/bundle.md`.
+- [ ] **A09** · P1 · — Banc web : `npx expo start --web` + script Playwright qui capture chaque écran en 360 × 800, clair et sombre, avec le serveur BFTSim local et une ferme d'exemple. *Fini quand :* `npm run captures` produit les images des 9 écrans.
 - [ ] **A10** · P2 · — Mettre à jour `README.md` (commandes, `EXPO_OFFLINE`, structure, liens vers CLAUDE.md et TACHES_200.md). *Fini quand :* un nouveau venu lance l'app avec le seul README.
 
 ## B. Architecture et code existant (10)
@@ -109,7 +110,7 @@
 
 - [ ] **F01** · P1 · 08 — Installer `@tanstack/react-query` ; `QueryClient` ; `onlineManager` sur NetInfo ; `focusManager` sur AppState. *Fini quand :* un écran migré marche hors ligne.
 - [ ] **F02** · P1 · 08 — Persister le cache des requêtes (AsyncStorage) ; remplacer `lireAvecCache`. *Fini quand :* `lireAvecCache` supprimé.
-- [ ] **F03** · P1 · 08 — Installer `expo-sqlite` ; `src/lib/journal.ts` avec migrations versionnées. *Fini quand :* tests de création et migration.
+- [ ] **F03** · P1 · 08 — Installer `expo-sqlite` ; `src/lib/journal.ts` avec migrations versionnées ; vérifier dans la doc SDK 58 le support web (sinon `journal.web.ts`). *Fini quand :* tests de création et migration, journal utilisable en web.
 - [ ] **F04** · P1 · 08 — Journal en ajout seul avec `uuid` créé sur le téléphone. *Fini quand :* annulation = nouvelle entrée, test.
 - [ ] **F05** · P1 · 08 — Migrer la file actuelle (`CLES.file`) vers le journal sans perte. *Fini quand :* test avec une ancienne file de 3 saisies.
 - [ ] **F06** · P1 · 08 — Envoi du journal : retour réseau, premier plan, bouton « Envoyer maintenant ». *Fini quand :* test : hors ligne → 3 entrées → en ligne → 0 en attente.
@@ -276,14 +277,14 @@
 - [ ] **T05** · P2 · — Flux Maestro : connexion par code → bassin → saisie d'une mesure. *Fini quand :* passe.
 - [ ] **T06** · P2 · — Flux Maestro : hors ligne → 3 tâches → réseau → envoyées. *Fini quand :* passe.
 - [ ] **T07** · P2 · — Test pytest de contrat : `openapi.json` commité = généré. *Fini quand :* échoue si on oublie de régénérer.
-- [ ] **T08** · P3 · — Tests visuels des composants du catalogue (captures). *Fini quand :* écart visuel détecté.
+- [ ] **T08** · P2 · — Parcours Playwright en version web (connexion par code → bassin → mesure) relancé après chaque changement. *Fini quand :* passe en local et en CI.
 
 ## U. EAS, CI et mises à jour (8)
 
 - [ ] **U01** · P1 · — `eas.json` : profils `development`, `preview` (APK interne), `production`. *Fini quand :* fichier relu ; aucun build lancé sans accord.
 - [ ] **U02** · P1 · — Identifiant définitif (remplacer `fr.bftsim.eleveur` provisoire) décidé par l'utilisateur. *Fini quand :* `app.json` mis à jour.
 - [ ] **U03** · P1 · — Variables d'environnement EAS (publiques) réglées par l'utilisateur ; aucun secret dans le dépôt. *Fini quand :* liste dans README.
-- [ ] **U04** · P1 · — Premier build de développement installé sur un vrai Android (par l'utilisateur). *Fini quand :* app ouverte sur téléphone.
+- [ ] **U04** · P1 · — Premier essai natif : build de développement sur un vrai Android (par l'utilisateur), ou build EAS + simulateur cloud Expo (accord explicite, projet créé sur expo.dev par l'utilisateur). *Fini quand :* app ouverte en natif, captures jointes.
 - [ ] **U05** · P2 · — CI GitHub Actions : typecheck, lint, jest, pytest ciblé. *Fini quand :* badge vert sur main.
 - [ ] **U06** · P2 · — expo-updates : canal `preview`, politique de version runtime. *Fini quand :* une mise à jour OTA arrive sur le téléphone de test.
 - [ ] **U07** · P2 · — Numéro de version et de build affichés dans Profil > À propos. *Fini quand :* visibles.

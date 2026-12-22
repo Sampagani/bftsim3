@@ -7,3 +7,5 @@
 
 Prochaine tâche : A01 (scripts npm), puis A04 (jest), A05 fait (ce fichier).
 Blocages connus : api.expo.dev bloqué dans le cloud (EXPO_OFFLINE=1) ; expo-doctor à lancer ailleurs.
+22/12/2026  Méthode ajoutée aux md : développement et vérification en version web (Playwright 360 × 800),
+            confirmation native sur téléphone ou simulateur cloud Expo (accord explicite). A09, T08, F03, U04 revus.
