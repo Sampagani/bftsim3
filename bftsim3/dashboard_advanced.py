@@ -36,7 +36,7 @@ from bftsim3.advisor import FarmCheckInput, audit_farm_observations
 from bftsim3 import catalogue as cat
 from bftsim3 import comparaison as cmp
 from bftsim3 import admin, aliments, calage, comptes, etudes, ferme, fiches, jobs, journal_eco, libelles
-from bftsim3 import guide, sondes, suivi, systemes
+from bftsim3 import guide, sondes, strategie, suivi, systemes
 from bftsim3 import resultats as sims
 from bftsim3 import store
 from bftsim3 import terrain
@@ -2730,9 +2730,17 @@ def main() -> None:
             st.Page(_maintenance_page, title="Maintenance", icon=":material/build:"),
             st.Page(_systemes_page, title="Comparer les systèmes d'élevage",
                     icon=":material/compare:"),
+            st.Page(_strategie_page, title="Stratégie nationale", icon=":material/flag:"),
         ]
         _PAGES["plan"] = pages["Administration"][2]
         _PAGES["systemes"] = pages["Administration"][4]
+        _PAGES["strategie"] = pages["Administration"][5]
+        with st.sidebar:
+            if st.button("Stratégie nationale", icon=":material/flag:", width="stretch",
+                         type="primary", key="vers_strategie",
+                         help="Réservé à l'administrateur : calculs, chiffres et références de la "
+                              "feuille de route nationale, modifiables."):
+                st.switch_page(_PAGES["strategie"])
     for p in pages.get("Recherche", []):
         if p.title == "Sensibilité":
             _PAGES["sensibilite"] = p
@@ -4693,6 +4701,369 @@ def _systemes_page() -> None:
             st.markdown(systemes.CONDUITE[s])
     st.info(systemes.PROBIOTIQUE, icon=":material/science:")
     st.caption(systemes.LIMITES)
+
+
+# --------------------------------------------------------------------------- stratégie nationale
+_SN_CSS = """
+<style>
+@keyframes sn-fond {0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes sn-monte {from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes sn-barre {from{width:0}}
+@keyframes sn-vague {0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+@keyframes sn-pouls {0%,100%{box-shadow:0 0 0 0 rgba(0,184,148,.55)}70%{box-shadow:0 0 0 10px rgba(0,184,148,0)}}
+.sn-hero{position:relative;overflow:hidden;border-radius:22px;padding:30px 32px 46px;color:#fff;
+  background:linear-gradient(120deg,#063a5b,#0b6e8f,#00a38c,#1f4e9e,#063a5b);background-size:300% 300%;
+  animation:sn-fond 16s ease infinite;box-shadow:0 18px 40px -18px rgba(6,58,91,.7)}
+.sn-hero h1{margin:0 0 6px;font-size:2rem;line-height:1.15;color:#fff}
+.sn-hero p{margin:0;opacity:.92;max-width:900px;font-size:1.02rem}
+.sn-hero .sn-tag{display:inline-block;margin:0 8px 12px 0;padding:3px 12px;border-radius:999px;
+  background:rgba(255,255,255,.16);backdrop-filter:blur(6px);font-size:.8rem;letter-spacing:.03em}
+.sn-hero .sn-live{display:inline-block;width:9px;height:9px;border-radius:50%;background:#00e0b4;
+  margin-right:6px;animation:sn-pouls 2s infinite}
+.sn-vagues{position:absolute;left:0;bottom:0;width:200%;height:42px;opacity:.35;animation:sn-vague 14s linear infinite}
+.sn-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:6px 0 4px}
+.sn-carte{position:relative;border-radius:18px;padding:16px 18px 18px;background:linear-gradient(160deg,rgba(37,125,224,.10),rgba(0,184,148,.06));
+  border:1px solid rgba(37,125,224,.22);opacity:0;animation:sn-monte .7s cubic-bezier(.2,.8,.2,1) forwards;
+  transition:transform .25s ease, box-shadow .25s ease}
+.sn-carte:hover{transform:translateY(-4px);box-shadow:0 14px 28px -16px rgba(37,125,224,.65)}
+.sn-carte .sn-lib{font-size:.82rem;opacity:.75;text-transform:uppercase;letter-spacing:.04em}
+.sn-carte .sn-val{font-size:1.4rem;line-height:1.25;font-weight:800;margin-top:4px;
+  background:linear-gradient(90deg,#257de0,#00b894);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sn-carte .sn-det{font-size:.82rem;opacity:.75;margin-top:2px}
+.sn-carte .sn-jauge{height:6px;border-radius:6px;background:rgba(127,127,127,.18);margin-top:10px;overflow:hidden}
+.sn-carte .sn-jauge i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#257de0,#00b894);
+  animation:sn-barre 1.6s cubic-bezier(.2,.8,.2,1)}
+.sn-frise{position:relative;margin:10px 0 0 10px;padding-left:28px;border-left:3px solid transparent;
+  border-image:linear-gradient(#257de0,#00b894,#f2a600) 1}
+.sn-etape{position:relative;margin:0 0 16px;padding:14px 18px;border-radius:16px;border:1px solid rgba(127,127,127,.22);
+  background:rgba(127,127,127,.05);opacity:0;animation:sn-monte .6s ease forwards;transition:transform .2s}
+.sn-etape:hover{transform:translateX(6px)}
+.sn-etape:before{content:"";position:absolute;left:-38px;top:18px;width:16px;height:16px;border-radius:50%;
+  background:#fff;border:4px solid #00b894;animation:sn-pouls 2.4s infinite}
+.sn-etape b{font-size:1.02rem}.sn-etape .sn-quand{float:right;font-size:.8rem;padding:2px 10px;border-radius:999px;
+  background:rgba(37,125,224,.14)}
+.sn-etape .sn-ind{margin-top:6px;font-size:.85rem;opacity:.8}
+.sn-src{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.sn-src a{display:block;text-decoration:none;color:inherit;padding:14px 16px;border-radius:14px;
+  border:1px solid rgba(127,127,127,.22);opacity:0;animation:sn-monte .5s ease forwards;transition:all .2s}
+.sn-src a:hover{border-color:#257de0;transform:translateY(-3px);box-shadow:0 10px 22px -14px rgba(37,125,224,.7)}
+.sn-src small{display:block;opacity:.65;margin-top:6px;word-break:break-all}
+</style>
+"""
+
+_SN_VAGUES = ('<svg class="sn-vagues" viewBox="0 0 1200 40" preserveAspectRatio="none">'
+              '<path d="M0 20 Q75 0 150 20 T300 20 T450 20 T600 20 T750 20 T900 20 T1050 20 T1200 20 V40 H0Z" '
+              'fill="#fff"/></svg>')
+
+
+def _fr(x: float, n: int = 0) -> str:
+    return f"{x:,.{n}f}".replace(",", " ").replace(".", ",")
+
+
+def _sn_cartes(cartes: Sequence[tuple[str, str, str, float]]) -> None:
+    """Cartes chiffrées animées : (libellé, valeur, détail, part 0-1 pour la jauge)."""
+    import html as _h
+    morceaux = []
+    for i, (lib, val, det, part) in enumerate(cartes):
+        jauge = (f'<div class="sn-jauge"><i style="width:{max(2, min(100, part * 100)):.0f}%"></i></div>'
+                 if part >= 0 else "")
+        morceaux.append(f'<div class="sn-carte" style="animation-delay:{i * 0.07:.2f}s">'
+                        f'<div class="sn-lib">{_h.escape(lib)}</div><div class="sn-val">{_h.escape(val)}</div>'
+                        f'<div class="sn-det">{_h.escape(det)}</div>{jauge}</div>')
+    st.html(_SN_CSS + '<div class="sn-grille">' + "".join(morceaux) + "</div>")
+
+
+def _sn_reference(reg_ref: str) -> tuple[Any, str]:
+    if reg_ref == "defaut":
+        return strategie.REF_DEFAUT, "Scénario par défaut du simulateur (180 j, 10 → 651 g)"
+    try:
+        c = sims.charger(int(reg_ref))
+        if c is not None:
+            ref = systemes.reference(c[0], c[1])
+            if ref.biomasse_finale_kg > ref.biomasse_initiale_kg:
+                return ref, f"Résultat enregistré n° {reg_ref}"
+    except Exception:
+        pass
+    return strategie.REF_DEFAUT, "Scénario par défaut du simulateur (résultat choisi illisible)"
+
+
+def _strategie_page() -> None:
+    """Stratégie nationale de pisciculture (Algérie) : calculs, chiffres et références modifiables."""
+    import html as _h
+    email, droits = _acces()
+    if "administrer" not in droits:
+        st.error("Page réservée aux administrateurs.", icon=":material/lock:")
+        return
+    if "sn_base" not in st.session_state:
+        reg0, quand0, par0 = strategie.charger()
+        st.session_state.update(sn_base=reg0, sn_quand=quand0, sn_par=par0, sn_v=0)
+    base = st.session_state["sn_base"]
+    v = st.session_state["sn_v"]
+
+    quand = st.session_state.get("sn_quand") or ""
+    maj = (f"Données modifiées le {quand[:10]} par {_h.escape(st.session_state.get('sn_par') or '?')}"
+           if quand else "Valeurs de départ (sources publiques)")
+    st.html(_SN_CSS + '<div class="sn-hero"><span class="sn-tag"><span class="sn-live"></span>Administrateur</span>'
+            '<span class="sn-tag">Algérie · eau douce</span><span class="sn-tag">' + maj + '</span>'
+            '<h1>Stratégie nationale de pisciculture</h1>'
+            '<p>Du bassin au pays : combien d\'aliment, d\'alevins, d\'électricité, d\'eau et de dinars '
+            'pour atteindre les objectifs. Tout se modifie dans l\'onglet « Modifier les données » '
+            'et se recalcule aussitôt.</p>' + _SN_VAGUES + "</div>")
+
+    t_bord, t_strat, t_feuille, t_src, t_edit = st.tabs([
+        ":material/space_dashboard: Tableau de bord", ":material/stacked_bar_chart: Comparer les stratégies",
+        ":material/route: Feuille de route", ":material/menu_book: Références",
+        ":material/edit: Modifier les données"])
+
+    # ---- 1. Édition d'abord (affichée dans le dernier onglet) : le calcul suit les valeurs saisies.
+    with t_edit:
+        st.caption("Modifiez les cases puis regardez les autres onglets : tout est recalculé. "
+                   "« Enregistrer » garde les valeurs pour la prochaine ouverture.")
+        with st.container(border=True):
+            st.markdown("**Scénario biofloc de référence**")
+            liste = [r for r in sims.lister() if r.get("indicateurs")]
+            opts = ["defaut"] + [str(r["id"]) for r in liste]
+            noms = {"defaut": "Scénario par défaut du simulateur",
+                    **{str(r["id"]): f"n° {r['id']} · {r['nom']}" for r in liste}}
+            ref_choix = base.get("reference", "defaut")
+            ref_id = st.selectbox("Le biofloc et la durée du cycle viennent de ce résultat",
+                                  opts, format_func=lambda o: noms.get(o, o),
+                                  index=opts.index(ref_choix) if ref_choix in opts else 0, key=f"sn_ref{v}")
+
+        with st.container(border=True):
+            st.markdown("**Chiffres nationaux**")
+            dfp = pd.DataFrame([{"cle": k, "Paramètre": lib, "Valeur": float(base["parametres"].get(k, val)),
+                                 "Unité": u, "Source": src}
+                                for k, (lib, val, u, src) in strategie.PARAMETRES.items()])
+            dfp = st.data_editor(dfp, key=f"sn_par{v}", hide_index=True, width="stretch",
+                                 column_order=["Paramètre", "Valeur", "Unité", "Source"],
+                                 disabled=["Paramètre", "Unité", "Source"],
+                                 column_config={"Valeur": st.column_config.NumberColumn(min_value=0.0, format="%.2f")})
+        with st.container(border=True):
+            st.markdown("**Stratégies : part de la production ajoutée par système (%)**")
+            st.caption("Ajoutez ou supprimez des lignes pour créer vos propres stratégies. "
+                       "Les parts sont ramenées à 100 % si leur total est différent.")
+            dfm = pd.DataFrame([{"Stratégie": n, **{strategie.NOMS[s]: float(m.get(s, 0)) for s in strategie.SYSTEMES}}
+                                for n, m in base["mixes"].items()])
+            dfm = st.data_editor(dfm, key=f"sn_mix{v}", hide_index=True, width="stretch", num_rows="dynamic",
+                                 column_config={strategie.NOMS[s]: st.column_config.NumberColumn(
+                                     min_value=0.0, max_value=100.0, step=5.0, format="%.0f %%")
+                                     for s in strategie.SYSTEMES})
+        with st.container(border=True):
+            st.markdown("**Cycles par an et indice de conversion de chaque système**")
+            dfc = pd.DataFrame([{"cle": s, "Système": strategie.NOMS[s],
+                                 "Cycles par an": float(base["cycles"].get(s, 1.0))} for s in strategie.SYSTEMES])
+            dfc = st.data_editor(dfc, key=f"sn_cyc{v}", hide_index=True, width="stretch",
+                                 column_order=["Système", "Cycles par an"], disabled=["Système"],
+                                 column_config={"Cycles par an": st.column_config.NumberColumn(
+                                     min_value=0.2, max_value=6.0, step=0.5, format="%.1f")})
+            indices = {}
+            for s in systemes.INDICE_DEFAUT:
+                ids = [i.id for i in systemes.indices(s)]
+                cur = base["indices"].get(s, systemes.INDICE_DEFAUT[s])
+                indices[s] = st.selectbox(f"Indice de conversion : {systemes.NOMS[s]}", ids,
+                                          index=ids.index(cur) if cur in ids else 0, key=f"sn_ind_{s}{v}",
+                                          format_func=lambda i: systemes.indice(i).titre)
+        with st.container(border=True):
+            st.markdown("**Références**")
+            dfs = st.data_editor(pd.DataFrame(base["sources"], columns=["sujet", "info", "lien"]),
+                                 key=f"sn_src{v}", hide_index=True, width="stretch", num_rows="dynamic",
+                                 column_config={"sujet": "Sujet", "info": "Ce qui est publié",
+                                                "lien": st.column_config.LinkColumn("Lien")})
+        with st.container(border=True):
+            st.markdown("**Feuille de route**")
+            dff = st.data_editor(pd.DataFrame(base["feuille"], columns=["phase", "quand", "actions", "indicateur"]),
+                                 key=f"sn_feu{v}", hide_index=True, width="stretch", num_rows="dynamic",
+                                 column_config={"phase": "Phase", "quand": "Quand", "actions": "Actions",
+                                                "indicateur": "Indicateur à suivre"})
+
+    def _nombre(x: Any, defaut: float = 0.0) -> float:
+        try:
+            f = float(x)
+            return f if math.isfinite(f) else defaut
+        except (TypeError, ValueError):
+            return defaut
+
+    inv = {strategie.NOMS[s]: s for s in strategie.SYSTEMES}
+    reg = strategie.completer({
+        "reference": ref_id,
+        "parametres": {r["cle"]: _nombre(r["Valeur"], strategie.PARAMETRES[r["cle"]][1])
+                       for r in dfp.to_dict("records")},
+        "cycles": {r["cle"]: _nombre(r["Cycles par an"], 1.0) for r in dfc.to_dict("records")},
+        "mixes": {str(r["Stratégie"]).strip(): {inv[c]: _nombre(r.get(c)) for c in inv}
+                  for r in dfm.to_dict("records") if str(r.get("Stratégie") or "").strip()},
+        "indices": indices,
+        "sources": [{k: str(r.get(k) or "") for k in ("sujet", "info", "lien")}
+                    for r in dfs.to_dict("records") if any(r.get(k) for k in ("sujet", "info", "lien"))],
+        "feuille": [{k: str(r.get(k) or "") for k in ("phase", "quand", "actions", "indicateur")}
+                    for r in dff.to_dict("records") if any(r.get(k) for k in ("phase", "actions"))],
+    })
+    reg["reference"] = ref_id
+    modifie = json.dumps(reg, sort_keys=True, default=str) != json.dumps(
+        {**strategie.completer(base), "reference": base.get("reference", "defaut")}, sort_keys=True, default=str)
+
+    with t_edit:
+        with st.container(horizontal=True):
+            if st.button("Enregistrer", type="primary", icon=":material/save:", disabled=not modifie):
+                strategie.enregistrer(reg, par=email)
+                st.session_state.update(sn_base=reg, sn_quand=datetime.now().isoformat(), sn_par=email,
+                                        sn_v=v + 1)
+                _journaliser(email, "stratégie nationale modifiée", "")
+                st.toast("Données enregistrées", icon=":material/check_circle:")
+                st.rerun()
+            if st.button("Annuler les modifications", icon=":material/undo:", disabled=not modifie):
+                st.session_state["sn_v"] = v + 1
+                st.rerun()
+            if st.button("Revenir aux valeurs de départ", icon=":material/restart_alt:"):
+                strategie.reinitialiser()
+                st.session_state.update(sn_base=strategie.defaut(), sn_quand="", sn_par="", sn_v=v + 1)
+                st.rerun()
+        if modifie:
+            st.caption(":material/edit_note: Modifications en cours, pas encore enregistrées.")
+
+    if not reg["mixes"]:
+        with t_bord:
+            st.warning("Aucune stratégie : ajoutez-en une dans « Modifier les données ».", icon=":material/warning:")
+        return
+
+    # ---- 2. Calculs
+    ref, ref_nom = _sn_reference(ref_id)
+    p = reg["parametres"]
+    u = strategie.par_kg(ref, reg["indices"])
+    ajout_c = max(0.0, p["objectif_court_t"] - p["production_actuelle_t"])
+    ajout_l = max(0.0, p["objectif_long_t"] - p["production_actuelle_t"])
+    noms_mix = list(reg["mixes"])
+    res = {n: strategie.besoins(ajout_l, m, u, reg, ref) for n, m in reg["mixes"].items()}
+    res_c = {n: strategie.besoins(ajout_c, m, u, reg, ref) for n, m in reg["mixes"].items()}
+    an_c, an_l = int(p["annee_court"]), int(p["annee_long"])
+
+    # ---- 3. Tableau de bord
+    with t_bord:
+        with st.container(horizontal=True, vertical_alignment="bottom"):
+            choix = st.segmented_control("Stratégie affichée", noms_mix, default=noms_mix[min(1, len(noms_mix) - 1)],
+                                         key="sn_vue") or noms_mix[0]
+            horizon = st.segmented_control("Horizon", [an_c, an_l], default=an_l, key="sn_horizon") or an_l
+        r = (res if horizon == an_l else res_c)[choix]
+        ajout = ajout_l if horizon == an_l else ajout_c
+        mx = {c: max(x[c] for x in res.values()) or 1 for c in ("aliment_t", "gwh", "eau_mm3", "surface_ha",
+                                                               "volume_m3", "alevins_m")}
+        st.caption(f"Base de calcul : {ref_nom}. Valeurs centrales ; les jauges comparent à la stratégie "
+                   f"qui en demande le plus en {an_l}.")
+        _sn_cartes([
+            ("Production à ajouter", f"{_fr(ajout)} t/an",
+             f"de {_fr(p['production_actuelle_t'])} à {_fr(p['objectif_long_t' if horizon == an_l else 'objectif_court_t'])} t",
+             -1),
+            ("Aliment", f"{_fr(r['aliment_t'])} t/an", f"soit {_fr(r['usines'], 1)} usines de "
+             f"{_fr(p['capacite_usine_t'])} t", r["aliment_t"] / mx["aliment_t"]),
+            ("Alevins", f"{_fr(r['alevins_m'], 1)} millions/an", "poissons à mettre en bassin",
+             r["alevins_m"] / mx["alevins_m"]),
+            ("Électricité", f"{_fr(r['gwh'], 1)} GWh/an", f"{_fr(r['cout_elec_mda'], 2)} milliard de DA",
+             r["gwh"] / mx["gwh"]),
+            ("Eau", f"{_fr(r['eau_mm3'], 1)} millions de m³", "remplissage, pertes et renouvellement",
+             r["eau_mm3"] / mx["eau_mm3"]),
+            ("Étangs", f"{_fr(r['surface_ha'])} ha", f"profondeur {_fr(1.2, 1)} m",
+             r["surface_ha"] / mx["surface_ha"]),
+            ("Bassins fermés", f"{_fr(r['volume_m3'])} m³", "biofloc et RAS", r["volume_m3"] / mx["volume_m3"]),
+            ("Reste par kg vendu", f"{_fr(r['reste_kg'])} DA", f"vente {_fr(p['prix_vente_da_kg'])} DA/kg, moins "
+             f"{_fr(r['cout_kg'])} DA de coûts comptés", max(0.0, r["reste_kg"]) / max(1.0, p["prix_vente_da_kg"])),
+        ])
+
+        traj = strategie.trajectoire(reg)
+        with _panel("Trajectoire de production visée (t/an)",
+                    "Ligne droite entre la production actuelle et chaque objectif."):
+            st.echarts_chart({
+                **ANIMATION, "animationDuration": 2200,
+                "tooltip": {"trigger": "axis", "valueFormatter": "%,.0f t"},
+                "grid": {"left": 12, "right": 24, "top": 24, "bottom": 8, "containLabel": True},
+                "xAxis": {"type": "category", "data": [str(a) for a, _ in traj], "boundaryGap": False},
+                "yAxis": {"type": "value"},
+                "series": [{"type": "line", "name": "Production visée", "smooth": True,
+                            "data": [round(t) for _, t in traj], "symbolSize": 9,
+                            "lineStyle": {"width": 4, "color": COULEURS[0]},
+                            "itemStyle": {"color": COULEURS[2]},
+                            "areaStyle": _degrade(COULEURS[0], 0.35),
+                            "markPoint": {"data": [{"type": "max", "name": "Objectif"}]}}],
+            }, height=320, alt="Trajectoire de production visée")
+
+        part = pd.DataFrame([{"Système": strategie.NOMS[s], "t": round(x["tonnes"])}
+                             for s, x in r["par_systeme"].items()])
+        with _panel(f"Répartition de la production ajoutée : {choix}"):
+            st.echarts_chart({
+                **ANIMATION, "animationDuration": 1800, "color": list(COULEURS),
+                "tooltip": {"trigger": "item", "valueFormatter": "%,.0f t"},
+                "legend": {"bottom": 0},
+                "series": [{"type": "pie", "radius": ["42%", "72%"], "roseType": "radius",
+                            "itemStyle": {"borderRadius": 10, "borderColor": "#fff", "borderWidth": 2},
+                            "label": {"formatter": "{b}\n{d} %"},
+                            "data": [{"name": a, "value": b} for a, b in zip(part["Système"], part["t"])]}],
+            }, height=360, alt="Répartition par système")
+
+        cout = pd.DataFrame([
+            {"Poste": "Aliment", "Milliards de DA": round(r["cout_aliment_mda"], 2)},
+            {"Poste": "Électricité", "Milliards de DA": round(r["cout_elec_mda"], 2)},
+            {"Poste": "Eau", "Milliards de DA": round(r["cout_eau_mda"], 2)},
+            {"Poste": "Alevins", "Milliards de DA": round(r["cout_alevins_mda"], 2)},
+            {"Poste": "Prime de l'État", "Milliards de DA": round(r["prime_mda"], 2)},
+            {"Poste": "Ventes", "Milliards de DA": round(r["ventes_mda"], 2)},
+        ])
+        _bar_chart(cout, "Poste", "Milliards de DA", f"Argent en jeu par an en {horizon} (milliards de DA)",
+                   caption="Investissement et main-d'œuvre non comptés.", horizontal=True, fmt="%,.2f")
+
+    # ---- 4. Comparer les stratégies
+    with t_strat:
+        lignes = [("Aliment (t/an)", "aliment_t", 0), ("Usines d'aliment", "usines", 1),
+                  ("Alevins (millions/an)", "alevins_m", 1), ("Électricité (GWh/an)", "gwh", 1),
+                  ("Eau (millions de m³/an)", "eau_mm3", 1), ("Étangs (ha)", "surface_ha", 0),
+                  ("Bassins fermés (m³)", "volume_m3", 0), ("Coût aliment (milliards DA)", "cout_aliment_mda", 2),
+                  ("Coût électricité (milliards DA)", "cout_elec_mda", 2), ("Prime (milliards DA)", "prime_mda", 2),
+                  ("Ventes (milliards DA)", "ventes_mda", 2), ("Reste par kg (DA)", "reste_kg", 0)]
+        metr = st.selectbox("Comparer sur", [l[0] for l in lignes], key="sn_metr")
+        cle, n = next((c, k) for l, c, k in lignes if l == metr)
+        _bar_chart(pd.DataFrame({"Stratégie": noms_mix, metr: [round(res[m][cle], n) for m in noms_mix]}),
+                   "Stratégie", metr, f"{metr}, en {an_l}", horizontal=True, fmt="%,.1f")
+        for titre, rr, aj in ((f"D'ici {an_c} : {_fr(ajout_c)} t de plus par an", res_c, ajout_c),
+                              (f"D'ici {an_l} : {_fr(ajout_l)} t de plus par an", res, ajout_l)):
+            with _panel(titre):
+                st.dataframe(pd.DataFrame({"Besoin par an": [l[0] for l in lignes],
+                                           **{m: [_fr(rr[m][c], k) for _, c, k in lignes] for m in noms_mix}}),
+                             hide_index=True, width="stretch")
+        with _panel("Entrées par kg récolté (valeurs centrales)",
+                    "Biofloc : résultat du simulateur. RAS et étang : indice choisi et formules publiées."):
+            st.dataframe(pd.DataFrame([{
+                "Système": strategie.NOMS[s], "Indice de conversion": round(u[s]["fcr"], 2),
+                "Aliment kg/kg": round(u[s]["aliment"], 2), "kWh/kg": round(u[s]["kwh"], 2),
+                "Eau m³/kg": round(u[s]["eau"], 2), "kg/m³ par cycle": round(u[s]["kg_m3_cycle"], 2),
+                "Survie": f"{u[s]['survie']:.0%}"} for s in strategie.SYSTEMES]), hide_index=True, width="stretch")
+        with _panel("Aliment selon l'étude publiée retenue",
+                    "Même stratégie, avec les indices publiés les plus bas puis les plus hauts."):
+            for m in noms_mix:
+                lo, hi = strategie.fourchette_aliment(ajout_l, reg["mixes"][m], ref)
+                st.markdown(f"- **{_h.escape(m)}** : de {_fr(lo)} à {_fr(hi)} t/an, soit "
+                            f"{_fr(lo / p['capacite_usine_t'], 1)} à {_fr(hi / p['capacite_usine_t'], 1)} usines")
+
+    # ---- 5. Feuille de route
+    with t_feuille:
+        etapes = "".join(
+            f'<div class="sn-etape" style="animation-delay:{i * 0.12:.2f}s"><span class="sn-quand">'
+            f'{_h.escape(e["quand"])}</span><b>{_h.escape(e["phase"])}</b><div>{_h.escape(e["actions"])}</div>'
+            f'<div class="sn-ind">Indicateur : {_h.escape(e["indicateur"])}</div></div>'
+            for i, e in enumerate(reg["feuille"]))
+        st.html(_SN_CSS + f'<div class="sn-frise">{etapes}</div>')
+        rb = res.get("B. Équilibré", res[choix])
+        st.caption(f"Repères chiffrés pour {an_l} (stratégie {'B' if 'B. Équilibré' in res else choix}) : "
+                   f"{_fr(rb['aliment_t'])} t d'aliment, {_fr(rb['usines'], 1)} usines, "
+                   f"{_fr(rb['alevins_m'], 1)} millions d'alevins par an.")
+
+    # ---- 6. Références
+    with t_src:
+        cartes = "".join(
+            f'<a href="{_h.escape(s["lien"])}" target="_blank" rel="noopener" style="animation-delay:{i * 0.05:.2f}s">'
+            f'<b>{_h.escape(s["sujet"])}</b><div>{_h.escape(s["info"])}</div><small>{_h.escape(s["lien"])}</small></a>'
+            for i, s in enumerate(reg["sources"]) if s["lien"].startswith(("http://", "https://")))
+        st.html(_SN_CSS + f'<div class="sn-src">{cartes}</div>')
+        st.caption("Indices de conversion et formules RAS et étang : voir la page « Comparer les systèmes "
+                   "d'élevage » et REFERENTIEL_RAS_ETANG.md. Chiffres nationaux : annonces publiques, souvent "
+                   "contradictoires, à remplacer par des statistiques officielles.")
 
 
 def _comptes_page() -> None:

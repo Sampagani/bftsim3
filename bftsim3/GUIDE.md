@@ -139,6 +139,13 @@ floc, boues, coûts et marge. Il sert à **tester une conduite avant de la faire
   suppressions).
 - **Fermes et app mobile** : créer les fermes et les codes d'accès de l'app des éleveurs.
 - **Maintenance** : sauvegardes et état de la base.
+- **Stratégie nationale** (bouton rouge de la barre latérale, administrateur seul) : passe du bassin
+  au pays. Pour atteindre les objectifs nationaux, la page calcule l'aliment, les usines d'aliment,
+  les alevins, l'électricité, l'eau, la surface d'étangs, le volume de bassins et l'argent en jeu,
+  pour chaque stratégie (part de chaque système). Onglets : tableau de bord, comparaison des
+  stratégies, feuille de route, références. Dans **Modifier les données**, tout se change (chiffres
+  nationaux, prix, stratégies, cycles, indices de conversion, références, étapes) et se recalcule
+  aussitôt ; « Enregistrer » le garde pour la prochaine ouverture.
 - **Comparer les systèmes d'élevage** : un résultat biofloc déjà calculé, mis à côté d'un RAS aéré,
   d'un RAS non aéré, d'un étang aéré et d'un étang ouvert non aéré. Chacun est rempli à **sa
   densité permise** (valeurs de la littérature). On ne compare que le rendement et les entrées :
