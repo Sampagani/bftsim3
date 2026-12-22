@@ -25,7 +25,7 @@ Ce document liste les corrections demandées le 22/12/2026 et leur état. Il est
 | 4 | Afficher le facteur d'échelle : « N fois le scénario choisi » | fait (carte « Biofloc : fois le scénario ») |
 | 5 | Chercher des références publiées sur la dose de mélasse (et de bicarbonate) en biofloc tilapia ; les ajouter au référentiel | fait (REFERENCES.md, sources des intrants) |
 | 6 | Comparer la dose du simulateur à ces références ; corriger le simulateur si elle est exagérée | fait : mode « au besoin » par défaut (décision de l'utilisateur) |
-| 7 | Tests complets, captures de la page, commit local ; pas d'envoi sur GitHub sans accord | à faire |
+| 7 | Tests complets, captures de la page, commit local ; pas d'envoi sur GitHub sans accord | fait : 144 tests, envoyé sur GitHub le 22/12/2026 avec accord ; captures non refaites après les dernières corrections |
 
 ## Journal
 
