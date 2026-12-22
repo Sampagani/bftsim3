@@ -146,6 +146,12 @@ floc, boues, coûts et marge. Il sert à **tester une conduite avant de la faire
   stratégies, feuille de route, références. Dans **Modifier les données**, tout se change (chiffres
   nationaux, prix, stratégies, cycles, indices de conversion, références, étapes) et se recalcule
   aussitôt ; « Enregistrer » le garde pour la prochaine ouverture.
+  L'onglet **Coûts détaillés** donne le coût complet d'un kg dans chaque système, poste par poste :
+  aliment, électricité, eau, alevins (prix par système), autres intrants (mélasse, bicarbonate,
+  chaux, fumier… et toute ligne ajoutée, avec sa quantité par kg d'aliment, par kg de poisson, par m³
+  ou par ha), investissement remboursé avec intérêts, entretien et main-d'œuvre. Chaque valeur
+  porte sa source et un statut : « source », « hypothèse » ou « à renseigner ». La liste complète
+  est dans l'onglet Références. Tout est enregistré dans la base (table `strategie`).
 - **Comparer les systèmes d'élevage** : un résultat biofloc déjà calculé, mis à côté d'un RAS aéré,
   d'un RAS non aéré, d'un étang aéré et d'un étang ouvert non aéré. Chacun est rempli à **sa
   densité permise** (valeurs de la littérature). On ne compare que le rendement et les entrées :

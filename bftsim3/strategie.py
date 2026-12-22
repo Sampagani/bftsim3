@@ -40,15 +40,22 @@ PARAMETRES: dict[str, tuple[str, float, str, str]] = {
     "annee_long": ("Année de l'objectif long", 2030, "", "Ministre, oct. 2024"),
     "prix_vente_da_kg": ("Prix de vente", 650, "DA/kg", "Ministère 2024 : 600 à 700 DA/kg"),
     "prime_da_kg": ("Prime à la production", 50, "DA/kg", "Prime tilapia depuis janvier 2024"),
-    "prix_aliment_da_kg": ("Prix de l'aliment", 170, "DA/kg", "Article ancien : hypothèse à actualiser"),
-    "prix_kwh_da": ("Prix de l'électricité", 4.68, "DA/kWh",
-                    "GlobalPetrolPrices, non officiel : hypothèse"),
-    "prix_eau_da_m3": ("Prix de l'eau pompée", 0.0, "DA/m³", "Hypothèse (0 = forage de la ferme)"),
-    "prix_alevin_da": ("Prix d'un alevin", 0.0, "DA", "Hypothèse (0 = non compté)"),
     "capacite_usine_t": ("Capacité d'une usine d'aliment", 6_000, "t/an",
                          "Usine d'Aïn Oussara, 6 000 t/an annoncées"),
     "habitants_m": ("Population", 47.0, "millions", "Hypothèse (ordre de grandeur)"),
+    "taux_interet_pct": ("Taux d'intérêt du crédit d'investissement", 6.0, "%/an",
+                         "Hypothèse (taux bancaire courant ; 0 pour un prêt ANADE non rémunéré)"),
+    "entretien_pct": ("Entretien et réparations", 2.0, "% de l'investissement par an",
+                      "Hypothèse (valeur courante des budgets d'élevage)"),
+    "salaire_mensuel_da": ("Salaire mensuel d'un ouvrier", 36_000, "DA/mois",
+                           "Hypothèse : 1,5 × SNMG ; SNMG 24 000 DA depuis janvier 2026 (décret 26-01)"),
+    "charges_sociales_pct": ("Charges sociales de l'employeur", 26.0, "% du salaire",
+                             "CNAS, part patronale"),
 }
+
+# Ancien emplacement des prix (réglages enregistrés avant les coûts détaillés).
+_ANCIENS_PRIX = {"prix_aliment_da_kg": "aliment", "prix_kwh_da": "kwh", "prix_eau_da_m3": "eau",
+                 "prix_alevin_da": "alevins"}
 
 CYCLES_DEFAUT = {"biofloc": 2.0, "ras_aere": 2.0, "ras_non_aere": 2.0,
                  "etang_aere": 1.0, "etang_non_aere": 1.0}
@@ -109,6 +116,95 @@ FEUILLE_DEFAUT: list[dict[str, str]] = [
      "indicateur": "Prix moyen et invendus"},
 ]
 
+# --------------------------------------------------------------------------- coûts détaillés
+# Postes dont la quantité par kg vient du calcul (aliment, kWh, eau, alevins) : seul le prix
+# se saisit, un par système. Statut : « source » (chiffre publié), « hypothèse » ou « à renseigner ».
+POSTES_CALCULES: dict[str, tuple[str, str]] = {
+    "aliment": ("Aliment", "DA/kg"),
+    "kwh": ("Électricité", "DA/kWh"),
+    "eau": ("Eau pompée", "DA/m³"),
+    "alevins": ("Alevins", "DA/alevin"),
+}
+
+PRIX_CALCULES_DEFAUT: dict[str, dict[str, Any]] = {
+    "aliment": {"prix": dict.fromkeys(SYSTEMES, 170.0), "statut": "hypothèse",
+                "source": "Aliment local 170 DA/kg (L'Expression, article ancien) ; aucun prix 2025 publié "
+                          "trouvé : demander un devis à l'ONAB ou aux usines"},
+    "kwh": {"prix": dict.fromkeys(SYSTEMES, 4.68), "statut": "hypothèse",
+            "source": "Environ 4,7 DA/kWh entreprises (GlobalPetrolPrices, non officiel) ; barème CREG 2021"},
+    "eau": {"prix": dict.fromkeys(SYSTEMES, 0.0), "statut": "hypothèse",
+            "source": "0 = forage de la ferme (seul le pompage, déjà compté en kWh) ; mettre le prix si l'eau est achetée"},
+    "alevins": {"prix": dict.fromkeys(SYSTEMES, 10.0), "statut": "source",
+                "source": "10 DA l'alevin (responsable du secteur, L'Expression, ancien) ; une annonce "
+                          "EspaceAgro propose 40 DA : à vérifier auprès des écloseries"},
+}
+
+# Comment la quantité d'un autre intrant est donnée.
+BASES: dict[str, str] = {
+    "par_kg_aliment": "par kg d'aliment",
+    "par_kg_poisson": "par kg de poisson récolté",
+    "par_m3_cycle": "par m³ d'eau et par cycle",
+    "par_ha_cycle": "par ha et par cycle (étangs)",
+}
+STATUTS = ("source", "hypothèse", "à renseigner")
+
+
+def _q(**kw: float) -> dict[str, float]:
+    return {s: float(kw.get(s, 0.0)) for s in SYSTEMES}
+
+
+INTRANTS_DEFAUT: list[dict[str, Any]] = [
+    {"nom": "Mélasse (source de carbone)", "unite": "kg", "prix": 40.0, "base": "par_kg_aliment",
+     "q": _q(biofloc=0.37), "statut": "hypothèse",
+     "source": "Quantité : environ 0,37 kg par kg d'aliment pour passer le rapport C/N de 7 à 15 "
+               "(Panigrahi et al. 2019, d'après Avnimelech 2009). Prix : hypothèse, aucun prix algérien publié"},
+    {"nom": "Bicarbonate de sodium", "unite": "kg", "prix": 100.0, "base": "par_kg_aliment",
+     "q": _q(biofloc=0.13, ras_aere=0.25, ras_non_aere=0.25), "statut": "hypothèse",
+     "source": "RAS : 0,25 kg par kg d'aliment (règle de Timmons et al., citée par World Aquaculture 2018). "
+               "Biofloc : environ la moitié (Ebeling et al. 2006 : 3,57 au lieu de 7,05 g d'alcalinité par g "
+               "d'azote). Prix : hypothèse"},
+    {"nom": "Chaux agricole", "unite": "kg", "prix": 15.0, "base": "par_ha_cycle",
+     "q": _q(etang_aere=1000, etang_non_aere=1000), "statut": "hypothèse",
+     "source": "1 t/ha par cycle : dose courante, à ajuster selon l'analyse du sol (Wurts et Masser, SRAC 4100). "
+               "Prix : hypothèse"},
+    {"nom": "Fumier de volaille", "unite": "kg", "prix": 5.0, "base": "par_ha_cycle",
+     "q": _q(etang_non_aere=866), "statut": "hypothèse",
+     "source": "866 kg/ha par cycle (enquête 2010 en Thaïlande, indice « étang fumé » de la comparaison). "
+               "Prix : hypothèse"},
+    {"nom": "Probiotiques", "unite": "kg", "prix": 0.0, "base": "par_m3_cycle", "q": _q(),
+     "statut": "à renseigner", "source": "Dose et prix du fournisseur"},
+    {"nom": "Oxygène pur", "unite": "kg", "prix": 0.0, "base": "par_kg_aliment", "q": _q(),
+     "statut": "à renseigner", "source": "Seulement si l'élevage en utilise (RAS à forte densité)"},
+    {"nom": "Sel", "unite": "kg", "prix": 0.0, "base": "par_m3_cycle", "q": _q(),
+     "statut": "à renseigner", "source": "Traitements ponctuels"},
+    {"nom": "Soins vétérinaires et traitements", "unite": "DA", "prix": 1.0, "base": "par_kg_poisson",
+     "q": _q(), "statut": "à renseigner", "source": "Montant en DA par kg récolté"},
+    {"nom": "Glace, emballage et transport", "unite": "DA", "prix": 1.0, "base": "par_kg_poisson",
+     "q": _q(), "statut": "à renseigner", "source": "Montant en DA par kg vendu"},
+]
+
+# Investissement : montant par kg de capacité annuelle, par m³ de bassin ou par ha d'étang.
+UNITES_INVEST: dict[str, str] = {"kg_an": "DA par kg/an de capacité", "m3": "DA par m³ de bassin",
+                                 "ha": "DA par ha d'étang"}
+_MALAWI = ("Étude d'une ferme de 800 t/an (Global Seafood Alliance, « Optimizing tilapia biofloc "
+           "technology systems, part 3 ») : biofloc 2,73 $, étang 2,86 $, RAS 2,89 $ par kg de capacité "
+           "annuelle, convertis à 138 DA/$ (hypothèse)")
+FIXES_DEFAUT: dict[str, dict[str, Any]] = {
+    "biofloc": {"invest": 377.0, "unite": "kg_an", "duree_ans": 10.0, "t_par_ouvrier": 13.0,
+                "statut": "source", "source": _MALAWI + " ; serre non comprise. Ouvriers : 13 t par "
+                "personne et par an (FAO, élevage en raceways, hypothèse transposée)"},
+    "ras_aere": {"invest": 399.0, "unite": "kg_an", "duree_ans": 10.0, "t_par_ouvrier": 13.0,
+                 "statut": "source", "source": _MALAWI + ". Un fabricant annonce 10 à 12 € par kg/an "
+                 "pour un RAS. Ouvriers : FAO, hypothèse transposée"},
+    "ras_non_aere": {"invest": 399.0, "unite": "kg_an", "duree_ans": 10.0, "t_par_ouvrier": 13.0,
+                     "statut": "hypothèse", "source": "Comme le RAS aéré"},
+    "etang_aere": {"invest": 20_000_000.0, "unite": "ha", "duree_ans": 20.0, "t_par_ouvrier": 10.0,
+                   "statut": "source", "source": "Relizane : 2 ha de bassins pour 40 millions de DA, 100 t/an "
+                   "annoncées (Agroligne). Ouvriers : hypothèse"},
+    "etang_non_aere": {"invest": 20_000_000.0, "unite": "ha", "duree_ans": 20.0, "t_par_ouvrier": 5.0,
+                       "statut": "hypothèse", "source": "Même terrassement qu'à Relizane ; ouvriers : hypothèse"},
+}
+
 
 def defaut() -> dict[str, Any]:
     """Réglages de départ (copie modifiable)."""
@@ -119,6 +215,9 @@ def defaut() -> dict[str, Any]:
         "indices": dict(S.INDICE_DEFAUT),
         "sources": copy.deepcopy(SOURCES_DEFAUT),
         "feuille": copy.deepcopy(FEUILLE_DEFAUT),
+        "prix_calcules": copy.deepcopy(PRIX_CALCULES_DEFAUT),
+        "intrants": copy.deepcopy(INTRANTS_DEFAUT),
+        "fixes": copy.deepcopy(FIXES_DEFAUT),
     }
 
 
@@ -130,9 +229,42 @@ def completer(r: Mapping[str, Any] | None) -> dict[str, Any]:
             d[k].update({kk: vv for kk, vv in v.items() if kk in d[k]})
         elif k in ("mixes", "sources", "feuille") and v:
             d[k] = copy.deepcopy(v)
+        elif k == "intrants" and isinstance(v, list):
+            d[k] = [_intrant(x) for x in v if isinstance(x, Mapping) and str(x.get("nom") or "").strip()]
+        elif k in ("prix_calcules", "fixes") and isinstance(v, Mapping):
+            for cle, val in v.items():
+                if cle in d[k] and isinstance(val, Mapping):
+                    for c2, x in val.items():
+                        if isinstance(d[k][cle].get(c2), dict) and isinstance(x, Mapping):
+                            d[k][cle][c2].update({s: float(y) for s, y in x.items() if s in SYSTEMES})
+                        elif c2 in d[k][cle]:
+                            d[k][cle][c2] = x
+    # Réglages enregistrés avant les coûts détaillés : un seul prix par poste.
+    anciens = (r or {}).get("parametres") or {}
+    if "prix_calcules" not in (r or {}):
+        for vieux, poste in _ANCIENS_PRIX.items():
+            if vieux in anciens:
+                d["prix_calcules"][poste]["prix"] = dict.fromkeys(SYSTEMES, float(anciens[vieux]))
     d["indices"] = {s: i for s, i in d["indices"].items()
                     if i in {x.id for x in S.INDICES}} or dict(S.INDICE_DEFAUT)
     return d
+
+
+def _intrant(x: Mapping[str, Any]) -> dict[str, Any]:
+    """Ligne d'intrant nettoyée (valeurs manquantes à 0, base et statut connus)."""
+    def f(v: Any) -> float:
+        try:
+            v = float(v)
+            return v if v == v and abs(v) != float("inf") else 0.0
+        except (TypeError, ValueError):
+            return 0.0
+    q = x.get("q") if isinstance(x.get("q"), Mapping) else {}
+    return {"nom": str(x.get("nom") or "").strip(), "unite": str(x.get("unite") or ""),
+            "prix": max(0.0, f(x.get("prix"))),
+            "base": x.get("base") if x.get("base") in BASES else "par_kg_poisson",
+            "q": {s: max(0.0, f(q.get(s))) for s in SYSTEMES},
+            "statut": x.get("statut") if x.get("statut") in STATUTS else "hypothèse",
+            "source": str(x.get("source") or "")}
 
 
 # --------------------------------------------------------------------------- stockage
@@ -190,6 +322,70 @@ def par_kg(ref: S.Reference, indices: Mapping[str, str] | None = None,
     return out
 
 
+def annuite(taux_pct: float, duree_ans: float) -> float:
+    """Part de l'investissement à payer chaque année (remboursement et intérêts)."""
+    n, r = max(1.0, float(duree_ans)), max(0.0, float(taux_pct)) / 100.0
+    return 1.0 / n if r <= 0 else r / (1.0 - (1.0 + r) ** -n)
+
+
+def capacite_kg_an(s: str, unites: Mapping[str, Mapping[str, float]], reg: Mapping[str, Any],
+                   hyp: S.Hypotheses | None = None, k: int = 1) -> dict[str, float]:
+    """kg produits par an pour 1 m³ de bassin et pour 1 ha d'étang."""
+    prof = (hyp or S.Hypotheses()).profondeur_etang[k] if s in ETANGS else 1.0
+    m3 = unites[s]["kg_m3_cycle"] * max(0.1, float(reg["cycles"].get(s, 1.0)))
+    return {"m3": m3, "ha": m3 * prof * 10_000}
+
+
+def couts_par_kg(unites: Mapping[str, Mapping[str, float]], reg: Mapping[str, Any], ref: S.Reference,
+                 hyp: S.Hypotheses | None = None, k: int = 1) -> dict[str, dict[str, Any]]:
+    """Coût de chaque poste en DA par kg récolté, pour chaque système.
+
+    Renvoie ``{système: {"postes": {poste: DA/kg}, "quantites": {poste: (quantité/kg, unité)},
+    "invest_kg_an": DA par kg de capacité annuelle, "total": DA/kg}}``.
+    """
+    p = reg["parametres"]
+    prof = (hyp or S.Hypotheses()).profondeur_etang[k]
+    poids_kg = max(1e-6, ref.poids_final_g / 1000.0)
+    out: dict[str, dict[str, Any]] = {}
+    for s in SYSTEMES:
+        u = unites[s]
+        postes: dict[str, float] = {}
+        qtes: dict[str, tuple[float, str]] = {}
+        calc = {"aliment": u["aliment"], "kwh": u["kwh"], "eau": u["eau"],
+                "alevins": 1.0 / poids_kg / max(0.05, u["survie"])}
+        for cle, (nom, unite) in POSTES_CALCULES.items():
+            prix = float(reg["prix_calcules"][cle]["prix"].get(s, 0.0))
+            postes[nom] = calc[cle] * prix
+            qtes[nom] = (calc[cle], unite.split("/")[-1])
+        for x in reg["intrants"]:
+            q = float(x["q"].get(s, 0.0))
+            if q <= 0:
+                continue
+            par_kg = {"par_kg_aliment": q * u["aliment"], "par_kg_poisson": q,
+                      "par_m3_cycle": q / max(1e-9, u["kg_m3_cycle"]),
+                      "par_ha_cycle": q / max(1e-9, u["kg_m3_cycle"] * (prof if s in ETANGS else 1.0) * 10_000),
+                      }[x["base"]]
+            postes[x["nom"]] = postes.get(x["nom"], 0.0) + par_kg * float(x["prix"])
+            qtes[x["nom"]] = (par_kg, x["unite"])
+        f = reg["fixes"][s]
+        cap = capacite_kg_an(s, unites, reg, hyp, k)
+        inv = float(f["invest"])
+        inv_kg = inv if f["unite"] == "kg_an" else inv / max(1e-9, cap.get(f["unite"], 1.0))
+        postes["Investissement (remboursement et intérêts)"] = inv_kg * annuite(
+            p["taux_interet_pct"], f["duree_ans"])
+        postes["Entretien"] = inv_kg * p["entretien_pct"] / 100.0
+        cout_ouvrier = p["salaire_mensuel_da"] * 12 * (1 + p["charges_sociales_pct"] / 100.0)
+        postes["Main-d'œuvre"] = cout_ouvrier / max(1.0, float(f["t_par_ouvrier"]) * 1000.0)
+        out[s] = {"postes": postes, "quantites": qtes, "invest_kg_an": inv_kg,
+                  "total": sum(postes.values())}
+    return out
+
+
+def a_renseigner(reg: Mapping[str, Any]) -> list[str]:
+    """Intrants marqués « à renseigner » (non comptés tant qu'ils n'ont ni quantité ni prix)."""
+    return [x["nom"] for x in reg["intrants"] if x["statut"] == "à renseigner"]
+
+
 def besoins(tonnes: float, mix: Mapping[str, float], unites: Mapping[str, Mapping[str, float]],
             reg: Mapping[str, Any], ref: S.Reference, k: int = 1,
             hyp: S.Hypotheses | None = None) -> dict[str, float]:
@@ -218,15 +414,29 @@ def besoins(tonnes: float, mix: Mapping[str, float], unites: Mapping[str, Mappin
                 t[c] += x
     kg_tot = max(1e-9, tonnes * 1000)
     t["usines"] = t["aliment_t"] / max(1.0, float(p["capacite_usine_t"]))
-    t["cout_aliment_mda"] = t["aliment_t"] * 1000 * p["prix_aliment_da_kg"] / 1e9
-    t["cout_elec_mda"] = t["gwh"] * 1e6 * p["prix_kwh_da"] / 1e9
-    t["cout_eau_mda"] = t["eau_mm3"] * 1e6 * p["prix_eau_da_m3"] / 1e9
-    t["cout_alevins_mda"] = t["alevins_m"] * 1e6 * p["prix_alevin_da"] / 1e9
+    # Coûts : chaque poste de chaque système, pondéré par les tonnes de ce système.
+    cpk = couts_par_kg(unites, reg, ref, hyp, k)
+    postes: dict[str, float] = {}
+    t["investissement_mda"] = 0.0
+    for s, ligne in t["par_systeme"].items():
+        kg = ligne["tonnes"] * 1000
+        ligne["cout_kg"] = cpk[s]["total"]
+        ligne["investissement_mda"] = kg * cpk[s]["invest_kg_an"] / 1e9
+        t["investissement_mda"] += ligne["investissement_mda"]
+        for nom, da_kg in cpk[s]["postes"].items():
+            postes[nom] = postes.get(nom, 0.0) + kg * da_kg / 1e9
+    t["couts_mda"] = postes
+    noms = {c: n for c, (n, _) in POSTES_CALCULES.items()}
+    t["cout_aliment_mda"] = postes.get(noms["aliment"], 0.0)
+    t["cout_elec_mda"] = postes.get(noms["kwh"], 0.0)
+    t["cout_eau_mda"] = postes.get(noms["eau"], 0.0)
+    t["cout_alevins_mda"] = postes.get(noms["alevins"], 0.0)
+    t["cout_total_mda"] = sum(postes.values())
     t["ventes_mda"] = kg_tot * p["prix_vente_da_kg"] / 1e9
     t["prime_mda"] = kg_tot * p["prime_da_kg"] / 1e9
-    couts = t["cout_aliment_mda"] + t["cout_elec_mda"] + t["cout_eau_mda"] + t["cout_alevins_mda"]
-    t["cout_kg"] = couts * 1e9 / kg_tot
+    t["cout_kg"] = t["cout_total_mda"] * 1e9 / kg_tot
     t["reste_kg"] = p["prix_vente_da_kg"] - t["cout_kg"]
+    t["reste_prime_kg"] = t["reste_kg"] + p["prime_da_kg"]
     return t
 
 

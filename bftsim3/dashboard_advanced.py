@@ -517,8 +517,9 @@ def _line(df: pd.DataFrame, series: Sequence[tuple[str, str]], *, ylabel: str,
 def _bars(df: pd.DataFrame, cat: str, val: str, *, horizontal: bool = False,
           log: bool = False, fmt: str = "%,.2f") -> dict[str, Any]:
     category = {"type": "category", "data": df[cat].tolist(), "inverse": True,
-                "axisLabel": {"width": 130, "overflow": "truncate"}}
-    value = {"type": "log" if log else "value", "scale": not log}
+                "axisLabel": {"width": 190, "overflow": "truncate"}}
+    # Les barres partent de 0 : sinon leurs longueurs exagèrent les écarts.
+    value = {"type": "log" if log else "value", "scale": False}
     axis = {"xAxis": value, "yAxis": category} if horizontal else \
            {"xAxis": {**category, "inverse": False}, "yAxis": value}
     serie: dict[str, Any] = {
@@ -4832,8 +4833,9 @@ def _strategie_page() -> None:
             'pour atteindre les objectifs. Tout se modifie dans l\'onglet « Modifier les données » '
             'et se recalcule aussitôt.</p>' + _SN_VAGUES + "</div>")
 
-    t_bord, t_strat, t_feuille, t_src, t_edit = st.tabs([
-        ":material/space_dashboard: Tableau de bord", ":material/stacked_bar_chart: Comparer les stratégies",
+    t_bord, t_cout, t_strat, t_feuille, t_src, t_edit = st.tabs([
+        ":material/space_dashboard: Tableau de bord", ":material/payments: Coûts détaillés",
+        ":material/stacked_bar_chart: Comparer les stratégies",
         ":material/route: Feuille de route", ":material/menu_book: Références",
         ":material/edit: Modifier les données"])
 
@@ -4858,9 +4860,59 @@ def _strategie_page() -> None:
                                  "Unité": u, "Source": src}
                                 for k, (lib, val, u, src) in strategie.PARAMETRES.items()])
             dfp = st.data_editor(dfp, key=f"sn_par{v}", hide_index=True, width="stretch",
+                                 height=(len(dfp) + 1) * 35 + 3,
                                  column_order=["Paramètre", "Valeur", "Unité", "Source"],
                                  disabled=["Paramètre", "Unité", "Source"],
                                  column_config={"Valeur": st.column_config.NumberColumn(min_value=0.0, format="%.2f")})
+        noms_sys = [strategie.NOMS[x] for x in strategie.SYSTEMES]
+        col_sys = {n: st.column_config.NumberColumn(min_value=0.0, format="%.4g") for n in noms_sys}
+        col_statut = st.column_config.SelectboxColumn("Statut", options=list(strategie.STATUTS), required=True)
+        with st.container(border=True):
+            st.markdown("**Prix des postes calculés par le modèle (un prix par système)**")
+            st.caption("La quantité par kg (aliment, kWh, m³, alevins) vient du calcul ; "
+                       "saisissez seulement le prix, différent par système si besoin.")
+            dpc = st.data_editor(pd.DataFrame([{
+                "cle": c, "Poste": nom, "Unité": unite,
+                **{strategie.NOMS[x]: float(base["prix_calcules"][c]["prix"].get(x, 0.0)) for x in strategie.SYSTEMES},
+                "Statut": base["prix_calcules"][c]["statut"], "Source": base["prix_calcules"][c]["source"]}
+                for c, (nom, unite) in strategie.POSTES_CALCULES.items()]),
+                key=f"sn_pc{v}", hide_index=True, width="stretch",
+                column_order=["Poste", "Unité", *noms_sys, "Statut", "Source"], disabled=["Poste", "Unité"],
+                column_config={**col_sys, "Statut": col_statut})
+        with st.container(border=True):
+            st.markdown("**Autres intrants : quantité par système et prix**")
+            st.caption("Ajoutez une ligne pour tout autre intrant (dernière ligne du tableau), "
+                       "supprimez-en avec la case à gauche. Une quantité de 0 = intrant non utilisé dans ce système. "
+                       "Les lignes « à renseigner » ne comptent pas tant que prix et quantité sont à 0.")
+            bases = strategie.BASES
+            dfi = st.data_editor(pd.DataFrame([{
+                "Intrant": x["nom"], "Unité": x["unite"], "Prix (DA par unité)": x["prix"],
+                "Quantité donnée": bases[x["base"]],
+                **{strategie.NOMS[y]: x["q"].get(y, 0.0) for y in strategie.SYSTEMES},
+                "Statut": x["statut"], "Source": x["source"]} for x in base["intrants"]],
+                columns=["Intrant", "Unité", "Prix (DA par unité)", "Quantité donnée", *noms_sys, "Statut", "Source"]),
+                key=f"sn_int{v}", hide_index=True, width="stretch", num_rows="dynamic",
+                column_config={**col_sys, "Prix (DA par unité)": st.column_config.NumberColumn(
+                    min_value=0.0, format="%.4g"),
+                    "Quantité donnée": st.column_config.SelectboxColumn(options=list(bases.values()), required=True),
+                    "Statut": col_statut})
+        with st.container(border=True):
+            st.markdown("**Investissement et main-d'œuvre par système**")
+            st.caption("Investissement : par kg de capacité annuelle, par m³ de bassin ou par ha d'étang ; "
+                       "terrain non compris. Il est remboursé sur la durée avec le taux d'intérêt des chiffres nationaux.")
+            ui = strategie.UNITES_INVEST
+            dfx = st.data_editor(pd.DataFrame([{
+                "cle": x, "Système": strategie.NOMS[x], "Investissement (DA)": f["invest"], "Par": ui[f["unite"]],
+                "Durée (ans)": f["duree_ans"], "t par ouvrier et par an": f["t_par_ouvrier"],
+                "Statut": f["statut"], "Source": f["source"]} for x, f in base["fixes"].items()]),
+                key=f"sn_fix{v}", hide_index=True, width="stretch",
+                column_order=["Système", "Investissement (DA)", "Par", "Durée (ans)", "t par ouvrier et par an",
+                              "Statut", "Source"], disabled=["Système"],
+                column_config={"Investissement (DA)": st.column_config.NumberColumn(min_value=0.0, format="%,.0f"),
+                               "Par": st.column_config.SelectboxColumn(options=list(ui.values()), required=True),
+                               "Durée (ans)": st.column_config.NumberColumn(min_value=1.0, max_value=50.0),
+                               "t par ouvrier et par an": st.column_config.NumberColumn(min_value=0.1),
+                               "Statut": col_statut})
         with st.container(border=True):
             st.markdown("**Stratégies : part de la production ajoutée par système (%)**")
             st.caption("Ajoutez ou supprimez des lignes pour créer vos propres stratégies. "
@@ -4919,6 +4971,26 @@ def _strategie_page() -> None:
                     for r in dfs.to_dict("records") if any(r.get(k) for k in ("sujet", "info", "lien"))],
         "feuille": [{k: str(r.get(k) or "") for k in ("phase", "quand", "actions", "indicateur")}
                     for r in dff.to_dict("records") if any(r.get(k) for k in ("phase", "actions"))],
+    })
+    inv_base = {n: c for c, n in strategie.BASES.items()}
+    inv_ui = {n: c for c, n in strategie.UNITES_INVEST.items()}
+    reg = strategie.completer({
+        **reg,
+        "prix_calcules": {r["cle"]: {"prix": {x: _nombre(r.get(strategie.NOMS[x])) for x in strategie.SYSTEMES},
+                                     "statut": r.get("Statut") or "hypothèse", "source": str(r.get("Source") or "")}
+                          for r in dpc.to_dict("records")},
+        "intrants": [{"nom": str(r.get("Intrant") or "").strip(), "unite": str(r.get("Unité") or ""),
+                      "prix": _nombre(r.get("Prix (DA par unité)")),
+                      "base": inv_base.get(r.get("Quantité donnée"), "par_kg_poisson"),
+                      "q": {x: _nombre(r.get(strategie.NOMS[x])) for x in strategie.SYSTEMES},
+                      "statut": r.get("Statut") or "hypothèse", "source": str(r.get("Source") or "")}
+                     for r in dfi.to_dict("records") if str(r.get("Intrant") or "").strip()],
+        "fixes": {r["cle"]: {"invest": _nombre(r.get("Investissement (DA)")),
+                             "unite": inv_ui.get(r.get("Par"), "kg_an"),
+                             "duree_ans": max(1.0, _nombre(r.get("Durée (ans)"), 10.0)),
+                             "t_par_ouvrier": max(0.1, _nombre(r.get("t par ouvrier et par an"), 10.0)),
+                             "statut": r.get("Statut") or "hypothèse", "source": str(r.get("Source") or "")}
+                  for r in dfx.to_dict("records")},
     })
     reg["reference"] = ref_id
     modifie = json.dumps(reg, sort_keys=True, default=str) != json.dumps(
@@ -4986,8 +5058,12 @@ def _strategie_page() -> None:
             ("Étangs", f"{_fr(r['surface_ha'])} ha", f"profondeur {_fr(1.2, 1)} m",
              r["surface_ha"] / mx["surface_ha"]),
             ("Bassins fermés", f"{_fr(r['volume_m3'])} m³", "biofloc et RAS", r["volume_m3"] / mx["volume_m3"]),
-            ("Reste par kg vendu", f"{_fr(r['reste_kg'])} DA", f"vente {_fr(p['prix_vente_da_kg'])} DA/kg, moins "
-             f"{_fr(r['cout_kg'])} DA de coûts comptés", max(0.0, r["reste_kg"]) / max(1.0, p["prix_vente_da_kg"])),
+            ("Investissement à faire", f"{_fr(r['investissement_mda'], 1)} milliards de DA",
+             "bassins, étangs et équipements ; terrain non compris", -1),
+            ("Coût complet par kg", f"{_fr(r['cout_kg'])} DA", "intrants, investissement, entretien, main-d'œuvre",
+             min(1.0, r["cout_kg"] / max(1.0, p["prix_vente_da_kg"]))),
+            ("Reste par kg vendu", f"{_fr(r['reste_kg'])} DA", f"vente {_fr(p['prix_vente_da_kg'])} DA/kg ; "
+             f"{_fr(r['reste_prime_kg'])} DA avec la prime", max(0.0, r["reste_kg"]) / max(1.0, p["prix_vente_da_kg"])),
         ])
 
         traj = strategie.trajectoire(reg)
@@ -5020,16 +5096,65 @@ def _strategie_page() -> None:
                             "data": [{"name": a, "value": b} for a, b in zip(part["Système"], part["t"])]}],
             }, height=360, alt="Répartition par système")
 
-        cout = pd.DataFrame([
-            {"Poste": "Aliment", "Milliards de DA": round(r["cout_aliment_mda"], 2)},
-            {"Poste": "Électricité", "Milliards de DA": round(r["cout_elec_mda"], 2)},
-            {"Poste": "Eau", "Milliards de DA": round(r["cout_eau_mda"], 2)},
-            {"Poste": "Alevins", "Milliards de DA": round(r["cout_alevins_mda"], 2)},
-            {"Poste": "Prime de l'État", "Milliards de DA": round(r["prime_mda"], 2)},
-            {"Poste": "Ventes", "Milliards de DA": round(r["ventes_mda"], 2)},
-        ])
+        cout = pd.DataFrame(
+            [{"Poste": "Ventes", "Milliards de DA": round(r["ventes_mda"], 2)},
+             {"Poste": "Prime de l'État", "Milliards de DA": round(r["prime_mda"], 2)},
+             {"Poste": "Total des coûts", "Milliards de DA": round(r["cout_total_mda"], 2)}]
+            + [{"Poste": k, "Milliards de DA": round(x, 2)}
+               for k, x in sorted(r["couts_mda"].items(), key=lambda kv: -kv[1]) if x > 0])
         _bar_chart(cout, "Poste", "Milliards de DA", f"Argent en jeu par an en {horizon} (milliards de DA)",
-                   caption="Investissement et main-d'œuvre non comptés.", horizontal=True, fmt="%,.2f")
+                   caption="Détail par système et par poste dans l'onglet « Coûts détaillés ».",
+                   horizontal=True, fmt="%,.2f")
+
+    # ---- 3 bis. Coûts détaillés
+    cpk = strategie.couts_par_kg(u, reg, ref)
+    with t_cout:
+        manque = strategie.a_renseigner(reg)
+        if manque:
+            st.warning("Pas encore comptés (statut « à renseigner ») : " + ", ".join(manque)
+                       + ". Saisissez prix et quantités dans « Modifier les données ».", icon=":material/info:")
+        _sn_cartes([(strategie.NOMS[x], f"{_fr(cpk[x]['total'])} DA/kg",
+                     f"vente {_fr(p['prix_vente_da_kg'])} DA/kg : reste {_fr(p['prix_vente_da_kg'] - cpk[x]['total'])} DA",
+                     min(1.0, cpk[x]["total"] / max(1.0, p["prix_vente_da_kg"]))) for x in strategie.SYSTEMES])
+        _bar_chart(pd.DataFrame({"Système": [strategie.NOMS[x] for x in strategie.SYSTEMES],
+                                 "DA par kg": [round(cpk[x]["total"]) for x in strategie.SYSTEMES]}),
+                   "Système", "DA par kg", "Coût complet d'un kg de tilapia récolté",
+                   caption="Sur les cartes, la jauge montre la part du prix de vente absorbée par les coûts.",
+                   horizontal=True, fmt="%,.0f")
+        sys_vu = st.segmented_control("Système détaillé", strategie.SYSTEMES, default="biofloc",
+                                      format_func=strategie.NOMS.get, key="sn_cout_sys") or "biofloc"
+        c = cpk[sys_vu]
+        postes = sorted(((k, x) for k, x in c["postes"].items() if x > 0), key=lambda kv: -kv[1])
+        _bar_chart(pd.DataFrame({"Poste": [k for k, _ in postes], "DA par kg": [round(x, 1) for _, x in postes]}),
+                   "Poste", "DA par kg", f"{strategie.NOMS[sys_vu]} : coût de chaque poste par kg récolté",
+                   horizontal=True, fmt="%,.1f")
+        src = {strategie.POSTES_CALCULES[k][0]: (reg["prix_calcules"][k]["statut"], reg["prix_calcules"][k]["source"],
+                                                  reg["prix_calcules"][k]["prix"].get(sys_vu, 0.0))
+               for k in strategie.POSTES_CALCULES}
+        src.update({x["nom"]: (x["statut"], x["source"], x["prix"]) for x in reg["intrants"]})
+        fx = reg["fixes"][sys_vu]
+        src["Investissement (remboursement et intérêts)"] = (fx["statut"], fx["source"], None)
+        src["Entretien"] = ("hypothèse", f"{_fr(p['entretien_pct'], 1)} % de l'investissement par an", None)
+        src["Main-d'œuvre"] = ("hypothèse", f"{_fr(fx['t_par_ouvrier'])} t par ouvrier et par an ; salaire "
+                               f"{_fr(p['salaire_mensuel_da'])} DA/mois + {_fr(p['charges_sociales_pct'])} % de charges",
+                               None)
+        with _panel(f"Calcul détaillé : {strategie.NOMS[sys_vu]}",
+                    f"Investissement : {_fr(c['invest_kg_an'])} DA par kg de capacité annuelle, sur "
+                    f"{_fr(fx['duree_ans'])} ans à {_fr(p['taux_interet_pct'], 1)} %."):
+            st.dataframe(pd.DataFrame([{
+                "Poste": k, "Quantité par kg": (_fr(c["quantites"][k][0], 3) + " " + c["quantites"][k][1])
+                if k in c["quantites"] else "",
+                "Prix": "" if src.get(k, ("", "", None))[2] is None else f"{_fr(src[k][2], 2)} DA",
+                "DA par kg": round(x, 1), "Part": f"{x / max(1e-9, c['total']):.0%}",
+                "Statut": src.get(k, ("", "", None))[0], "Source": src.get(k, ("", "", None))[1]}
+                for k, x in postes] + [{"Poste": "Total", "Quantité par kg": "", "Prix": "",
+                                        "DA par kg": round(c["total"], 1), "Part": "100%", "Statut": "", "Source": ""}]),
+                hide_index=True, width="stretch")
+        with _panel("Tous les systèmes, poste par poste (DA par kg)"):
+            tous = sorted({k for x in cpk.values() for k, y in x["postes"].items() if y > 0})
+            st.dataframe(pd.DataFrame({"Poste": tous + ["Total"], **{
+                strategie.NOMS[x]: [round(cpk[x]["postes"].get(k, 0.0), 1) for k in tous] + [round(cpk[x]["total"], 1)]
+                for x in strategie.SYSTEMES}}), hide_index=True, width="stretch")
 
     # ---- 4. Comparer les stratégies
     with t_strat:
@@ -5037,7 +5162,10 @@ def _strategie_page() -> None:
                   ("Alevins (millions/an)", "alevins_m", 1), ("Électricité (GWh/an)", "gwh", 1),
                   ("Eau (millions de m³/an)", "eau_mm3", 1), ("Étangs (ha)", "surface_ha", 0),
                   ("Bassins fermés (m³)", "volume_m3", 0), ("Coût aliment (milliards DA)", "cout_aliment_mda", 2),
-                  ("Coût électricité (milliards DA)", "cout_elec_mda", 2), ("Prime (milliards DA)", "prime_mda", 2),
+                  ("Coût électricité (milliards DA)", "cout_elec_mda", 2),
+                  ("Coûts totaux (milliards DA)", "cout_total_mda", 2),
+                  ("Investissement à faire (milliards DA)", "investissement_mda", 1),
+                  ("Coût complet par kg (DA)", "cout_kg", 0), ("Prime (milliards DA)", "prime_mda", 2),
                   ("Ventes (milliards DA)", "ventes_mda", 2), ("Reste par kg (DA)", "reste_kg", 0)]
         metr = st.selectbox("Comparer sur", [l[0] for l in lignes], key="sn_metr")
         cle, n = next((c, k) for l, c, k in lignes if l == metr)
@@ -5083,6 +5211,20 @@ def _strategie_page() -> None:
             f'<b>{_h.escape(s["sujet"])}</b><div>{_h.escape(s["info"])}</div><small>{_h.escape(s["lien"])}</small></a>'
             for i, s in enumerate(reg["sources"]) if s["lien"].startswith(("http://", "https://")))
         st.html(_SN_CSS + f'<div class="sn-src">{cartes}</div>')
+        with _panel("Sources des prix et des coûts",
+                    "Chaque ligne se modifie dans « Modifier les données ». Statut « hypothèse » : "
+                    "à remplacer par un devis ou un prix relevé."):
+            lignes_src = ([{"Poste": strategie.POSTES_CALCULES[k][0], "Statut": x["statut"], "Source": x["source"]}
+                           for k, x in reg["prix_calcules"].items()]
+                          + [{"Poste": x["nom"], "Statut": x["statut"], "Source": x["source"]} for x in reg["intrants"]]
+                          + [{"Poste": f"Investissement et main-d'œuvre : {strategie.NOMS[k]}", "Statut": x["statut"],
+                              "Source": x["source"]} for k, x in reg["fixes"].items()]
+                          + [{"Poste": lib, "Statut": "hypothèse" if "ypothèse" in src else "source", "Source": src}
+                             for k, (lib, _, _, src) in strategie.PARAMETRES.items()
+                             if k in ("taux_interet_pct", "entretien_pct", "salaire_mensuel_da", "charges_sociales_pct")])
+            st.dataframe(pd.DataFrame(lignes_src), hide_index=True, width="stretch")
+            n_h = sum(1 for x in lignes_src if x["Statut"] != "source")
+            st.caption(f"{n_h} ligne(s) sur {len(lignes_src)} reposent sur une hypothèse ou restent à renseigner.")
         st.caption("Indices de conversion et formules RAS et étang : voir la page « Comparer les systèmes "
                    "d'élevage » et REFERENTIEL_RAS_ETANG.md. Chiffres nationaux : annonces publiques, souvent "
                    "contradictoires, à remplacer par des statistiques officielles.")
