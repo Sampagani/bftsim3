@@ -1,122 +1,111 @@
 # Plan : comparer biofloc, RAS et étang pour aider à décider
 
-**Statut : plan à valider. Aucun code n'est écrit.**
-Le référentiel des formules est dans [REFERENTIEL_RAS_ETANG.md](REFERENTIEL_RAS_ETANG.md).
+**Statut : plan mis à jour avec vos décisions du 22/12/2026. Aucun code n'est écrit.**
+Le référentiel des formules et des valeurs est dans [REFERENTIEL_RAS_ETANG.md](REFERENTIEL_RAS_ETANG.md).
 
 ## 1. Ce que l'on veut
 
-Un administrateur choisit un scénario X (un bassin biofloc déjà réglé). En un clic, il voit ce que
-donneraient **les mêmes poissons** élevés de trois autres façons :
+Un **administrateur** choisit un scénario biofloc **déjà calculé** (le scénario X). En un clic, il
+voit à côté **quatre autres systèmes**. Chacun est rempli à **sa propre densité permise**, selon ce
+que donne la littérature :
 
-| Système | En deux mots |
-|---|---|
-| **Biofloc** (le scénario X) | Bassin aéré, eau très peu changée, bactéries nourries au carbone |
-| **RAS** (recirculation) | Bassins + filtre mécanique + biofiltre + dégazage, eau recyclée à plus de 90 % |
-| **Étang aéré** | Étang en terre avec aérateurs, aliment complet, renouvellement d'eau modéré |
-| **Étang ouvert (non aéré)** | Étang en terre fertilisé, aliment d'appoint, pas d'aérateur |
+| N° | Système | En deux mots |
+|---|---|---|
+| 1 | **Biofloc** (le scénario X) | Résultat déjà calculé par le moteur complet, repris tel quel |
+| 2 | **RAS aéré** (oxygène renforcé) | Eau recyclée par filtre et biofiltre, aération forte ou oxygène pur : forte densité |
+| 3 | **RAS non aéré** | Même circuit, l'oxygène vient seulement du débit d'eau et d'un peu d'air : densité plus faible |
+| 4 | **Étang aéré** | Étang en terre avec aérateurs, aliment complet |
+| 5 | **Étang ouvert non aéré** | Étang en terre sans aérateur, aliment ou fertilisation |
 
-Le résultat est un tableau et quelques graphiques de comparaison :
-- rendement en kg/m³ et en t/ha ;
-- poids final et FCR ;
-- survie ;
-- eau consommée par kg de poisson ;
-- énergie par kg ;
-- coût et marge ;
-- azote rejeté ;
-- risques principaux.
+**On ne montre que** :
+- les **rendements** : kg par m³, tonnes par hectare, poids moyen final, kg récoltés ;
+- les **entrées** :
+  - **aliment** : kg au total et kg par kg de poisson ;
+  - **électricité** : kWh au total et kWh par kg ;
+  - **eau** : m³ au total et m³ par kg.
 
-But : **aider à choisir un système**, pas prévoir au kilo près.
+**Pas d'investissement, pas de marge, pas de coûts**. Tout le reste (risques, compétences, pannes,
+maladies, climat, rejets) est écrit **en mots simples**, dans un encadré « Conduite et points
+d'attention » propre à chaque système. Ce n'est pas un calcul.
 
 ## 2. Ce que la recherche sur GitHub a donné (dit franchement)
 
-Il n'existe pas, sur GitHub, de dépôt sérieux et réutilisable de « calculs d'élevage de tilapia
-en RAS ou en étang ». Voici ce qui a été trouvé et lu :
+Il n'existe pas, sur GitHub, de dépôt sérieux et réutilisable de calculs d'élevage de tilapia en RAS
+ou en étang.
 
 | Dépôt | Ce que c'est | Utile pour nous ? |
 |---|---|---|
-| [FishSim/LibRAS](https://github.com/FishSim/LibRAS) (université Chalmers, Suède) | Bibliothèque Modelica de simulation RAS : bassins, biofiltre, pompes, oxygène. Croissance par TGC, FCR fixe. Saumon et truite seulement | **Oui pour la structure** : bilans de masse du RAS. Licence **GPL-3** : on peut reprendre les **formules** (publiées) mais **pas copier le code** dans un dépôt privé |
-| [cran/RAC](https://github.com/cran/RAC) (Baldan et al., licence MIT) | Paquet R : bilan énergétique individuel du poisson (dorade, bar), moules, palourdes | **Peu** : pas de tilapia ; la méthode du bilan énergétique est déjà dans BFTSim |
-| [Diego-Ibarra/aquaculture-modelling](https://github.com/Diego-Ibarra/aquaculture-modelling) | Cours de modélisation (Dalhousie) : plancton, oxygène d'un étang, capacité de charge | **Pour l'idée** : modèle simple d'oxygène d'étang. Pas de licence indiquée : **ne rien copier** |
-| [isaactony/aquaculture-pond-model](https://github.com/isaactony/aquaculture-pond-model) | Détection d'étangs sur images satellite | **Non** (hors sujet) |
-| Dépôts « biofloc » (IoT, capteurs) | Surveillance par capteurs | **Non** |
+| [FishSim/LibRAS](https://github.com/FishSim/LibRAS) (université Chalmers) | Simulateur RAS en Modelica, pour le saumon et la truite | **Pour la méthode** (bilans de masse, débit, biofiltre). Licence GPL-3 : on reprend les formules publiées, **pas le code** |
+| [cran/RAC](https://github.com/cran/RAC) | Paquet R, bilan énergétique de la dorade et du bar | Peu (pas de tilapia) |
+| [Diego-Ibarra/aquaculture-modelling](https://github.com/Diego-Ibarra/aquaculture-modelling) | Cours de modélisation : oxygène d'un étang, capacité de charge | Pour l'idée seulement ; pas de licence : on ne copie rien |
+| Dépôts « pond » et « biofloc » | Satellite, capteurs IoT | Non |
 
-**Conclusion** : les bonnes sources sont les **livres et guides de référence**, pas GitHub :
-- Timmons et Ebeling, *Recirculating Aquaculture* (RAS) ;
-- les fiches SRAC (RAS et étangs) ;
-- Boyd et Tucker (étangs et aération) ;
-- les fiches FAO sur le tilapia ;
-- Avnimelech (biofloc) ;
-- les méta-analyses sur les probiotiques.
+Les vraies sources sont donc :
+- les **articles et guides** : FAO, SRAC, Global Seafood Alliance (Boyd), Timmons et Ebeling ;
+- les **études comparatives** sur le tilapia.
 
-Le référentiel est construit à partir de ces sources, avec pour chaque valeur sa source ou la mention
-« à vérifier ».
+Elles sont listées dans le référentiel.
 
-## 3. Le principe des calculs simplifiés
+## 3. Le principe du calcul (simple et transparent)
 
-On **ne refait pas** le moteur complet pour chaque système. Le calcul est **simple et
-transparent**, jour par jour, avec des bilans de masse :
+1. **Biofloc** : on reprend le résultat enregistré du scénario X, **sans le recalculer**.
+2. **Pour les 4 autres systèmes**, mêmes poissons au départ (même poids initial), même durée, même
+   température et même table d'aliment que le scénario X.
+3. **La densité permise de chaque système** fixe ce qu'il peut porter à la récolte (kg/m³, ou t/ha
+   pour l'étang). Le nombre de poissons mis en charge en découle :
 
-1. **Les poissons** : la même courbe de croissance pour tous, avec la même table d'aliment et la même
-   température que le scénario X. Chaque système **freine** cette croissance quand une limite est
-   atteinte : oxygène, densité maximale, ammoniac, ou nourriture naturelle seule en étang non nourri.
-2. **L'eau** : TAN produit, oxygène consommé, solides produits, à partir de l'aliment distribué
-   (formules du référentiel).
-3. **Le système** traite ces déchets à sa façon :
-   - RAS : biofiltre et filtre ;
-   - biofloc : bactéries et carbone ;
-   - étang : algues, renouvellement d'eau, aération ou pas.
-4. **L'économie** : aliment, énergie, eau, carbone, alevins, amortissement des équipements, prix de
-   vente. Les prix sont **ceux du scénario X** pour que la comparaison soit juste.
-5. **Les effets du biofloc et du probiotique** sont donnés en **fourchettes** (bas, central, haut),
-   jamais en un seul chiffre, parce que les études ne sont pas d'accord entre elles.
+       poissons mis en charge = densité permise × volume ÷ poids final visé ÷ survie
 
-**Garde-fou** : le calcul simplifié du **biofloc** doit retomber à **±15 %** sur le moteur complet
-pour le scénario X : poids final, FCR, aliment total. S'il n'y arrive pas, la comparaison n'est
-pas affichée comme fiable.
+4. **Croissance** : la même courbe de poids que le scénario X.
+5. **Aliment** : la table d'aliment × le nombre de poissons vivants, chaque jour. Pour l'étang non
+   aéré, on retire la part fournie par la nourriture naturelle.
+6. **Électricité** : la puissance des appareils propres à chaque système (pompes, aérateurs,
+   soufflantes, oxygène) × leurs heures de marche.
+7. **Eau** : remplissage + eau neuve chaque jour (RAS) + évaporation et infiltration (étang) +
+   vidange en fin de cycle.
+8. Chaque valeur du référentiel a une **fourchette** (bas, central, haut). L'administrateur peut la
+   changer, et la page montre le résultat central avec sa fourchette.
+
+**Base de comparaison** : les résultats sont donnés **pour 1 m³ d'eau d'élevage** et **pour
+1 hectare d'étang** (1 ha d'étang de 1,2 m de profondeur ≈ 12 000 m³), **et** pour un volume égal
+à celui du bassin du scénario X.
 
 ## 4. Les étapes, pas à pas
 
 | N° | Étape | Qui | Durée estimée | Résultat attendu |
 |---|---|---|---|---|
-| 0 | Relire ce plan et le référentiel ; dire oui, non ou quoi changer | **Vous** | 1 à 2 jours | Plan validé |
-| 1 | Compléter le référentiel : vérifier chaque valeur « à vérifier » dans la source (Timmons et Ebeling, SRAC, FAO, Boyd) | Moi, puis **vous ou un expert** pour relire | 1 à 2 jours | Tableau des paramètres avec sources |
-| 2 | Écrire le module de calcul `systemes.py` (un calcul par système, mêmes entrées, mêmes sorties) et ses tests | Moi | 2 jours | Calculs testés, sans interface |
-| 3 | Garde-fou : comparer le biofloc simplifié au moteur complet sur 3 scénarios d'exemple | Moi | une demi-journée | Écart à ±15 % ou explication |
-| 4 | Page « Comparer les systèmes d'élevage » (administrateur seulement) + bouton dans la barre latérale de la page Simulation | Moi | 1 à 2 jours | Page utilisable |
-| 5 | Réglages modifiables par l'administrateur : densité maximale, aération, renouvellement d'eau, prix des équipements, fourchettes biofloc et probiotique | Moi | 1 jour | Hypothèses visibles et modifiables |
-| 6 | Explications dans la page + section du Guide d'utilisation | Moi | une demi-journée | Page compréhensible |
-| 7 | Essai par vous sur 2 ou 3 scénarios réels ; corrections | **Vous**, puis moi | 1 semaine | Version prête |
-| 8 | Plus tard : confronter aux chiffres d'une vraie ferme RAS ou étang, si vous en avez | **Vous** | quand possible | Valeurs ajustées |
+| 0 | Décisions prises (densité propre à chaque système, pas de coûts, 5 systèmes) | Vous | fait | — |
+| 1 | Compléter le référentiel : densités, énergie, eau ; chaque valeur avec sa source ou « hypothèse » | Moi, puis **vous** pour relire | 1 à 2 jours | Tableau des valeurs validé |
+| 2 | Écrire le module de calcul `systemes.py` (5 colonnes, mêmes sorties) et ses tests | Moi | 1 à 2 jours | Calculs testés |
+| 3 | Contrôle : la méthode simple appliquée au biofloc doit retrouver le scénario X à ±15 % (aliment, kg récoltés) | Moi | une demi-journée | Confiance dans la méthode |
+| 4 | Page « Comparer les systèmes d'élevage » (administrateur seulement) + bouton dans la barre latérale | Moi | 1 jour | Page utilisable |
+| 5 | Encadrés « Conduite et points d'attention » en mots simples pour chaque système | Moi, puis **vous** pour relire | une demi-journée | Conseils clairs |
+| 6 | Section dans le Guide d'utilisation, tests complets | Moi | une demi-journée | Prêt |
+| 7 | Essai par vous sur 2 ou 3 scénarios ; corrections | **Vous**, puis moi | 1 semaine | Version validée |
 
-Au total, il faut environ **6 à 8 jours de travail de mon côté**, plus vos relectures.
+Au total : environ **4 à 6 jours de travail de mon côté**, plus vos relectures.
 
 ## 5. Ce que la page montrera
 
-1. **En haut** : le scénario X choisi, et les hypothèses communes (poissons, durée, température, prix).
-2. **Tableau principal** : une colonne par système, une ligne par résultat. Le meilleur de chaque ligne
-   est mis en évidence.
-3. **Graphiques** : poids moyen, biomasse, eau consommée cumulée, marge cumulée.
-4. **Effet du biofloc et du probiotique** : pour chaque système, le résultat **sans** et **avec**
-   probiotique, en fourchette. Pour le biofloc, la part de l'aliment économisée grâce au floc.
-5. **Risques** : panne d'aération, maladie, coût de l'énergie, besoin en eau, compétences.
-6. **Ce que le calcul ne prend pas en compte**, écrit en clair.
+1. Le choix du scénario X, parmi les résultats biofloc déjà enregistrés.
+2. **Tableau** : 5 colonnes (Biofloc, RAS aéré, RAS non aéré, Étang aéré, Étang non aéré) ;
+   lignes :
+   - densité à la récolte (kg/m³) ;
+   - rendement (t/ha) ;
+   - poids final ;
+   - kg récoltés ;
+   - aliment (kg et kg/kg) ;
+   - électricité (kWh et kWh/kg) ;
+   - eau (m³ et m³/kg).
+3. **Graphiques** : un graphique par grandeur, chacun sur sa propre ligne, comme pour les autres
+   pages. Grandeurs : rendement, aliment par kg, électricité par kg, eau par kg.
+4. **Encadrés « Conduite et points d'attention »**, un par système, en mots simples.
+5. **Ce que le calcul ne prend pas en compte**, écrit en clair.
 
-## 6. Décisions à prendre par vous (étape 0)
+## 6. Limites
 
-1. **Même nombre de poissons** dans chaque système, ou **même surface ou volume** ? Je propose le même
-   nombre de poissons : c'est plus simple à comprendre, et chaque système est dimensionné en
-   conséquence (surface d'étang, taille du biofiltre…).
-2. **Étang** : faut-il un seul type d'étang (aéré), ou les deux (aéré et non aéré) ? Je propose les deux.
-3. **Coûts d'équipement** (investissement) : les inclure dans la marge (amortis sur X ans) ou les montrer
-   à part ? Je propose de les montrer à part **et** une marge « après amortissement ».
-4. **Qui voit la page** : administrateur seulement, comme demandé. Faut-il l'ouvrir aussi aux chercheurs
-   plus tard ?
-
-## 7. Limites (à garder en tête)
-
-- C'est une **aide à la décision**, pas une prévision précise. Les écarts entre systèmes sont plus
-  fiables que les valeurs absolues.
-- Les effets du probiotique varient beaucoup selon la souche, la dose et l'eau : on montre une
-  fourchette.
-- L'étang dépend du climat, du sol et de la nourriture naturelle. Ces éléments sont simplifiés.
-- Le RAS dépend énormément de la conception et de la compétence de l'équipe ; une panne coûte très cher.
+- C'est une **aide à la décision**. Les écarts entre systèmes comptent plus que les chiffres exacts.
+- Les densités permises varient beaucoup selon la conception, l'oxygène et le savoir-faire. On
+  montre une fourchette.
+- Les chiffres d'énergie publiés viennent de systèmes très différents. Certains sont donnés par des
+  vendeurs de matériel : ils sont signalés comme tels.
