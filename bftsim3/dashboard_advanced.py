@@ -14,6 +14,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import sys
 from datetime import date, datetime, timedelta
 from dataclasses import fields, is_dataclass, replace
@@ -35,7 +36,7 @@ from bftsim3.advisor import FarmCheckInput, audit_farm_observations
 from bftsim3 import catalogue as cat
 from bftsim3 import comparaison as cmp
 from bftsim3 import admin, aliments, calage, comptes, etudes, ferme, fiches, jobs, journal_eco, libelles
-from bftsim3 import sondes, suivi
+from bftsim3 import guide, sondes, suivi
 from bftsim3 import resultats as sims
 from bftsim3 import store
 from bftsim3 import terrain
@@ -1928,33 +1929,75 @@ MODES_CARBONE = {
 _ACTION_LABELS = libelles.ACTIONS
 
 
+def _journal_actions(detail: pd.DataFrame) -> None:
+    """Résumé par type, journal allégé (une ligne par jour) ou complet, et détail d'une action."""
+    quantites = [c for c in ("eau (m³)", "boues retirées (kg MS)", "produit (g)",
+                             "quantité (kg)", "phosphore (g P)", "floc ajouté (kg MS)")
+                 if c in detail]
+    resume = (detail.groupby("action")
+              .agg(**{"nombre": ("jour", "size"), "premier jour": ("jour", "min"),
+                      "dernier jour": ("jour", "max"),
+                      "décidé par": ("décidé par", lambda s: ", ".join(sorted(set(s))))},
+                   **{f"total {c}": (c, lambda s: s.sum(min_count=1)) for c in quantites})
+              .reset_index().dropna(axis=1, how="all"))
+    with _panel("Résumé des actions", "Une ligne par type d'action : combien de fois, quand, "
+                "qui l'a décidée et les quantités totales du cycle."):
+        st.dataframe(resume, hide_index=True, width="stretch",
+                     column_config={c: st.column_config.NumberColumn(format="%.4g")
+                                    for c in resume.columns if c.startswith(("total", "premier",
+                                                                             "dernier"))})
+
+    types = sorted(detail["action"].unique())
+    c1, c2 = st.columns([3, 2])
+    choix = c1.multiselect("Actions à voir", types, default=types, key="act_types",
+                           help="Choisissez seulement les actions qui vous intéressent.")
+    vue_jour = c2.segmented_control(
+        "Présentation", ["Une ligne par jour", "Toutes les lignes"],
+        default="Une ligne par jour", key="act_vue",
+        help="« Une ligne par jour » additionne ce qui s'est passé dans la journée (le carbone "
+             "continu est noté plusieurs fois par jour). « Toutes les lignes » montre chaque "
+             "apport avec son heure.") != "Toutes les lignes"
+    sel = detail[detail["action"].isin(choix)]
+    vue = (libelles.actions_par_jour(sel) if vue_jour else sel).dropna(axis=1, how="all")
+    with _panel("Journal des actions", f"{len(vue)} ligne(s), dans l'ordre du temps. Jour 0 = "
+                "mise en eau ; « décidé par » dit qui a pris la décision."):
+        st.dataframe(vue, hide_index=True, width="stretch", height=360,
+                     column_config={"jour": st.column_config.NumberColumn(
+                         format="%d" if vue_jour else "%.2f")})
+        st.download_button("Télécharger ce journal (CSV)", _csv(vue), "journal_actions.csv",
+                           "text/csv", icon=":material/download:", key="act_csv")
+
+    st.markdown("**Détail d'une action**")
+    act = st.selectbox("Action à détailler", types, index=None, key="act_detail",
+                       placeholder="Choisir une action pour voir tout son détail")
+    if act is None:
+        return
+    lignes = detail[detail["action"] == act].dropna(axis=1, how="all")
+    code = libelles.CODE_ACTION.get(act, "")
+    st.info(f"**Pourquoi ?** {libelles.POURQUOI.get(code, 'Action du moteur.')}",
+            icon=":material/lightbulb:")
+    with st.container(horizontal=True):
+        st.metric("Nombre de fois", len(lignes), border=True)
+        st.metric("Premier jour", f"{lignes['jour'].min():.1f}", border=True)
+        st.metric("Dernier jour", f"{lignes['jour'].max():.1f}", border=True)
+        st.metric("Décidé par", ", ".join(sorted(set(lignes["décidé par"]))), border=True)
+    qte = next((c for c in quantites if c in lignes), None)
+    if qte is not None:
+        par_jour = (lignes.assign(j=lignes["jour"].astype(float).floordiv(1).astype(int))
+                    .groupby("j")[qte].sum().reset_index())
+        _bar_chart(par_jour.rename(columns={"j": "jour"}), "jour", qte,
+                   f"{act} : {qte} par jour", height=260, fmt="%,.3g")
+    with _panel(f"Toutes les lignes « {act} »", f"{len(lignes)} ligne(s)."):
+        st.dataframe(lignes, hide_index=True, width="stretch", height=300)
+
+
 def _actions(d: dict[str, Any]) -> None:
     """Toutes les actions datées du cycle et les décisions continues du pilote."""
-    acts = libelles.actions_fr(d["actions"])
-    if acts.empty:
+    detail = libelles.actions_detaillees(d["actions"])
+    if detail.empty:
         st.info("Aucune action pendant ce cycle.", icon=":material/info:")
     else:
-        resume = (acts.groupby("action")
-                  .agg(**{"nombre": ("jour", "size"), "premier jour": ("jour", "min"),
-                          "dernier jour": ("jour", "max")})
-                  .reset_index())
-        for col, lab in (("eau (m³)", "eau totale (m³)"),
-                         ("boues retirées (kg MS)", "boues retirées (kg MS)"),
-                         ("produit (g)", "produit total (g)"), ("quantité (kg)", "quantité (kg)"),
-                         ("phosphore (g P)", "phosphore (g P)")):
-            if col in acts:
-                resume = resume.merge(acts.groupby("action")[col].sum(min_count=1)
-                                      .rename(lab).reset_index(), on="action", how="left")
-        with _panel("Résumé des actions", "Nombre, période et quantités totales par type d'action."):
-            st.dataframe(resume, hide_index=True, width="stretch")
-        kinds = sorted(acts["action"].unique())
-        choix = st.multiselect("Types d'action à afficher", kinds, default=kinds)
-        vue = acts[acts["action"].isin(choix)].dropna(axis=1, how="all")
-        with _panel("Journal complet", f"{len(vue)} actions, dans l'ordre du temps."):
-            st.dataframe(vue, hide_index=True, width="stretch", height=360)
-            st.download_button("Télécharger le journal (CSV)",
-                               vue.to_csv(index=False, sep=";").encode("utf-8-sig"),
-                               "journal_actions.csv", "text/csv", icon=":material/download:")
+        _journal_actions(detail)
     pil = d.get("pilot") or {}
     if pil and len(pil.get("feed_frac", [])) == len(d["t"]):
         dfp = pd.DataFrame({"t": d["t"], "ration": pil["feed_frac"], "o2": pil["do_cible"],
@@ -2433,6 +2476,35 @@ def _colonnes_fr(df: pd.DataFrame) -> pd.DataFrame:
     return df.rename(columns=_COLONNES_FR)
 
 
+def _guide_page() -> None:
+    """Référence en mots simples : rôles, pages, actions, pilote, bonnes pratiques, lexique."""
+    st.title("Guide d'utilisation", icon=":material/help:", anchor=False)
+    st.caption("Tout ce qu'il faut pour utiliser l'application, en mots simples. Ouvrez une "
+               "partie, ou cherchez un mot. Le même guide se télécharge en page HTML pour le "
+               "lire hors ligne ou l'imprimer.")
+    parties = guide.sections()
+    c1, c2 = st.columns([3, 1], vertical_alignment="bottom")
+    mot = c1.text_input("Chercher dans le guide", placeholder="Ex. purge, FCR, calage, pilote…",
+                        key="guide_mot").strip().lower()
+    c2.download_button("Télécharger (HTML)", guide.en_html(), "guide_bftsim.html",
+                       "text/html", icon=":material/download:", width="stretch")
+    if mot:
+        trouve = False
+        for titre, corps in parties:
+            blocs = [b for b in re.split(r"\n(?=### )|\n\n", corps) if mot in b.lower()]
+            if blocs:
+                trouve = True
+                with st.container(border=True):
+                    st.markdown(f"**{titre}**")
+                    st.markdown("\n\n".join(blocs))
+        if not trouve:
+            st.info(f"« {mot} » n'apparaît pas dans le guide.", icon=":material/search_off:")
+        return
+    for k, (titre, corps) in enumerate(parties):
+        with st.expander(titre, expanded=k == 0):
+            st.markdown(corps)
+
+
 def _catalogue_page() -> None:
     """Tout ce qui est réglable, activable, enregistré ou produit par le simulateur."""
     st.title("Catalogue du simulateur", anchor=False)
@@ -2646,6 +2718,7 @@ def main() -> None:
             st.Page(_suivi_page, title="Suivi des bassins", icon=":material/monitor_heart:"),
         ] if "comparer" in droits else []),
         "Documentation": [
+            st.Page(_guide_page, title="Guide d'utilisation", icon=":material/help:"),
             st.Page(_catalogue_page, title="Catalogue", icon=":material/menu_book:"),
         ],
     }

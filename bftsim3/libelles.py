@@ -79,3 +79,80 @@ ETATS = {
     "WIND": "Vent (réservé)", "AER_MULT": "Aération disponible (part)",
     "XF": "Fibres et fèces non digestibles (g DCO/m³)",
 }
+
+
+# Qui a décidé chaque action, et pourquoi elle a lieu (vue de détail).
+ORIGINES = ("noté par la ferme", "pilote (dosage continu)", "règle automatique du scénario",
+            "démarrage du cycle", "événement programmé (test)")
+
+POURQUOI = {
+    "carbon": "Nourrir les bactéries du floc pour qu'elles transforment l'ammoniac des "
+              "poissons en floc. Continu : un peu en permanence, freiné par le pilote quand "
+              "l'oxygène baisse ou que les MES sont trop hautes. Une fois par jour : dose "
+              "calculée sur l'ammoniac de la veille. Seuil TAN : seulement si le TAN dépasse "
+              "le seuil choisi.",
+    "purge": "Retirer du floc en suspension quand les MES dépassent la cible : trop de floc "
+             "bouche les branchies et consomme l'oxygène.",
+    "sludge_drain": "Vider la boue tombée au fond quand elle dépasse le seuil : sinon elle "
+                    "pourrit, consomme l'oxygène et peut produire du H2S. Le curage sort aussi "
+                    "de l'eau (boue liquide).",
+    "exchange": "Remplacer une partie de l'eau quand le nitrate (NO3) dépasse le seuil.",
+    "salt": "Ajouter du sel quand le nitrite (NO2) monte : le chlorure protège les poissons "
+            "de la toxicité du nitrite.",
+    "po4_dose": "Ajouter du phosphore quand le phosphate (PO4) descend sous le minimum : les "
+                "bactéries en ont besoin pour pousser.",
+    "bicarbonate": "Remonter l'alcalinité et le pH (apport noté par la ferme et rejoué).",
+    "probiotic": "Dose de probiotique programmée tous les X jours.",
+    "floc_seed": "Ensemencer le bassin en floc au démarrage pour que les bactéries "
+                 "s'installent plus vite.",
+    "outage": "Panne d'aération simulée pour tester la résistance du bassin.",
+}
+
+
+CODE_ACTION = {v: k for k, v in ACTIONS.items()}
+
+
+def origine(a: dict[str, Any]) -> str:
+    """Qui a décidé l'action : la ferme (rejeu), le pilote, une règle du scénario…"""
+    kind = a.get("kind")
+    if a.get("rejeu") == 1.0:
+        return ORIGINES[0]
+    if kind == "carbon":
+        return ORIGINES[1] if a.get("mode") in (None, "continu") or pd.isna(a.get("mode")) \
+            else ORIGINES[2]
+    if kind == "floc_seed":
+        return ORIGINES[3]
+    if kind == "outage":
+        return ORIGINES[4]
+    return ORIGINES[2]
+
+
+_SOMMES = ("produit (g)", "carbone apporté (g DCO)", "quantité (kg)", "eau (m³)",
+           "boues retirées (kg MS)", "floc ajouté (kg MS)", "phosphore (g P)")
+
+
+def actions_detaillees(actions: list[dict[str, Any]]) -> pd.DataFrame:
+    """Journal complet en français, avec la colonne « décidé par »."""
+    df = actions_fr(actions)
+    if df.empty:
+        return df
+    df.insert(2, "décidé par", [origine(a) for a in sorted(
+        (dict(x) for x in actions), key=lambda x: x["t_d"])])
+    return df.drop(columns=["noté par la ferme"], errors="ignore")
+
+
+def actions_par_jour(detail: pd.DataFrame) -> pd.DataFrame:
+    """Une ligne par jour, par action et par origine : nombre et quantités du jour."""
+    if detail.empty:
+        return detail
+    df = detail.assign(jour=detail["jour"].astype(float).floordiv(1).astype(int))
+    cles = ["jour", "action", "décidé par"]
+    if "produit" in df:
+        df["produit"] = df["produit"].fillna("")
+        cles.append("produit")
+    sommes = [c for c in _SOMMES if c in df]
+    out = (df.groupby(cles, sort=True)
+           .agg(**{"fois dans la journée": ("action", "size")},
+                **{c: (c, lambda s: s.sum(min_count=1)) for c in sommes})
+           .reset_index())
+    return out.dropna(axis=1, how="all")

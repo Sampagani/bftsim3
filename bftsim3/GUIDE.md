@@ -1,0 +1,248 @@
+# Guide d'utilisation de BFTSim
+
+Ce guide explique, avec des mots simples, tout ce qu'il faut pour utiliser l'application :
+les rôles, chaque page, les actions du bassin, les décisions du pilote, les bonnes
+pratiques et les mots techniques.
+
+## 1. Pour commencer
+
+**BFTSim, c'est quoi ?** Un simulateur d'élevage de tilapia en biofloc. Il calcule jour après
+jour ce qui se passe dans un bassin : croissance des poissons, oxygène, ammoniac, nitrite,
+floc, boues, coûts et marge. Il sert à **tester une conduite avant de la faire** et à
+**suivre les vrais bassins** avec les mesures de terrain.
+
+**Les trois rôles**
+
+| Rôle | Ce qu'il peut faire |
+|---|---|
+| Opérateur (fermier) | Simuler, noter les mesures de terrain, voir ses résultats et la check-list |
+| Chercheur | Tout ce que fait l'opérateur, plus : réglages experts, enregistrer des scénarios, comparer, calage, sensibilité, optimisation, corriger les mesures |
+| Administrateur | Tout ce que fait le chercheur, plus : comptes, journal d'activité, fermes et app mobile, maintenance |
+
+**Parcours type**
+
+1. Le fermier note chaque jour ses mesures dans **Saisie terrain** (ou dans l'app mobile).
+2. Il les relit dans **Mesures** et fait sa tournée avec la **Check-list terrain**.
+3. Le chercheur prépare des **scénarios** dans **Simulation** et les met côte à côte dans
+   **Comparer des scénarios**.
+4. Quand assez de mesures existent, le chercheur fait un **Calage** pour que le modèle colle
+   au vrai bassin.
+5. Le modèle calé sert ensuite à prévoir le cycle suivant.
+
+**Règle d'or** : tant que le modèle n'est pas calé sur vos mesures, fiez-vous aux
+**écarts entre scénarios**, pas aux valeurs absolues.
+
+## 2. Les pages, une par une
+
+### Simulation (menu Bassin)
+
+- **À quoi ça sert** : simuler un cycle complet d'élevage avec les réglages de la barre
+  latérale (durée, poissons, aliment, carbone, aération, pilote…).
+- **Comment** : choisir un scénario, régler, cliquer **Lancer la simulation**, vérifier les
+  prix dans la fenêtre qui s'ouvre, puis lire les onglets de résultats.
+- **Où sont les résultats** : onglets Synthèse, Production, Oxygène, Eau & azote,
+  Floc & solides, Actions, Audit, Terrain, Export. Chaque résultat est enregistré
+  automatiquement.
+- **Bon réflexe** : enregistrer le scénario modifié avant de le lancer (un scénario modifié
+  mais non enregistré ne se lance pas), et ne changer qu'une chose à la fois.
+
+### Saisie terrain (menu Bassin)
+
+- **À quoi ça sert** : noter ce qui a été mesuré et fait au bassin, jour par jour.
+- **Comment** : choisir le bassin et le jour, remplir **seulement** ce qui a été mesuré. Une
+  case vide n'est pas enregistrée ; ressaisir une valeur le même jour remplace l'ancienne.
+  On peut aussi importer un fichier CSV ou Excel, ou des relevés de sonde.
+- **Bon réflexe** : noter l'aliment distribué **tous les jours** ; c'est la donnée la plus
+  importante pour le calage.
+
+### Résultats enregistrés (menu Bassin)
+
+- **À quoi ça sert** : retrouver toutes les simulations déjà faites, même après avoir fermé
+  l'application.
+- **Comment** : cocher **une** ligne pour rouvrir un résultat, ou **2 à 4** lignes pour les
+  comparer, sans recalcul.
+- **Qui voit quoi** : l'opérateur voit ses propres résultats ; chercheur et administrateur
+  les voient tous.
+
+### Journal économique (menu Bassin)
+
+- **À quoi ça sert** : garder une trace de chaque calcul avec ses prix, sa monnaie, ses
+  aliments et ses résultats économiques. Il ne s'efface pas depuis l'écran.
+
+### Mesures (menu Bassin)
+
+- **À quoi ça sert** : relire tout ce qui a été noté pour un bassin : fiche du bassin,
+  chiffres clés, courbes avec seuils d'alerte, relevés sur 24 h, tableau, et données prêtes
+  pour le calage.
+- **Bon réflexe** : remplir une fois la **fiche du bassin** (date de mise en eau, volume,
+  nombre de poissons). Sans la date, le calage est impossible.
+
+### Check-list terrain (menu Bassin)
+
+- **À quoi ça sert** : un aide-mémoire pour la tournée. On coche ce qu'on voit (mousse,
+  odeur, branchies, refus d'aliment…) et les actions à faire s'affichent tout de suite.
+- **Attention** : rien n'y est enregistré et elle n'est liée à aucun bassin. Pour garder
+  une trace, notez dans Saisie terrain.
+
+### Comparer des scénarios (menu Recherche)
+
+- **À quoi ça sert** : mettre 2 à 4 scénarios côte à côte.
+- **Ce qu'on lit** : d'abord **les entrées qui changent** d'un scénario à l'autre, puis **les
+  résultats**, puis les courbes superposées.
+- **Variante** : un scénario dont on change une seule valeur, sans l'enregistrer.
+- **Bon réflexe** : un seul changement par scénario, sinon les effets se mélangent.
+
+### Sensibilité (menu Recherche)
+
+- **À quoi ça sert** : savoir quels réglages pèsent le plus sur un résultat (poids final,
+  marge…). Chaque réglage est mis au bas puis au haut de sa plage, les autres restant fixes.
+
+### Optimisation (menu Recherche)
+
+- **À quoi ça sert** : chercher la ration, l'oxygène visé et la MES cible qui donnent la
+  meilleure marge sans dépasser les limites sanitaires.
+- **Attention** : l'optimum est une **piste à tester**, pas une consigne, tant que le modèle
+  n'est pas calé.
+
+### Calage (menu Recherche)
+
+- **À quoi ça sert** : ajuster quelques réglages mal connus pour que le modèle colle aux
+  mesures d'un vrai bassin.
+- **Comment** : choisir le bassin, le scénario de départ et les blocs, dans l'ordre :
+  croissance (pesées), nitrification (TAN, NO2, NO3), solides (MES). Lancer, puis lire
+  l'onglet Résultats.
+- **Expérience jumelle** : un test de l'outil avec de fausses mesures, pour savoir si un
+  protocole de mesures suffit avant de le faire sur le terrain.
+- **Fiche de calage** : elle fige les valeurs trouvées. Elle ne devient « validée » qu'après
+  avoir bien prévu un autre cycle sans être recalée.
+
+### Calculs (menu Recherche)
+
+- **À quoi ça sert** : suivre les calculs longs (calage, sensibilité, optimisation). Ils
+  tournent en arrière-plan : on peut fermer la page pendant le calcul.
+
+### Suivi des bassins (menu Fermes)
+
+- **À quoi ça sert** : voir d'un coup d'œil l'état de tous les bassins. Rouge = une mesure
+  récente dépasse un seuil d'alerte. Orange = saisie en retard, pesée ou aliment loin du
+  plan.
+
+### Catalogue (menu Documentation)
+
+- **À quoi ça sert** : la liste de tous les paramètres du modèle, avec leur rôle, leur plage
+  et leur effet mesuré. Pour les chercheurs.
+
+### Administration (administrateur seulement)
+
+- **Comptes et rôles** : créer les comptes et donner les rôles.
+- **Journal d'activité** : qui a fait quoi et quand (connexions, simulations, calculs,
+  suppressions).
+- **Fermes et app mobile** : créer les fermes et les codes d'accès de l'app des éleveurs.
+- **Maintenance** : sauvegardes et état de la base.
+
+## 3. Les actions du bassin
+
+Une **action** est un apport ou une intervention ponctuelle sur le bassin. On les voit dans
+l'onglet **Actions** d'une simulation : un résumé par type, un journal (une ligne par jour
+ou toutes les lignes) et le détail d'une action choisie. La colonne **« décidé par »** dit
+qui a pris la décision.
+
+| Action | Ce que c'est | Pourquoi | Qui décide |
+|---|---|---|---|
+| Carbone | Mélasse, farine, son de blé ou de riz ajouté à l'eau | Nourrir les bactéries du floc, qui transforment l'ammoniac en floc | Le pilote (continu), une règle du scénario (une fois par jour, ou si le TAN dépasse un seuil), ou la ferme |
+| Purge des boues | Retirer du floc en suspension | Les MES dépassent la cible : trop de floc gêne les branchies et consomme l'oxygène | Règle du scénario, ou la ferme |
+| Curage du sédiment | Vider la boue tombée au fond | La boue dépasse le seuil : elle pourrit et peut produire du H2S. Le curage sort aussi de l'eau | Règle du scénario, ou la ferme |
+| Échange d'eau | Remplacer une partie de l'eau | Le nitrate (NO3) dépasse le seuil | Règle du scénario, ou la ferme |
+| Salage | Ajouter du sel | Le nitrite (NO2) monte : le chlorure protège les poissons | Règle du scénario, ou la ferme |
+| Apport de phosphore | Ajouter du phosphore | Le phosphate (PO4) est trop bas pour les bactéries | Règle du scénario, ou la ferme |
+| Bicarbonate | Ajouter du bicarbonate de soude | Remonter l'alcalinité et le pH | La ferme (noté et rejoué) |
+| Probiotique | Dose de probiotique | Programme du scénario, tous les X jours | Règle du scénario |
+| Ensemencement en floc | Floc ajouté au départ | Les bactéries s'installent plus vite | Démarrage du cycle |
+| Panne d'aération | Aération coupée ou réduite | Tester la résistance du bassin | Événement programmé (test) |
+
+**Pourquoi beaucoup de lignes ?** En mode continu, le carbone est noté plusieurs fois par
+jour. La présentation « Une ligne par jour » additionne ce qui s'est passé dans la journée.
+
+## 4. Les décisions du pilote
+
+Le **pilote** est un régulateur automatique, comme un éleveur attentif qui ajuste en
+permanence. Ses décisions ne sont pas des actions ponctuelles : elles changent tout le
+temps et se voient en **courbes** sous le journal, dans l'onglet Actions.
+
+- **Ration** : la part de la table d'alimentation réellement donnée. Le pilote la baisse
+  quand l'oxygène est bas, que l'ammoniac libre (NH3) est toxique, que le nitrite est haut
+  ou que le floc est trop chargé. Il ne descend jamais sous la **ration plancher**.
+- **Oxygène visé** : la teneur en oxygène que l'aération cherche à tenir.
+- **Carbone autorisé** : la part du carbone continu permise. Elle baisse quand l'oxygène
+  manque ou que les MES sont trop hautes.
+- **FCR cible max** : au-delà, le diagnostic signale que l'aliment est mal valorisé.
+
+Sans pilote, la ration suit la table et le carbone suit sa règle, sans tenir compte de
+l'état de l'eau. Pour voir son effet, comparez le même scénario avec et sans pilote.
+
+## 5. Bonnes pratiques de conduite (repères)
+
+Les seuils d'alerte de l'application :
+
+| Mesure | Repère | Que faire |
+|---|---|---|
+| Oxygène (O2) | pas sous 3 mg/L | Renforcer l'aération, réduire l'aliment |
+| Nitrite (NO2) | pas au-dessus de 2 mg N/L | Réduire l'aliment, saler |
+| Ammoniac libre (NH3) | pas au-dessus de 0,08 mg N/L | Couper la ration, ajouter du carbone, surveiller le pH |
+| MES | pas au-dessus de 550 mg/L | Purger |
+| Cône Imhoff | pas au-dessus de 50 mL/L | Purger |
+| Alcalinité | pas sous 80 mg CaCO3/L | Ajouter du bicarbonate |
+| Phosphate (PO4) | pas sous 0,05 mg P/L | Ajouter du phosphore |
+| CO2 | pas au-dessus de 20 mg/L | Renforcer l'aération ou le dégazage |
+
+**Au quotidien**
+
+1. Mesurer O2, température et pH chaque jour ; TAN et NO2 au moins 3 fois par semaine.
+2. Noter l'aliment distribué chaque jour.
+3. Peser un échantillon de poissons toutes les 2 semaines.
+4. Mesurer les MES (ou le cône Imhoff) au moins une fois par semaine.
+5. Noter toutes les interventions : carbone, purge, curage, eau changée, sel, bicarbonate.
+6. Faire la tournée avec la Check-list terrain.
+
+## 6. Bonnes pratiques avec l'application
+
+1. **Une seule chose à la fois** : un scénario = un changement par rapport à la référence.
+2. **Enregistrer** les scénarios avant de les lancer, avec un nom clair.
+3. **Comparer** plutôt que lire un chiffre seul, tant que le modèle n'est pas calé.
+4. **Noter tout** dans Saisie terrain, même ce qui semble sans importance : le calage rejoue
+   ce qui est noté, et un jour non noté compte comme « rien fait ».
+5. **Ne pas supprimer** de mesures sans raison : chaque suppression est notée au journal.
+6. **Télécharger** les tableaux (CSV) pour les garder ou les partager.
+
+## 7. Mots techniques
+
+| Mot | Sens simple |
+|---|---|
+| Biofloc | Élevage où des bactéries en flocons (le floc) nettoient l'eau et servent de nourriture |
+| Floc | Petits amas de bactéries et de matière organique en suspension dans l'eau |
+| TAN | Azote ammoniacal total : l'ammoniac rejeté par les poissons |
+| NH3 libre | La partie toxique de l'ammoniac ; elle augmente avec le pH et la température |
+| NO2 (nitrite) | Produit de la transformation de l'ammoniac ; toxique en excès |
+| NO3 (nitrate) | Produit final, peu toxique ; s'accumule et se retire par échange d'eau |
+| Nitrification | Transformation par des bactéries de l'ammoniac en nitrite puis en nitrate |
+| MES | Matières en suspension : la quantité de floc et de particules dans l'eau (mg/L) |
+| Cône Imhoff | Cône gradué : volume de floc déposé en 15 à 20 minutes (mL/L) |
+| Boue, sédiment | Matière tombée au fond du bassin |
+| Purge | Retirer du floc en suspension |
+| Curage | Vider la boue du fond |
+| Alcalinité | Capacité de l'eau à garder un pH stable |
+| C:N (ratio) | Quantité de carbone ajoutée pour chaque gramme d'azote à traiter |
+| DCO | Demande chimique en oxygène : façon de mesurer la matière organique |
+| MS | Matière sèche |
+| FCR | Indice de conversion : kg d'aliment pour 1 kg de poisson produit (plus bas = mieux) |
+| Ration, table d'alimentation | Quantité d'aliment par jour selon le poids des poissons |
+| Pilote | Régulateur automatique de la ration, de l'oxygène visé et du carbone |
+| Scénario | Ensemble de réglages enregistré sous un nom |
+| Variante | Scénario dont on change une seule valeur, sans l'enregistrer |
+| Calage | Ajuster le modèle pour qu'il colle aux mesures d'un vrai bassin |
+| Expérience jumelle | Test du calage sur de fausses mesures fabriquées par le modèle |
+| Fiche de calage | Valeurs calées figées, avec leur version et leur statut |
+| RMSE | Erreur moyenne entre le modèle et les mesures (plus petit = mieux) |
+| Probiotique | Bactéries utiles ajoutées à l'eau |
+| kLa | Puissance d'aération : vitesse à laquelle l'oxygène entre dans l'eau |
+| Rejeu | Le modèle refait exactement ce que la ferme a noté |
