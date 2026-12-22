@@ -6,8 +6,10 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { clientRequetes, optionsPersistance } from '@/requetes';
 import { SessionProvider, useSession } from '@/session';
 import { EcranErreur } from '@/ui/erreur';
 import { ToastProvider } from '@/ui/toast';
@@ -76,11 +78,13 @@ export default function Racine() {
   if (!chargees && !erreur) return null;
   return (
     <SafeAreaProvider>
-      <SessionProvider>
-        <ToastProvider>
-          <Pile />
-        </ToastProvider>
-      </SessionProvider>
+      <PersistQueryClientProvider client={clientRequetes} persistOptions={optionsPersistance}>
+        <SessionProvider>
+          <ToastProvider>
+            <Pile />
+          </ToastProvider>
+        </SessionProvider>
+      </PersistQueryClientProvider>
     </SafeAreaProvider>
   );
 }

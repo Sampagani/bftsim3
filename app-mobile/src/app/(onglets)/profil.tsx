@@ -9,7 +9,8 @@ import { Linking, Pressable, Text, View } from 'react-native';
 import { messageErreur } from '@/lib/erreurs';
 import { lireNombre } from '@/lib/format';
 import { numeroLisible } from '@/lib/telephone';
-import { adresse as adresseServeur, lireAvecCache, Moi } from '@/api';
+import { adresse as adresseServeur, Moi } from '@/api';
+import { useLecture } from '@/lecture';
 import { adresseDe, fx, usePositionAuto } from '@/position';
 import { useSession } from '@/session';
 import {
@@ -47,14 +48,10 @@ export default function ProfilEcran() {
 /** Connexion par code d'accès : pas de compte, donc pas de profil ; la ferme vient du serveur. */
 function ProfilCode() {
   const c = useCouleurs();
-  const { cfg, attente, deconnecter } = useSession();
-  const [moi, setMoi] = useState<Moi | null>(null);
+  const { cfg, compteJournal, deconnecter } = useSession();
+  const moi = useLecture<Moi>('/moi').donnees;
+  const attente = compteJournal.attente + compteJournal.refus;
   const [sortie, setSortie] = useState(false);
-  useFocusEffect(
-    useCallback(() => {
-      if (cfg) lireAvecCache<Moi>(cfg, '/moi').then((m) => setMoi(m.donnees)).catch(() => undefined);
-    }, [cfg]),
-  );
   if (!cfg) return null;
   return (
     <Ecran titre="Profil">
@@ -77,7 +74,7 @@ function ProfilCode() {
       <Button testID="profil-sortie" genre="secondaire" titre="Changer de code d’accès" icone={<I.Sortie couleur={c.onSurface} taille={18} />} onPress={() => setSortie(true)} />
       <ConfirmerSortie
         visible={sortie}
-        attente={attente.length}
+        attente={attente}
         google={false}
         onAnnuler={() => setSortie(false)}
         onConfirmer={async () => {
@@ -91,7 +88,8 @@ function ProfilCode() {
 
 function ProfilGoogle() {
   const c = useCouleurs();
-  const { cfg, deconnecter, attente, role, choisirRole, supprimerCompte } = useSession();
+  const { cfg, deconnecter, compteJournal, role, choisirRole, supprimerCompte } = useSession();
+  const attente = compteJournal.attente + compteJournal.refus;
   const [dialogue, setDialogue] = useState<'sortie' | 'suppression' | null>(null);
   const [email, setEmail] = useState('');
   const [profil, setProfil] = useState<Profil | null>(null);
@@ -364,7 +362,7 @@ function ProfilGoogle() {
       ) : null}
       <ConfirmerSortie
         visible={dialogue === 'sortie'}
-        attente={attente.length}
+        attente={attente}
         google
         onAnnuler={() => setDialogue(null)}
         onConfirmer={async () => {
@@ -383,7 +381,7 @@ function ProfilGoogle() {
         onConfirmer={() => faire('suppression', async () => {
           await supprimerCompte();
         }).finally(() => setDialogue(null))}>
-        {`Votre profil, votre téléphone, votre photo et votre lien avec la ferme seront effacés. Les bassins, les mesures et les photos de la ferme restent à la ferme.${attente.length ? ` ${attente.length} saisie(s) pas encore envoyée(s) seront perdues.` : ''} Cette action ne peut pas être annulée.`}
+        {`Votre profil, votre téléphone, votre photo et votre lien avec la ferme seront effacés. Les bassins, les mesures et les photos de la ferme restent à la ferme.${attente ? ` ${attente} saisie(s) pas encore envoyée(s) seront perdues.` : ''} Cette action ne peut pas être annulée.`}
       </Confirmer>
     </Ecran>
   );

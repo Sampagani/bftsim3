@@ -10,6 +10,8 @@ Noms utilisés par les flux Maestro (`maestro/`) et les tests. Les renommer cass
 | Onglets | `onglet-journee`, `onglet-bassins`, `onglet-outils`, `onglet-profil` ; chercheur : `onglet-projets`, `onglet-donnees`, `onglet-simulations` |
 | Profil | `profil-sortie` (code : changer de code), `profil-role-eleveur`, `profil-role-technicien`, `profil-role-chercheur`, `profil-sortie`, `profil-supprimer`, `suppression-confirmer`, `suppression-annuler` |
 | Déconnexion | `sortie-confirmer`, `sortie-annuler` |
+| Bandeau du journal | `journal-attente`, `journal-envoyer`, `journal-refus`, `journal-corriger`, `journal-abandonner` |
+| Bassin, jour | `mesure-<clé>` (un champ par mesure), `jour-enregistrer` |
 
 Règle : `Button`, `Choix` et `Confirmer` acceptent `testID` ; `Choix` et `Confirmer` le
 déclinent (`<testID>-<clé>`, `<testID>-confirmer`, `<testID>-annuler`).

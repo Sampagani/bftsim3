@@ -1,11 +1,17 @@
-/* Squelette d'un écran : barre du haut, bandeau réseau, contenu qui défile. */
-import { ReactNode } from 'react';
+/* Squelette d'un écran : barre du haut, bandeau du journal (réseau, attente, refus), contenu qui défile. */
+import { useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { ReactNode, useState } from 'react';
 import { KeyboardAvoidingView, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import type { ResumeBassin } from '../api';
+import { refusees } from '../lib/journal';
+import { cleLecture } from '../requetes';
 import { useSession } from '../session';
 import { espace } from '../theme';
-import { AppBar, Banner } from './composants';
+import { BandeauJournal } from './bandeauJournal';
+import { AppBar } from './composants';
 import { useCouleurs } from './theme';
 
 export function Ecran({ titre, retour, repere, droite, children, rafraichir, enRafraichissement }: {
@@ -19,17 +25,39 @@ export function Ecran({ titre, retour, repere, droite, children, rafraichir, enR
 }) {
   const c = useCouleurs();
   const bas = useSafeAreaInsets().bottom;
-  const { enLigne, attente } = useSession();
-  const enAttente = attente.filter((x) => !x.refus).length;
+  const { cfg, enLigne, journal, compteJournal, envoyerJournal, abandonner } = useSession();
+  const [envoi, setEnvoi] = useState(false);
+  // Noms des bassins : ceux du cache, sans relire le serveur pour le bandeau.
+  const client = useQueryClient();
+  const nom = (id: string) => {
+    const serveur = cfg?.serveur ?? '';
+    const liste = client.getQueryData<ResumeBassin[]>(cleLecture(serveur, '/bassins'));
+    return liste?.find((b) => b.bassin === id)?.nom ?? client.getQueryData<ResumeBassin>(cleLecture(serveur, `/bassins/${encodeURIComponent(id)}`))?.nom ?? id;
+  };
+  const refus = refusees(journal).map((e) => ({
+    uuid: e.uuid,
+    titre: `${nom(e.bassin)}, jour ${e.jour}`,
+    motif: e.refus ?? '',
+  }));
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
       <AppBar titre={titre} retour={retour} repere={repere} droite={droite} />
-      {!enLigne ? (
-        <Banner>
-          Hors ligne{enAttente ? ` : ${enAttente} saisie${enAttente > 1 ? 's' : ''} attend${enAttente > 1 ? 'ent' : ''} le réseau.` : ' : les saisies sont gardées sur le téléphone.'}
-        </Banner>
-      ) : enAttente ? (
-        <Banner>{enAttente} saisie{enAttente > 1 ? 's' : ''} en cours d’envoi.</Banner>
+      {cfg ? (
+        <BandeauJournal
+          enLigne={enLigne}
+          attente={compteJournal.attente}
+          refus={refus}
+          envoiEnCours={envoi}
+          onEnvoyer={async () => {
+            setEnvoi(true);
+            await envoyerJournal().finally(() => setEnvoi(false));
+          }}
+          onCorriger={(uuid) => {
+            const e = journal.find((x) => x.uuid === uuid);
+            if (e) router.push({ pathname: '/bassin/[id]', params: { id: e.bassin, j: String(e.jour) } });
+          }}
+          onAbandonner={abandonner}
+        />
       ) : null}
       {/* D04 : « padding » aussi sur Android : l'app est bord à bord, la fenêtre ne se redimensionne plus pour le clavier (guide Expo « Keyboard handling »). */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">

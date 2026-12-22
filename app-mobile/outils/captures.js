@@ -7,6 +7,8 @@ const path = require('path');
 const [, , sortie, code] = process.argv;
 const BASE = 'http://localhost:8081';
 const SERVEUR = 'http://localhost:8000';
+// CAPTURES_FILTRE=20- npm run captures -- essai : seulement les écrans dont le nom contient ce texte.
+const FILTRE = process.env.CAPTURES_FILTRE || '';
 
 // [fichier, route, connecté ?, hauteur (défaut 800), texte à toucher avant la capture, rôle forcé (dev)]
 // connecté : true (code d'accès), false, ou une adresse de serveur déjà réglée sans session.
@@ -35,18 +37,51 @@ const ECRANS = [
   ['17-suppression', '/dev/comptes', true, 800, 'Supprimer mon compte'],
   ['18-lien-autre-serveur', '/connexion?serveur=autre.exemple.dz&code=ABC123', 'http://localhost:8000'],
   ['19-serveur-injoignable', '/connexion?code=ABC123', 'http://localhost:9', 800, 'Se connecter avec le code'],
+  // Étape 5 (hors ligne) : scénarios, voir SCENARIOS plus bas.
+  ['20-hors-ligne-saisie', '/bassin/F1-BASSIN-NORD', true, 800, '#hors-ligne'],
+  ['21-retour-reseau', '/bassin/F1-BASSIN-NORD', true, 800, '#retour-reseau'],
+  ['22-refus', '/bassin/F1-BASSIN-NORD?j=40', true, 800, '#refus'],
+  ['23-refus-bassins', '/bassin/F1-BASSIN-NORD?j=40', true, 800, '#refus-puis-liste'],
+  ['24-cache-sans-serveur', '/bassins', true, 800, '#cache'],
 ];
+
+const attendre = (page, ms) => page.waitForTimeout(ms);
+async function saisir(page) {
+  await page.locator('[data-testid^="mesure-"]').first().fill('6');
+  await page.getByTestId('jour-enregistrer').click();
+  await attendre(page, 2500);
+}
+// « #nom » : scénario joué avant la capture (coupure réseau, refus du serveur…).
+const SCENARIOS = {
+  // Mode avion : la saisie entre au journal, le bandeau compte 1 saisie en attente.
+  'hors-ligne': async (page, ctx) => { await ctx.setOffline(true); await saisir(page); },
+  // Puis le réseau revient : envoi tout seul, plus rien en attente.
+  'retour-reseau': async (page, ctx) => { await ctx.setOffline(true); await saisir(page); await ctx.setOffline(false); await attendre(page, 5000); },
+  // Jour futur : le serveur refuse (422), le refus reste dans le bandeau avec ses deux actions.
+  'refus': async (page) => { await saisir(page); },
+  'refus-puis-liste': async (page) => { await saisir(page); await page.goto(BASE + '/bassins', { waitUntil: 'networkidle' }); await attendre(page, 2500); },
+  // Serveur injoignable après une première visite : la liste vient du cache gardé (F02).
+  'cache': async (page) => {
+    await attendre(page, 1500); // laisse le cache s'écrire (AsyncStorage, 1 s)
+    await page.route('http://localhost:8000/**', (r) => r.abort());
+    await page.reload({ waitUntil: 'networkidle' });
+    await attendre(page, 4000);
+  },
+};
 
 (async () => {
   const navigateur = await chromium.launch();
   const erreurs = [];
   for (const theme of ['clair', 'sombre']) {
-    for (const [nom, route, connecte, hauteur = 800, toucher, role] of ECRANS) {
+    for (const [nom, route, connecte, hauteur = 800, toucher, role] of ECRANS.filter(([n]) => FILTRE.split(',').some((f) => n.includes(f)))) {
       const ctx = await navigateur.newContext({
         viewport: { width: 360, height: hauteur }, deviceScaleFactor: 2,
         colorScheme: theme === 'sombre' ? 'dark' : 'light', locale: 'fr-FR',
       });
       await ctx.addInitScript(([connecte, serveur, code, role]) => {
+        // Une seule fois par onglet : un rechargement garde le cache et le journal (scénarios hors ligne).
+        if (sessionStorage.getItem('banc')) return;
+        sessionStorage.setItem('banc', '1');
         localStorage.clear();
         if (role) localStorage.setItem('bftsim.dev.role', role);
         localStorage.setItem('bftsim.accueil', '1');
@@ -64,9 +99,10 @@ const ECRANS = [
       await page.waitForTimeout(2500);
       if (toucher) {
         // « @Libellé » : bouton sans texte, trouvé par son libellé d'accessibilité.
-        if (toucher.startsWith('@')) await page.getByLabel(toucher.slice(1), { exact: true }).first().click();
+        if (toucher.startsWith('#')) await SCENARIOS[toucher.slice(1)](page, ctx);
+        else if (toucher.startsWith('@')) await page.getByLabel(toucher.slice(1), { exact: true }).first().click();
         else await page.getByText(toucher, { exact: true }).click();
-        await page.waitForTimeout(toucher.startsWith('Se connecter') ? 9500 : toucher.startsWith('@') ? 2500 : 900);
+        await page.waitForTimeout(toucher.startsWith('Se connecter') ? 9500 : toucher.startsWith('@') ? 2500 : toucher.startsWith('#') ? 300 : 900);
       }
       const fichier = path.join(sortie, `${nom}-${theme}.png`);
       await page.screenshot({ path: fichier, fullPage: true });

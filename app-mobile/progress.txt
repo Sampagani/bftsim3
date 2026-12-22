@@ -80,4 +80,9 @@ Prochaine étape : 4 (navigation par rôle : G01–G06 ; finir X01 = onglets che
             G06 maestro/onglets.yaml écrit, non lancé. Profil code (sans Google). Rôle forcé en dev : bftsim.dev.role.
             Barre d'onglets 72 + zone sûre (libellé coupé corrigé). Jest 52 verts, captures docs/captures/etape-4.
             Non vérifié : retour Android, uri-scheme, zone sûre gestuelle, Maestro.
-Prochaine étape : 5 (hors ligne : F01–F08, B06, B08).
+Étape 5 (hors ligne) faite 22/12 : TanStack Query (cache persistant, useLecture), journal en ajout seul
+            (SQLite natif, JSON en web), reprise de l'ancienne file (F05), envoi au retour réseau / premier plan /
+            bouton / chaque minute, refus 422 avec Corriger et Abandonner, bandeau Ecran. Serveur : CORS accepte
+            Idempotency-Key. Jest 68 verts, captures docs/captures/etape-5 (20–24). Doc : docs/HORS_LIGNE.md.
+            Non vérifié : SQLite natif, mode avion réel, AppState et NetInfo sur téléphone.
+Prochaine étape : 6 (Ma journée : H01–H08).

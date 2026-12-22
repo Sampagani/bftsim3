@@ -1,22 +1,28 @@
 /* Session de l'éleveur : adresse du serveur, code d'accès ou compte Google, profil et rôle,
- * état du réseau, et file des saisies faites hors réseau (elles partent toutes seules quand le
- * réseau revient). La garde de routes du `_layout.tsx` lit `cfg` et `relie` (B04). */
+ * état du réseau, et journal des saisies (F04–F08) : chaque saisie y entre d'abord, puis part
+ * au serveur tout de suite, au retour du réseau ou au retour au premier plan.
+ * La garde de routes du `_layout.tsx` lit `cfg` et `relie` (B04). */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import NetInfo from '@react-native-community/netinfo';
+import { randomUUID } from 'expo-crypto';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
-import { appel, COMPTE_NON_RELIE, Config, ErreurApi, HorsLigne, surRefus, viderCache } from './api';
+import { appel, COMPTE_NON_RELIE, Config, ErreurApi, HorsLigne, surRefus } from './api';
+import { ouvrirJournal } from './depotJournal';
+import { etapesStockage } from './lib/cles';
+import {
+  aEnvoyer, annulation, compter, CorpsMesures, Depot, Entree, envoyerJournal as envoyerDepot, Issue, nouvelleSaisie, refusees,
+} from './lib/journal';
+import { migrerStockage } from './lib/versionStockage';
+import { ecouterReseau } from './reseau';
+import { relireBassin, viderRequetes } from './requetes';
 import {
   choisirRole as choisirRoleSb, connexionGoogle, googleDispo, lireProfil, Profil, Role, sortieGoogle, supprimerMonCompte, surFinDeSession,
 } from './supabase';
 import { CLES, ecrire, lire } from './stockage';
 
-export type SaisieEnAttente = {
-  bassin: string;
-  j: number;
-  corps: { valeurs: Record<string, number>; remarque: string };
-  refus?: string;
-};
+/** Sort d'une saisie juste après son entrée au journal. */
+export type SortSaisie = 'envoyee' | 'attente' | { refus: string };
 
 type Session = {
   pret: boolean;
@@ -35,18 +41,25 @@ type Session = {
   accueilVu: boolean;
   marquerAccueilVu: () => Promise<void>;
   enLigne: boolean;
-  attente: SaisieEnAttente[];
+  /** Toutes les entrées du journal (en ajout seul). */
+  journal: Entree[];
+  /** Saisies à envoyer, et saisies refusées par le serveur (F08). */
+  compteJournal: { attente: number; refus: number };
   connecter: (serveur: string, code: string) => Promise<void>;
   /** Connexion Google ; renvoie false si le compte doit encore être relié à une ferme. */
   connecterGoogle: (serveur: string) => Promise<boolean>;
   /** Relie le compte Google à la ferme d'un code d'accès (une seule fois). */
   lier: (code: string) => Promise<void>;
-  /** Déconnexion voulue : caches et saisies en attente effacés (D09 : l'écran prévient avant). */
+  /** Déconnexion voulue : caches vidés, saisies non envoyées abandonnées (D09 : l'écran prévient avant). */
   deconnecter: () => Promise<void>;
   /** D10 : supprime le compte Google (serveur BFTSim puis Supabase) et ferme la session. */
   supprimerCompte: () => Promise<void>;
-  mettreEnAttente: (s: SaisieEnAttente) => Promise<void>;
-  envoyerAttente: () => Promise<void>;
+  /** Toute saisie passe par le journal, puis part tout de suite si le réseau le permet. */
+  ajouterSaisie: (bassin: string, j: number, corps: CorpsMesures) => Promise<SortSaisie>;
+  /** F07 : abandonner une saisie refusée (une annulation est ajoutée au journal). */
+  abandonner: (uuid: string) => Promise<void>;
+  /** F06 : bouton « Envoyer maintenant », retour du réseau, premier plan. */
+  envoyerJournal: () => Promise<void>;
 };
 
 const Ctx = createContext<Session | null>(null);
@@ -74,8 +87,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // chercheur en web sans compte Google. Ignoré dans une version publiée (__DEV__ faux).
   const [roleDev, setRoleDev] = useState<Role | null>(null);
   const [enLigne, setEnLigne] = useState(true);
-  const [attente, setAttente] = useState<SaisieEnAttente[]>([]);
-  const envoi = useRef(false);
+  const [journal, setJournal] = useState<Entree[]>([]);
+  const depot = useRef<Depot | null>(null);
+  const envoi = useRef<Promise<void> | null>(null);
   const cfgRef = useRef<Config | null>(null);
   useEffect(() => {
     cfgRef.current = cfg;
@@ -83,32 +97,39 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     (async () => {
-      const [serveur, code, mode, file, accueil] = await Promise.all([
+      // B06 : formats anciens mis à jour avant toute lecture (la file d'avant l'étape 5 entre au journal).
+      try {
+        const d = await ouvrirJournal();
+        await migrerStockage(
+          { lire, ecrire, cles: () => AsyncStorage.getAllKeys() },
+          CLES.version,
+          etapesStockage(d, Date.now),
+        );
+        depot.current = d;
+        setJournal(await d.toutes());
+      } catch {
+        /* journal illisible : l'app reste utilisable en ligne, la migration sera rejouée */
+      }
+      const [serveur, code, mode, accueil] = await Promise.all([
         lire(CLES.serveur),
         lire(CLES.code),
         lire(CLES.mode),
-        lire(CLES.file),
         lire(CLES.accueil),
       ]);
       if (__DEV__) {
-        const r = await AsyncStorage.getItem('bftsim.dev.role');
+        const r = await AsyncStorage.getItem(CLES.roleDev);
         if (r === 'eleveur' || r === 'technicien' || r === 'chercheur' || r === 'admin') setRoleDev(r);
       }
       // Déjà connecté avant l'existence de l'accueil : on ne le montre pas.
       setAccueilVu(accueil === '1' || !!serveur);
       if (serveur && mode === 'google') setCfg({ serveur, code: '', google: true });
       else if (serveur && code) setCfg({ serveur, code });
-      try {
-        setAttente(file ? JSON.parse(file) : []);
-      } catch {
-        setAttente([]);
-      }
       setPret(true);
     })();
-    return NetInfo.addEventListener((e) => setEnLigne(e.isConnected !== false));
+    return ecouterReseau(setEnLigne);
   }, []);
 
-  /** Fin de session subie : on garde les saisies en attente (elles repartiront après une
+  /** Fin de session subie : on garde les saisies du journal (elles repartiront après une
    * nouvelle connexion) mais on vide le cache de la ferme. */
   const sortieForcee = useCallback(async (motif: string) => {
     const c = cfgRef.current;
@@ -117,7 +138,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (c.google) await sortieGoogle().catch(() => undefined);
     await ecrire(CLES.mode, null);
     await ecrire(CLES.code, null);
-    await viderCache();
+    await viderRequetes();
     setProfil(null);
     setRelie(null);
     setMotifSortie(motif);
@@ -163,50 +184,69 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     rafraichirProfil();
   }, [cfg, rafraichirProfil]);
 
-  const garderFile = useCallback(async (f: SaisieEnAttente[]) => {
-    setAttente(f);
-    await ecrire(CLES.file, JSON.stringify(f));
+  const relireJournal = useCallback(async () => {
+    if (depot.current) setJournal(await depot.current.toutes());
   }, []);
 
-  const envoyerAttente = useCallback(async () => {
-    if (!cfg || envoi.current) return;
-    envoi.current = true;
-    try {
-      let f: SaisieEnAttente[] = JSON.parse((await lire(CLES.file)) || '[]');
-      const restent: SaisieEnAttente[] = [];
-      for (const s of f) {
-        try {
-          await appel(cfg, `/bassins/${encodeURIComponent(s.bassin)}/jour/${s.j}`, {
-            method: 'PUT',
-            body: JSON.stringify(s.corps),
-          });
-        } catch (e) {
-          if (e instanceof HorsLigne || (e instanceof ErreurApi && (e.statut === 401 || e.statut === 403))) {
-            restent.push(s);
-            continue;
-          }
-          // Refus du serveur : on garde la saisie, signalée, pour que l'éleveur la voie.
-          restent.push({ ...s, refus: e instanceof ErreurApi ? e.message : String(e) });
-        }
+  /** Envoie les saisies en attente ; un seul envoi à la fois (les appels suivants l'attendent). */
+  const envoyerJournal = useCallback((): Promise<void> => {
+    const c = cfgRef.current, d = depot.current;
+    if (!c || !d) return Promise.resolve();
+    if (envoi.current) return envoi.current;
+    const envoyer = async (e: Entree): Promise<Issue> => {
+      try {
+        await appel(c, `/bassins/${encodeURIComponent(e.bassin)}/jour/${e.jour}`, {
+          method: 'PUT',
+          body: e.corps,
+          headers: { 'Idempotency-Key': e.uuid }, // R05 : le serveur pourra écarter un doublon
+        });
+        return { ok: true };
+      } catch (err) {
+        // Coupure, session à refaire, serveur en panne : on réessaiera. Sinon : refus motivé.
+        if (err instanceof HorsLigne || (err instanceof ErreurApi && (err.statut === 401 || err.statut === 403 || err.statut >= 500))) return { plusTard: true };
+        return { refus: err instanceof ErreurApi ? err.message : String(err) };
       }
-      f = restent;
-      await garderFile(f);
-    } finally {
-      envoi.current = false;
-    }
-  }, [cfg, garderFile]);
+    };
+    envoi.current = (async () => {
+      try {
+        const r = await envoyerDepot(d, envoyer, Date.now);
+        for (const b of new Set(r.envoyees.map((e) => e.bassin))) relireBassin(c.serveur, b).catch(() => undefined);
+      } finally {
+        envoi.current = null;
+        await relireJournal();
+      }
+    })();
+    return envoi.current;
+  }, [relireJournal]);
 
+  // F06 : retour du réseau, nouvelle session, retour au premier plan.
   useEffect(() => {
-    if (enLigne && attente.some((s) => !s.refus)) envoyerAttente();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enLigne, cfg]);
+    if (enLigne && cfg && pret) envoyerJournal();
+  }, [enLigne, cfg, pret, envoyerJournal]);
+  useEffect(() => {
+    const s = AppState.addEventListener('change', (e) => e === 'active' && envoyerJournal());
+    return () => s.remove();
+  }, [envoyerJournal]);
+  // Serveur en panne ou réseau trompeur : nouvel essai chaque minute tant qu'une saisie attend.
+  const resteAEnvoyer = aEnvoyer(journal).length > 0;
+  useEffect(() => {
+    if (!resteAEnvoyer || !enLigne || !cfg) return;
+    const t = setInterval(() => envoyerJournal(), 60 * 1000);
+    return () => clearInterval(t);
+  }, [resteAEnvoyer, enLigne, cfg, envoyerJournal]);
 
   const effacerLocal = useCallback(async () => {
     await ecrire(CLES.mode, null);
     await ecrire(CLES.code, null);
-    await viderCache(); // données de l'ancienne ferme
-    await AsyncStorage.removeItem(CLES.file);
-    setAttente([]);
+    await viderRequetes(); // données de l'ancienne ferme
+    // Journal en ajout seul : les saisies non envoyées ne sont pas effacées mais abandonnées,
+    // pour ne jamais partir vers une autre ferme.
+    const d = depot.current;
+    if (d) {
+      const t = await d.toutes();
+      for (const e of [...aEnvoyer(t), ...refusees(t)]) await d.ajouter(annulation(randomUUID(), e, Date.now()));
+      setJournal(await d.toutes());
+    }
     setProfil(null);
     setRelie(null);
     setMotifSortie(null);
@@ -233,7 +273,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await ecrire(CLES.accueil, '1');
       },
       enLigne,
-      attente,
+      journal,
+      compteJournal: compter(journal),
       async connecter(serveur, code) {
         const c = { serveur: serveur.trim(), code: code.trim() };
         await appel(c, '/moi', { signaler: false }); // lève une erreur si le code ou l'adresse ne vont pas
@@ -268,7 +309,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       async lier(code) {
         if (!cfg?.google) throw new Error('pas de session Google');
         await appel(cfg, '/lier', { method: 'POST', body: JSON.stringify({ code: code.trim() }), signaler: false });
-        await viderCache();
+        await viderRequetes();
         setRelie(true);
       },
       async deconnecter() {
@@ -285,12 +326,28 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await supprimerMonCompte();
         await effacerLocal();
       },
-      async mettreEnAttente(s) {
-        await garderFile([...attente.filter((x) => !(x.bassin === s.bassin && x.j === s.j)), s]);
+      async ajouterSaisie(bassin, j, corps) {
+        const d = depot.current;
+        if (!d) throw new Error('Le journal du téléphone ne s’ouvre pas : redémarrez l’application.');
+        const e = nouvelleSaisie(randomUUID(), bassin, j, corps, Date.now());
+        await d.ajouter(e);
+        await relireJournal();
+        await envoyerJournal();
+        const apres = (await d.toutes()).find((x) => x.uuid === e.uuid);
+        if (apres?.envoye_le) return 'envoyee';
+        if (apres?.refus) return { refus: apres.refus };
+        return 'attente';
       },
-      envoyerAttente,
+      async abandonner(uuid) {
+        const d = depot.current;
+        const cible = journal.find((e) => e.uuid === uuid);
+        if (!d || !cible) return;
+        await d.ajouter(annulation(randomUUID(), cible, Date.now()));
+        await relireJournal();
+      },
+      envoyerJournal,
     }),
-    [pret, cfg, relie, profil, roleDev, rafraichirProfil, motifSortie, accueilVu, enLigne, attente, garderFile, envoyerAttente, effacerLocal],
+    [pret, cfg, relie, profil, roleDev, rafraichirProfil, motifSortie, accueilVu, enLigne, journal, relireJournal, envoyerJournal, effacerLocal],
   );
 
   return <Ctx.Provider value={valeur}>{children}</Ctx.Provider>;

@@ -55,7 +55,7 @@ app = FastAPI(title="BFTSim — app éleveur", version="1", lifespan=_cycle,
 _ORIGINES = [o.strip().rstrip("/") for o in os.environ.get("BFTSIM_CORS", "").split(",") if o.strip()]
 if _ORIGINES:
     app.add_middleware(CORSMiddleware, allow_origins=_ORIGINES, allow_methods=["*"],
-                       allow_headers=["authorization", "content-type"])
+                       allow_headers=["authorization", "content-type", "idempotency-key"])
 
 
 # --------------------------------------------------------------------------- accès

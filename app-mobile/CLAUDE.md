@@ -9,7 +9,7 @@ intermittent, lecture en plein soleil, mains mouillées. Langue : français simp
 Stack : Expo SDK 58, expo-router (typedRoutes, reactCompiler), React 19.3, RN 0.88.2, TypeScript
 strict, StyleSheet + jetons `src/theme.ts` (style « Marée »), Supabase (auth Google PKCE, SMS,
 profils, fermes, photos), FastAPI `bftsim3/api.py` (bassins, plans, mesures, messages),
-AsyncStorage + SecureStore, NetInfo, react-native-maps, react-native-svg, Reanimated 4.
+TanStack Query, expo-sqlite (journal), AsyncStorage + SecureStore, NetInfo, react-native-maps, react-native-svg, Reanimated 4.
 </project_context>
 
 <investigate_before_answering>
@@ -37,7 +37,8 @@ Depuis la racine : `python -m pytest tests/test_<module>.py -q`.
 - Le téléphone ne simule pas. Il affiche ce que le serveur envoie. Seules exceptions : alertes à
   seuils et calculatrices, portées en TS avec des tests qui comparent au Python.
 - Supabase = qui est l'utilisateur et sa ferme ; serveur BFTSim = l'élevage.
-- Toute saisie passe par la file hors ligne (`mettreEnAttente`) ou le journal local (à venir).
+- Toute saisie passe par le journal local : `ajouterSaisie` (session). Toute lecture passe par `useLecture`
+  (TanStack Query, cache persistant). Voir `docs/HORS_LIGNE.md`.
 - Routes dans `src/app/`, composants dans `src/ui/`, logique pure testable dans `src/lib/` (sans React : format, validations).
 - Couleurs uniquement via `useCouleurs()` ; espacements et textes via `src/theme.ts`.
 - Pas de `any` (règle ESLint) ; types de l'API générés depuis OpenAPI (`src/types/api.gen.ts`, jamais édité

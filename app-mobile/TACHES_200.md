@@ -62,9 +62,9 @@
 - [x] **B03** · P2 · 02 — Découper `src/ui/composants.tsx` (448 lignes) par famille avec réexport. *Fini quand :* les imports existants marchent.
 - [x] **B04** · P1 · 05 — Garde de routes unique dans `_layout.tsx` (au lieu des redirections 401/403 de chaque écran). *Fini quand :* `index.tsx` ne gère plus 401/403 lui-même. → fait 22/12 : `Stack.Protected` + `surRefus` ; index, bassin, lier, profil ne redirigent plus.
 - [x] **B05** · P1 · — Error boundary racine avec écran « Quelque chose s'est mal passé » et « Recommencer ». *Fini quand :* une erreur lancée exprès affiche l'écran.
-- [ ] **B06** · P2 · — Centraliser les clés de stockage et leur version (`CLES` + `VERSION_STOCKAGE`) avec migration. *Fini quand :* changer la version déclenche la migration testée.
+- [x] **B06** · P2 · — Centraliser les clés de stockage et leur version (`CLES` + `VERSION_STOCKAGE`) avec migration. *Fini quand :* changer la version déclenche la migration testée. — fait 22/12 : `src/lib/cles.ts` (CLES, VERSION_STOCKAGE = 2), `lib/versionStockage.ts`, 3 tests (changement de version, reprise sans doublon).
 - [ ] **B07** · P2 · — `src/config.ts` : lire et valider toutes les variables `EXPO_PUBLIC_*` au démarrage. *Fini quand :* variable manquante = message clair en dev.
-- [ ] **B08** · P2 · — Remplacer les `setTimeout` de polling par `refetchInterval` (après F02). *Fini quand :* plus de `setTimeout` dans les écrans.
+- [x] **B08** · P2 · — Remplacer les `setTimeout` de polling par `refetchInterval` (après F02). *Fini quand :* plus de `setTimeout` dans les écrans. — fait 22/12 : bassin en calcul relu par `refetchInterval` ; restent 2 minuteurs d'interface (SMS, toasts), pas de relecture.
 - [ ] **B09** · P3 · — Journal d'erreurs local (dernières 200 erreurs) consultable dans Profil > À propos. *Fini quand :* une erreur réseau y apparaît.
 - [ ] **B10** · P3 · — Retirer l'ancienne PWA servie par `bftsim3/mobile/` ou la marquer « obsolète » une fois l'app installable. *Fini quand :* décision écrite dans POINT_D_ANCRAGE.
 
@@ -109,14 +109,14 @@
 
 ## F. Hors ligne et synchronisation (12)
 
-- [ ] **F01** · P1 · 08 — Installer `@tanstack/react-query` ; `QueryClient` ; `onlineManager` sur NetInfo ; `focusManager` sur AppState. *Fini quand :* un écran migré marche hors ligne.
-- [ ] **F02** · P1 · 08 — Persister le cache des requêtes (AsyncStorage) ; remplacer `lireAvecCache`. *Fini quand :* `lireAvecCache` supprimé.
-- [ ] **F03** · P1 · 08 — Installer `expo-sqlite` ; `src/lib/journal.ts` avec migrations versionnées ; vérifier dans la doc SDK 58 le support web (sinon `journal.web.ts`). *Fini quand :* tests de création et migration, journal utilisable en web.
-- [ ] **F04** · P1 · 08 — Journal en ajout seul avec `uuid` créé sur le téléphone. *Fini quand :* annulation = nouvelle entrée, test.
-- [ ] **F05** · P1 · 08 — Migrer la file actuelle (`CLES.file`) vers le journal sans perte. *Fini quand :* test avec une ancienne file de 3 saisies.
-- [ ] **F06** · P1 · 08 — Envoi du journal : retour réseau, premier plan, bouton « Envoyer maintenant ». *Fini quand :* test : hors ligne → 3 entrées → en ligne → 0 en attente.
-- [ ] **F07** · P1 · 08 — Refus du serveur affichés avec motif et action « corriger » / « abandonner ». *Fini quand :* un refus 422 apparaît dans le bandeau.
-- [ ] **F08** · P1 · 08 — Bandeau `Ecran` alimenté par le journal (en attente, refus). *Fini quand :* nombres justes dans les deux états.
+- [x] **F01** · P1 · 08 — Installer `@tanstack/react-query` ; `QueryClient` ; `onlineManager` sur NetInfo ; `focusManager` sur AppState. *Fini quand :* un écran migré marche hors ligne. — fait 22/12 : `src/requetes.ts` ; onlineManager sur `src/reseau(.web).ts`, focusManager sur AppState ; Bassins lue hors ligne (capture 24).
+- [x] **F02** · P1 · 08 — Persister le cache des requêtes (AsyncStorage) ; remplacer `lireAvecCache`. *Fini quand :* `lireAvecCache` supprimé. — fait 22/12 : persister AsyncStorage (1 semaine) ; `lireAvecCache` supprimé, écrans sur `useLecture`.
+- [x] **F03** · P1 · 08 — Installer `expo-sqlite` ; `src/lib/journal.ts` avec migrations versionnées ; vérifier dans la doc SDK 58 le support web (sinon `journal.web.ts`). *Fini quand :* tests de création et migration, journal utilisable en web. — fait 22/12 : expo-sqlite ~58.0.19, migrations `PRAGMA user_version` testées sur `node:sqlite` ; web : `depotJournal.web.ts` (COOP/COEP évités). SQLite natif non essayé sur téléphone.
+- [x] **F04** · P1 · 08 — Journal en ajout seul avec `uuid` créé sur le téléphone. *Fini quand :* annulation = nouvelle entrée, test. — fait 22/12 : annulation = nouvelle entrée, test SQL et texte.
+- [x] **F05** · P1 · 08 — Migrer la file actuelle (`CLES.file`) vers le journal sans perte. *Fini quand :* test avec une ancienne file de 3 saisies. — fait 22/12 : ancienne file de 3 saisies reprise une fois, clés effacées, test.
+- [x] **F06** · P1 · 08 — Envoi du journal : retour réseau, premier plan, bouton « Envoyer maintenant ». *Fini quand :* test : hors ligne → 3 entrées → en ligne → 0 en attente. — fait 22/12 : test 3 → 0 ; retour réseau vu en web (capture 21) ; essai chaque minute ; AppState non vérifié sur téléphone.
+- [x] **F07** · P1 · 08 — Refus du serveur affichés avec motif et action « corriger » / « abandonner ». *Fini quand :* un refus 422 apparaît dans le bandeau. — fait 22/12 : refus 422 dans le bandeau (test + captures 22, 23), Corriger / Abandonner.
+- [x] **F08** · P1 · 08 — Bandeau `Ecran` alimenté par le journal (en attente, refus). *Fini quand :* nombres justes dans les deux états. — fait 22/12 : `ui/bandeauJournal.tsx`, test des nombres hors ligne / en ligne.
 - [ ] **F09** · P1 · 15 — Plan complet gardé en SQLite avec sa version ; téléchargé seulement s'il change. *Fini quand :* deuxième ouverture sans téléchargement du plan.
 - [ ] **F10** · P1 · 15 — Journée construite localement (plan + journal) identique à `/aujourdhui`. *Fini quand :* test comparatif sur 3 jours d'un plan exemple.
 - [ ] **F11** · P2 · 15 — Envoi par lots de 50 avec reprise après coupure. *Fini quand :* 120 entrées envoyées en 3 lots, coupure au 2ᵉ reprise.

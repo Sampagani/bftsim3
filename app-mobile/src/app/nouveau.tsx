@@ -1,8 +1,10 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { appel, ChampFiche, ErreurApi, lireAvecCache, ResumeBassin } from '@/api';
+import { appel, ChampFiche, ErreurApi, ResumeBassin } from '@/api';
+import { useLecture } from '@/lecture';
+import { relireBassin } from '@/requetes';
 import { retourOu } from '@/lib/navigation';
 import { lireFiche } from '@/lib/validation';
 import { useCfg } from '@/session';
@@ -14,28 +16,27 @@ type Valeurs = Record<string, string | boolean>;
 
 export default function Nouveau() {
   const cfg = useCfg();
-  const [schema, setSchema] = useState<ChampFiche[] | null>(null);
-  const [v, setV] = useState<Valeurs>({});
-  const [erreur, setErreur] = useState<string | null>(null);
+  const fiche = useLecture<ChampFiche[]>('/fiche');
+  const schema = fiche.donnees ?? null;
+  // Valeurs proposées par le serveur, puis ce que l'éleveur a changé.
+  const [modifs, setModifs] = useState<Valeurs>({});
+  const v = useMemo<Valeurs>(() => {
+    const init: Valeurs = {};
+    for (const ch of schema ?? []) {
+      init[ch.cle] = ch.type === 'booleen' ? !!ch.defaut : ch.defaut === null || ch.defaut === undefined ? '' : String(ch.defaut).replace('.', ',');
+    }
+    return { ...init, ...modifs };
+  }, [schema, modifs]);
+  const setV = (x: Valeurs) => setModifs(x);
+  const [faute, setFaute] = useState<string | null>(null);
+  const erreur = faute ?? (fiche.erreur ? (fiche.erreur instanceof ErreurApi ? fiche.erreur.message : 'Pas de réseau : la fiche ne peut pas être chargée.') : null);
+  const setErreur = setFaute;
   const [envoi, setEnvoi] = useState(false);
   const toast = useToast();
 
-  useEffect(() => {
-    lireAvecCache<ChampFiche[]>(cfg, '/fiche')
-      .then(({ donnees }) => {
-        setSchema(donnees);
-        const init: Valeurs = {};
-        for (const ch of donnees) {
-          init[ch.cle] = ch.type === 'booleen' ? !!ch.defaut : ch.defaut === null || ch.defaut === undefined ? '' : String(ch.defaut).replace('.', ',');
-        }
-        setV(init);
-      })
-      .catch((e) => setErreur(e instanceof ErreurApi ? e.message : 'Pas de réseau : la fiche ne peut pas être chargée.'));
-  }, [cfg]);
-
   const creer = async () => {
     if (!schema) return;
-    const { fiche, fautes } = lireFiche(schema, v);
+    const { fiche: ficheLue, fautes } = lireFiche(schema, v);
     if (fautes.length) {
       setErreur(fautes.join('\n'));
       return;
@@ -43,7 +44,8 @@ export default function Nouveau() {
     setErreur(null);
     setEnvoi(true);
     try {
-      const b = await appel<ResumeBassin>(cfg, '/bassins', { method: 'POST', body: JSON.stringify(fiche) });
+      const b = await appel<ResumeBassin>(cfg, '/bassins', { method: 'POST', body: JSON.stringify(ficheLue) });
+      relireBassin(cfg.serveur, b.bassin).catch(() => undefined);
       toast(`Bassin « ${b.nom} » créé : le plan est en calcul.`);
       router.replace({ pathname: '/bassin/[id]', params: { id: b.bassin } });
     } catch (e) {

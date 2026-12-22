@@ -5,6 +5,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
+import { CLES } from './lib/cles';
+
 const secret = Platform.OS !== 'web';
 
 export async function lire(cle: string): Promise<string | null> {
@@ -22,11 +24,4 @@ export async function ecrire(cle: string, valeur: string | null): Promise<void> 
   else await AsyncStorage.setItem(cle, valeur);
 }
 
-export const CLES = {
-  code: 'bftsim.code',
-  serveur: 'bftsim.serveur',
-  mode: 'bftsim.mode',
-  accueil: 'bftsim.accueil',
-  file: 'bftsim.file',
-  cache: 'bftsim.cache.',
-} as const;
+export { CLES } from './lib/cles';

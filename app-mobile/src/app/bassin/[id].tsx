@@ -1,8 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { appel, Comparaison, Consigne, ConsigneQuantite, ErreurApi, HorsLigne, Journee, lireAvecCache, Plan, ResumeBassin } from '@/api';
+import { appel, Comparaison, Consigne, ConsigneQuantite, ErreurApi, Journee, Plan, ResumeBassin } from '@/api';
+import { useLecture } from '@/lecture';
+import { saisieLocale } from '@/lib/journal';
 import { avecUnite, dateLongue, nombre, quand } from '@/lib/format';
 import { lireMesures } from '@/lib/validation';
 import { retourOu } from '@/lib/navigation';
@@ -36,48 +38,30 @@ const UNITES: Record<string, string> = {
 };
 
 export default function Bassin() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // j : jour à ouvrir (lien « Corriger » d'une saisie refusée, F07).
+  const { id, j: jLien } = useLocalSearchParams<{ id: string; j?: string }>();
   const c = useCouleurs();
   const { cfg } = useSession();
-  const [info, setInfo] = useState<ResumeBassin | null>(null);
+  // B08 : tant que le plan est en calcul, relu toutes les 5 s (refetchInterval, plus de setTimeout).
+  const lecture = useLecture<ResumeBassin>(`/bassins/${encodeURIComponent(id)}`, {
+    refetchInterval: (d) => (d && (!d.plan || d.plan.statut === 'calcul') ? 5000 : false),
+  });
+  const info = lecture.donnees ?? null;
   const [onglet, setOnglet] = useState<Onglet>('jour');
-  const [j, setJ] = useState<number | null>(null);
-  const [erreur, setErreur] = useState<string | null>(null);
-
-  const [version, setVersion] = useState(0);
-
-  // Charge le bassin ; tant que le plan est en calcul, recharge toutes les 5 s.
-  useEffect(() => {
-    if (!cfg) return;
-    let fini = false;
-    let minuteur: ReturnType<typeof setTimeout> | null = null;
-    const tour = async () => {
-      try {
-        const { donnees } = await lireAvecCache<ResumeBassin>(cfg, `/bassins/${encodeURIComponent(id)}`);
-        if (fini) return;
-        setInfo(donnees);
-        setJ((x) => (x === null ? Math.max(0, Math.min(donnees.jour, donnees.fiche.duree_j - 1)) : x));
-        if (!donnees.plan || donnees.plan.statut === 'calcul') minuteur = setTimeout(tour, 5000);
-      } catch (e) {
-        if (fini) return;
-        setErreur(e instanceof ErreurApi ? e.message : 'Pas de réseau, et ce bassin n’a pas encore été ouvert sur ce téléphone.');
-      }
-    };
-    tour();
-    return () => {
-      fini = true;
-      if (minuteur) clearTimeout(minuteur);
-    };
-  }, [cfg, id, version]);
+  const [jChoisi, setJ] = useState<number | null>(jLien !== undefined && /^\d+$/.test(jLien) ? Number(jLien) : null);
+  const j = jChoisi ?? (info ? Math.max(0, Math.min(info.jour, info.fiche.duree_j - 1)) : null);
+  const [faute, setFaute] = useState<string | null>(null);
+  const erreur = faute ?? (lecture.erreur ? (lecture.erreur instanceof ErreurApi ? lecture.erreur.message : 'Pas de réseau, et ce bassin n’a pas encore été ouvert sur ce téléphone.') : null);
 
   const p = info?.plan;
   const relancer = async () => {
     if (!cfg) return;
     try {
       await appel(cfg, `/bassins/${encodeURIComponent(id)}/plan`, { method: 'POST' });
-      setVersion((v) => v + 1);
+      setFaute(null);
+      await lecture.rafraichir();
     } catch (e) {
-      setErreur(e instanceof ErreurApi ? e.message : 'Pas de réseau : réessayez quand le réseau revient.');
+      setFaute(e instanceof ErreurApi ? e.message : 'Pas de réseau : réessayez quand le réseau revient.');
     }
   };
 
@@ -111,41 +95,31 @@ export default function Bassin() {
 // ------------------------------------------------------------------ Aujourd'hui
 function OngletJour({ info, j, setJ }: { info: ResumeBassin; j: number; setJ: (j: number) => void }) {
   const c = useCouleurs();
-  const { cfg, mettreEnAttente, attente } = useSession();
-  const [d, setD] = useState<Journee | null>(null);
-  const [ancien, setAncien] = useState(false);
+  const { cfg, ajouterSaisie, journal } = useSession();
+  const bassin = info.bassin;
+  const lecture = useLecture<Journee>(`/bassins/${encodeURIComponent(bassin)}/jour/${j}`);
+  const d = lecture.donnees ?? null;
+  const ancien = lecture.ancien;
   const [saisie, setSaisie] = useState<Record<string, string>>({});
   const [remarque, setRemarque] = useState('');
   const [retour, setRetour] = useState<{ genre: 'ok' | 'attente' | 'erreur'; texte: string } | null>(null);
   const [envoi, setEnvoi] = useState(false);
-  const bassin = info.bassin;
+  // Formulaire rempli une fois, à la première réponse (ou au cache) ; une saisie du journal pas
+  // encore acceptée l'emporte sur ce que le serveur connaît. (Mise à jour d'état pendant le rendu,
+  // gardée par `rempli` : motif « état dérivé » de React.)
+  const [rempli, setRempli] = useState(false);
+  if (d && !rempli) {
+    setRempli(true);
+    const s: Record<string, string> = {};
+    for (const [k, v] of Object.entries(d.saisi)) if (v !== null && v !== undefined) s[k] = String(v).replace('.', ',');
+    const local = saisieLocale(journal, bassin, j);
+    if (local) for (const [k, v] of Object.entries(local.valeurs)) s[k] = String(v).replace('.', ',');
+    setSaisie(s);
+    setRemarque(local?.remarque ?? '');
+  }
+  const echec = !d && lecture.erreur ? (lecture.erreur instanceof ErreurApi ? lecture.erreur.message : 'Pas de réseau, et ce jour n’a pas encore été ouvert sur ce téléphone.') : null;
 
-  const charger = useCallback(async () => {
-    if (!cfg) return;
-    try {
-      const r = await lireAvecCache<Journee>(cfg, `/bassins/${encodeURIComponent(bassin)}/jour/${j}`);
-      setD(r.donnees);
-      setAncien(r.ancien);
-      const s: Record<string, string> = {};
-      for (const [k, v] of Object.entries(r.donnees.saisi)) if (v !== null && v !== undefined) s[k] = String(v).replace('.', ',');
-      // Une saisie encore en attente d'envoi l'emporte sur ce que le serveur connaît.
-      const enAttente = attente.find((x) => x.bassin === bassin && x.j === j);
-      if (enAttente) for (const [k, v] of Object.entries(enAttente.corps.valeurs)) s[k] = String(v).replace('.', ',');
-      setSaisie(s);
-      setRemarque(enAttente?.corps.remarque ?? '');
-    } catch (e) {
-      setRetour({ genre: 'erreur', texte: e instanceof ErreurApi ? e.message : 'Pas de réseau, et ce jour n’a pas encore été ouvert sur ce téléphone.' });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cfg, bassin, j]);
-
-  useEffect(() => {
-    // charger() ne modifie l'état qu'après la réponse du serveur (après un await).
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    charger();
-  }, [charger]);
-
-  if (!d) return retour ? <Urgence titre="Chargement impossible">{retour.texte}</Urgence> : <Chargement />;
+  if (!d) return echec ? <Urgence titre="Chargement impossible">{echec}</Urgence> : <Chargement />;
 
   const enregistrer = async () => {
     if (!cfg) return;
@@ -154,17 +128,15 @@ function OngletJour({ info, j, setJ }: { info: ResumeBassin; j: number; setJ: (j
       setRetour({ genre: 'erreur', texte: fautes.join('\n') });
       return;
     }
-    const corps = { valeurs, remarque };
     setEnvoi(true);
     try {
-      await appel(cfg, `/bassins/${encodeURIComponent(bassin)}/jour/${d.j}`, { method: 'PUT', body: JSON.stringify(corps) });
-      setRetour({ genre: 'ok', texte: 'Mesures enregistrées.' });
-      charger();
+      // Toute saisie entre d'abord au journal du téléphone, puis part si le réseau le permet.
+      const sort = await ajouterSaisie(bassin, d.j, { valeurs, remarque });
+      if (sort === 'envoyee') setRetour({ genre: 'ok', texte: 'Mesures enregistrées.' });
+      else if (sort === 'attente') setRetour({ genre: 'attente', texte: 'Pas de réseau : la saisie est gardée sur le téléphone et partira toute seule.' });
+      else setRetour({ genre: 'erreur', texte: `Le serveur refuse la saisie : ${sort.refus}. Corrigez puis enregistrez à nouveau.` });
     } catch (e) {
-      if (e instanceof HorsLigne) {
-        await mettreEnAttente({ bassin, j: d.j, corps });
-        setRetour({ genre: 'attente', texte: 'Pas de réseau : la saisie est gardée sur le téléphone et partira toute seule.' });
-      } else setRetour({ genre: 'erreur', texte: e instanceof ErreurApi ? e.message : String(e) });
+      setRetour({ genre: 'erreur', texte: e instanceof Error ? e.message : String(e) });
     } finally {
       setEnvoi(false);
     }
@@ -174,7 +146,7 @@ function OngletJour({ info, j, setJ }: { info: ResumeBassin; j: number; setJ: (j
     if (!cfg) return;
     try {
       await appel(cfg, `/bassins/${encodeURIComponent(bassin)}/messages/${mid}`, { method: 'POST', body: JSON.stringify({ statut, reponse }) });
-      charger();
+      await lecture.rafraichir();
     } catch (e) {
       setRetour({ genre: 'attente', texte: e instanceof ErreurApi ? e.message : 'Pas de réseau : réessayez quand le réseau revient.' });
     }
@@ -257,6 +229,7 @@ function OngletJour({ info, j, setJ }: { info: ResumeBassin; j: number; setJ: (j
                     aide={m.quand}
                     unite={m.unite || undefined}
                     nombreSaisi
+                    testID={`mesure-${m.cle}`}
                     value={saisie[m.cle] ?? ''}
                     onChangeText={(x) => setSaisie({ ...saisie, [m.cle]: x })}
                     keyboardType="decimal-pad"
@@ -270,7 +243,7 @@ function OngletJour({ info, j, setJ }: { info: ResumeBassin; j: number; setJ: (j
             })}
             <Field libelle="Remarque" aide="ce que vous avez fait autrement, ce que vous avez vu" value={remarque} onChangeText={setRemarque} multiline maxLength={1000} />
           </Card>
-          <Button titre="Enregistrer" onPress={enregistrer} chargement={envoi} />
+          <Button titre="Enregistrer" onPress={enregistrer} chargement={envoi} testID="jour-enregistrer" />
         </View>
       ) : null}
     </>
@@ -280,15 +253,9 @@ function OngletJour({ info, j, setJ }: { info: ResumeBassin; j: number; setJ: (j
 // ------------------------------------------------------------------ Plan
 function OngletPlan({ bassin }: { bassin: string }) {
   const c = useCouleurs();
-  const { cfg } = useSession();
-  const [r, setR] = useState<Plan | null>(null);
-  const [erreur, setErreur] = useState<string | null>(null);
-  useEffect(() => {
-    if (!cfg) return;
-    lireAvecCache<Plan>(cfg, `/bassins/${encodeURIComponent(bassin)}/plan`)
-      .then(({ donnees }) => setR(donnees))
-      .catch((e) => setErreur(e instanceof ErreurApi ? e.message : 'Pas de réseau.'));
-  }, [cfg, bassin]);
+  const lecture = useLecture<Plan>(`/bassins/${encodeURIComponent(bassin)}/plan`);
+  const r = lecture.donnees ?? null;
+  const erreur = lecture.erreur ? (lecture.erreur instanceof ErreurApi ? lecture.erreur.message : 'Pas de réseau.') : null;
   if (erreur) return <Info>{erreur === 'pas de plan pour ce bassin' ? 'Le plan n’est pas encore prêt.' : erreur}</Info>;
   if (!r) return <Chargement />;
   if (!r.contenu) return <Info>Le plan n’est pas encore prêt.</Info>;
@@ -359,16 +326,10 @@ function OngletPlan({ bassin }: { bassin: string }) {
 // ------------------------------------------------------------------ Courbes
 function OngletCourbes({ bassin }: { bassin: string }) {
   const c = useCouleurs();
-  const { cfg } = useSession();
-  const [r, setR] = useState<Comparaison | null>(null);
+  const lecture = useLecture<Comparaison>(`/bassins/${encodeURIComponent(bassin)}/comparaison`);
+  const r = lecture.donnees ?? null;
   const [choix, setChoix] = useState('poids_moyen');
-  const [erreur, setErreur] = useState<string | null>(null);
-  useEffect(() => {
-    if (!cfg) return;
-    lireAvecCache<Comparaison>(cfg, `/bassins/${encodeURIComponent(bassin)}/comparaison`)
-      .then(({ donnees }) => setR(donnees))
-      .catch((e) => setErreur(e instanceof ErreurApi ? e.message : 'Pas de réseau.'));
-  }, [cfg, bassin]);
+  const erreur = lecture.erreur ? (lecture.erreur instanceof ErreurApi ? lecture.erreur.message : 'Pas de réseau.') : null;
   if (erreur) return <Urgence titre="Chargement impossible">{erreur}</Urgence>;
   if (!r) return <Chargement />;
   const prevu = r.prevu ? r.prevu[choix] ?? null : null;

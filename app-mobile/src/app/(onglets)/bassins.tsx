@@ -1,8 +1,8 @@
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
-import { ErreurApi, lireAvecCache, Moi, ResumeBassin } from '@/api';
+import { ErreurApi, Moi, ResumeBassin } from '@/api';
+import { useLecture } from '@/lecture';
 import { messageErreur } from '@/lib/erreurs';
 import { useSession } from '@/session';
 import { texte } from '@/theme';
@@ -23,39 +23,23 @@ function etatBassin(b: ResumeBassin): { texte: string; etat?: 'stable' | 'vigila
 export default function Bassins() {
   const c = useCouleurs();
   const { cfg } = useSession();
-  const [moi, setMoi] = useState<Moi | null>(null);
-  const [liste, setListe] = useState<ResumeBassin[] | null>(null);
-  const [ancien, setAncien] = useState(false);
-  const [erreur, setErreur] = useState<string | null>(null);
-  const [rafraichi, setRafraichi] = useState(false);
-
-  const charger = useCallback(async () => {
-    if (!cfg) return;
-    setErreur(null);
-    try {
-      const [m, l] = await Promise.all([lireAvecCache<Moi>(cfg, '/moi'), lireAvecCache<ResumeBassin[]>(cfg, '/bassins')]);
-      setMoi(m.donnees);
-      setListe(l.donnees);
-      setAncien(m.ancien || l.ancien);
-    } catch (e) {
-      // 401 et 403 « non relié » : la session et la garde de routes s'en chargent (B04).
-      setErreur(e instanceof ErreurApi ? messageErreur(e) : 'Pas de réseau, et rien n’est encore gardé sur ce téléphone.');
-    }
-  }, [cfg]);
-
-  useFocusEffect(
-    useCallback(() => {
-      charger();
-    }, [charger]),
-  );
+  // Relu au retour du réseau, au retour au premier plan et en tirant l'écran (F01).
+  const moi = useLecture<Moi>('/moi');
+  const bassins = useLecture<ResumeBassin[]>('/bassins');
+  const liste = bassins.donnees ?? null;
+  const e0 = bassins.erreur ?? moi.erreur;
+  // 401 et 403 « non relié » : la session et la garde de routes s'en chargent (B04).
+  const erreur = e0 ? (e0 instanceof ErreurApi ? messageErreur(e0) : 'Pas de réseau, et rien n’est encore gardé sur ce téléphone.') : null;
+  const ancien = bassins.ancien || moi.ancien;
+  const charger = () => Promise.all([moi.rafraichir(), bassins.rafraichir()]);
 
   if (!cfg) return null; // la garde de routes mène à la connexion
 
   return (
     <Ecran
-      titre={moi?.ferme ?? 'Vos bassins'}
-      rafraichir={async () => { setRafraichi(true); await charger(); setRafraichi(false); }}
-      enRafraichissement={rafraichi}>
+      titre={moi.donnees?.ferme ?? 'Vos bassins'}
+      rafraichir={charger}
+      enRafraichissement={bassins.enRafraichissement}>
       {erreur && liste === null ? <ErreurEcran onReessayer={charger}>{erreur}</ErreurEcran> : null}
       {erreur && liste !== null ? <Vigilance titre="Mise à jour impossible">{erreur}</Vigilance> : null}
       {ancien ? <Vigilance titre="Données du téléphone">Pas de réseau : voici les dernières données connues.</Vigilance> : null}

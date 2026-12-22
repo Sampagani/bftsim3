@@ -1,11 +1,14 @@
-/* Charge les relevés de la veille de chaque bassin pour le badge « en retard » (G04).
- * Rechargé à l'ouverture, au retour au premier plan et toutes les 10 minutes ; recalculé dès qu'une
- * saisie entre dans la file d'attente. Hors ligne : derniers relevés gardés en cache. */
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AppState } from 'react-native';
+/* Relevés de la veille de chaque bassin pour le badge « en retard » (G04).
+ * Relus par le cache des requêtes (F01) : au retour du réseau, au retour au premier plan et toutes
+ * les 10 minutes ; recalculés dès qu'une saisie entre au journal. Hors ligne : derniers relevés connus. */
+import { useQueries } from '@tanstack/react-query';
+import { useMemo } from 'react';
 
-import { Journee, lireAvecCache, ResumeBassin } from './api';
+import { appel, Journee, ResumeBassin } from './api';
+import { useLecture } from './lecture';
+import { aEnvoyer, corpsMesures } from './lib/journal';
 import { manquants, Veille } from './lib/retard';
+import { cleLecture } from './requetes';
 import { useSession } from './session';
 
 const PERIODE_MS = 10 * 60 * 1000;
@@ -14,51 +17,34 @@ const PERIODE_MS = 10 * 60 * 1000;
 export type Retard = { bassin: string; nom: string; manquants: string[] }[];
 
 export function useEnRetard(actif: boolean): Retard {
-  const { cfg, attente } = useSession();
-  const [veilles, setVeilles] = useState<(Veille & { nom: string })[]>([]);
+  const { cfg, journal } = useSession();
+  const liste = useLecture<ResumeBassin[]>('/bassins', { actif, refetchInterval: () => PERIODE_MS }).donnees;
+  const avecPlan = useMemo(() => (actif && liste ? liste.filter((b) => b.plan && b.jour >= 1) : []), [actif, liste]);
+  const veilles = useQueries({
+    queries: avecPlan.map((b) => {
+      const chemin = `/bassins/${encodeURIComponent(b.bassin)}/jour/${b.jour - 1}`;
+      return {
+        queryKey: cleLecture(cfg?.serveur ?? '', chemin),
+        queryFn: () => appel<Journee>(cfg!, chemin),
+        enabled: !!cfg,
+        refetchInterval: PERIODE_MS,
+      };
+    }),
+  });
 
-  type V = Veille & { nom: string };
-  const lire = useCallback(async (): Promise<V[] | null> => {
-    if (!cfg || !actif) return null;
-    try {
-      const { donnees: bassins } = await lireAvecCache<ResumeBassin[]>(cfg, '/bassins');
-      const avecPlan = bassins.filter((b) => b.plan && b.jour >= 1);
-      const lus = await Promise.all(
-        avecPlan.map(async (b): Promise<(Veille & { nom: string }) | null> => {
-          try {
-            const { donnees: d } = await lireAvecCache<Journee>(cfg, `/bassins/${encodeURIComponent(b.bassin)}/jour/${b.jour - 1}`);
-            return { bassin: b.bassin, nom: b.nom, j: d.j, hors_cycle: d.hors_cycle, prelevements: d.prelevements, saisi: d.saisi };
-          } catch {
-            return null; // un bassin illisible ne cache pas le retard des autres
-          }
-        }),
-      );
-      return lus.filter((v): v is V => v !== null);
-    } catch {
-      return null; // pas de réseau et rien en cache : on garde le dernier chiffre
-    }
-  }, [cfg, actif]);
+  // Un bassin illisible ne cache pas le retard des autres.
+  const lues: (Veille & { nom: string })[] = [];
+  veilles.forEach((q, i) => {
+    const d = q.data;
+    if (d) lues.push({ bassin: avecPlan[i].bassin, nom: avecPlan[i].nom, j: d.j, hors_cycle: d.hors_cycle, prelevements: d.prelevements, saisi: d.saisi });
+  });
+  const attente = aEnvoyer(journal).map((e) => ({ bassin: e.bassin, j: e.jour, corps: corpsMesures(e) }));
 
-  useEffect(() => {
-    const charger = () => lire().then((v) => v && setVeilles(v));
-    charger();
-    const t = setInterval(charger, PERIODE_MS);
-    const s = AppState.addEventListener('change', (e) => e === 'active' && charger());
-    return () => {
-      clearInterval(t);
-      s.remove();
-    };
-  }, [lire]);
-
-  return useMemo(
-    () =>
-      (actif ? veilles : [])
-        .map((v) => ({
-          bassin: v.bassin,
-          nom: v.nom,
-          manquants: manquants(v, attente).map((k) => v.prelevements.find((p) => p.cle === k)?.libelle ?? k),
-        }))
-        .filter((r) => r.manquants.length > 0),
-    [veilles, attente, actif],
-  );
+  return lues
+    .map((v) => ({
+      bassin: v.bassin,
+      nom: v.nom,
+      manquants: manquants(v, attente).map((k) => v.prelevements.find((p) => p.cle === k)?.libelle ?? k),
+    }))
+    .filter((r) => r.manquants.length > 0);
 }

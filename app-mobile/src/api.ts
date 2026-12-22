@@ -1,9 +1,7 @@
 /* Appels à l'API BFTSim (bftsim3/api.py). Chaque requête porte le code d'accès de
  * l'éleveur, ou le jeton de sa session Google : « Authorization: Bearer <…> ». */
 import type { components } from './types/api.gen';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { CLES } from './stockage';
 import { jetonGoogle } from './supabase';
 
 import { ErreurApi, HorsLigne } from './lib/erreurs';
@@ -76,7 +74,6 @@ export async function appel<T>(cfg: Config, chemin: string, options: RequestInit
   return corps as T;
 }
 
-/** Lecture avec repli : la dernière réponse connue est gardée, et rendue hors réseau. */
 /** D03 : l'adresse mène-t-elle à un serveur BFTSim ? (GET /api/sante, sans code). */
 export async function verifierServeur(serveur: string): Promise<void> {
   const ctl = new AbortController();
@@ -99,25 +96,6 @@ export class ServeurInconnu extends Error {
     super('Cette adresse ne mène pas à un serveur BFTSim. Vérifiez-la avec votre conseiller.');
     this.name = 'ServeurInconnu';
   }
-}
-
-export async function lireAvecCache<T>(cfg: Config, chemin: string): Promise<{ donnees: T; ancien: boolean }> {
-  const cle = CLES.cache + chemin;
-  try {
-    const donnees = await appel<T>(cfg, chemin);
-    AsyncStorage.setItem(cle, JSON.stringify(donnees)).catch(() => {});
-    return { donnees, ancien: false };
-  } catch (e) {
-    if (!(e instanceof HorsLigne)) throw e;
-    const gardee = await AsyncStorage.getItem(cle);
-    if (gardee === null) throw e;
-    return { donnees: JSON.parse(gardee) as T, ancien: true };
-  }
-}
-
-export async function viderCache(): Promise<void> {
-  const cles = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(CLES.cache));
-  await AsyncStorage.multiRemove(cles);
 }
 
 // ------------------------------------------------------------------ types de l'API

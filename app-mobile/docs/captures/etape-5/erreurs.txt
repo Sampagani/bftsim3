@@ -1,0 +1,10 @@
+clair/19-serveur-injoignable : Failed to load resource: net::ERR_UNSAFE_PORT
+clair/20-hors-ligne-saisie : Failed to load resource: net::ERR_INTERNET_DISCONNECTED
+clair/21-retour-reseau : Failed to load resource: net::ERR_INTERNET_DISCONNECTED
+clair/22-refus : Failed to load resource: the server responded with a status of 422 (Unprocessable Content)
+clair/23-refus-bassins : Failed to load resource: the server responded with a status of 422 (Unprocessable Content)
+sombre/19-serveur-injoignable : Failed to load resource: net::ERR_UNSAFE_PORT
+sombre/20-hors-ligne-saisie : Failed to load resource: net::ERR_INTERNET_DISCONNECTED
+sombre/21-retour-reseau : Failed to load resource: net::ERR_INTERNET_DISCONNECTED
+sombre/22-refus : Failed to load resource: the server responded with a status of 422 (Unprocessable Content)
+sombre/23-refus-bassins : Failed to load resource: the server responded with a status of 422 (Unprocessable Content)
