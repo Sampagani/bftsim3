@@ -122,7 +122,10 @@ class ScenarioConfig:
     # Réglages moteur (mêmes défauts que run_v2) : lisibles depuis le YAML racine
     temp_amp_c: float = 0.0                     # amplitude thermique diurne (°C)
     carbon_interval_d: float = 1.0              # <= 1 : dosage continu ; > 1 : impulsions
-    carbon_mode: str = "continu"                # continu (pilote) | quotidien (Avnimelech) | tan
+    # Défaut « tan » (au besoin) : carbone seulement si le TAN dépasse le seuil ; un bassin mûr
+    # s'en passe (Hargreaves 2013, SRAC 4503). « continu » = contrôle tout hétérotrophe (0,57 kg
+    # de mélasse par kg d'aliment au scénario par défaut).
+    carbon_mode: str = "tan"                    # continu (pilote) | quotidien (Avnimelech) | tan
     carbon_heure_h: float = 13.0                # quotidien / tan : heure de l'apport ou du contrôle
     carbon_tan_seuil: float = 2.0               # tan : mg N/L déclenchant un apport
     salt_no2_cible_ratio: float | None = None   # ex. 8.0 : maintient Cl-/NO2- via NaCl

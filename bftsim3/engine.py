@@ -301,7 +301,7 @@ def run_v2(
     # apport par jour à carbon_heure_h, dosé sur le TAN excrété depuis l'apport précédent),
     # « tan » (à la demande : le TAN est contrôlé chaque jour à carbon_heure_h ; s'il dépasse
     # carbon_tan_seuil mg N/L, un apport de carbon_ratio × TAN présent).
-    carbon_mode: str = "continu",
+    carbon_mode: str = "tan",
     carbon_heure_h: float = 13.0,
     carbon_tan_seuil: float = 2.0,
     # Protections fermes réelles (neutres par défaut = rétrocompatibilité exacte)

@@ -627,7 +627,7 @@ DISPOSITIFS: list[dict[str, str]] = [
      "defaut": "off", "effet": "Remonte le PO4 s'il passe sous le seuil.",
      "interet": "Aliment pauvre en P."},
     {"nom": "Mode d'apport du carbone",
-     "yaml": "carbon_dosing: {mode: quotidien, heure_h: 13, tan_seuil: 2}", "defaut": "continu",
+     "yaml": "carbon_dosing: {mode: continu}", "defaut": "tan (seuil 2 mg N/L)",
      "effet": "continu : dosage permanent réglé par le pilote ; quotidien : un apport par jour à "
               "heure_h (méthode d'Avnimelech) ; tan : apport seulement si le TAN contrôlé à "
               "heure_h dépasse tan_seuil mg N/L.",

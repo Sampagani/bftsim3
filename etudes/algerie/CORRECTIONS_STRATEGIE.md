@@ -24,7 +24,7 @@ Ce document liste les corrections demandées le 22/12/2026 et leur état. Il est
 | 3 | Biofloc : mélasse et bicarbonate toujours pris du scénario (plus de case à cocher) ; ratio publié seulement si le résultat ne les contient pas | fait |
 | 4 | Afficher le facteur d'échelle : « N fois le scénario choisi » | fait (carte « Biofloc : fois le scénario ») |
 | 5 | Chercher des références publiées sur la dose de mélasse (et de bicarbonate) en biofloc tilapia ; les ajouter au référentiel | fait (REFERENCES.md, sources des intrants) |
-| 6 | Comparer la dose du simulateur à ces références ; corriger le simulateur si elle est exagérée | comparé ; **décision attendue** (voir journal) |
+| 6 | Comparer la dose du simulateur à ces références ; corriger le simulateur si elle est exagérée | fait : mode « au besoin » par défaut (décision de l'utilisateur) |
 | 7 | Tests complets, captures de la page, commit local ; pas d'envoi sur GitHub sans accord | à faire |
 
 ## Journal
@@ -39,3 +39,9 @@ Ce document liste les corrections demandées le 22/12/2026 et leur état. Il est
   sucre, SRAC 4503), mais SRAC 4503 dit aussi qu'un bassin mûr peut s'en passer. En mode « au
   besoin » (TAN > 1 ou 2 mg/L) : 0 kg de mélasse, +47 % de bicarbonate, récolte −22 %. Le
   simulateur n'a pas été modifié : choisir le mode par défaut est une décision de l'utilisateur.
+- 22/12/2026 : l'utilisateur choisit le mode « au besoin ». Défaut du simulateur (moteur et
+  scénario) : carbone seulement si le TAN dépasse 2 mg N/L. Nouveau scénario de référence de la
+  page Stratégie : 2 682 kg récoltés, 498 g, survie 96 %, aliment 3 078 kg, 0 kg de mélasse,
+  473 kg de NaHCO3. Une dose de 0 reste 0 ; seule une dose inconnue prend le ratio publié.
+  Coûts : biofloc 360, RAS aéré 401, RAS non aéré 420, étang aéré 471, étang non aéré 737 DA/kg.
+  Stratégie B : 424 DA/kg, 22,2 milliards de DA, biofloc = 2 908 fois le scénario.

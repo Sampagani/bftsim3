@@ -19,7 +19,7 @@ def cfg():
 
 
 def test_quotidien_un_apport_par_jour_a_l_heure_choisie(cfg):
-    cont = run_from_config(cfg)
+    cont = run_from_config(cfg, carbon_mode="continu")
     quot = run_from_config(cfg, carbon_mode="quotidien", carbon_heure_h=13.0)
     ac = _carbone(quot)
     assert len(ac) == 6
@@ -33,7 +33,7 @@ def test_quotidien_un_apport_par_jour_a_l_heure_choisie(cfg):
 
 
 def test_continu_garde_le_comportement_historique(cfg):
-    a = run_from_config(cfg)
+    a = run_from_config(cfg, carbon_mode="continu")
     b = run_from_config(cfg, carbon_mode="continu", carbon_heure_h=5.0, carbon_tan_seuil=4.0)
     assert len(_carbone(a)) == len(_carbone(b)) > 6       # une ligne par pas d'enregistrement
     assert a.y[-1, S.TAN] == pytest.approx(b.y[-1, S.TAN], rel=1e-9)   # arrondi flottant
@@ -82,8 +82,7 @@ def test_choix_du_mode_dans_le_tableau_de_bord(db, monkeypatch):
 
     at = _app(db, monkeypatch, "chercheur")
     radio = next(r for r in at.sidebar.radio if r.label == "Apport du carbone")
-    assert radio.value == "continu"
-    radio.set_value("tan")
+    assert radio.value == "tan"                     # défaut : carbone au besoin
     next(n for n in at.sidebar.number_input if n.label == "Seuil de TAN (mg N/L)").set_value(1.5)
     at.sidebar.select_slider[0].set_value(10)
     next(t for t in at.sidebar.text_input if t.label == "Nom du nouveau scénario").set_value(
@@ -92,3 +91,8 @@ def test_choix_du_mode_dans_le_tableau_de_bord(db, monkeypatch):
     assert not at.exception, at.exception
     eng = at.session_state["params"]["engine_opts"]
     assert (eng["carbon_mode"], eng["carbon_tan_seuil"], eng["carbon_heure_h"]) == ("tan", 1.5, 13.0)
+
+
+def test_defaut_carbone_au_besoin():
+    """Défaut : carbone seulement si le TAN dépasse le seuil (bassin mûr, SRAC 4503)."""
+    assert ScenarioConfig().carbon_mode == "tan"

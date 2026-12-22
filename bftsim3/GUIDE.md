@@ -155,9 +155,9 @@ floc, boues, coûts et marge. Il sert à **tester une conduite avant de la faire
   Points à connaître :
   - **Biofloc** : le résultat du scénario choisi est pris tel quel (aliment, survie, poids final,
     électricité, eau, mélasse, bicarbonate). La stratégie le multiplie seulement : la carte
-    « Biofloc : fois le scénario » dit combien de fois. Pour d'autres doses de carbone, lancez un
-    scénario avec un autre mode d'apport (par exemple « seulement si le TAN dépasse le seuil »)
-    et choisissez-le comme référence.
+    « Biofloc : fois le scénario » dit combien de fois. Par défaut, le simulateur n'ajoute de la
+    mélasse que si le TAN dépasse 2 mg/L (le scénario par défaut n'en utilise pas) ; pour le
+    mode continu, lancez un scénario avec ce mode et choisissez-le comme référence.
   - **RAS et étangs** : l'indice de conversion est celui que vous choisissez.
   - **Autres investissements** : serre, chauffage, terrain et toute ligne ajoutée, par système.
     Durée 0 = non amorti (terrain) : seuls les intérêts comptent.

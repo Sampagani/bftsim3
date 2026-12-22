@@ -336,8 +336,8 @@ class Reference:
     kwh: float
     eau_m3: float              # remplissage compris
     survie: float
-    melasse_kg: float = 0.0    # source de carbone dosée par le simulateur (0 = inconnue)
-    bicarbonate_kg: float = 0.0  # NaHCO3 dosé par le simulateur (0 = inconnu)
+    melasse_kg: float | None = None      # source de carbone dosée par le simulateur (None = inconnue)
+    bicarbonate_kg: float | None = None  # NaHCO3 dosé par le simulateur (None = inconnu)
 
     @property
     def fcr(self) -> float:
@@ -359,9 +359,9 @@ def reference(d: Mapping[str, Any], cfgp: Mapping[str, Any]) -> Reference:
         biomasse_initiale_kg=float(bio[0]), biomasse_finale_kg=float(bio[-1]),
         aliment_kg=float(aliment), kwh=float(ins.get("kwh_aer", 0.0)), eau_m3=eau,
         survie=float(n[-1] / max(1e-9, n[0])),
-        melasse_kg=float(ins.get("carbon_product_g", 0.0)) / 1000.0,
+        melasse_kg=float(ins["carbon_product_g"]) / 1000.0 if "carbon_product_g" in ins else None,
         # Alcalinité dosée (éq) en NaHCO3 : 84,007 g par équivalent.
-        bicarbonate_kg=float(ins.get("alk_eq", 0.0)) * 0.084007)
+        bicarbonate_kg=float(ins["alk_eq"]) * 0.084007 if "alk_eq" in ins else None)
 
 
 @dataclass

@@ -25,11 +25,12 @@ ETANGS = ("etang_aere", "etang_non_aere")
 
 # Scénario biofloc par défaut du simulateur (180 j, 10 → 651 g), utilisé sans résultat choisi.
 REF_DEFAUT = S.Reference(volume_m3=100.0, duree_j=180.0, poids_initial_g=10.0,
-                         poids_final_g=651.44, biomasse_initiale_kg=56.0,
-                         biomasse_finale_kg=3514.03, aliment_kg=3617.43,
-                         kwh=15398.61, eau_m3=232.74, survie=0.963,
-                         # Doses du même scénario : 0,573 kg de mélasse et 0,090 kg de NaHCO3 par kg d'aliment.
-                         melasse_kg=2071.0, bicarbonate_kg=325.0)
+                         poids_final_g=498.44, biomasse_initiale_kg=56.0,
+                         biomasse_finale_kg=2682.18, aliment_kg=3077.65,
+                         kwh=14865.85, eau_m3=113.11, survie=0.961,
+                         # Carbone au besoin (TAN > 2 mg/L) : aucun apport de mélasse sur ce scénario ;
+                         # 0,154 kg de NaHCO3 par kg d'aliment (la nitrification consomme l'alcalinité).
+                         melasse_kg=0.0, bicarbonate_kg=472.57)
 
 # Chaque paramètre : (libellé, valeur, unité, source ou « hypothèse »).
 PARAMETRES: dict[str, tuple[str, float, str, str]] = {
@@ -166,8 +167,9 @@ def _q(**kw: float) -> dict[str, float]:
 INTRANTS_DEFAUT: list[dict[str, Any]] = [
     {"nom": "Mélasse (source de carbone)", "unite": "kg", "prix": 40.0, "base": "par_kg_aliment",
      "q": _q(biofloc=0.37), "statut": "hypothèse", "auto": "melasse",
-     "source": "Biofloc : dose du scénario choisi (le simulateur ajoute le carbone selon le TAN excrété ; "
-               "0,57 kg de mélasse par kg d'aliment au scénario par défaut). Repères publiés : 0,5 à 1 kg de "
+     "source": "Biofloc : dose du scénario choisi. Par défaut, le simulateur n'ajoute du carbone que si le "
+               "TAN dépasse 2 mg/L (0 kg au scénario par défaut) ; en mode continu (tout hétérotrophe), "
+               "0,57 kg de mélasse par kg d'aliment. Repères publiés : 0,5 à 1 kg de "
                "sucre par kg d'aliment à 30-38 % de protéines pour un contrôle tout hétérotrophe ; une fois le "
                "bassin mûr, l'apport devient facultatif (Hargreaves 2013, SRAC 4503) ; 20 g de glucides par g "
                "d'azote (Avnimelech 1999) ; 0,37 kg par kg d'aliment pour passer le C/N de 7 à 15 "
@@ -176,7 +178,7 @@ INTRANTS_DEFAUT: list[dict[str, Any]] = [
      "q": _q(biofloc=0.13, ras_aere=0.25, ras_non_aere=0.25), "statut": "hypothèse", "auto": "bicarbonate",
      "source": "RAS : 0,25 kg par kg d'aliment (règle de Timmons et al., citée par World Aquaculture 2018). "
                "Biofloc : dose du scénario choisi (le simulateur ajoute du bicarbonate pour tenir le pH à "
-               "7,3). Repère : 3,57 g d'alcalinité par g d'azote en voie hétérotrophe, 7,05 par nitrification "
+               "7,3 ; 0,15 kg par kg d'aliment au scénario par défaut). Repère : 3,57 g d'alcalinité par g d'azote en voie hétérotrophe, 7,05 par nitrification "
                "(Ebeling et al. 2006), soit environ la moitié du RAS ; 0,13 pris si le scénario n'a pas de dose. Prix : hypothèse"},
     {"nom": "Chaux agricole", "unite": "kg", "prix": 15.0, "base": "par_ha_cycle",
      "q": _q(etang_aere=1000, etang_non_aere=1000), "statut": "hypothèse",
@@ -409,8 +411,9 @@ def couts_par_kg(unites: Mapping[str, Mapping[str, float]], reg: Mapping[str, An
     prof = (hyp or S.Hypotheses()).profondeur_etang[k]
     poids_kg = max(1e-6, ref.poids_final_g / 1000.0)
     # Biofloc : doses du scénario (mélasse, NaHCO3) par kg d'aliment ; 0 si le résultat ne les a pas.
-    sim = {"melasse": ref.melasse_kg / max(1e-9, ref.aliment_kg),
-           "bicarbonate": ref.bicarbonate_kg / max(1e-9, ref.aliment_kg)}
+    # Doses du scénario par kg d'aliment ; None = le résultat ne les donne pas (ratio publié du tableau).
+    sim = {k: (None if v is None else v / max(1e-9, ref.aliment_kg))
+           for k, v in (("melasse", ref.melasse_kg), ("bicarbonate", ref.bicarbonate_kg))}
     taux = max(0.0, float(p["taux_interet_pct"])) / 100.0
     out: dict[str, dict[str, Any]] = {}
     for s in SYSTEMES:
@@ -428,7 +431,7 @@ def couts_par_kg(unites: Mapping[str, Mapping[str, float]], reg: Mapping[str, An
         for x in reg["intrants"]:
             q = float(x["q"].get(s, 0.0))
             auto = x.get("auto") or ""
-            if s == "biofloc" and auto in sim and sim[auto] > 0 and x["base"] == "par_kg_aliment":
+            if s == "biofloc" and sim.get(auto) is not None and x["base"] == "par_kg_aliment":
                 q = sim[auto]
                 sources_q[x["nom"]] = "dose du scénario"
             if q <= 0:

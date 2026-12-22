@@ -88,8 +88,8 @@ section C). Voici ce que chacune justifie :
 
 | Mode d'apport du carbone | Mélasse | Mélasse par kg d'aliment | Bicarbonate | Récolte | Poids final | Eau ajoutée |
 |---|---|---|---|---|---|---|
-| Continu, selon le TAN excrété (défaut) | 2 053 kg | 0,57 kg | 322 kg | 3 453 kg | 640 g | 93 m³ |
-| Seulement si le TAN dépasse 1 ou 2 mg/L | 0 kg | 0 kg | 473 kg | 2 682 kg | 498 g | 13 m³ |
+| Continu, selon le TAN excrété (défaut jusqu'au 22/12/2026) | 2 053 kg | 0,57 kg | 322 kg | 3 453 kg | 640 g | 93 m³ |
+| Seulement si le TAN dépasse 1 ou 2 mg/L (**défaut depuis le 22/12/2026**, seuil 2) | 0 kg | 0 kg | 473 kg | 2 682 kg | 498 g | 13 m³ |
 
 - Le mode continu est dans la fourchette tout hétérotrophe de SRAC 4503 (0,5 à 1 kg de sucre ;
   la mélasse contient moins de sucre que le sucre pur). Il n'est donc pas exagéré **pour cette
@@ -99,6 +99,9 @@ section C). Voici ce que chacune justifie :
 - Dans le simulateur, la mélasse nourrit aussi le floc que le poisson broute (1 063 kg de
   matière sèche en mode continu contre 522 kg sans apport) : d'où 22 % de récolte en moins
   sans mélasse. Cet effet n'a pas été vérifié sur une ferme.
+- **Décision du 22/12/2026** : le mode par défaut du simulateur devient « au besoin » (seuil
+  2 mg N/L), comme le recommande SRAC 4503 pour un bassin mûr. Le mode continu reste disponible
+  (`carbon_dosing: {mode: continu}`).
 
 ### Sources de carbone
 

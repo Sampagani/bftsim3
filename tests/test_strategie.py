@@ -11,7 +11,7 @@ def test_besoins_mix_b_2030_ordres_de_grandeur():
     r = T.besoins(33_000, reg["mixes"]["B. Équilibré"], u, reg, T.REF_DEFAUT)
     assert 40_000 < r["aliment_t"] < 50_000
     assert 6 < r["usines"] < 9
-    assert 45 < r["alevins_m"] < 60
+    assert 60 < r["alevins_m"] < 80          # poissons de 498 g au scénario par défaut
     assert 1_000 < r["surface_ha"] < 1_200
     assert abs(sum(x["tonnes"] for x in r["par_systeme"].values()) - 33_000) < 1
 
@@ -94,17 +94,23 @@ def test_biofloc_pris_tel_quel_et_mis_a_l_echelle():
 
 def test_melasse_et_bicarbonate_du_scenario():
     reg = _reg()
-    ref = T.REF_DEFAUT
-    u = T.par_kg(ref, reg["indices"])
-    c = T.couts_par_kg(u, reg, ref)["biofloc"]
     nom = "Mélasse (source de carbone)"
-    # Mélasse par kg récolté = mélasse du scénario ÷ récolte du scénario.
-    assert abs(c["quantites"][nom][0] - ref.melasse_kg / ref.biomasse_finale_kg) < 1e-9
+    # Scénario par défaut (carbone au besoin) : aucune mélasse, pas de ratio publié à la place.
+    u = T.par_kg(T.REF_DEFAUT, reg["indices"])
+    c0 = T.couts_par_kg(u, reg, T.REF_DEFAUT)["biofloc"]
+    assert nom not in c0["postes"]
+    assert abs(c0["quantites"]["Bicarbonate de sodium"][0]
+               - T.REF_DEFAUT.bicarbonate_kg / T.REF_DEFAUT.biomasse_finale_kg) < 1e-9
+    # Scénario avec mélasse : quantité par kg récolté = mélasse du scénario ÷ récolte.
+    ref = T.S.Reference(**{**T.REF_DEFAUT.__dict__, "melasse_kg": 1000.0})
+    c = T.couts_par_kg(T.par_kg(ref, reg["indices"]), reg, ref)["biofloc"]
+    assert abs(c["quantites"][nom][0] - 1000.0 / ref.biomasse_finale_kg) < 1e-9
     assert nom in c["sources_q"]
     # Résultat sans dose connue : ratio publié du tableau.
-    ref0 = T.S.Reference(**{**ref.__dict__, "melasse_kg": 0.0})
-    c3 = T.couts_par_kg(u, reg, ref0)["biofloc"]
-    assert abs(c3["quantites"][nom][0] - 0.37 * u["biofloc"]["aliment"]) < 1e-9
+    ref0 = T.S.Reference(**{**ref.__dict__, "melasse_kg": None})
+    u0 = T.par_kg(ref0, reg["indices"])
+    c3 = T.couts_par_kg(u0, reg, ref0)["biofloc"]
+    assert abs(c3["quantites"][nom][0] - 0.37 * u0["biofloc"]["aliment"]) < 1e-9
 
 
 def test_cycles_limites_par_les_jours_de_vide():
