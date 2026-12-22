@@ -2181,12 +2181,13 @@ def _probiotic_panel(d: dict[str, Any]) -> None:
 def _field_checklist() -> None:
     """Onglet Check-list Terrain : relie les observations opérateur à advisor.py."""
     st.markdown("**Audit des observations terrain (hors capteurs du simulateur)**")
-    st.caption("Cochez les anomalies constatées sur la ferme pour obtenir les actions correctives "
-               "immédiates générées par `audit_farm_observations()`.")
+    st.caption("Pendant la tournée du bassin, cochez ce que vous constatez : les actions à "
+               "faire tout de suite s'affichent en bas de la page. Cette liste n'est liée à "
+               "aucun bassin et rien n'y est enregistré ; pour garder une trace, notez les "
+               "mesures dans la page Saisie terrain.")
 
-    c1, c2, c3, c4 = st.columns(4)
-    with c1:
-        st.markdown("**Matériel & Eau brute**")
+    with st.container(border=True):     # une catégorie sous l'autre
+        st.markdown("**1. Matériel et eau brute**")
         blower_hi = st.checkbox("Pression soufflante haute / colmatage")
         dead_zones = st.checkbox("Zones mortes visibles dans le bassin")
         gen_ok = st.checkbox("Groupe électrogène & ATS OK", True)
@@ -2194,8 +2195,8 @@ def _field_checklist() -> None:
         probes_ok = st.checkbox("Sondes pH / O₂ étalonnées", True)
         cl_raw = st.number_input("Chlore eau brute (mg/L)", 0.0, 5.0, 0.0, 0.05)
         leak = st.checkbox("Fuite géomembrane suspectée")
-    with c2:
-        st.markdown("**Floc & Microscopie**")
+    with st.container(border=True):     # une catégorie sous l'autre
+        st.markdown("**2. Floc et microscopie**")
         imhoff = st.number_input("Cône d'Imhoff (mL/L)", 0.0, 120.0, 25.0, 1.0)
         floc_col = st.selectbox("Couleur du floc", ["brown", "green", "dark_grey"],
                                 format_func=lambda x: {"brown": "Brun/doré (sain)",
@@ -2204,16 +2205,16 @@ def _field_checklist() -> None:
         odor_h2s = st.checkbox("Odeur d'œuf pourri (H₂S)")
         foam = st.checkbox("Mousse blanche épaisse tenace")
         bulking = st.checkbox("Bulking filamenteux au microscope")
-    with c3:
-        st.markdown("**Santé & Biosécurité**")
+    with st.container(border=True):     # une catégorie sous l'autre
+        st.markdown("**3. Santé et biosécurité**")
         mort_pct = st.number_input("Mortalité du jour (%)", 0.0, 20.0, 0.0, 0.1)
         piping = st.checkbox("Pipage en surface / nage erratique")
         exopht = st.checkbox("Exophtalmie / ulcères cutanés")
         gills = st.checkbox("Branchies pâles ou brunes")
         parasites = st.checkbox("Parasites au frottis (Trichodina...)")
         biosec = st.checkbox("Écart biosécurité (pédiluve/matériel)")
-    with c4:
-        st.markdown("**Aliment & Récolte**")
+    with st.container(border=True):     # une catégorie sous l'autre
+        st.markdown("**4. Aliment et récolte**")
         refusal = st.checkbox("Refus alimentaires observés")
         mold = st.checkbox("Aliment moisi ou rance")
         cv_pct = st.number_input("CV des tailles (%)", 0.0, 80.0, 15.0, 1.0)
