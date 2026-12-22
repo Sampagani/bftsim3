@@ -2758,12 +2758,6 @@ def main() -> None:
         _PAGES["plan"] = pages["Administration"][2]
         _PAGES["systemes"] = pages["Administration"][4]
         _PAGES["strategie"] = pages["Administration"][5]
-        with st.sidebar:
-            if st.button("Stratégie nationale", icon=":material/flag:", width="stretch",
-                         type="primary", key="vers_strategie",
-                         help="Réservé à l'administrateur : calculs, chiffres et références de la "
-                              "feuille de route nationale, modifiables."):
-                st.switch_page(_PAGES["strategie"])
     for p in pages.get("Recherche", []):
         if p.title == "Sensibilité":
             _PAGES["sensibilite"] = p
@@ -4853,6 +4847,21 @@ def _strategie_page() -> None:
             ref_id = st.selectbox("Le biofloc et la durée du cycle viennent de ce résultat",
                                   opts, format_func=lambda o: noms.get(o, o),
                                   index=opts.index(ref_choix) if ref_choix in opts else 0, key=f"sn_ref{v}")
+            bb = base["biofloc"]
+            modes = list(strategie.MODES_BIOFLOC)
+            bio_mode = st.segmented_control(
+                "Indice de conversion et survie du biofloc", modes, default=bb["mode"],
+                format_func=strategie.MODES_BIOFLOC.get, key=f"sn_bmode{v}") or bb["mode"]
+            with st.container(horizontal=True):
+                bio_fcr = st.number_input("Indice de conversion (kg d'aliment par kg produit)", 0.5, 5.0,
+                                          float(bb["fcr"]), 0.05, key=f"sn_bfcr{v}", disabled=bio_mode != "terrain")
+                bio_surv = st.number_input("Survie (%)", 5.0, 100.0, float(bb["survie"]) * 100, 1.0,
+                                           key=f"sn_bsurv{v}", disabled=bio_mode != "terrain")
+            bio_sim = st.checkbox("Mélasse et bicarbonate du biofloc : doses calculées par le simulateur",
+                                  value=bool(bb["intrants_simulateur"]), key=f"sn_bsim{v}",
+                                  help="Décoché : ratios publiés du tableau « Autres intrants ».")
+            st.caption("Le simulateur décrit un élevage sans accident (indice 1,03, survie 96 % pour le "
+                       "scénario par défaut). Source des valeurs publiées : " + _h.escape(bb["source"]))
 
         with st.container(border=True):
             st.markdown("**Chiffres nationaux**")
@@ -4889,9 +4898,12 @@ def _strategie_page() -> None:
                 "Intrant": x["nom"], "Unité": x["unite"], "Prix (DA par unité)": x["prix"],
                 "Quantité donnée": bases[x["base"]],
                 **{strategie.NOMS[y]: x["q"].get(y, 0.0) for y in strategie.SYSTEMES},
-                "Statut": x["statut"], "Source": x["source"]} for x in base["intrants"]],
-                columns=["Intrant", "Unité", "Prix (DA par unité)", "Quantité donnée", *noms_sys, "Statut", "Source"]),
+                "Statut": x["statut"], "Source": x["source"], "auto": x.get("auto", "")} for x in base["intrants"]],
+                columns=["Intrant", "Unité", "Prix (DA par unité)", "Quantité donnée", *noms_sys, "Statut", "Source",
+                         "auto"]),
                 key=f"sn_int{v}", hide_index=True, width="stretch", num_rows="dynamic",
+                column_order=["Intrant", "Unité", "Prix (DA par unité)", "Quantité donnée", *noms_sys, "Statut",
+                              "Source"],
                 column_config={**col_sys, "Prix (DA par unité)": st.column_config.NumberColumn(
                     min_value=0.0, format="%.4g"),
                     "Quantité donnée": st.column_config.SelectboxColumn(options=list(bases.values()), required=True),
@@ -4914,6 +4926,20 @@ def _strategie_page() -> None:
                                "t par ouvrier et par an": st.column_config.NumberColumn(min_value=0.1),
                                "Statut": col_statut})
         with st.container(border=True):
+            st.markdown("**Autres investissements : serre, chauffage, terrain…**")
+            st.caption("Montant par système dans l'unité choisie (0 = sans objet). Ajoutez une ligne pour tout "
+                       "autre équipement. Durée 0 = non amorti (terrain) : seuls les intérêts sont comptés.")
+            dfa = st.data_editor(pd.DataFrame([{
+                "Investissement": x["nom"], "Par": ui[x["unite"]], "Durée (ans)": x["duree_ans"],
+                **{strategie.NOMS[y]: x["montant"].get(y, 0.0) for y in strategie.SYSTEMES},
+                "Statut": x["statut"], "Source": x["source"]} for x in base["autres_invest"]],
+                columns=["Investissement", "Par", "Durée (ans)", *noms_sys, "Statut", "Source"]),
+                key=f"sn_aut{v}", hide_index=True, width="stretch", num_rows="dynamic",
+                column_config={**{n: st.column_config.NumberColumn(min_value=0.0, format="%,.0f") for n in noms_sys},
+                               "Par": st.column_config.SelectboxColumn(options=list(ui.values()), required=True),
+                               "Durée (ans)": st.column_config.NumberColumn(min_value=0.0, max_value=50.0),
+                               "Statut": col_statut})
+        with st.container(border=True):
             st.markdown("**Stratégies : part de la production ajoutée par système (%)**")
             st.caption("Ajoutez ou supprimez des lignes pour créer vos propres stratégies. "
                        "Les parts sont ramenées à 100 % si leur total est différent.")
@@ -4925,6 +4951,8 @@ def _strategie_page() -> None:
                                      for s in strategie.SYSTEMES})
         with st.container(border=True):
             st.markdown("**Cycles par an et indice de conversion de chaque système**")
+            st.caption("Les cycles comptés sont limités à 365 / (durée du cycle + jours de vide) : "
+                       "voir « Jours de vide entre deux cycles » dans les chiffres nationaux.")
             dfc = pd.DataFrame([{"cle": s, "Système": strategie.NOMS[s],
                                  "Cycles par an": float(base["cycles"].get(s, 1.0))} for s in strategie.SYSTEMES])
             dfc = st.data_editor(dfc, key=f"sn_cyc{v}", hide_index=True, width="stretch",
@@ -4983,7 +5011,8 @@ def _strategie_page() -> None:
                       "prix": _nombre(r.get("Prix (DA par unité)")),
                       "base": inv_base.get(r.get("Quantité donnée"), "par_kg_poisson"),
                       "q": {x: _nombre(r.get(strategie.NOMS[x])) for x in strategie.SYSTEMES},
-                      "statut": r.get("Statut") or "hypothèse", "source": str(r.get("Source") or "")}
+                      "statut": r.get("Statut") or "hypothèse", "source": str(r.get("Source") or ""),
+                      "auto": r.get("auto") or ""}
                      for r in dfi.to_dict("records") if str(r.get("Intrant") or "").strip()],
         "fixes": {r["cle"]: {"invest": _nombre(r.get("Investissement (DA)")),
                              "unite": inv_ui.get(r.get("Par"), "kg_an"),
@@ -4991,6 +5020,14 @@ def _strategie_page() -> None:
                              "t_par_ouvrier": max(0.1, _nombre(r.get("t par ouvrier et par an"), 10.0)),
                              "statut": r.get("Statut") or "hypothèse", "source": str(r.get("Source") or "")}
                   for r in dfx.to_dict("records")},
+        "autres_invest": [{"nom": str(r.get("Investissement") or "").strip(),
+                           "unite": inv_ui.get(r.get("Par"), "kg_an"),
+                           "duree_ans": max(0.0, _nombre(r.get("Durée (ans)"))),
+                           "montant": {x: _nombre(r.get(strategie.NOMS[x])) for x in strategie.SYSTEMES},
+                           "statut": r.get("Statut") or "hypothèse", "source": str(r.get("Source") or "")}
+                          for r in dfa.to_dict("records") if str(r.get("Investissement") or "").strip()],
+        "biofloc": {**base["biofloc"], "mode": bio_mode, "fcr": _nombre(bio_fcr, 1.4),
+                    "survie": _nombre(bio_surv, 90.0) / 100.0, "intrants_simulateur": bool(bio_sim)},
     })
     reg["reference"] = ref_id
     modifie = json.dumps(reg, sort_keys=True, default=str) != json.dumps(
@@ -5023,7 +5060,7 @@ def _strategie_page() -> None:
     # ---- 2. Calculs
     ref, ref_nom = _sn_reference(ref_id)
     p = reg["parametres"]
-    u = strategie.par_kg(ref, reg["indices"])
+    u = strategie.par_kg(ref, reg["indices"], biofloc=reg["biofloc"])
     ajout_c = max(0.0, p["objectif_court_t"] - p["production_actuelle_t"])
     ajout_l = max(0.0, p["objectif_long_t"] - p["production_actuelle_t"])
     noms_mix = list(reg["mixes"])
@@ -5041,8 +5078,10 @@ def _strategie_page() -> None:
         ajout = ajout_l if horizon == an_l else ajout_c
         mx = {c: max(x[c] for x in res.values()) or 1 for c in ("aliment_t", "gwh", "eau_mm3", "surface_ha",
                                                                "volume_m3", "alevins_m")}
-        st.caption(f"Base de calcul : {ref_nom}. Valeurs centrales ; les jauges comparent à la stratégie "
-                   f"qui en demande le plus en {an_l}.")
+        bio_txt = (f"biofloc : indice {_fr(u['biofloc']['fcr'], 2)} et survie {u['biofloc']['survie']:.0%} "
+                   + ("(essais publiés)" if reg["biofloc"]["mode"] == "terrain" else "(simulateur)"))
+        st.caption(f"Base de calcul : {ref_nom} ; {bio_txt}. Valeurs centrales ; les jauges comparent à la "
+                   f"stratégie qui en demande le plus en {an_l}.")
         _sn_cartes([
             ("Production à ajouter", f"{_fr(ajout)} t/an",
              f"de {_fr(p['production_actuelle_t'])} à {_fr(p['objectif_long_t' if horizon == an_l else 'objectif_court_t'])} t",
@@ -5055,11 +5094,13 @@ def _strategie_page() -> None:
              r["gwh"] / mx["gwh"]),
             ("Eau", f"{_fr(r['eau_mm3'], 1)} millions de m³", "remplissage, pertes et renouvellement",
              r["eau_mm3"] / mx["eau_mm3"]),
-            ("Étangs", f"{_fr(r['surface_ha'])} ha", f"profondeur {_fr(1.2, 1)} m",
+            ("Étangs", f"{_fr(r['surface_ha'])} ha",
+             f"profondeur {_fr(systemes.Hypotheses().profondeur_etang[1], 1)} m",
              r["surface_ha"] / mx["surface_ha"]),
             ("Bassins fermés", f"{_fr(r['volume_m3'])} m³", "biofloc et RAS", r["volume_m3"] / mx["volume_m3"]),
             ("Investissement à faire", f"{_fr(r['investissement_mda'], 1)} milliards de DA",
-             "bassins, étangs et équipements ; terrain non compris", -1),
+             f"bassins, étangs, équipements et autres investissements saisis ; plus "
+             f"{_fr(r['fonds_roulement_mda'], 1)} milliard de fonds de roulement", -1),
             ("Coût complet par kg", f"{_fr(r['cout_kg'])} DA", "intrants, investissement, entretien, main-d'œuvre",
              min(1.0, r["cout_kg"] / max(1.0, p["prix_vente_da_kg"]))),
             ("Reste par kg vendu", f"{_fr(r['reste_kg'])} DA", f"vente {_fr(p['prix_vente_da_kg'])} DA/kg ; "
@@ -5132,15 +5173,37 @@ def _strategie_page() -> None:
                                                   reg["prix_calcules"][k]["prix"].get(sys_vu, 0.0))
                for k in strategie.POSTES_CALCULES}
         src.update({x["nom"]: (x["statut"], x["source"], x["prix"]) for x in reg["intrants"]})
+        for nom, quoi in c["sources_q"].items():
+            if nom in src:
+                src[nom] = (src[nom][0], f"Quantité : {quoi} ({ref_nom}). " + src[nom][1], src[nom][2])
+        src.update({x["nom"]: (x["statut"], x["source"], None) for x in reg["autres_invest"]})
+        src["Intérêts du fonds de roulement"] = (
+            "hypothèse", f"Achats et salaires d'un cycle avancés avant la vente : {_fr(c['fonds_roulement_kg_an'])} DA "
+            f"par kg de capacité annuelle, à {_fr(p['taux_interet_pct'], 1)} %", None)
         fx = reg["fixes"][sys_vu]
         src["Investissement (remboursement et intérêts)"] = (fx["statut"], fx["source"], None)
         src["Entretien"] = ("hypothèse", f"{_fr(p['entretien_pct'], 1)} % de l'investissement par an", None)
         src["Main-d'œuvre"] = ("hypothèse", f"{_fr(fx['t_par_ouvrier'])} t par ouvrier et par an ; salaire "
                                f"{_fr(p['salaire_mensuel_da'])} DA/mois + {_fr(p['charges_sociales_pct'])} % de charges",
                                None)
+        if sys_vu in strategie.ETANGS:
+            rz = strategie.RELIZANE
+            ecart = c["invest_base_kg_an"] / rz["da_kg_an"]
+            msg = (f"Base de l'investissement : {_fr(fx['invest'])} DA {strategie.UNITES_INVEST[fx['unite']].removeprefix('DA ')}"
+                   f". Le modèle produit {_fr(c['capacite_t_ha_an'], 1)} t/ha/an, soit "
+                   f"{_fr(c['invest_base_kg_an'])} DA par kg de capacité annuelle. Relizane annonce "
+                   f"{_fr(rz['t_ha_an'])} t/ha/an, soit {_fr(rz['da_kg_an'])} DA par kg/an.")
+            if ecart > 1.5 or ecart < 0.67:
+                st.warning(msg + f" Écart : × {_fr(ecart, 1)}. Si les 100 t/an de Relizane sont confirmées, "
+                           "passez l'investissement en « DA par kg/an de capacité » (≈ 400).",
+                           icon=":material/compare_arrows:")
+            else:
+                st.info(msg, icon=":material/compare_arrows:")
         with _panel(f"Calcul détaillé : {strategie.NOMS[sys_vu]}",
-                    f"Investissement : {_fr(c['invest_kg_an'])} DA par kg de capacité annuelle, sur "
-                    f"{_fr(fx['duree_ans'])} ans à {_fr(p['taux_interet_pct'], 1)} %."):
+                    f"Investissement : {_fr(c['invest_kg_an'])} DA par kg de capacité annuelle (dont "
+                    f"{_fr(c['invest_base_kg_an'])} pour les bassins et équipements), sur "
+                    f"{_fr(fx['duree_ans'])} ans à {_fr(p['taux_interet_pct'], 1)} %. "
+                    f"{_fr(c['cycles'], 2)} cycles par an."):
             st.dataframe(pd.DataFrame([{
                 "Poste": k, "Quantité par kg": (_fr(c["quantites"][k][0], 3) + " " + c["quantites"][k][1])
                 if k in c["quantites"] else "",
@@ -5165,6 +5228,7 @@ def _strategie_page() -> None:
                   ("Coût électricité (milliards DA)", "cout_elec_mda", 2),
                   ("Coûts totaux (milliards DA)", "cout_total_mda", 2),
                   ("Investissement à faire (milliards DA)", "investissement_mda", 1),
+                  ("Fonds de roulement (milliards DA)", "fonds_roulement_mda", 1),
                   ("Coût complet par kg (DA)", "cout_kg", 0), ("Prime (milliards DA)", "prime_mda", 2),
                   ("Ventes (milliards DA)", "ventes_mda", 2), ("Reste par kg (DA)", "reste_kg", 0)]
         metr = st.selectbox("Comparer sur", [l[0] for l in lignes], key="sn_metr")
@@ -5178,7 +5242,9 @@ def _strategie_page() -> None:
                                            **{m: [_fr(rr[m][c], k) for _, c, k in lignes] for m in noms_mix}}),
                              hide_index=True, width="stretch")
         with _panel("Entrées par kg récolté (valeurs centrales)",
-                    "Biofloc : résultat du simulateur. RAS et étang : indice choisi et formules publiées."):
+                    "Biofloc : " + ("indice et survie des essais publiés, électricité et eau du simulateur"
+                                    if reg["biofloc"]["mode"] == "terrain" else "résultat du simulateur")
+                    + ". RAS et étang : indice choisi et formules publiées."):
             st.dataframe(pd.DataFrame([{
                 "Système": strategie.NOMS[s], "Indice de conversion": round(u[s]["fcr"], 2),
                 "Aliment kg/kg": round(u[s]["aliment"], 2), "kWh/kg": round(u[s]["kwh"], 2),
@@ -5187,7 +5253,7 @@ def _strategie_page() -> None:
         with _panel("Aliment selon l'étude publiée retenue",
                     "Même stratégie, avec les indices publiés les plus bas puis les plus hauts."):
             for m in noms_mix:
-                lo, hi = strategie.fourchette_aliment(ajout_l, reg["mixes"][m], ref)
+                lo, hi = strategie.fourchette_aliment(ajout_l, reg["mixes"][m], ref, reg["biofloc"])
                 st.markdown(f"- **{_h.escape(m)}** : de {_fr(lo)} à {_fr(hi)} t/an, soit "
                             f"{_fr(lo / p['capacite_usine_t'], 1)} à {_fr(hi / p['capacite_usine_t'], 1)} usines")
 
@@ -5219,9 +5285,14 @@ def _strategie_page() -> None:
                           + [{"Poste": x["nom"], "Statut": x["statut"], "Source": x["source"]} for x in reg["intrants"]]
                           + [{"Poste": f"Investissement et main-d'œuvre : {strategie.NOMS[k]}", "Statut": x["statut"],
                               "Source": x["source"]} for k, x in reg["fixes"].items()]
+                          + [{"Poste": x["nom"], "Statut": x["statut"], "Source": x["source"]}
+                             for x in reg["autres_invest"]]
+                          + [{"Poste": "Biofloc : indice de conversion et survie", "Statut": reg["biofloc"]["statut"],
+                              "Source": reg["biofloc"]["source"]}]
                           + [{"Poste": lib, "Statut": "hypothèse" if "ypothèse" in src else "source", "Source": src}
                              for k, (lib, _, _, src) in strategie.PARAMETRES.items()
-                             if k in ("taux_interet_pct", "entretien_pct", "salaire_mensuel_da", "charges_sociales_pct")])
+                             if k in ("taux_interet_pct", "entretien_pct", "salaire_mensuel_da", "charges_sociales_pct",
+                                      "jours_vide")])
             st.dataframe(pd.DataFrame(lignes_src), hide_index=True, width="stretch")
             n_h = sum(1 for x in lignes_src if x["Statut"] != "source")
             st.caption(f"{n_h} ligne(s) sur {len(lignes_src)} reposent sur une hypothèse ou restent à renseigner.")

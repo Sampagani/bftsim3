@@ -139,7 +139,7 @@ floc, boues, coûts et marge. Il sert à **tester une conduite avant de la faire
   suppressions).
 - **Fermes et app mobile** : créer les fermes et les codes d'accès de l'app des éleveurs.
 - **Maintenance** : sauvegardes et état de la base.
-- **Stratégie nationale** (bouton rouge de la barre latérale, administrateur seul) : passe du bassin
+- **Stratégie nationale** (menu Administration, administrateur seul) : passe du bassin
   au pays. Pour atteindre les objectifs nationaux, la page calcule l'aliment, les usines d'aliment,
   les alevins, l'électricité, l'eau, la surface d'étangs, le volume de bassins et l'argent en jeu,
   pour chaque stratégie (part de chaque système). Onglets : tableau de bord, comparaison des
@@ -152,6 +152,19 @@ floc, boues, coûts et marge. Il sert à **tester une conduite avant de la faire
   ou par ha), investissement remboursé avec intérêts, entretien et main-d'œuvre. Chaque valeur
   porte sa source et un statut : « source », « hypothèse » ou « à renseigner ». La liste complète
   est dans l'onglet Références. Tout est enregistré dans la base (table `strategie`).
+  Points à connaître :
+  - **Biofloc** : par défaut, indice de conversion 1,4 et survie 90 % tirés d'essais publiés en
+    bassins (le simulateur donne un élevage sans accident, indice 1,03). On peut revenir aux
+    valeurs du simulateur. La mélasse et le bicarbonate du biofloc sont les doses du simulateur
+    (case à décocher pour prendre les ratios publiés).
+  - **Autres investissements** : serre, chauffage, terrain et toute ligne ajoutée, par système.
+    Durée 0 = non amorti (terrain) : seuls les intérêts comptent.
+  - **Fonds de roulement** : les achats et salaires d'un cycle, avancés avant la vente ; ses
+    intérêts sont un poste de coût et son montant s'ajoute à l'investissement affiché.
+  - **Cycles par an** : limités à 365 / (durée du cycle + jours de vide entre deux cycles).
+  - **Étangs** : la page compare l'investissement par kg de capacité au chiffre de Relizane
+    (400 DA par kg/an) et signale un écart important.
+  - **Trajectoire** : elle part de l'année du chiffre de production actuelle (2023 par défaut).
 - **Comparer les systèmes d'élevage** : un résultat biofloc déjà calculé, mis à côté d'un RAS aéré,
   d'un RAS non aéré, d'un étang aéré et d'un étang ouvert non aéré. Chacun est rempli à **sa
   densité permise** (valeurs de la littérature). On ne compare que le rendement et les entrées :
