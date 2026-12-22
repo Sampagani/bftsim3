@@ -34,7 +34,7 @@ import yaml
 from bftsim3.advisor import FarmCheckInput, audit_farm_observations
 from bftsim3 import catalogue as cat
 from bftsim3 import comparaison as cmp
-from bftsim3 import admin, aliments, calage, comptes, etudes, ferme, fiches, jobs, journal_eco
+from bftsim3 import admin, aliments, calage, comptes, etudes, ferme, fiches, jobs, journal_eco, libelles
 from bftsim3 import sondes, suivi
 from bftsim3 import resultats as sims
 from bftsim3 import store
@@ -1925,28 +1925,23 @@ MODES_CARBONE = {
     "tan": "Seulement quand le TAN dépasse le seuil",
 }
 
-_ACTION_LABELS = {
-    "floc_seed": "Ensemencement en floc", "carbon": "Carbone", "purge": "Purge des boues",
-    "exchange": "Échange d'eau", "sludge_drain": "Curage du sédiment", "salt": "Salage",
-    "po4_dose": "Apport de phosphore", "probiotic": "Probiotique", "outage": "Panne d'aération",
-    "bicarbonate": "Bicarbonate (rejeu)",
-}
+_ACTION_LABELS = libelles.ACTIONS
 
 
 def _actions(d: dict[str, Any]) -> None:
     """Toutes les actions datées du cycle et les décisions continues du pilote."""
-    acts = pd.DataFrame(d["actions"])
+    acts = libelles.actions_fr(d["actions"])
     if acts.empty:
         st.info("Aucune action pendant ce cycle.", icon=":material/info:")
     else:
-        acts = acts.sort_values("t_d", kind="stable")
-        acts.insert(1, "action", acts["kind"].map(_ACTION_LABELS).fillna(acts["kind"]))
         resume = (acts.groupby("action")
-                  .agg(nombre=("t_d", "size"), premier_j=("t_d", "min"), dernier_j=("t_d", "max"))
+                  .agg(**{"nombre": ("jour", "size"), "premier jour": ("jour", "min"),
+                          "dernier jour": ("jour", "max")})
                   .reset_index())
-        for col, lab in (("amount_m3", "eau_m3"), ("amount_kg_ms", "boues_kg_ms"),
-                         ("amount_product_g", "produit_g"), ("amount_kg", "sel_kg"),
-                         ("amount_gP", "phosphore_gP")):
+        for col, lab in (("eau (m³)", "eau totale (m³)"),
+                         ("boues retirées (kg MS)", "boues retirées (kg MS)"),
+                         ("produit (g)", "produit total (g)"), ("quantité (kg)", "quantité (kg)"),
+                         ("phosphore (g P)", "phosphore (g P)")):
             if col in acts:
                 resume = resume.merge(acts.groupby("action")[col].sum(min_count=1)
                                       .rename(lab).reset_index(), on="action", how="left")
@@ -1954,7 +1949,7 @@ def _actions(d: dict[str, Any]) -> None:
             st.dataframe(resume, hide_index=True, width="stretch")
         kinds = sorted(acts["action"].unique())
         choix = st.multiselect("Types d'action à afficher", kinds, default=kinds)
-        vue = acts[acts["action"].isin(choix)].drop(columns=["kind"]).rename(columns={"t_d": "jour"})
+        vue = acts[acts["action"].isin(choix)].dropna(axis=1, how="all")
         with _panel("Journal complet", f"{len(vue)} actions, dans l'ordre du temps."):
             st.dataframe(vue, hide_index=True, width="stretch", height=360)
             st.download_button("Télécharger le journal (CSV)",
@@ -2082,8 +2077,8 @@ def _audit(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
                    log=True, height=280, fmt="scientific")
     with right:
         if d["actions"]:
-            counts = (pd.DataFrame(d["actions"]).groupby("kind").size()
-                      .reset_index(name="nombre").rename(columns={"kind": "Action"}))
+            counts = (libelles.actions_fr(d["actions"]).groupby("action").size()
+                      .reset_index(name="nombre").rename(columns={"action": "Action"}))
             _bar_chart(counts, "Action", "nombre", "Actions du moteur",
                        horizontal=True, height=280, fmt="%,d")
         else:
@@ -2284,30 +2279,30 @@ def _export(d: dict[str, Any], cfgp: dict[str, Any], cfg_hash: str,
 
 # --------------------------------------------------------------------------- exports
 def _csv_columns(d: dict[str, Any]) -> dict[str, Any]:
-    cols: dict[str, Any] = {"t_j": d["t"], "ph": d["ph"]}
-    cols.update({f"state.{k}": v for k, v in d["states"].items()})
-    cols.update({"tss_gMS_m3": d["tss"], "uia_mgN_L": d["uia"],
-                 "h2s_free_mgS_L": d["h2s_free"],
-                 "xsed_ms_m2": d["xsed_ms_m2"],
-                 "o2_sat_mg_L": d["o2sat"], "co2_free_gC_m3": d["co2free"],
-                 "co2_sat_gC_m3": d["co2sat"], "n_total_gN_m3": d["tn"]})
-    for key, name in (("w", "poids_g"), ("biomass", "biomasse_kg"),
-                      ("n", "effectif"), ("feed_kg", "ingere_kg_cum"),
-                      ("fcr", "fcr_cum"), ("feed_rate", "ingere_kg_j"),
-                      ("density", "densite_kg_m3")):
+    cols: dict[str, Any] = {"Jour": d["t"], "pH": d["ph"]}
+    cols.update({libelles.ETATS.get(k, k): v for k, v in d["states"].items()})
+    cols.update({"MES (g MS/m³)": d["tss"], "Ammoniac libre NH3 (mg N/L)": d["uia"],
+                 "H2S libre (mg S/L)": d["h2s_free"],
+                 "Boue au fond (g MS/m²)": d["xsed_ms_m2"],
+                 "O2 à saturation (mg/L)": d["o2sat"], "CO2 libre (g C/m³)": d["co2free"],
+                 "CO2 à saturation (g C/m³)": d["co2sat"], "Azote total (g N/m³)": d["tn"]})
+    for key, name in (("w", "Poids moyen (g)"), ("biomass", "Biomasse (kg)"),
+                      ("n", "Nombre de poissons"), ("feed_kg", "Aliment ingéré cumulé (kg)"),
+                      ("fcr", "FCR cumulé"), ("feed_rate", "Aliment ingéré (kg/j)"),
+                      ("density", "Densité (kg/m³)")):
         if d[key] is not None:
             cols[name] = d[key]
     if d.get("probiotic") is not None:
-        cols["probiotique_ufc_ml"] = d["probiotic"]
+        cols["Probiotique (UFC/mL)"] = d["probiotic"]
     tranches = d.get("meta", {}).get("tranches") or []
     if tranches and d["w"] is not None:                    # aliment donné à chaque instant
-        cols["aliment"] = [next((nom for nom, w_max in tranches if w <= w_max), tranches[-1][0])
+        cols["Aliment"] = [next((nom for nom, w_max in tranches if w <= w_max), tranches[-1][0])
                            for w in np.asarray(d["w"], dtype=float)]
     return cols
 
 
 def _csv_bytes(d: dict[str, Any]) -> bytes:
-    return pd.DataFrame(_csv_columns(d)).to_csv(index=False).encode("utf-8")
+    return pd.DataFrame(_csv_columns(d)).to_csv(index=False, sep=";", decimal=",").encode("utf-8-sig")
 
 
 def _json_bytes(d: dict[str, Any], cfgp: dict[str, Any]) -> bytes:
@@ -2316,7 +2311,8 @@ def _json_bytes(d: dict[str, Any], cfgp: dict[str, Any]) -> bytes:
         "inputs": d["inputs"], "diagnostic": d["diag"], "solver": d["solver"],
         "drift": d["drift"], "closure": d["closure"], "warnings": d["warnings"],
         "clipped_fish_flux": d.get("clipped_fish_flux", {}),
-        "actions": d["actions"], "outages": d["outages"], "bilans": _bilans(d, cfgp),
+        "actions": libelles.actions_fr(d["actions"]).to_dict("records"),
+        "outages": d["outages"], "bilans": _bilans(d, cfgp),
         "config": cfgp,
     }
     return json.dumps(_plain(payload), ensure_ascii=False, indent=2).encode("utf-8")
@@ -2421,6 +2417,22 @@ def _csv(df: pd.DataFrame) -> bytes:
     return df.to_csv(index=False, sep=";").encode("utf-8-sig")
 
 
+_COLONNES_FR = {
+    "cle_yaml": "Clé YAML", "parametre": "Paramètre", "section": "Section", "defaut": "Défaut",
+    "defaut_initial": "Valeur initiale", "plage_min": "Min", "plage_max": "Max",
+    "source_plage": "Origine de la plage", "role": "Rôle", "effet_mesure": "Effet mesuré",
+    "description": "Description", "utilise": "Lu par le modèle", "type": "Type",
+    "ecart_g": "Écart de poids (g)", "poids_bas_g": "Poids au bas de la plage (g)",
+    "poids_haut_g": "Poids au haut de la plage (g)", "remarque": "Remarque",
+    "kind": "Code de l'action", "unite": "Unité", "groupe": "Groupe",
+}
+
+
+def _colonnes_fr(df: pd.DataFrame) -> pd.DataFrame:
+    """Noms de colonnes en français pour l'affichage et les exports."""
+    return df.rename(columns=_COLONNES_FR)
+
+
 def _catalogue_page() -> None:
     """Tout ce qui est réglable, activable, enregistré ou produit par le simulateur."""
     st.title("Catalogue du simulateur", anchor=False)
@@ -2473,21 +2485,22 @@ def _catalogue_page() -> None:
                            "text/csv", icon=":material/download:")
     with onglets[1]:
         st.markdown("**Dispositifs à activer dans le scénario YAML**")
-        st.dataframe(t["dispositifs"], hide_index=True, width="stretch",
+        st.dataframe(_colonnes_fr(t["dispositifs"]), hide_index=True, width="stretch",
                      column_config={"yaml": st.column_config.TextColumn("Écriture YAML", width="large")})
         st.markdown("**Tous les interrupteurs on/off des classes de paramètres**")
-        st.dataframe(par[par["type"] == "on/off"][["cle_yaml", "defaut", "role", "description"]],
+        st.dataframe(_colonnes_fr(par[par["type"] == "on/off"][["cle_yaml", "defaut", "role",
+                                                                 "description"]]),
                      hide_index=True, width="stretch")
     with onglets[2]:
-        st.caption("Chaque action est enregistrée avec son jour dans `res.action_log` "
-                   "(onglet Actions d'une simulation). Les décisions continues du pilote "
-                   "sont dans `res.pilot_ts`.")
-        st.dataframe(t["actions"], hide_index=True, width="stretch")
+        st.caption("Chaque action du moteur est notée avec son jour dans le journal des "
+                   "actions (onglet Actions d'une simulation). Les décisions continues du "
+                   "pilote sont tracées dans le même onglet.")
+        st.dataframe(_colonnes_fr(t["actions"]), hide_index=True, width="stretch")
     with onglets[3]:
         st.caption("Clés de la section `init:` du YAML ; une valeur absente prend le défaut.")
-        st.dataframe(t["entrees"], hide_index=True, width="stretch", height=520)
+        st.dataframe(_colonnes_fr(t["entrees"]), hide_index=True, width="stretch", height=520)
     with onglets[4]:
-        st.dataframe(t["sorties"], hide_index=True, width="stretch", height=520)
+        st.dataframe(_colonnes_fr(t["sorties"]), hide_index=True, width="stretch", height=520)
     with onglets[5]:
         eff = pd.DataFrame([
             {"parametre": k, "bas": v[0], "haut": v[1], "poids_bas_g": v[2], "poids_haut_g": v[3],
@@ -2497,11 +2510,12 @@ def _catalogue_page() -> None:
                    "Les paramètres « à caler » pèsent autant que les choix de conduite.")
         _bar_chart(eff, "parametre", "ecart_g", "Écart de poids final entre bas et haut (g)",
                    horizontal=True, height=420, fmt="%,.0f")
-        st.dataframe(eff, hide_index=True, width="stretch")
+        st.dataframe(_colonnes_fr(eff), hide_index=True, width="stretch")
     st.divider()
     with st.container(horizontal=True):
         for nom, df in t.items():
-            st.download_button(f"{nom} (CSV)", _csv(df), f"catalogue_{nom}.csv", "text/csv",
+            st.download_button(f"{nom} (CSV)", _csv(_colonnes_fr(df)), f"catalogue_{nom}.csv",
+                               "text/csv",
                                icon=":material/download:")
 
 
@@ -3257,8 +3271,9 @@ def _sensibilite_page() -> None:
         with st.container(horizontal=True, vertical_alignment="bottom"):
             ajout = st.selectbox(f"Ajouter un paramètre ({len(candidats)} disponibles)",
                                  [k for k in candidats if k not in choisis], index=None,
-                                 placeholder="Chercher : ed_inc_const, k_La, mu_max…",
-                                 format_func=lambda k: f"{k} — {candidats[k]['section']}")
+                                 placeholder="Chercher : aération, ration, nitrification…",
+                                 format_func=lambda k: f"{candidats[k]['description'] or k} "
+                                                       f"({candidats[k]['section']} · {k})")
             if st.button("Ajouter", icon=":material/add:", disabled=ajout is None):
                 choisis.append(str(ajout))
                 st.rerun()
@@ -3484,21 +3499,28 @@ def _params_calage(prefixe: str) -> tuple[str, dict[str, Any], str]:
                         help="Le calage part des valeurs de ce scénario. Durée, volume, nombre "
                              "de poissons, aliment et température viennent du bassin.")
     precision = c2.selectbox("Précision", list(PRECISIONS), index=list(PRECISIONS).index("Rapide"),
-                             key=f"{prefixe}_prec")
+                             key=f"{prefixe}_prec",
+                             help="Finesse du calcul de chaque simulation. « Rapide » suffit "
+                                  "pour caler ; plus précis = beaucoup plus long.")
     return scen, _params_compares([scen], [], None, precision, _acces()[0])[0][1], precision
 
 
 def _choix_blocs(prefixe: str) -> tuple[list[str], int]:
     blocs = st.multiselect("Blocs à caler (dans cet ordre)", list(calage.BLOCS),
                            default=["croissance"], key=f"{prefixe}_blocs",
-                           format_func=lambda b: calage.BLOCS[b]["libelle"])
+                           format_func=lambda b: calage.BLOCS[b]["libelle"],
+                           help="Un bloc = un groupe de mesures et le ou les réglages qu'elles "
+                                "permettent d'ajuster. Gardez l'ordre : croissance, puis "
+                                "nitrification, puis solides.")
     for b in blocs:
         info = calage.BLOCS[b]
-        lignes = ", ".join(f"`{c}` ({lo:g}–{hi:g})"
-                           for c in info["params"] for lo, hi in [calage.bornes(c)])
-        st.caption(f"**{info['libelle']}** : {lignes}. {info['conseil']}")
+        lignes = " ; ".join(f"`{c}` = {calage.PARAM_SENS.get(c, c)} (cherché entre {lo:g} "
+                            f"et {hi:g})" for c in info["params"] for lo, hi in [calage.bornes(c)])
+        st.caption(f"**{info['libelle']}** — réglage(s) ajusté(s) : {lignes}. {info['conseil']}")
     max_eval = st.slider("Simulations par bloc (au plus)", 10, 80, 30, 5, key=f"{prefixe}_eval",
-                         help="Plus de simulations = calage plus fin, mais plus long.")
+                         help="Le calage essaie des valeurs l'une après l'autre ; chaque essai "
+                              "est une simulation complète du cycle. Plus d'essais = résultat "
+                              "plus fin, mais plus long.")
     return blocs, max_eval
 
 
@@ -3508,15 +3530,69 @@ def _estimation(duree_d: float, blocs: list[str], max_eval: int, precision: str)
             f"{_duree_txt(n * duree_d * PRECISIONS[precision][2])} de calcul au plus")
 
 
+_AIDE_CALAGE = """
+**C'est quoi ?** Le modèle contient des réglages qu'on ne connaît pas bien pour *votre*
+ferme : par exemple la part du repas que le poisson tire du floc, ou la vitesse des bactéries
+qui éliminent l'ammoniac. Le calage cherche les valeurs de ces réglages qui font coller la
+simulation à **ce qui a vraiment été mesuré** dans un bassin.
+
+**Pourquoi ?** Tant que le modèle n'est pas calé, ses chiffres (poids final, TAN, marge…) sont
+des ordres de grandeur. Calé sur votre bassin, il prévoit mieux le cycle suivant et ses
+conseils deviennent plus fiables.
+
+**Qui ?** Les chercheurs et les administrateurs lancent le calage. Le nom de la personne qui
+l'a lancé est gardé avec le calcul (onglet Résultats) et dans le journal. Les mesures, elles,
+sont notées par n'importe qui dans la page **Saisie terrain**.
+
+**Pour quel bassin, avec quelles mesures ?** Le bassin choisi dans le premier onglet. On
+utilise tout ce qui a été noté pour lui dans Saisie terrain :
+
+1. **Ce que la ferme a fait**, rejoué tel quel : aliment distribué chaque jour, température,
+   puis carbone, bicarbonate, purge, eau changée, sel, phosphore s'ils sont notés ;
+2. **Ce qu'on a mesuré**, qui sert de cible : pesées (poids moyen), TAN, NO2, NO3, MES
+   (ou cône Imhoff converti), etc.
+
+Les données sont copiées au lancement : le calage reste rejouable même si on corrige les
+mesures ensuite.
+
+**Comment ça se passe ?**
+
+1. Choisissez le bassin et le **scénario de départ** (les valeurs de départ des réglages).
+2. Choisissez les **blocs**, toujours dans cet ordre : *Croissance* (avec les pesées), puis
+   *Nitrification* (TAN, NO2, NO3), puis *Solides* (MES). Chaque bloc ne touche qu'à 1 ou 2
+   réglages : en changer trop à la fois donnerait des valeurs au hasard.
+3. Cliquez **Lancer le calage**. Le calcul tourne en arrière-plan (plusieurs dizaines de
+   simulations) ; vous pouvez fermer la page.
+4. Dans **Résultats**, vérifiez que l'erreur a baissé, que les courbes passent près des points
+   mesurés et qu'aucun réglage n'est « à la borne ».
+5. Si c'est bon, créez une **fiche de calage** : elle fige les valeurs trouvées. Elle ne passe
+   « validée » qu'après avoir bien prévu un **autre** cycle sans être recalée.
+
+**Les 4 onglets**
+
+- **Caler sur un bassin** : le vrai calage, sur vos mesures.
+- **Expérience jumelle** : un *test de l'outil*, pas de votre bassin. Le modèle fabrique de
+  fausses mesures à partir de valeurs « cachées » que vous choisissez, puis on vérifie que le
+  calage les retrouve. Sert à savoir si un protocole de mesures (combien de pesées, d'analyses)
+  suffit **avant** de le faire sur le terrain.
+- **Résultats** : les calages terminés, avec avant / après.
+- **Fiches** : les valeurs calées gardées, avec leur version et leur statut.
+
+**Ce qu'il faut pour un bon calage** : l'aliment noté presque tous les jours, au moins 4
+pesées sur le cycle, TAN et NO2 3 fois par semaine, une MES pesée par semaine.
+"""
+
+
 def _calage_page() -> None:
     acces = _droit_calculs()
     if acces is None:
         return
     email, droits = acces
     st.title("Calage", icon=":material/model_training:", anchor=False)
-    st.caption("Le modèle rejoue l'aliment distribué et la température notés pour le bassin, "
-               "puis ajuste quelques paramètres pour coller aux mesures. On cale par blocs : "
-               "la croissance d'abord, puis la nitrification, puis les solides.")
+    st.caption("Faire coller le modèle à un vrai bassin : il rejoue ce que la ferme a fait, "
+               "compare aux mesures, puis ajuste quelques réglages mal connus.")
+    with st.expander("Comprendre le calage (à lire d'abord)", icon=":material/help:"):
+        st.markdown(_AIDE_CALAGE)
     nouveau, jum, resultats, onglet_fiches = st.tabs(
         ["Caler sur un bassin", "Expérience jumelle", "Résultats", "Fiches"])
 
@@ -3526,7 +3602,9 @@ def _calage_page() -> None:
             st.info("Aucun bassin. Saisissez des mesures (page Saisie terrain) ou créez une "
                     "expérience jumelle dans l'onglet suivant.", icon=":material/info:")
         else:
-            bassin = st.selectbox("Bassin", liste, key="cal_bassin")
+            st.caption("Calage sur les mesures réelles d'un bassin, notées dans Saisie terrain.")
+            bassin = st.selectbox("Bassin", liste, key="cal_bassin",
+                                  help="Les bassins qui ont des données dans Saisie terrain.")
             try:
                 don = calage.donnees_bassin(bassin)
             except ValueError as exc:
@@ -3536,10 +3614,16 @@ def _calage_page() -> None:
                 n_mes = sum(len(o) - 1 for o in don["observations"])
                 n_pes = sum(1 for o in don["observations"] if "w_mean_g" in o)
                 c = st.columns(4)
-                c[0].metric("Durée couverte", f"{don['duree_d']} j")
-                c[1].metric("Mesures utilisables", n_mes)
-                c[2].metric("Pesées", n_pes)
-                c[3].metric("Jours avec aliment noté", f"{don['jours_aliment']} / {don['duree_d']}")
+                c[0].metric("Durée couverte", f"{don['duree_d']} j",
+                            help="Du premier au dernier jour noté pour ce bassin.")
+                c[1].metric("Mesures utilisables", n_mes,
+                            help="Nombre de valeurs mesurées (pesées, TAN, NO2, MES…) qui "
+                                 "servent de cible.")
+                c[2].metric("Pesées", n_pes, help="Jours avec un poids moyen mesuré. Il en faut "
+                                                  "au moins 4 pour caler la croissance.")
+                c[3].metric("Jours avec aliment noté", f"{don['jours_aliment']} / {don['duree_d']}",
+                            help="Les jours sans aliment noté, le modèle met sa propre ration : "
+                                 "le calage de la croissance devient moins sûr.")
                 if calage.est_jumeau(bassin):
                     st.info("Bassin d'expérience jumelle : ses mesures sont fabriquées par le "
                             "modèle. Lancez plutôt le calage depuis l'onglet « Expérience "
@@ -3598,9 +3682,12 @@ def _calage_page() -> None:
         scen, params, precision = _params_calage("jum")
         c1, c2, c3, c4 = st.columns(4)
         duree = c1.select_slider("Durée du cycle (jours)", [28, 42, 56, 84, 112, 140, 180], 84,
-                                 key="jum_duree")
+                                 key="jum_duree", help="Durée du faux cycle dont on fabrique les "
+                                                       "mesures.")
         proto = c2.selectbox("Protocole de mesures", list(calage.PROTOCOLES), index=1,
-                             format_func=lambda k: calage.PROTOCOLES[k]["libelle"], key="jum_proto")
+                             format_func=lambda k: calage.PROTOCOLES[k]["libelle"], key="jum_proto",
+                             help="À quelle fréquence on pèse et on analyse l'eau. On teste ici "
+                                  "si ce rythme suffit pour retrouver les réglages.")
         err = c3.slider("Erreur sur l'aliment noté (%)", -20, 20, 0, 5, key="jum_err",
                         help="Simule une balance fausse ou des sacs mal comptés.")
         graine = c4.number_input("Tirage du bruit", 0, 999, 1, key="jum_graine",
@@ -3611,17 +3698,28 @@ def _calage_page() -> None:
                    f"TAN et NO2 {len(pr['tan'])}×/semaine, NO3 et PO4 {len(pr['no3'])}×/semaine, "
                    f"MES {len(pr['tss'])}×/semaine, alcalinité {len(pr['alk'])}×/semaine ; "
                    "température, O2 et pH chaque jour.")
+        st.caption("Cochez « Modifier » pour les réglages à cacher et donnez leur valeur "
+                   "« vraie ». Les autres restent aux valeurs du scénario.")
         lignes = [{"cacher": k == "fish.f_floc_diet_max", "paramètre": k,
+                   "signification": calage.PARAM_SENS.get(k, ""),
                    "défaut": etudes.valeur_base(params, k), "valeur cachée": v,
                    "plage": "{:g} – {:g}".format(*calage.bornes(k))}
                   for k, v in _VRAIS_DEFAUT.items()]
         table = st.data_editor(pd.DataFrame(lignes), hide_index=True, width="stretch",
                                num_rows="fixed", key="jum_vrais",
-                               disabled=["paramètre", "défaut", "plage"],
+                               disabled=["paramètre", "signification", "défaut", "plage"],
                                column_config={"cacher": st.column_config.CheckboxColumn(
-                                   "Modifier", width="small"),
-                                   "valeur cachée": st.column_config.NumberColumn(format="%.4g"),
-                                   "défaut": st.column_config.NumberColumn(format="%.4g")})
+                                   "Modifier", width="small",
+                                   help="Coché : ce réglage prend la valeur cachée pour fabriquer "
+                                        "les mesures, et le calage doit la retrouver."),
+                                   "défaut": st.column_config.NumberColumn(
+                                       format="%.4g", help="Valeur du scénario : le calage part "
+                                                           "de là."),
+                                   "plage": st.column_config.TextColumn(
+                                       help="Le calage ne cherche qu'entre ces deux valeurs."),
+                                   "valeur cachée": st.column_config.NumberColumn(
+                                       format="%.4g", help="La « vraie » valeur, que le calage "
+                                                           "ne connaît pas.")})
         vrais = {r["paramètre"]: float(r["valeur cachée"]) for _, r in table.iterrows()
                  if r["cacher"]}
         hors = [k for k, v in vrais.items()
@@ -3661,6 +3759,10 @@ def _calage_page() -> None:
 
 def _resultat_calage(job: dict[str, Any], email: str, droits: frozenset[str]) -> None:
     r = job["resultat"]
+    st.caption(f"Lancé par **{job.get('cree_par') or '?'}** le "
+               f"{(job.get('cree_le') or '')[:16].replace('T', ' ')} UTC · calcul n° {job['id']}")
+    st.caption("À lire dans l'ordre : l'erreur a-t-elle baissé ? les courbes passent-elles "
+               "près des points mesurés ? un réglage est-il collé à une borne ?")
     st.caption(f"Bassin **{r['bassin']}** · {r['duree_d']} j · {r['n_mesures']} mesures · "
                f"aliment noté {r['jours_aliment']} j · apports rejoués : "
                f"{', '.join(terrain.PAR_CLE[k].libelle.lower() for k in r.get('actions_rejouees', [])) or 'aucun'}"
@@ -3691,6 +3793,7 @@ def _resultat_calage(job: dict[str, Any], email: str, droits: frozenset[str]) ->
             continue
         for q in e["params"]:
             lignes.append({"bloc": calage.BLOCS[e["bloc"]]["libelle"], "paramètre": q["cle"],
+                           "signification": calage.PARAM_SENS.get(q["cle"], ""),
                            "départ": q["avant"], "calé": q["apres"],
                            "plage": f"{q['bas']:g} – {q['haut']:g}",
                            "à la borne": q["a_la_borne"], "simulations": e["n_eval"]})
@@ -3711,7 +3814,9 @@ def _resultat_calage(job: dict[str, Any], email: str, droits: frozenset[str]) ->
                                            if k in ap and av.get(k) else None)}
                         for k in sorted(av)])
     with _panel("Erreur moyenne (RMSE) sur toutes les mesures",
-                "Dans l'unité de chaque mesure. Une mesure non calée peut se dégrader."):
+                "Écart moyen entre le modèle et les mesures, dans l'unité de chaque mesure : "
+                "plus c'est petit, mieux le modèle colle. Une mesure qui n'était pas visée "
+                "par les blocs choisis peut se dégrader."):
         st.dataframe(err, hide_index=True, width="stretch",
                      column_config={c: st.column_config.NumberColumn(format="%.3g")
                                     for c in ("erreur avant", "erreur après", "variation (%)")})
@@ -4238,9 +4343,42 @@ def _releves_24h(bassin: str, debut: date | None, email: str, droits: Sequence[s
                 st.echarts_chart(spec, height=240, alt=f"{lab} sur 24 h")
 
 
+_AIDE_MESURES = """
+**À quoi sert cette page ?** À **relire** ce qui a été mesuré dans un bassin. On n'y saisit
+rien (sauf la fiche du bassin) : les mesures se notent dans la page **Saisie terrain**.
+
+**Pour quel bassin ?** Celui choisi en haut. Chaque bassin a ses propres mesures.
+
+**Qui la voit ?** Tout le monde : fermier, chercheur, administrateur. Seuls le chercheur et
+l'administrateur peuvent **supprimer** les mesures d'un jour (en cas d'erreur de saisie) ; la
+suppression est notée dans le journal avec le nom de la personne.
+
+**Ce que vous trouvez, de haut en bas :**
+
+1. **Fiche du bassin** : date de mise en eau des poissons (le *jour 0* du cycle), volume
+   d'eau et nombre de poissons mis au départ. À remplir une fois : sans la date, les mesures
+   ne peuvent pas être reliées au temps du modèle et le calage est impossible.
+2. **Chiffres clés** : nombre de jours mesurés, dernière mesure, jour du cycle, dernier poids.
+3. **Courbes** : choisissez les grandeurs à tracer (O2, TAN, NO2, poids…). Les lignes
+   pointillées sont les **seuils d'alerte** (par exemple O2 minimal, NO2 maximal).
+4. **Relevés de sonde sur 24 h** : les mesures prises plusieurs fois dans la journée.
+5. **Tableau** : toutes les valeurs, un jour par ligne ; une case vide = pas mesuré ce
+   jour-là. Le bouton télécharge ce tableau pour Excel.
+6. **Pour le calage du modèle** : les mêmes mesures, converties dans les unités du modèle.
+   C'est ce que la page **Calage** utilise pour ajuster le modèle à ce bassin.
+
+**Est-ce enregistré ?** Oui : tout ce qui est saisi dans Saisie terrain reste dans la base de
+l'application, même après fermeture.
+"""
+
+
 def _mesures_page() -> None:
     email, droits = _acces()
     st.title("Mesures de terrain", icon=":material/monitoring:", anchor=False)
+    st.caption("Tout ce qui a été noté pour un bassin dans Saisie terrain : courbes, tableau "
+               "et données prêtes pour le calage.")
+    with st.expander("Comprendre cette page", icon=":material/help:"):
+        st.markdown(_AIDE_MESURES)
     bassin = _choix_bassin("mesures_bassin", nouveau=False)
     if not bassin:
         st.info("Aucune mesure pour l'instant : commencez par la page « Saisie terrain ».",
@@ -4308,8 +4446,15 @@ def _mesures_page() -> None:
                    "nh3_libre": st.column_config.NumberColumn("NH₃ libre (mg N/L)",
                                                               format="%.3f"),
                    "remarque": "Remarque", "bassin": None})
+    if "remarque" in df:
+        df["remarque"] = df["remarque"].fillna("")
     st.dataframe(df, hide_index=True, width="stretch", column_config=config)
-    st.download_button("Télécharger (CSV)", _csv(df), f"mesures_{_slug(bassin)}.csv",
+    noms_fr = {m.cle: _libelle(m) for m in terrain.MESURES}
+    noms_fr.update({"jour": "Date", "t": "Jour du cycle" if debut else "Jour (rel.)",
+                    "nh3_libre": "NH₃ libre (mg N/L)", "remarque": "Remarque",
+                    "bassin": "Bassin"})
+    st.download_button("Télécharger (CSV)", _csv(df.rename(columns=noms_fr)),
+                       f"mesures_{_slug(bassin)}.csv",
                        "text/csv", icon=":material/download:")
 
     if "corriger_mesures" in droits:
@@ -4331,10 +4476,13 @@ def _mesures_page() -> None:
     if not obs:
         st.info("Aucune mesure utilisable pour le calage.", icon=":material/info:")
         return
-    st.caption("Vos mesures converties dans les unités du modèle (alcalinité en éq/m³), "
-               "prêtes pour `calibrate_v2`. Imhoff, aliment, morts et apports ne servent pas "
-               "au calage. La page Calage viendra à l'étape 5.")
-    st.dataframe(pd.DataFrame(obs), hide_index=True, width="stretch")
+    st.caption("Vos mesures converties dans les unités du modèle (alcalinité en éq/m³) : ce "
+               "sont les cibles que la page Calage cherche à atteindre. L'aliment, la "
+               "température et les apports notés ne sont pas des cibles : le calage les "
+               "rejoue tels quels. Le cône Imhoff est converti en MES quand c'est possible.")
+    st.dataframe(pd.DataFrame(obs).rename(columns={"t_d": "Jour du cycle",
+                                                   **calage.OBS_LIBELLES}),
+                 hide_index=True, width="stretch")
     st.download_button("Télécharger les observations (JSON)",
                        json.dumps(obs, indent=1).encode(), f"observations_{_slug(bassin)}.json",
                        "application/json", icon=":material/download:")

@@ -90,7 +90,7 @@ def test_programme_a_l_ecran_egal_au_fichier(db, tmp_path):
     assert ecran["eco"]["costs"] == pytest.approx(fichier["eco"]["costs"], rel=1e-9)
     assert set(ecran["eco"]["inputs"]["feed_by_product"]) == {"D40", "F28"}
     colonnes = d._csv_columns(ecran)                          # export : aliment de chaque instant
-    assert colonnes["aliment"][0] == "D40" and colonnes["aliment"][-1] == "F28"
+    assert colonnes["Aliment"][0] == "D40" and colonnes["Aliment"][-1] == "F28"
     rapport = d._md_bytes(ecran, _)
     assert "Coût D40" in rapport and "Coût F28" in rapport
 

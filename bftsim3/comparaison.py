@@ -13,6 +13,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+from bftsim3 import libelles
 
 # (clé, libellé, unité, chiffres, sens : +1 = plus haut est mieux, -1 = plus bas, 0 = neutre)
 INDICATEURS: tuple[tuple[str, str, str, int, int], ...] = (
@@ -76,7 +77,7 @@ VARIABLES_VARIANTE: dict[str, tuple[str, float, float, float]] = {
     "cp_scale": ("Échelle protéines aliment", 0.85, 1.15, 0.01),
     # 5 au minimum : 0 signifie « sans plafond » dans le modèle (fish.py), pas « sans floc ».
     "floc_cap": ("Plafond du floc dans la ration (%)", 5.0, 100.0, 5.0),
-    "kla": ("k_La à 20 °C (1/h)", 1.0, 15.0, 0.5),
+    "kla": ("Puissance d'aération, kLa à 20 °C (1/h)", 1.0, 15.0, 0.5),
     "w0": ("Poids initial (g)", 1.0, 200.0, 1.0),
     "volume": ("Volume (m³)", 1.0, 2000.0, 1.0),
 }
@@ -289,6 +290,38 @@ def _lignes_aliments(params: Sequence[tuple[str, Mapping[str, Any]]]) -> list[di
     return lignes
 
 
+_AUTRES_LIBELLES = {
+    "sections.bio.alpha_aer": "Transfert d'oxygène en eau sale (facteur alpha)",
+    "sections.bio.alpha_tss_k": "Baisse du transfert d'oxygène avec les MES",
+    "sections.bio.probiotic_interval_d": "Probiotique : intervalle entre doses (j)",
+    "sections.bio.probiotic_cfu_ml": "Probiotique : dose (UFC/mL)",
+    "sections.fish.ne_on": "Besoin énergétique détaillé (énergie nette)",
+    "sections.fish.ed_inc_const": "Énergie digestible : valeur fixe (kJ/g)",
+    "sections.fish.ration_ft_on": "Ration corrigée par la température",
+    "sections.fish.probiotic_uia_protection": "Probiotique : protection contre l'ammoniac",
+    "sections.fish.probiotic_adc_gain": "Probiotique : gain de digestibilité",
+    "sections.fish.probiotic_stress_protection": "Probiotique : protection contre le stress",
+    "sections.eco.salt_per_kg": "Prix du sel (/kg)",
+    "engine_opts.solver_rtol": "Solveur : tolérance relative",
+    "engine_opts.solver_atol": "Solveur : tolérance absolue",
+    "engine_opts.salt_no2_cible_ratio": "Sel : rapport chlorure / nitrite visé",
+    "engine_opts.po4_min_cible": "Phosphore : minimum visé (mg P/L)",
+    "eco_opts.fingerling_price": "Prix d'un alevin",
+    "eco_opts.fixed_cost_per_d": "Frais fixes par jour",
+}
+
+
+def libelle_entree(cle: str) -> str:
+    """Nom français d'un réglage (clé du format de paramètres du tableau de bord)."""
+    from bftsim3 import catalogue as cat
+    if cle in LIBELLES_ENTREES:
+        return LIBELLES_ENTREES[cle]
+    if cle in _AUTRES_LIBELLES:
+        return _AUTRES_LIBELLES[cle]
+    court = cle.removeprefix("sections.")
+    return cat.DESCRIPTIONS.get(court) or court
+
+
 def entrees_modifiees(params: Sequence[tuple[str, Mapping[str, Any]]]) -> pd.DataFrame:
     """Entrées qui changent d'un scénario à l'autre, avec un nom lisible et des valeurs en
     texte : une ligne par entrée, une colonne par scénario."""
@@ -299,19 +332,17 @@ def entrees_modifiees(params: Sequence[tuple[str, Mapping[str, Any]]]) -> pd.Dat
     df = df[~df["réglage"].isin(_ENTREES_IGNOREES)]
     for _, ligne in df.iterrows():
         cle = str(ligne["réglage"])
-        lib = LIBELLES_ENTREES.get(cle) or cle.split(".", 1)[-1].replace("sections.", "")
+        lib = libelle_entree(cle)
         trad = _VALEURS_LISIBLES.get(cle, {})
         lignes.append({"entrée": lib, **{n: trad.get(ligne[n], _valeur_lisible(ligne[n]))
                                          for n in noms}})
     return pd.DataFrame(lignes, columns=["entrée"] + noms)
 
 
-_SOURCES_CARBONE = {"molasses": "mélasse", "wheat_bran": "son de blé",
-                    "wheat_flour": "farine de blé", "rice_bran": "son de riz"}
+_SOURCES_CARBONE = libelles.SOURCES_CARBONE
 _VALEURS_LISIBLES: dict[str, dict[Any, str]] = {
     "sections.bio.carbon_source": _SOURCES_CARBONE,
-    "engine_opts.carbon_mode": {"continu": "continu (pilote)", "quotidien": "une fois par jour",
-                                "tan": "seulement si le TAN dépasse le seuil"},
+    "engine_opts.carbon_mode": libelles.MODES_CARBONE,
 }
 
 

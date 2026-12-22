@@ -51,8 +51,8 @@ BLOCS: dict[str, dict[str, Any]] = {
         "params": ("fish.f_floc_diet_max",),
         "obs": ("w_mean_g",),
         "conseil": "Il faut l'aliment distribué jour par jour : une erreur de 10 % sur "
-                   "l'aliment noté fausse le plafond calé de 40 % de sa plage. a_ED n'est pas "
-                   "calé (non identifiable sur des pesées seules).",
+                   "l'aliment noté fausse le plafond calé de 40 % de sa plage. L'énergie digestible "
+                   "de l'aliment n'est pas calée (impossible à séparer avec des pesées seules).",
     },
     "nitrification": {
         "libelle": "Nitrification (TAN, NO2, NO3)",
@@ -66,6 +66,15 @@ BLOCS: dict[str, dict[str, Any]] = {
         "obs": ("tss",),
         "conseil": "Une MES pesée (filtration, 105 °C) par semaine ; le cône Imhoff ne suffit pas.",
     },
+}
+# Ce que chaque paramètre calé veut dire, en mots simples (affiché dans la page Calage).
+PARAM_SENS = {
+    "fish.f_floc_diet_max": "part maximale du repas que le poisson peut tirer du floc "
+                            "(0,4 = jusqu'à 40 % de sa ration)",
+    "bio.mu_max_AOB": "vitesse des bactéries qui transforment l'ammoniac (TAN) en nitrite (NO2)",
+    "bio.mu_max_NOB": "vitesse des bactéries qui transforment le nitrite (NO2) en nitrate (NO3)",
+    "bio.k_H_XF": "vitesse à laquelle les matières lentes (fibres, boues) sont décomposées : "
+                  "plus elle est basse, plus les MES s'accumulent",
 }
 OBS_LIBELLES = {"w_mean_g": "Poids moyen (g)", "tan": "TAN (mg N/L)", "no2": "NO2 (mg N/L)",
                 "no3": "NO3 (mg N/L)", "tss": "MES (mg/L)", "o2": "O2 (mg/L)", "ph": "pH",

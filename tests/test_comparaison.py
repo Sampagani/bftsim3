@@ -196,5 +196,30 @@ def test_entrees_modifiees_aliments_lisibles():
     assert lignes == {
         "Programme d'aliments": ("aliment par défaut du modèle (un seul)",
                                  "Alevin 40 % jusqu'à 10 g → Finition 28 %"),
-        "Carbone : source": ("mélasse", "son de blé")}
+        "Carbone : source": ("Mélasse de canne", "Son de blé")}
     assert "nan" not in df.to_string()
+
+
+def test_journal_des_actions_en_francais():
+    """Colonnes et valeurs du journal des actions en français (plus de « wheat_bran »)."""
+    from bftsim3 import libelles
+    df = libelles.actions_fr([
+        {"t_d": 1.0, "kind": "carbon", "source": "wheat_bran", "amount_gCOD": 10.0,
+         "amount_product_g": 9.0, "mode": "quotidien", "rejeu": 1.0},
+        {"t_d": 0.0, "kind": "sludge_drain", "amount_m3": 1.2, "amount_kg_ms": 24.0}])
+    assert list(df["action"]) == ["Curage du sédiment", "Carbone"]
+    assert df["produit"].iloc[1] == "Son de blé"
+    assert df["mode de dosage"].iloc[1] == "une fois par jour"
+    texte = " ".join(map(str, df.columns)) + " " + df.astype(str).to_string()
+    import re
+    for mot in ("wheat_bran", "amount", "kind", "sludge", "carbon", "t_d"):
+        assert not re.search(rf"\b{mot}\b", texte), mot
+
+
+def test_tous_les_reglages_ont_un_nom_francais():
+    import bftsim3.dashboard_advanced as dash
+    from bftsim3 import comparaison as cmp
+    p = dash._params_compares([dash.DEFAULT_SCENARIO], [], None, None)[0][1]
+    sans = [k for k in cmp._aplatir(p)
+            if k != "yaml" and cmp.libelle_entree(k) == k.removeprefix("sections.")]
+    assert not sans, sans
