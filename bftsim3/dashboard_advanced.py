@@ -418,6 +418,11 @@ def _fmt(v: Any, unit: str = "", digits: int = 1) -> str:
 # courbes : tracé de gauche à droite à l'ouverture d'un graphique.
 COULEURS = ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2",
             "#ec4647")
+# Au-delà de ce nombre de barres, plus de chiffres au-dessus : la couleur suit la quantité.
+BARRES_MAX_ETIQUETTES = 15
+# Échelle de chaleur (faible → élevé), lisible sur fond clair et sombre.
+CHALEUR = ("#2c7bb6", "#00a6ca", "#00ccbc", "#90eb9d", "#ffff8c", "#f9d057", "#f29e2e",
+           "#e76818", "#d7191c")
 ANIMATION: dict[str, Any] = {
     "animation": True, "animationDuration": 1400, "animationEasing": "cubicOut",
     "animationDurationUpdate": 400, "animationThreshold": 50000,
@@ -516,21 +521,38 @@ def _bars(df: pd.DataFrame, cat: str, val: str, *, horizontal: bool = False,
     value = {"type": "log" if log else "value", "scale": not log}
     axis = {"xAxis": value, "yAxis": category} if horizontal else \
            {"xAxis": {**category, "inverse": False}, "yAxis": value}
-    return {
+    serie: dict[str, Any] = {
+        "type": "bar", "encode": {"x": val, "y": cat} if horizontal else {"x": cat, "y": val},
+        "itemStyle": {"borderRadius": [0, 4, 4, 0] if horizontal else [4, 4, 0, 0]},
+    }
+    option: dict[str, Any] = {
         **ANIMATION,
         "color": list(COULEURS),
         "dataset": {"source": df},
         "tooltip": {"trigger": "axis", "valueFormatter": fmt},
         "grid": {"left": 12, "right": 24, "top": 16, "bottom": 8, "containLabel": True},
-        "series": [{"type": "bar", "encode": {"x": val, "y": cat} if horizontal
-                    else {"x": cat, "y": val},
-                    # Une couleur par barre (ordre fixe), coins arrondis côté valeur.
-                    "colorBy": "data",
-                    "itemStyle": {"borderRadius": [0, 4, 4, 0] if horizontal else [4, 4, 0, 0]},
-                    "label": {"show": True, "formatter": fmt, "fontSize": 11,
-                              "position": "right" if horizontal else "top"}}],
+        "series": [serie],
         **axis,
     }
+    vals = pd.to_numeric(df[val], errors="coerce") if len(df) else pd.Series(dtype=float)
+    if len(df) > BARRES_MAX_ETIQUETTES and vals.notna().any():
+        # Beaucoup de barres : pas de chiffres au-dessus (illisibles) ; la couleur suit la
+        # quantité, comme une carte de chaleur, avec l'échelle des couleurs à droite.
+        bas, haut = float(vals.min()), float(vals.max())
+        option["visualMap"] = {
+            "type": "continuous", "min": bas, "max": haut if haut > bas else bas + 1,
+            "dimension": val, "calculable": True, "orient": "vertical", "right": 0, "top": "middle",
+            "itemHeight": 120, "text": ["élevé", "faible"], "textStyle": {"fontSize": 11},
+            "inRange": {"color": list(CHALEUR)}, "seriesIndex": 0,
+        }
+        option["grid"] = {**option["grid"], "right": 70}
+        serie["barCategoryGap"] = "15%"
+    else:
+        # Peu de barres : une couleur par barre (ordre fixe) et la valeur écrite au bout.
+        serie["colorBy"] = "data"
+        serie["label"] = {"show": True, "formatter": fmt, "fontSize": 11,
+                          "position": "right" if horizontal else "top"}
+    return option
 
 
 def _panel(title: str, caption: str | None = None):
