@@ -1,41 +1,61 @@
-This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+# AGENTS.md — app mobile BFTSim (éleveur)
 
-## Expo has changed — do not trust your training data
+Application Expo de l'éleveur de tilapia en biofloc. Elle **affiche et collecte** ; tout calcul
+scientifique (simulation, plan, calage, économie) se fait sur le serveur Python `bftsim3/`
+(FastAPI, `bftsim3/api.py`). Ce fichier vaut pour tout agent (Claude Code, Codex, Cursor…).
+Les consignes détaillées pour Claude sont dans `CLAUDE.md` ; l'état du projet dans
+`POINT_D_ANCRAGE.md` ; le travail restant dans `TACHES_200.md` ; les prompts de travail dans `prompts/`.
 
-Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
+## État réel (22/12/2026)
 
-1. Read the major version of the `expo` package in `package.json`.
-2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
-3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
+- Expo SDK 58 (`expo ~58.1.4`), React 19.3, React Native 0.88.2, TypeScript strict, expo-router
+  (`typedRoutes`, `reactCompiler`), alias `@/*` → `src/*`.
+- 9 écrans dans `src/app/` : `bienvenue`, `connexion`, `completer`, `lier`, `index` (bassins),
+  `nouveau`, `bassin/[id]` (onglets Jour / Plan / Courbes), `profil`, `_layout`.
+- Composants maison dans `src/ui/` (style « Marée », StyleSheet + `src/theme.ts`). Pas de NativeWind.
+- Données : `src/api.ts` (fetch + cache AsyncStorage), `src/session.tsx` (contexte, file hors ligne),
+  `src/supabase.ts` (Google PKCE, profil, ferme, SMS, photos), `src/stockage.ts`.
+- `npx tsc --noEmit` et `npx expo lint` passent. **Aucun test, aucun `eas.json`, aucune CI.**
+- Jamais lancée sur un vrai téléphone ; connexion Google et SMS réels non essayés.
 
-## Commands
-
-Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
+## Commandes (depuis `app-mobile/`, npm)
 
 ```bash
-npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
-npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
-npx expo-doctor             # diagnose dependency and config issues
-npx expo install --fix      # fix incompatible package versions
+npm install
+EXPO_OFFLINE=1 npx expo install <paquet>   # toujours, jamais npm add (api.expo.dev bloqué dans le cloud)
+npx expo start                              # serveur de dev
+npx tsc --noEmit                            # types
+EXPO_OFFLINE=1 npx expo lint                # lint
+npx expo-doctor                             # demande le réseau Expo : peut échouer dans le cloud, le dire
 ```
 
-Run lint and typecheck before declaring any task done.
+Côté serveur (racine du dépôt) : `python -m pytest tests/ -q` (long : viser le fichier touché),
+`uvicorn bftsim3.api:app --reload`.
 
-## Navigation & Routing
+## Règles d'architecture
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+1. Aucun calcul de simulation dans l'app. Exceptions validées : alertes simples (seuils de
+   `bftsim3/terrain.py` `REPERES` / `advisor.PilotConfig`) et calculatrices (NH₃ libre, sel,
+   ration, carbone, MES), **portées en TypeScript et testées contre le Python**.
+2. Deux sources : Supabase = comptes, profils, fermes, photos ; serveur BFTSim = bassins, plans,
+   mesures, messages. Un compte Google est lié une fois à sa ferme (`POST /api/lier`).
+3. Routes uniquement dans `src/app/` ; composants dans `src/ui/` ; logique pure dans `src/` hors `app/`.
+4. Style : jetons de `src/theme.ts` seulement (couleurs via `useCouleurs()`), pas de couleur en dur
+   sauf le bouton Google. Cartes « galet ». Cible tactile ≥ 48 (`tapMin`).
+5. Interface en français simple (éleveurs), préparée pour l'arabe et la darja (RTL).
+6. Hors ligne d'abord : toute saisie est gardée sur le téléphone puis envoyée.
+7. Pas de dossier `ios/` ni `android/` (CNG) : tout passe par `app.json` / `app.config.js`.
 
-## Building with EAS
+## Sécurité
 
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
-Docs: https://docs.expo.dev/eas/index.md
+- Ne jamais écrire de secret dans le code ni dans le chat (`sb_secret_…`, mot de passe de base,
+  secret OAuth Google, jeton Expo). Seules les clés `EXPO_PUBLIC_*` publiques vont dans `.env`.
+- Code d'accès dans SecureStore ; positions lues une seule fois au premier plan.
+- Ne rien publier (push, build EAS, `expo publish`, boutique) sans demande explicite.
+- Ne pas utiliser le connecteur Supabase MCP : le projet est sur un autre compte.
 
-## Rules
+## Fini veut dire
 
-- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
-- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+`npx tsc --noEmit` et `EXPO_OFFLINE=1 npx expo lint` passent, les tests touchés passent, le
+comportement est décrit honnêtement (ce qui n'a pas été essayé sur téléphone est dit), et
+`progress.txt` est à jour.

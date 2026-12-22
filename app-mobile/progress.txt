@@ -1,0 +1,9 @@
+# progress.txt — app mobile BFTSim (une ligne par tâche de TACHES_200.md)
+
+22/12/2026  Analyse complète de app-mobile/ et des routes serveur utilisées.
+            tsc --noEmit : OK. expo lint : OK. Aucun test, pas d'eas.json, pas de CI.
+            Jamais essayé sur téléphone réel ; Google et SMS réels non essayés.
+22/12/2026  AGENTS.md réécrit, CLAUDE.md créé, prompts/01–15 écrits, TACHES_200.md (200 tâches).
+
+Prochaine tâche : A01 (scripts npm), puis A04 (jest), A05 fait (ce fichier).
+Blocages connus : api.expo.dev bloqué dans le cloud (EXPO_OFFLINE=1) ; expo-doctor à lancer ailleurs.
