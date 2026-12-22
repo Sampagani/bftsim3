@@ -36,7 +36,7 @@ from bftsim3.advisor import FarmCheckInput, audit_farm_observations
 from bftsim3 import catalogue as cat
 from bftsim3 import comparaison as cmp
 from bftsim3 import admin, aliments, calage, comptes, etudes, ferme, fiches, jobs, journal_eco, libelles
-from bftsim3 import guide, sondes, suivi
+from bftsim3 import guide, sondes, suivi, systemes
 from bftsim3 import resultats as sims
 from bftsim3 import store
 from bftsim3 import terrain
@@ -2728,8 +2728,11 @@ def main() -> None:
             st.Page(_journal_page, title="Journal d'activité", icon=":material/history:"),
             st.Page(_fermes_page, title="Fermes et app mobile", icon=":material/agriculture:"),
             st.Page(_maintenance_page, title="Maintenance", icon=":material/build:"),
+            st.Page(_systemes_page, title="Comparer les systèmes d'élevage",
+                    icon=":material/compare:"),
         ]
         _PAGES["plan"] = pages["Administration"][2]
+        _PAGES["systemes"] = pages["Administration"][4]
     for p in pages.get("Recherche", []):
         if p.title == "Sensibilité":
             _PAGES["sensibilite"] = p
@@ -2822,6 +2825,14 @@ def _resultat_enregistre(data: dict[str, Any], cfgp: dict[str, Any], params: dic
             st.warning(f"Journal économique non complété : {exc}", icon=":material/warning:")
     if nouvelle:
         _journaliser(email, "résultat enregistré", f"n° {sid}")
+    if "administrer" in _acces()[1] and "systemes" in _PAGES:
+        with st.sidebar:
+            if st.button("Comparer avec RAS et étang", icon=":material/compare:",
+                         width="stretch", key="vers_systemes",
+                         help="Réservé à l'administrateur : ce résultat biofloc à côté d'un RAS "
+                              "et d'un étang, aérés ou non, chacun à sa densité permise."):
+                st.session_state["sys_sid"] = sid
+                st.switch_page(_PAGES["systemes"])
     info = sims.lire(sid) or {}
     with st.container(horizontal=True, vertical_alignment="center"):
         st.caption(f":material/save: Résultat enregistré : **n° {sid} · {info.get('nom', '')}** "
@@ -4559,6 +4570,104 @@ def _mesures_page() -> None:
     st.download_button("Télécharger les observations (JSON)",
                        json.dumps(obs, indent=1).encode(), f"observations_{_slug(bassin)}.json",
                        "application/json", icon=":material/download:")
+
+
+def _systemes_page() -> None:
+    """Biofloc calculé à côté du RAS et de l'étang, aérés ou non (calcul simplifié)."""
+    email, droits = _acces()
+    if "administrer" not in droits:
+        st.error("Page réservée aux administrateurs.", icon=":material/lock:")
+        return
+    st.title("Comparer les systèmes d'élevage", icon=":material/compare:", anchor=False)
+    st.caption("Un résultat biofloc déjà calculé, à côté du RAS et de l'étang, aérés ou non. "
+               "Chaque système est rempli à **sa densité permise** (littérature). On compare "
+               "seulement le rendement et les entrées : aliment, électricité, eau.")
+    liste = [r for r in sims.lister() if r.get("indicateurs")]
+    if not liste:
+        st.info("Aucun résultat enregistré : lancez d'abord une simulation biofloc.",
+                icon=":material/info:")
+        return
+    ids = [int(r["id"]) for r in liste]
+    noms = {int(r["id"]): f"n° {r['id']} · {r['nom']}" for r in liste}
+    voulu = st.session_state.get("sys_sid")
+    sid = st.selectbox("Scénario biofloc de référence", ids, format_func=noms.get,
+                       index=ids.index(voulu) if voulu in ids else 0, key="sys_choix")
+    c = sims.charger(sid)
+    if c is None:
+        st.error(f"Résultat n° {sid} introuvable.", icon=":material/error:")
+        return
+    data, cfgp, _ = c
+    try:
+        ref = systemes.reference(data, cfgp)
+    except Exception as exc:
+        st.error(f"Ce résultat ne permet pas la comparaison : {exc}", icon=":material/error:")
+        return
+    if ref.biomasse_finale_kg <= ref.biomasse_initiale_kg or ref.volume_m3 <= 0:
+        st.warning("Ce résultat n'a pas de croissance : choisissez un cycle complet.",
+                   icon=":material/warning:")
+        return
+    with st.container(horizontal=True):
+        st.metric("Durée", f"{ref.duree_j:.0f} j", border=True)
+        st.metric("Poids initial → final", f"{ref.poids_initial_g:.0f} → {ref.poids_final_g:.0f} g",
+                  border=True)
+        st.metric("Poisson récolté (biofloc)", f"{ref.biomasse_finale_kg:,.0f} kg".replace(",", " "),
+                  border=True)
+        st.metric("Volume du bassin", f"{ref.volume_m3:,.0f} m³".replace(",", " "), border=True)
+
+    defaut = systemes.Hypotheses()
+    hyp_df = pd.DataFrame([{"hypothèse": systemes.LIBELLES_HYP[k], "bas": v[0], "central": v[1],
+                            "haut": v[2], "_k": k} for k, v in defaut.__dict__.items()])
+    with st.expander("Hypothèses (valeurs de la littérature, modifiables)",
+                     icon=":material/tune:"):
+        st.caption("« Central » sert au résultat principal ; « bas » et « haut » donnent la "
+                   "fourchette. Source et statut de chaque valeur : REFERENTIEL_RAS_ETANG.md. "
+                   "Les changements ne valent que pour cet écran.")
+        edit = st.data_editor(hyp_df, hide_index=True, width="stretch", key="sys_hyp",
+                              column_config={"_k": None,
+                                             "hypothèse": st.column_config.TextColumn(disabled=True)})
+    hyp = systemes.Hypotheses(**{r["_k"]: (float(r["bas"]), float(r["central"]), float(r["haut"]))
+                                 for r in edit.to_dict("records")})
+    tab = systemes.tableau(ref, hyp)
+    fmt = {lib: n for lib, _, n in systemes.LIGNES}
+
+    def cellule(lib: str, v: tuple) -> str:
+        c_, lo, hi = v
+        if c_ is None:
+            return "—"
+        n = fmt[lib]
+        f = (lambda x: f"{x:,.{n}f}".replace(",", " "))
+        return f(c_) if abs(hi - lo) < 1e-9 else f"{f(c_)}  ({f(lo)} à {f(hi)})"
+
+    def table(lignes: list[str]) -> pd.DataFrame:
+        return pd.DataFrame([{"": lib, **{systemes.NOMS[s]: cellule(lib, tab[lib][s])
+                                          for s in systemes.SYSTEMES}} for lib in lignes])
+
+    meme = [lib for lib, _, _ in systemes.LIGNES_MEME_PRODUCTION]
+    par_kg = [lib for lib, _, _ in systemes.LIGNES if lib not in meme]
+    with _panel("Rendement et entrées par kg de poisson",
+                "Valeur centrale, puis la fourchette (bas à haut) entre parenthèses."):
+        st.dataframe(table(par_kg), hide_index=True, width="stretch")
+    with _panel(f"Pour produire autant que le biofloc ({ref.biomasse_finale_kg:,.0f} kg)"
+                .replace(",", " "),
+                "Volume ou surface nécessaire, et entrées totales du cycle."):
+        st.dataframe(table(meme), hide_index=True, width="stretch")
+        st.download_button("Télécharger les deux tableaux (CSV)",
+                           _csv(pd.concat([table(par_kg), table(meme)])),
+                           "comparaison_systemes.csv", "text/csv",
+                           icon=":material/download:", key="sys_csv")
+
+    for lib in ("Densité à la récolte (kg/m³)", "Aliment par kg de poisson (kg/kg)",
+                "Électricité par kg de poisson (kWh/kg)", "Eau par kg de poisson (m³/kg)"):
+        df = pd.DataFrame({"système": [systemes.NOMS[s] for s in systemes.SYSTEMES],
+                           "valeur": [tab[lib][s][0] for s in systemes.SYSTEMES]})
+        _bar_chart(df, "système", "valeur", lib, height=260)
+
+    st.subheader("Conduite et points d'attention", anchor=False)
+    for s in systemes.SYSTEMES:
+        with st.expander(systemes.NOMS[s]):
+            st.markdown(systemes.CONDUITE[s])
+    st.info(systemes.PROBIOTIQUE, icon=":material/science:")
+    st.caption(systemes.LIMITES)
 
 
 def _comptes_page() -> None:

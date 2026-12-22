@@ -49,8 +49,10 @@ il coûte beaucoup moins en électricité.
 | Système | Règle | Statut |
 |---|---|---|
 | RAS aéré et non aéré | aliment complet, comme le scénario X | — |
-| Étang aéré | aliment complet ; la nourriture naturelle couvre une petite part | hypothèse : 5 % d'aliment en moins (0 à 10) |
-| Étang non aéré, nourri | aliment, avec une part de nourriture naturelle | hypothèse : 15 % d'aliment en moins (5 à 25) |
+| Règle de calcul | aliment par kg = celui du biofloc × un facteur propre au système (le floc mangé en moins, le gaspillage et les nuits plus fraîches en étang en plus, la nourriture naturelle en moins) | hypothèse |
+| RAS (aéré ou non) | facteur 1,10 (1,05 à 1,20) | hypothèse |
+| Étang aéré | facteur 1,25 (1,10 à 1,50) | hypothèse |
+| Étang non aéré, nourri | facteur 1,30 (1,10 à 1,60) | hypothèse |
 | Étang non aéré, fertilisé seul | pas d'aliment ; engrais à la place (indiqué, pas compté comme aliment) | **sourcé** (FAO) |
 | Plafond d'aliment par jour en étang | sans aérateur, environ 30 à 40 kg/ha/j ; avec aération, beaucoup plus | **à vérifier** (Boyd et Tucker, 1998) |
 

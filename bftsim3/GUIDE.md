@@ -139,6 +139,14 @@ floc, boues, coûts et marge. Il sert à **tester une conduite avant de la faire
   suppressions).
 - **Fermes et app mobile** : créer les fermes et les codes d'accès de l'app des éleveurs.
 - **Maintenance** : sauvegardes et état de la base.
+- **Comparer les systèmes d'élevage** : un résultat biofloc déjà calculé, mis à côté d'un RAS aéré,
+  d'un RAS non aéré, d'un étang aéré et d'un étang ouvert non aéré. Chacun est rempli à **sa
+  densité permise** (valeurs de la littérature). On ne compare que le rendement et les entrées :
+  aliment, électricité, eau, par kg et pour produire autant que le biofloc. Chaque valeur est
+  donnée avec sa fourchette (bas à haut). Les hypothèses se modifient dans la page. La conduite
+  de chaque système est décrite en mots simples. On y arrive aussi par le bouton **Comparer avec
+  RAS et étang** de la barre latérale, après une simulation. Ce n'est pas une simulation : c'est
+  une aide à la décision.
 
 ## 3. Les actions du bassin
 
@@ -246,3 +254,6 @@ Les seuils d'alerte de l'application :
 | Probiotique | Bactéries utiles ajoutées à l'eau |
 | kLa | Puissance d'aération : vitesse à laquelle l'oxygène entre dans l'eau |
 | Rejeu | Le modèle refait exactement ce que la ferme a noté |
+| RAS | Système en recirculation : l'eau passe par des filtres et un biofiltre, puis revient aux bassins |
+| Étang aéré, étang ouvert | Étang en terre, avec ou sans aérateurs |
+| Densité permise | Le poids de poisson qu'un système peut porter à la récolte (kg/m³ ou t/ha) |

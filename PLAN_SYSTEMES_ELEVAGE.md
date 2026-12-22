@@ -1,6 +1,11 @@
 # Plan : comparer biofloc, RAS et étang pour aider à décider
 
-**Statut : plan mis à jour avec vos décisions du 22/12/2026. Aucun code n'est écrit.**
+**Statut : étapes 1 à 6 faites (22/12/2026). Reste l'étape 7, votre essai.**
+L'étape 3 (contrôle ±15 % contre le moteur) a été remplacée par deux points. Le biofloc reprend le
+résultat du moteur tel quel. Pour les autres systèmes, l'aliment par kg est rapporté à celui du
+biofloc, avec un facteur par système. Le contrôle porte donc sur des repères publiés : RAS aéré
+1,7 kWh/kg calculé (1,3 à 1,7 publiés), biofloc du scénario par défaut 4,4 kWh/kg (4,2 publiés
+pour un biofloc en lot).
 Le référentiel des formules et des valeurs est dans [REFERENTIEL_RAS_ETANG.md](REFERENTIEL_RAS_ETANG.md).
 
 ## 1. Ce que l'on veut
