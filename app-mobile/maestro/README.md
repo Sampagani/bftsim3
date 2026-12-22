@@ -6,6 +6,8 @@ Essais de bout en bout sur Android (tâche D05). Ils ne tournent pas dans le clo
 
 | Flux | Ce qu'il vérifie |
 |---|---|
-| `connexion-code.yaml` | adresse du serveur, code d'accès, liste des bassins, déconnexion confirmée |
+| `connexion-code.yaml` | adresse du serveur, code d'accès, onglets, liste des bassins, déconnexion confirmée |
+| `onglets.yaml` | les quatre onglets éleveur, un bassin en pile et le retour Android, lien `bftsim://journee` |
+| `connexion-code-seule.yaml` | sous-flux de connexion (utilisé par `onglets.yaml`) |
 
 Les `testID` des écrans de connexion sont listés dans `docs/TESTID.md`.

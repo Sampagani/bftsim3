@@ -124,12 +124,12 @@
 
 ## G. Navigation (6)
 
-- [ ] **G01** · P1 · 09 — Groupes `(auth)` et `(onglets)` dans `src/app/` (`git mv`). *Fini quand :* typedRoutes vert.
-- [ ] **G02** · P1 · 09 — Barre d'onglets : Ma journée, Bassins, Outils, Profil. *Fini quand :* les 4 onglets s'ouvrent.
-- [ ] **G03** · P1 · 09 — `bassin/[id]`, `nouveau`, `bilan` en pile au-dessus des onglets. *Fini quand :* retour arrière Android correct.
-- [ ] **G04** · P2 · 09 — Badge « en retard » sur Ma journée. *Fini quand :* nombre juste.
-- [ ] **G05** · P2 · 09 — Liens profonds `bftsim://bassin/<id>` et `bftsim://journee`. *Fini quand :* ouverts depuis `npx uri-scheme` ou une notification.
-- [ ] **G06** · P2 · 09 — Flux Maestro `onglets.yaml`. *Fini quand :* passe sur émulateur (ou dit non essayé).
+- [x] **G01** · P1 · 09 — Groupes `(auth)` et `(onglets)` dans `src/app/` (`git mv`). *Fini quand :* typedRoutes vert. → fait 22/12 : `(auth)`, `(onglets)`, garde avec noms de routes ; tsc vert.
+- [x] **G02** · P1 · 09 — Barre d'onglets : Ma journée, Bassins, Outils, Profil. *Fini quand :* les 4 onglets s'ouvrent. → fait 22/12 : 4 onglets éleveur (captures 03–03d), badge accent ; `bilan` viendra à l'étape 9.
+- [x] **G03** · P1 · 09 — `bassin/[id]`, `nouveau`, `bilan` en pile au-dessus des onglets. *Fini quand :* retour arrière Android correct. → fait 22/12 (web) : pile racine ; sans historique, retour → Bassins (`retourOu`, testé, capture 03h). Bouton retour Android à confirmer sur téléphone.
+- [x] **G04** · P2 · 09 — Badge « en retard » sur Ma journée. *Fini quand :* nombre juste. → fait 22/12 : relevé d'hier incomplet, compte les bassins, « 9+ » ; 5 tests (`lib/retard.ts`).
+- [x] **G05** · P2 · 09 — Liens profonds `bftsim://bassin/<id>` et `bftsim://journee`. *Fini quand :* ouverts depuis `npx uri-scheme` ou une notification. → fait 22/12 par les routes de fichier (web : /bassin/<id>, /journee). Non essayé avec `npx uri-scheme` ni notification (pas d'émulateur).
+- [x] **G06** · P2 · 09 — Flux Maestro `onglets.yaml`. *Fini quand :* passe sur émulateur (ou dit non essayé). → écrit 22/12 (`maestro/onglets.yaml`), non essayé : pas d'émulateur dans le cloud.
 
 ## H. Ma journée (8)
 
@@ -322,7 +322,7 @@ O 8 + P 6 + Q 6 + R 14 + S 6 + T 8 + U 8 + V 6 + W 8 = **200**.
 
 L'app sert aussi les chercheurs qui utilisent `bftsim3`. Ces 20 tâches s'ajoutent aux 200 (voir `PLAN.md`, étapes 3, 12 et 13).
 
-- [ ] **X01** · P1 · 05 — Rôle dans `profils` (éleveur, technicien, chercheur, admin), migration + RLS ; rôle lu par l'app. *Fini quand :* un compte chercheur voit les onglets chercheur. → en cours 22/12 : colonne `role`, `choisir_role()`, rôle lu et choisi dans Profil ; onglets chercheur à l'étape 4.
+- [x] **X01** · P1 · 05 — Rôle dans `profils` (éleveur, technicien, chercheur, admin), migration + RLS ; rôle lu par l'app. *Fini quand :* un compte chercheur voit les onglets chercheur. → en cours 22/12 : colonne `role`, `choisir_role()`, rôle lu et choisi dans Profil ; onglets chercheur faits à l'étape 4 (Projets, Données, Simulations ; captures 03e–03g avec rôle forcé en dev). Le vrai rôle demande la migration appliquée.
 - [ ] **X02** · P1 · — Table `consentements` : une ferme accepte ou refuse le partage par projet, révocable à tout moment. *Fini quand :* refus par défaut, test RLS.
 - [ ] **X03** · P1 · — Tables `projets`, `projet_membres`, `projet_fermes` + RLS. *Fini quand :* un chercheur ne voit que ses projets.
 - [ ] **X04** · P1 · — Écran Projets (liste, création, fermes invitées, état des consentements). *Fini quand :* captures validées.

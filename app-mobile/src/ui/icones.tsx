@@ -125,3 +125,12 @@ export function G({ taille = 20 }: { taille?: number }) {
     </Svg>
   );
 }
+export const Soleil = (p: P) => (
+  <Base {...p}>
+    <Circle cx="12" cy="12" r="4" />
+    <Path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
+  </Base>
+);
+export const Dossier = (p: P) => <Base {...p}><Path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5v-12z" /></Base>;
+export const Courbe = (p: P) => <Base {...p}><Path d="M4 4v16h16" /><Path d="M7 15l4-5 3 3 5-7" /></Base>;
+export const Lecture = (p: P) => <Base {...p}><Circle cx="12" cy="12" r="9" /><Path d="M10 8.5v7l5.5-3.5L10 8.5z" /></Base>;

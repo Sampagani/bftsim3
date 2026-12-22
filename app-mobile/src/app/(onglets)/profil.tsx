@@ -1,4 +1,4 @@
-/* Profil (compte Google) et ferme : nom, téléphone vérifié, photo, position détectée, emplacement de
+/* Onglet Profil. Connexion par code : ferme, serveur et sortie. Compte Google : profil et ferme : nom, téléphone vérifié, photo, position détectée, emplacement de
  * la ferme sur la carte et photos de la ferme. Tout est gardé dans Supabase. */
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -9,6 +9,7 @@ import { Linking, Pressable, Text, View } from 'react-native';
 import { messageErreur } from '@/lib/erreurs';
 import { lireNombre } from '@/lib/format';
 import { numeroLisible } from '@/lib/telephone';
+import { adresse as adresseServeur, lireAvecCache, Moi } from '@/api';
 import { adresseDe, fx, usePositionAuto } from '@/position';
 import { useSession } from '@/session';
 import {
@@ -39,6 +40,56 @@ async function choisirImage(source: 'camera' | 'galerie'): Promise<ImagePicker.I
 }
 
 export default function ProfilEcran() {
+  const { cfg } = useSession();
+  return cfg?.google ? <ProfilGoogle /> : <ProfilCode />;
+}
+
+/** Connexion par code d'accès : pas de compte, donc pas de profil ; la ferme vient du serveur. */
+function ProfilCode() {
+  const c = useCouleurs();
+  const { cfg, attente, deconnecter } = useSession();
+  const [moi, setMoi] = useState<Moi | null>(null);
+  const [sortie, setSortie] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (cfg) lireAvecCache<Moi>(cfg, '/moi').then((m) => setMoi(m.donnees)).catch(() => undefined);
+    }, [cfg]),
+  );
+  if (!cfg) return null;
+  return (
+    <Ecran titre="Profil">
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.secondaryContainer, alignItems: 'center', justifyContent: 'center' }}>
+          <I.Cle couleur={c.secondary} taille={26} />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <T style={texte.titleMd}>{moi?.ferme ?? 'Ma ferme'}</T>
+          <Discret>Connecté avec un code d’accès</Discret>
+        </View>
+        <StatusChip etat="stable">{ROLES.eleveur}</StatusChip>
+      </Card>
+      <Card style={{ gap: 6 }}>
+        <Discret>Serveur</Discret>
+        <Text style={[texte.monoMd, { color: c.onSurface }]} selectable>{adresseServeur(cfg.serveur)}</Text>
+      </Card>
+      <Info>Pour une photo, un téléphone vérifié et la ferme sur la carte, connectez-vous avec Google puis reliez ce code.</Info>
+      <Section>Compte</Section>
+      <Button testID="profil-sortie" genre="secondaire" titre="Changer de code d’accès" icone={<I.Sortie couleur={c.onSurface} taille={18} />} onPress={() => setSortie(true)} />
+      <ConfirmerSortie
+        visible={sortie}
+        attente={attente.length}
+        google={false}
+        onAnnuler={() => setSortie(false)}
+        onConfirmer={async () => {
+          setSortie(false);
+          await deconnecter();
+        }}
+      />
+    </Ecran>
+  );
+}
+
+function ProfilGoogle() {
   const c = useCouleurs();
   const { cfg, deconnecter, attente, role, choisirRole, supprimerCompte } = useSession();
   const [dialogue, setDialogue] = useState<'sortie' | 'suppression' | null>(null);
@@ -120,14 +171,6 @@ export default function ProfilEcran() {
     }
   };
 
-  if (!cfg?.google) {
-    return (
-      <Ecran titre="Profil" retour={() => router.back()}>
-        <Info>Le profil et la ferme sur la carte demandent une connexion avec Google.</Info>
-      </Ecran>
-    );
-  }
-
   const changerAvatar = (source: 'camera' | 'galerie') =>
     faire('avatar', async () => {
       const u = await moiGoogle();
@@ -187,7 +230,7 @@ export default function ProfilEcran() {
   const initiale = (nom || email || '?').trim().charAt(0).toUpperCase();
 
   return (
-    <Ecran titre="Profil et ferme" retour={() => router.back()}>
+    <Ecran titre="Profil et ferme">
       {erreur ? <Urgence titre="Chargement impossible">{erreur}</Urgence> : null}
       {retour ? retour.genre === 'ok' ? <Toast>{retour.texte}</Toast> : <Urgence titre="Pas enregistré">{retour.texte}</Urgence> : null}
       {!charge ? <Chargement /> : null}

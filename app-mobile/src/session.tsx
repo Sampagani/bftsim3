@@ -70,6 +70,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [profil, setProfil] = useState<Profil | null>(null);
   const [motifSortie, setMotifSortie] = useState<string | null>(null);
   const [accueilVu, setAccueilVu] = useState(true);
+  // Développement seulement : rôle forcé (clé AsyncStorage « bftsim.dev.role ») pour voir les onglets
+  // chercheur en web sans compte Google. Ignoré dans une version publiée (__DEV__ faux).
+  const [roleDev, setRoleDev] = useState<Role | null>(null);
   const [enLigne, setEnLigne] = useState(true);
   const [attente, setAttente] = useState<SaisieEnAttente[]>([]);
   const envoi = useRef(false);
@@ -87,6 +90,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         lire(CLES.file),
         lire(CLES.accueil),
       ]);
+      if (__DEV__) {
+        const r = await AsyncStorage.getItem('bftsim.dev.role');
+        if (r === 'eleveur' || r === 'technicien' || r === 'chercheur' || r === 'admin') setRoleDev(r);
+      }
       // Déjà connecté avant l'existence de l'accueil : on ne le montre pas.
       setAccueilVu(accueil === '1' || !!serveur);
       if (serveur && mode === 'google') setCfg({ serveur, code: '', google: true });
@@ -213,7 +220,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       cfg,
       relie,
       profil,
-      role: profil?.role ?? 'eleveur',
+      role: roleDev ?? profil?.role ?? 'eleveur',
       rafraichirProfil,
       async choisirRole(r) {
         const nouveau = await choisirRoleSb(r);
@@ -283,7 +290,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
       envoyerAttente,
     }),
-    [pret, cfg, relie, profil, rafraichirProfil, motifSortie, accueilVu, enLigne, attente, garderFile, envoyerAttente, effacerLocal],
+    [pret, cfg, relie, profil, roleDev, rafraichirProfil, motifSortie, accueilVu, enLigne, attente, garderFile, envoyerAttente, effacerLocal],
   );
 
   return <Ctx.Provider value={valeur}>{children}</Ctx.Provider>;

@@ -19,9 +19,11 @@ SplashScreen.preventAutoHideAsync();
 export const ErrorBoundary = EcranErreur;
 
 /** Garde de routes unique (B04) : sans session, seuls l'accueil et la connexion s'ouvrent ;
- * un compte Google pas encore relié va sur « Relier » ; sinon les écrans de la ferme. Les écrans
- * ne redirigent plus eux-mêmes : un 401 ou un 403 « non relié » change la session (session.tsx),
- * et cette garde fait le reste. Les écrans dev/ ne sont pas gardés (ils se cachent hors __DEV__). */
+ * un compte Google pas encore relié va sur « Relier » ; sinon les onglets (selon le rôle) et les
+ * écrans de pile au-dessus (bassin, nouveau bassin : G03, le retour Android revient à l'onglet).
+ * Les écrans ne redirigent plus eux-mêmes : un 401 ou un 403 « non relié » change la session
+ * (session.tsx), et cette garde fait le reste. Les groupes (auth) et (onglets) ne changent pas les
+ * adresses : bftsim://connexion?… reste valable (G01, G05). Les écrans dev/ ne sont pas gardés. */
 function Pile() {
   const { pret, cfg, relie, accueilVu } = useSession();
   const c = useCouleurs();
@@ -29,26 +31,26 @@ function Pile() {
   if (!pret) return null;
   const connecte = !!cfg;
   const aRelier = connecte && !!cfg.google && relie === false;
-  const depart = !connecte ? (accueilVu ? 'connexion' : 'bienvenue') : aRelier ? 'lier' : 'index';
+  // Nom d'une route de ce layout (un lien dans redirectTo est déconseillé par expo-router 58).
+  const depart = !connecte ? (accueilVu ? '(auth)/connexion' : '(auth)/bienvenue') : aRelier ? '(auth)/lier' : '(onglets)';
   return (
     <>
       <StatusBar style={sombre ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.surface }, animation: 'fade' }}>
         <Stack.Protected guard={!connecte} redirectTo={depart}>
-          <Stack.Screen name="bienvenue" />
-          <Stack.Screen name="connexion" />
+          <Stack.Screen name="(auth)/bienvenue" />
+          <Stack.Screen name="(auth)/connexion" />
         </Stack.Protected>
         <Stack.Protected guard={aRelier} redirectTo={depart}>
-          <Stack.Screen name="lier" />
+          <Stack.Screen name="(auth)/lier" />
         </Stack.Protected>
         <Stack.Protected guard={connecte && !!cfg.google} redirectTo={depart}>
-          <Stack.Screen name="completer" />
-          <Stack.Screen name="profil" />
+          <Stack.Screen name="(auth)/completer" />
         </Stack.Protected>
         <Stack.Protected guard={connecte && !aRelier} redirectTo={depart}>
-          <Stack.Screen name="index" />
-          <Stack.Screen name="bassin/[id]" />
-          <Stack.Screen name="nouveau" />
+          <Stack.Screen name="(onglets)" />
+          <Stack.Screen name="bassin/[id]" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="nouveau" options={{ animation: 'slide_from_bottom' }} />
         </Stack.Protected>
       </Stack>
     </>

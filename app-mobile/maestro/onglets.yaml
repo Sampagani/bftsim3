@@ -1,0 +1,39 @@
+# Les quatre onglets éleveur (G06), puis un bassin en pile au-dessus et le retour Android.
+# Suppose une session déjà ouverte par code (lancer connexion-code.yaml avant, sans sa fin) :
+#   maestro test -e SERVEUR=http://10.0.2.2:8000 -e CODE=<code> maestro/onglets.yaml
+appId: fr.bftsim.eleveur
+---
+- launchApp
+- runFlow:
+    when:
+      visible:
+        id: "connexion-serveur-modifier"
+    file: connexion-code-seule.yaml
+- extendedWaitUntil:
+    visible:
+      id: "onglet-journee"
+    timeout: 20000
+- tapOn:
+    id: "onglet-journee"
+- assertVisible: "Ma journée"
+- tapOn:
+    id: "onglet-bassins"
+- assertVisible: "Nouveau bassin"
+- tapOn:
+    id: "onglet-outils"
+- assertVisible: "Calculatrices"
+- tapOn:
+    id: "onglet-profil"
+- assertVisible: "Profil"
+# Pile au-dessus des onglets (G03) : un bassin, puis retour arrière Android → Bassins.
+- tapOn:
+    id: "onglet-bassins"
+- tapOn:
+    index: 0
+    text: ".*jour .* sur .*"
+- assertVisible: "Aujourd’hui"
+- back
+- assertVisible: "Nouveau bassin"
+# Lien profond (G05) : bftsim://journee ouvre Ma journée.
+- openLink: "bftsim://journee"
+- assertVisible: "Ma journée"

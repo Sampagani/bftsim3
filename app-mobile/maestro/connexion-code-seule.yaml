@@ -1,0 +1,20 @@
+# Sous-flux : connexion par code (utilisé par onglets.yaml quand aucune session n'est ouverte).
+appId: fr.bftsim.eleveur
+---
+- tapOn:
+    id: "connexion-serveur"
+- inputText: ${SERVEUR}
+- hideKeyboard
+- runFlow:
+    when:
+      notVisible:
+        id: "connexion-code"
+    commands:
+      - tapOn:
+          id: "connexion-code-ouvrir"
+- tapOn:
+    id: "connexion-code"
+- inputText: ${CODE}
+- hideKeyboard
+- tapOn:
+    id: "connexion-valider"

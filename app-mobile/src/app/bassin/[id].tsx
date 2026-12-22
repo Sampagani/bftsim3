@@ -5,6 +5,7 @@ import { Text, View } from 'react-native';
 import { appel, Comparaison, Consigne, ConsigneQuantite, ErreurApi, HorsLigne, Journee, lireAvecCache, Plan, ResumeBassin } from '@/api';
 import { avecUnite, dateLongue, nombre, quand } from '@/lib/format';
 import { lireMesures } from '@/lib/validation';
+import { retourOu } from '@/lib/navigation';
 import { useSession } from '@/session';
 import { police, texte } from '@/theme';
 import {
@@ -81,7 +82,7 @@ export default function Bassin() {
   };
 
   return (
-    <Ecran titre={info?.nom ?? 'Bassin'} retour={() => router.back()} repere={info && j !== null ? `J${j} / ${info.fiche.duree_j}` : undefined}>
+    <Ecran titre={info?.nom ?? 'Bassin'} retour={() => retourOu(router)} repere={info && j !== null ? `J${j} / ${info.fiche.duree_j}` : undefined}>
       {erreur ? <Urgence titre="Problème">{erreur}</Urgence> : null}
       {!info && !erreur ? <Chargement /> : null}
       {info && (!p || p.statut === 'calcul') ? (

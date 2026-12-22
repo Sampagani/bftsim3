@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { ErreurApi, lireAvecCache, Moi, ResumeBassin } from '@/api';
 import { messageErreur } from '@/lib/erreurs';
@@ -8,7 +8,6 @@ import { useSession } from '@/session';
 import { texte } from '@/theme';
 import { Button, Card, Discret, ErreurEcran, Squelette, StatusChip, Vide, Vigilance } from '@/ui/composants';
 import { Ecran } from '@/ui/ecran';
-import { ConfirmerSortie } from '@/ui/sortie';
 import * as I from '@/ui/icones';
 import { useCouleurs } from '@/ui/theme';
 
@@ -23,13 +22,12 @@ function etatBassin(b: ResumeBassin): { texte: string; etat?: 'stable' | 'vigila
 
 export default function Bassins() {
   const c = useCouleurs();
-  const { cfg, attente, deconnecter } = useSession();
+  const { cfg } = useSession();
   const [moi, setMoi] = useState<Moi | null>(null);
   const [liste, setListe] = useState<ResumeBassin[] | null>(null);
   const [ancien, setAncien] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [rafraichi, setRafraichi] = useState(false);
-  const [confirmerSortie, setConfirmerSortie] = useState(false);
 
   const charger = useCallback(async () => {
     if (!cfg) return;
@@ -53,27 +51,11 @@ export default function Bassins() {
 
   if (!cfg) return null; // la garde de routes mène à la connexion
 
-  const quitter = async () => {
-    setConfirmerSortie(false);
-    await deconnecter();
-  };
-
   return (
     <Ecran
       titre={moi?.ferme ?? 'Vos bassins'}
       rafraichir={async () => { setRafraichi(true); await charger(); setRafraichi(false); }}
-      enRafraichissement={rafraichi}
-      droite={
-        cfg.google ? (
-          <Pressable testID="accueil-profil" onPress={() => router.push('/profil')} accessibilityRole="button" accessibilityLabel="Mon profil et ma ferme" hitSlop={8} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-            <I.Personne couleur={c.onSurfaceVariant} />
-          </Pressable>
-        ) : (
-          <Pressable testID="accueil-sortie" onPress={() => setConfirmerSortie(true)} accessibilityRole="button" accessibilityLabel="Changer de code d’accès" hitSlop={8} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-            <I.Sortie couleur={c.onSurfaceVariant} />
-          </Pressable>
-        )
-      }>
+      enRafraichissement={rafraichi}>
       {erreur && liste === null ? <ErreurEcran onReessayer={charger}>{erreur}</ErreurEcran> : null}
       {erreur && liste !== null ? <Vigilance titre="Mise à jour impossible">{erreur}</Vigilance> : null}
       {ancien ? <Vigilance titre="Données du téléphone">Pas de réseau : voici les dernières données connues.</Vigilance> : null}
@@ -94,7 +76,6 @@ export default function Bassins() {
         );
       })}
       {liste ? <Button titre="Nouveau bassin" icone={<I.Plus couleur={c.onAccent} taille={18} />} onPress={() => router.push('/nouveau')} /> : null}
-      <ConfirmerSortie visible={confirmerSortie} attente={attente.length} google={false} onConfirmer={quitter} onAnnuler={() => setConfirmerSortie(false)} />
     </Ecran>
   );
 }

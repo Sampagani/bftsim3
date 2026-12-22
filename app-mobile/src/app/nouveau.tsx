@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { appel, ChampFiche, ErreurApi, lireAvecCache, ResumeBassin } from '@/api';
+import { retourOu } from '@/lib/navigation';
 import { lireFiche } from '@/lib/validation';
 import { useCfg } from '@/session';
 import { Button, Card, Chargement, Choix, Field, Info, Interrupteur, Section, Urgence } from '@/ui/composants';
@@ -55,7 +56,7 @@ export default function Nouveau() {
   const groupes = schema ? [...new Set(schema.map((c) => c.groupe))] : [];
 
   return (
-    <Ecran titre="Nouveau bassin" retour={() => router.back()}>
+    <Ecran titre="Nouveau bassin" retour={() => retourOu(router)}>
       {erreur && !schema ? <Urgence titre="Fiche indisponible">{erreur}</Urgence> : null}
       {!schema && !erreur ? <Chargement /> : null}
       {schema ? (

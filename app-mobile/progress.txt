@@ -74,3 +74,10 @@ Prochaine étape : 3 (comptes et rôles : D01–D11, B04, S01–S03, X01).
             Jest 44 verts, pytest 31 verts, captures docs/captures/etape-3 (aperçu Google : /dev/comptes).
             Non vérifié : Google, SMS, suppression réelle, téléphone Android (clavier, SecureStore, AppState).
 Prochaine étape : 4 (navigation par rôle : G01–G06 ; finir X01 = onglets chercheur).
+Étape 4 faite 22/12 : navigation par rôle. G01 groupes (auth)/(onglets) ; G02 onglets éleveur Ma journée,
+            Bassins, Outils, Profil (provisoires : Ma journée liste les retards) ; onglets chercheur Projets, Données,
+            Simulations (X01) ; G03 pile + retourOu ; G04 badge « en retard » (lib/retard.ts, 5 tests) ; G05 par routes ;
+            G06 maestro/onglets.yaml écrit, non lancé. Profil code (sans Google). Rôle forcé en dev : bftsim.dev.role.
+            Barre d'onglets 72 + zone sûre (libellé coupé corrigé). Jest 52 verts, captures docs/captures/etape-4.
+            Non vérifié : retour Android, uri-scheme, zone sûre gestuelle, Maestro.
+Prochaine étape : 5 (hors ligne : F01–F08, B06, B08).

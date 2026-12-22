@@ -7,8 +7,8 @@ Noms utilisés par les flux Maestro (`maestro/`) et les tests. Les renommer cass
 | Connexion | `connexion-serveur`, `connexion-serveur-modifier`, `connexion-google`, `connexion-code-ouvrir`, `connexion-code`, `connexion-valider`, `connexion-lien-confirmer`, `connexion-lien-annuler` |
 | Compléter le profil | `completer-pays-DZ`, `completer-pays-TN`, `completer-pays-autre`, `completer-numero`, `completer-envoyer`, `code-sms`, `completer-verifier`, `completer-renvoyer`, `completer-continuer`, `completer-plus-tard` |
 | Relier la ferme | `lier-code`, `lier-valider`, `lier-autre-compte` |
-| Bassins | `accueil-profil` (Google), `accueil-sortie` (code) |
-| Profil | `profil-role-eleveur`, `profil-role-technicien`, `profil-role-chercheur`, `profil-sortie`, `profil-supprimer`, `suppression-confirmer`, `suppression-annuler` |
+| Onglets | `onglet-journee`, `onglet-bassins`, `onglet-outils`, `onglet-profil` ; chercheur : `onglet-projets`, `onglet-donnees`, `onglet-simulations` |
+| Profil | `profil-sortie` (code : changer de code), `profil-role-eleveur`, `profil-role-technicien`, `profil-role-chercheur`, `profil-sortie`, `profil-supprimer`, `suppression-confirmer`, `suppression-annuler` |
 | Déconnexion | `sortie-confirmer`, `sortie-annuler` |
 
 Règle : `Button`, `Choix` et `Confirmer` acceptent `testID` ; `Choix` et `Confirmer` le

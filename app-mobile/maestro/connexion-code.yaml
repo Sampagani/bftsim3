@@ -30,12 +30,19 @@ appId: fr.bftsim.eleveur
 - hideKeyboard
 - tapOn:
     id: "connexion-valider"
+# Arrivée sur Ma journée (onglets éleveur), puis la liste des bassins.
 - extendedWaitUntil:
-    visible: "Nouveau bassin"
+    visible:
+      id: "onglet-journee"
     timeout: 20000
-# Déconnexion : confirmation, puis retour à l'écran de connexion.
 - tapOn:
-    id: "accueil-sortie"
+    id: "onglet-bassins"
+- assertVisible: "Nouveau bassin"
+# Déconnexion depuis Profil : confirmation, puis retour à l'écran de connexion.
+- tapOn:
+    id: "onglet-profil"
+- tapOn:
+    id: "profil-sortie"
 - tapOn:
     id: "sortie-confirmer"
 - assertVisible:
