@@ -142,8 +142,11 @@ floc, boues, coûts et marge. Il sert à **tester une conduite avant de la faire
 - **Comparer les systèmes d'élevage** : un résultat biofloc déjà calculé, mis à côté d'un RAS aéré,
   d'un RAS non aéré, d'un étang aéré et d'un étang ouvert non aéré. Chacun est rempli à **sa
   densité permise** (valeurs de la littérature). On ne compare que le rendement et les entrées :
-  aliment, électricité, eau, par kg et pour produire autant que le biofloc. Chaque valeur est
-  donnée avec sa fourchette (bas à haut). Les hypothèses se modifient dans la page. La conduite
+  aliment, électricité, eau, par kg et pour produire autant que le biofloc. Pour l'aliment, vous
+  **choisissez l'indice de conversion** parmi des études publiées (au moins 5 par système) ;
+  chaque étude est présentée avec ses conditions et quand la choisir. L'électricité et l'eau
+  viennent de formules publiées (fiches SRAC, FAO). Chaque valeur est donnée avec sa fourchette
+  (bas à haut). Les autres hypothèses, avec leur source, se modifient dans la page. La conduite
   de chaque système est décrite en mots simples. On y arrive aussi par le bouton **Comparer avec
   RAS et étang** de la barre latérale, après une simulation. Ce n'est pas une simulation : c'est
   une aide à la décision.

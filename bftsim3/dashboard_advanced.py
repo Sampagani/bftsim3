@@ -4581,7 +4581,8 @@ def _systemes_page() -> None:
     st.title("Comparer les systèmes d'élevage", icon=":material/compare:", anchor=False)
     st.caption("Un résultat biofloc déjà calculé, à côté du RAS et de l'étang, aérés ou non. "
                "Chaque système est rempli à **sa densité permise** (littérature). On compare "
-               "seulement le rendement et les entrées : aliment, électricité, eau.")
+               "seulement le rendement et les entrées : aliment (indice de conversion publié, à "
+               "choisir), électricité et eau (formules publiées).")
     liste = [r for r in sims.lister() if r.get("indicateurs")]
     if not liste:
         st.info("Aucun résultat enregistré : lancez d'abord une simulation biofloc.",
@@ -4614,20 +4615,44 @@ def _systemes_page() -> None:
                   border=True)
         st.metric("Volume du bassin", f"{ref.volume_m3:,.0f} m³".replace(",", " "), border=True)
 
+    choix: dict[str, str] = {}
+    with _panel("Indice de conversion de l'aliment (choisir une étude publiée)",
+                "Kg d'aliment pour 1 kg de poisson produit. Chaque valeur vient d'une étude ou "
+                "d'une enquête publiée : lisez ses conditions et choisissez celle qui ressemble "
+                "le plus à votre élevage."):
+        for s in systemes.INDICE_DEFAUT:
+            liste = systemes.indices(s)
+            ids_i = [i.id for i in liste]
+            titres = {i.id: i.titre for i in liste}
+            choix[s] = st.selectbox(systemes.NOMS[s], ids_i, format_func=titres.get,
+                                    index=ids_i.index(systemes.INDICE_DEFAUT[s]),
+                                    key=f"sys_indice_{s}")
+            i = systemes.indice(choix[s])
+            v2 = (lambda x: f"{x:.2f}".replace(".", ","))
+            ecart = "" if i.bas == i.haut else f" (de {v2(i.bas)} à {v2(i.haut)})"
+            with st.container(border=True):
+                st.markdown(f"**Indice {v2(i.fcr)}{ecart}** · [{i.source}]({i.lien})")
+                st.markdown(f"**Conditions de l'étude** : {i.conditions}")
+                st.markdown(f"**Quand le choisir** : {i.choisir}")
+        st.caption("Biofloc : l'indice vient du scénario calculé "
+                   f"({ref.fcr:.2f}).".replace(".", ",", 1))
+
     defaut = systemes.Hypotheses()
     hyp_df = pd.DataFrame([{"hypothèse": systemes.LIBELLES_HYP[k], "bas": v[0], "central": v[1],
-                            "haut": v[2], "_k": k} for k, v in defaut.__dict__.items()])
-    with st.expander("Hypothèses (valeurs de la littérature, modifiables)",
+                            "haut": v[2], "source": systemes.SOURCES_HYP[k], "_k": k}
+                           for k, v in defaut.__dict__.items()])
+    with st.expander("Autres hypothèses (valeurs publiées, modifiables)",
                      icon=":material/tune:"):
         st.caption("« Central » sert au résultat principal ; « bas » et « haut » donnent la "
-                   "fourchette. Source et statut de chaque valeur : REFERENTIEL_RAS_ETANG.md. "
-                   "Les changements ne valent que pour cet écran.")
+                   "fourchette. « Hypothèse » dans la colonne source veut dire qu'aucune valeur "
+                   "publiée n'a été trouvée. Les changements ne valent que pour cet écran.")
         edit = st.data_editor(hyp_df, hide_index=True, width="stretch", key="sys_hyp",
                               column_config={"_k": None,
-                                             "hypothèse": st.column_config.TextColumn(disabled=True)})
+                                             "hypothèse": st.column_config.TextColumn(disabled=True),
+                                             "source": st.column_config.TextColumn(disabled=True)})
     hyp = systemes.Hypotheses(**{r["_k"]: (float(r["bas"]), float(r["central"]), float(r["haut"]))
                                  for r in edit.to_dict("records")})
-    tab = systemes.tableau(ref, hyp)
+    tab = systemes.tableau(ref, hyp, choix)
     fmt = {lib: n for lib, _, n in systemes.LIGNES}
 
     def cellule(lib: str, v: tuple) -> str:
