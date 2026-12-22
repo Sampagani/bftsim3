@@ -33,7 +33,7 @@ Ce document liste les corrections demandées le 22/12/2026 et leur état. Il est
   de l'indice 1,4 et 11,5 DA d'intérêts de fonds de roulement, tous deux à retirer).
 - 22/12/2026 : corrections 1 à 4 faites. Biofloc revenu à 345 DA/kg (scénario tel quel ; la
   mélasse vient maintenant du scénario : 23,6 DA/kg au lieu de 15,2 avec l'ancien ratio).
-  Stratégie B : 417 DA/kg, 22,2 milliards de DA d'investissement, biofloc = 2 220 fois le scénario.
+  Stratégie B (calculée par erreur sur 26 000 t ajoutées au lieu de 33 000) : 417 DA/kg.
 - 22/12/2026 : dose de mélasse. Le simulateur (mode continu) met 0,57 kg de mélasse par kg
   d'aliment : c'est dans la fourchette publiée pour un contrôle tout hétérotrophe (0,5 à 1 kg de
   sucre, SRAC 4503), mais SRAC 4503 dit aussi qu'un bassin mûr peut s'en passer. En mode « au
@@ -44,4 +44,6 @@ Ce document liste les corrections demandées le 22/12/2026 et leur état. Il est
   page Stratégie : 2 682 kg récoltés, 498 g, survie 96 %, aliment 3 078 kg, 0 kg de mélasse,
   473 kg de NaHCO3. Une dose de 0 reste 0 ; seule une dose inconnue prend le ratio publié.
   Coûts : biofloc 360, RAS aéré 401, RAS non aéré 420, étang aéré 471, étang non aéré 737 DA/kg.
-  Stratégie B : 424 DA/kg, 22,2 milliards de DA, biofloc = 2 908 fois le scénario.
+  Stratégie B, 33 000 t ajoutées (7 000 → 40 000 t en 2030) : 424 DA/kg, 28,2 milliards de DA,
+  biofloc = 3 691 fois le scénario. (Une version précédente de ce journal donnait 22,2 milliards
+  et 2 908 fois : c'était un calcul sur 26 000 t, corrigé ici.)
