@@ -90,4 +90,10 @@ H01–H08 fait 22/12 : Ma journée. Tâches tirées de /bassins/{b}/aujourdhui (
             vide/erreur en dev, tirer pour rafraîchir. Coche « Fait » = entrée `tache` du journal, locale
             jusqu'à la route serveur (prompt 14). Jest 82 verts, captures docs/captures/etape-6 (25–31).
             Non vérifié : téléphone (geste de tirage, mode avion réel), écran Bilan (étape 9).
-Prochaine étape : 7 (I01–I12, B02).
+I01–I12, B02, M01 fait 22/12 : bassins et plan. Badge calé/non calé, liste vide, création en étapes
+            avec brouillon, 422 sous le champ ; détail découpé (rendu identique), Résultat prévu, saisie par
+            groupe avec NH₃ libre et alerte de seuil avant envoi, Relancer confirmé, courbes (zone d'alerte,
+            point touché, période), tableau du plan défilant. Serveur : GET /api/reperes, modèle fiche_calage.
+            Jest 109 verts, pytest modèles + terrain verts, captures docs/captures/etape-7 (04–05c, 32–47).
+            Non vérifié : téléphone (toucher des points, défilement horizontal, clavier décimal), NH₃ à l'écran.
+Prochaine étape : 8 (R01–R09).

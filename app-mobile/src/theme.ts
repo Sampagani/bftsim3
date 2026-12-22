@@ -36,6 +36,8 @@ const light = {
   chartPlanned: '#1f7a74',
   chartMeasured: '#0b2b2e',
   // Ajouts de l'app (pas dans tokens.json)
+  /** Texte d'une faute sous un champ : lisible sur le fond (l'urgence sombre ne l'est pas). */
+  texteErreur: '#8c2812',
   pastilleLogo: 'rgba(216, 199, 154, 0.22)',
   pastilleIcone: 'rgba(216, 199, 154, 0.16)',
   voile: 'rgba(11, 43, 46, 0.72)',
@@ -78,6 +80,7 @@ const dark = {
   chartPlanned: '#7fd0c7',
   chartMeasured: '#f4efe3',
   // Ajouts de l'app (pas dans tokens.json)
+  texteErreur: '#ffb4a1',
   pastilleLogo: '#f2ecdb',
   pastilleIcone: 'rgba(216, 199, 154, 0.16)',
   voile: 'rgba(11, 43, 46, 0.72)',

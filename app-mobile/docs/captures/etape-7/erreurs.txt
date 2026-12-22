@@ -1,0 +1,2 @@
+clair/38-nouveau-refus-422 : Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)
+sombre/38-nouveau-refus-422 : Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)

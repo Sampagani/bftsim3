@@ -124,3 +124,16 @@ def test_pages_terrain_saisie_et_historique(db):
     df = terrain.tableau("Bassin 1")
     assert df.loc[df["jour"] == date.today(), "o2"].item() == 2.0    # date par défaut = aujourd'hui
     assert store.lire_journal()[0]["action"] == "mesures saisies"
+
+
+def test_reperes_meme_source_que_alertes():
+    """Chaque repère publié pour l'app déclenche bien l'alerte du serveur, juste au-delà du seuil."""
+    from bftsim3 import terrain
+    for cle, r in terrain.reperes().items():
+        if cle == "nh3_libre":
+            continue
+        if r["bas"] is not None:
+            assert terrain.alertes({cle: r["bas"] * 0.99})
+            assert not [a for a in terrain.alertes({cle: r["bas"] * 1.01}) if a.startswith(r["libelle"])]
+        if r["haut"] is not None:
+            assert terrain.alertes({cle: r["haut"] * 1.01})

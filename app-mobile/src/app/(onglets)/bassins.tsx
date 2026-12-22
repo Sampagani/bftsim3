@@ -7,6 +7,7 @@ import { messageErreur } from '@/lib/erreurs';
 import { useSession } from '@/session';
 import { texte } from '@/theme';
 import { Button, Card, Discret, ErreurEcran, Squelette, StatusChip, Vide, Vigilance } from '@/ui/composants';
+import { BadgeCalage, texteCalage } from '@/ui/badgeCalage';
 import { Ecran } from '@/ui/ecran';
 import * as I from '@/ui/icones';
 import { useCouleurs } from '@/ui/theme';
@@ -44,11 +45,17 @@ export default function Bassins() {
       {erreur && liste !== null ? <Vigilance titre="Mise à jour impossible">{erreur}</Vigilance> : null}
       {ancien ? <Vigilance titre="Données du téléphone">Pas de réseau : voici les dernières données connues.</Vigilance> : null}
       {liste === null && !erreur ? <Squelette /> : null}
-      {liste?.length === 0 ? <Vide titre="Aucun bassin pour l’instant">Créez le premier : le serveur calculera le plan complet du cycle.</Vide> : null}
+      {liste?.length === 0 ? (
+        <Vide
+          titre="Aucun bassin pour l’instant"
+          action={<Button testID="bassins-premier" titre="Créer mon premier bassin" icone={<I.Plus couleur={c.onAccent} taille={18} />} onPress={() => router.push('/nouveau')} />}>
+          Décrivez votre bassin et vos poissons : le serveur calculera le plan complet du cycle, jour par jour.
+        </Vide>
+      ) : null}
       {liste?.map((b) => {
         const e = etatBassin(b);
         return (
-          <Card key={b.bassin} onPress={() => router.push({ pathname: '/bassin/[id]', params: { id: b.bassin } })} libelle={`${b.nom}, ${e.texte}, ${e.puce}`}>
+          <Card key={b.bassin} onPress={() => router.push({ pathname: '/bassin/[id]', params: { id: b.bassin } })} libelle={`${b.nom}, ${e.texte}, ${e.puce}${b.plan?.statut === 'pret' ? ', ' + texteCalage(b.plan.fiche_calage) : ''}`}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={{ flex: 1 }}>
                 <Text style={[texte.titleLg, { color: c.onSurface }]}>{b.nom}</Text>
@@ -56,10 +63,13 @@ export default function Bassins() {
               </View>
               {e.etat ? <StatusChip etat={e.etat}>{e.puce}</StatusChip> : null}
             </View>
+            <View style={{ flexDirection: 'row', marginTop: 8 }}>
+              <BadgeCalage seul plan={b.plan} testID={`calage-${b.bassin}`} />
+            </View>
           </Card>
         );
       })}
-      {liste ? <Button titre="Nouveau bassin" icone={<I.Plus couleur={c.onAccent} taille={18} />} onPress={() => router.push('/nouveau')} /> : null}
+      {liste?.length ? <Button titre="Nouveau bassin" icone={<I.Plus couleur={c.onAccent} taille={18} />} onPress={() => router.push('/nouveau')} /> : null}
     </Ecran>
   );
 }

@@ -25,6 +25,8 @@ const ECRANS = [
   ['03h-lien-bassin', '/bassin/F1-BASSIN-NORD', true, 800, '@Retour'],
   ['04-bassin-nord', '/bassin/F1-BASSIN-NORD', true],
   ['05-bassin-1', '/bassin/F1-BASSIN-1', true],
+  ['05b-bassin-plan', '/bassin/F1-BASSIN-NORD', true, 1400, 'Plan'],
+  ['05c-bassin-courbes', '/bassin/F1-BASSIN-NORD', true, 800, 'Courbes'],
   ['06-nouveau', '/nouveau', true],
   // Profil, Relier et Compléter demandent une session Google (garde de routes) : aperçu dans /dev/comptes.
   ['10-erreur', '/dev/erreur', true],
@@ -51,6 +53,22 @@ const ECRANS = [
   ['29-journee-erreur', '/journee?apercu=erreur', true],
   ['30-journee-hors-ligne', '/', true, 800, '#cache-vieux'],
   ['31-journee-urgence', '/bassin/F1-BASSIN-NORD', true, 800, '#urgence-o2'],
+  // Étape 7 (bassins et plan).
+  ['32-bassins-badge', '/bassins', true],
+  ['34-bassins-vide', '/bassins', true, 800, '#sans-bassin'],
+  ['35-nouveau-etape-1', '/nouveau', true],
+  ['36-nouveau-faute', '/nouveau', true, 800, '#faute-locale'],
+  ['37-nouveau-brouillon', '/nouveau', true, 800, '#brouillon'],
+  ['38-nouveau-refus-422', '/nouveau', true, 800, '#refus-422'],
+  ['39-detail-calage', '/bassin/F1-BASSIN-NORD', true, 800, '#calage-detail'],
+  ['40-mesures-groupes', '/bassin/F1-BASSIN-NORD', true, 2600],
+  ['41-alerte-seuil', '/bassin/F1-BASSIN-NORD', true, 800, '#alerte-seuil'],
+  ['42-relancer-confirmer', '/bassin/F1-BASSIN-NORD', true, 800, '#relancer'],
+  ['43-relancer-annule', '/bassin/F1-BASSIN-NORD', true, 800, '#relancer-annule'],
+  ['44-plan-tableau', '/bassin/F1-BASSIN-NORD', true, 800, '#plan-tableau'],
+  ['45-resultat', '/bassin/F1-BASSIN-NORD/resultat', true, 1500],
+  ['46-courbes-point', '/bassin/F1-BASSIN-NORD', true, 1000, '#courbes-o2'],
+  ['47-courbes-7j', '/bassin/F1-BASSIN-NORD', true, 1000, '#courbes-7j'],
 ];
 
 const attendre = (page, ms) => page.waitForTimeout(ms);
@@ -74,6 +92,91 @@ const SCENARIOS = {
     await page.route('http://localhost:8000/**', (r) => r.abort());
     await page.reload({ waitUntil: 'networkidle' });
     await attendre(page, 7000);
+  },
+  'calage': async (page) => { await page.locator('[data-testid^="calage-"]').first().click(); await attendre(page, 800); },
+  // Ferme sans bassin : la liste renvoie [] (réponse simulée).
+  'sans-bassin': async (page) => {
+    await page.route(SERVEUR + '/api/bassins', (r) => r.request().method() === 'GET' ? r.fulfill({ json: [] }) : r.continue());
+    await page.reload({ waitUntil: 'networkidle' });
+    await attendre(page, 2500);
+  },
+  'calage-detail': async (page) => { await page.getByTestId('detail-calage').click(); await attendre(page, 800); },
+  // I07, I08 : valeurs tapées, pas encore envoyées : NH₃ libre calculé et carte d'urgence.
+  'alerte-seuil': async (page) => {
+    for (const [cle, v] of [['temp', '30'], ['o2', '2,5'], ['ph', '8,2'], ['tan', '2,5']]) {
+      const champ = page.getByTestId('mesure-' + cle);
+      if (await champ.count()) await champ.fill(v);
+    }
+    await attendre(page, 400);
+    await page.getByTestId('jour-alerte-seuil').scrollIntoViewIfNeeded();
+    await attendre(page, 400);
+  },
+  'relancer': async (page) => {
+    await page.getByText('Plan', { exact: true }).click();
+    await attendre(page, 1200);
+    await page.getByTestId('plan-relancer').click();
+    await attendre(page, 600);
+  },
+  // I09 : « Annuler » ne lance aucun calcul (aucun POST …/plan).
+  'relancer-annule': async (page) => {
+    let lances = 0;
+    page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/plan')) lances++; });
+    await SCENARIOS.relancer(page);
+    await page.getByTestId('relancer-annuler').click();
+    await attendre(page, 1500);
+    if (lances) throw new Error(`Annuler a lancé ${lances} calcul(s)`);
+    console.log('relancer-annule : aucun POST /plan');
+    await page.getByTestId('plan-relancer').scrollIntoViewIfNeeded();
+  },
+  'plan-tableau': async (page) => {
+    await page.getByText('Plan', { exact: true }).click();
+    await attendre(page, 1500);
+    await page.getByTestId('plan-semaine-en-cours').scrollIntoViewIfNeeded();
+    await attendre(page, 400);
+  },
+  // I10 : toucher le dernier point d'O₂ affiche sa valeur.
+  'courbes-o2': async (page) => {
+    await page.getByText('Courbes', { exact: true }).click();
+    await attendre(page, 1200);
+    await page.getByText('O₂', { exact: true }).click();
+    await attendre(page, 800);
+    const cibles = page.locator('[data-testid^="courbe-point-"]');
+    if (await cibles.count()) await cibles.last().click();
+    await attendre(page, 500);
+  },
+  'courbes-7j': async (page) => {
+    await SCENARIOS['courbes-o2'](page);
+    await page.getByTestId('courbes-periode-7').click();
+    await attendre(page, 600);
+  },
+  'faute-locale': async (page) => {
+    await page.getByTestId('fiche-nom').fill('');
+    await page.getByTestId('fiche-volume_m3').fill('0');
+    await page.getByTestId('nouveau-suivant').click();
+    await attendre(page, 500);
+  },
+  // Quitter puis revenir : le brouillon est repris à la même étape.
+  'brouillon': async (page) => {
+    await page.getByTestId('fiche-nom').fill('Bassin Est');
+    await page.getByTestId('nouveau-suivant').click();
+    await page.getByTestId('fiche-n_poissons').fill('1500');
+    await attendre(page, 500);
+    await page.goto(BASE + '/bassins', { waitUntil: 'networkidle' });
+    await attendre(page, 1500);
+    await page.goto(BASE + '/nouveau', { waitUntil: 'networkidle' });
+    await attendre(page, 2500);
+  },
+  // Refus 422 simulé du serveur : la faute va sous son champ, à la bonne étape.
+  'refus-422': async (page) => {
+    const detail = 'Nombre de poissons mis en charge = 5600 poissons : hors de [10 ; 5000]';
+    await page.route(SERVEUR + '/api/bassins', (r) => r.request().method() === 'POST' ? r.fulfill({ status: 422, json: { detail } }) : r.continue());
+    await page.getByTestId('fiche-nom').fill('Bassin Est');
+    for (let i = 0; i < 12 && (await page.getByTestId('nouveau-suivant').count()); i++) {
+      await page.getByTestId('nouveau-suivant').click();
+      await attendre(page, 300);
+    }
+    await page.getByTestId('nouveau-creer').click();
+    await attendre(page, 1500);
   },
   // Ma journée : cocher le premier repas, la progression bouge tout de suite.
   'cocher': async (page) => { await page.locator('[data-testid^="fait-"]').first().click(); await attendre(page, 800); },

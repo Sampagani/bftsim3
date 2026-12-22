@@ -8,7 +8,7 @@ src/app/
   (auth)/              bienvenue, connexion, lier, completer (hors onglets)
   (onglets)/_layout    barre d'onglets selon le rôle (Tabs, expo-router/js-tabs)
   (onglets)/index      « / » : ouvre le premier onglet du rôle
-  bassin/[id], nouveau écrans de pile, au-dessus des onglets
+  bassin/[id] (index, resultat), nouveau écrans de pile, au-dessus des onglets
   dev/                 écrans de développement (catalogue, comptes, erreur)
 ```
 

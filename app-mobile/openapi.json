@@ -454,6 +454,26 @@
         "title": "Fiche",
         "type": "object"
       },
+      "FicheCalageResume": {
+        "additionalProperties": false,
+        "description": "Fiche de calage du plan : nom et version seulement (les valeurs restent au serveur).",
+        "properties": {
+          "nom": {
+            "title": "Nom",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "nom",
+          "version"
+        ],
+        "title": "FicheCalageResume",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1044,13 +1064,12 @@
           "fiche_calage": {
             "anyOf": [
               {
-                "type": "integer"
+                "$ref": "#/components/schemas/FicheCalageResume"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Fiche Calage"
+            ]
           },
           "id": {
             "title": "Id",
@@ -1127,13 +1146,12 @@
           "fiche_calage": {
             "anyOf": [
               {
-                "type": "integer"
+                "$ref": "#/components/schemas/FicheCalageResume"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Fiche Calage"
+            ]
           },
           "id": {
             "title": "Id",
@@ -1283,6 +1301,59 @@
           "pas"
         ],
         "title": "Prelevement",
+        "type": "object"
+      },
+      "Repere": {
+        "additionalProperties": false,
+        "description": "Repère d'alerte d'une grandeur (``terrain.reperes``) : alerte sous ``bas`` ou au-dessus de ``haut``.",
+        "properties": {
+          "bas": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bas"
+          },
+          "haut": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Haut"
+          },
+          "libelle": {
+            "title": "Libelle",
+            "type": "string"
+          },
+          "texte": {
+            "title": "Texte",
+            "type": "string"
+          },
+          "unite": {
+            "title": "Unite",
+            "type": "string"
+          }
+        },
+        "required": [
+          "libelle",
+          "unite",
+          "texte"
+        ],
+        "title": "Repere",
         "type": "object"
       },
       "ResumeBassin": {
@@ -2142,6 +2213,29 @@
           }
         },
         "summary": "Moi"
+      }
+    },
+    "/api/reperes": {
+      "get": {
+        "description": "Seuils d'alerte des mesures (o2, no2, tss, imhoff, alk, po4, co2, nh3_libre, ph).",
+        "operationId": "reperes_api_reperes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/Repere"
+                  },
+                  "title": "Response Reperes Api Reperes Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Reperes"
       }
     },
     "/api/sante": {

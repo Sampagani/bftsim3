@@ -53,6 +53,8 @@ def test_json_identique_avec_et_sans_modeles(db, monkeypatch):
     meme(cl.get("/api/moi", headers=h), api.moi(a))
     meme(cl.get("/api/fiche", headers=h), api.fiche_schema(a))
     meme(cl.get("/api/mesures", headers=h), api.mesures_schema(a))
+    r = meme(cl.get("/api/reperes", headers=h), api.reperes(a))
+    assert r["o2"]["bas"] == 3.0 and r["ph"]["haut"] == 8.5
     meme(cl.get("/api/bassins", headers=h), api.bassins(a))
     meme(cl.get(f"/api/bassins/{b}", headers=h), api.lire_bassin(b, a))
     p = meme(cl.get(f"/api/bassins/{b}/plan", headers=h), api.plan(b, a))       # prêt

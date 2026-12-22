@@ -75,6 +75,15 @@ class Mesure(_Ferme):
     aide: str = ""
 
 
+class Repere(_Ferme):
+    """Repère d'alerte d'une grandeur (``terrain.reperes``) : alerte sous ``bas`` ou au-dessus de ``haut``."""
+    libelle: str
+    unite: str
+    bas: Optional[Nombre] = None
+    haut: Optional[Nombre] = None
+    texte: str
+
+
 # --------------------------------------------------------------------------- bassins
 class Fiche(_Ouvert):
     """Fiche du bassin (``ferme.FICHE``) ; seuls les champs lus par l'app sont nommés."""
@@ -86,12 +95,18 @@ class Fiche(_Ouvert):
     monnaie: Optional[str] = None
 
 
+class FicheCalageResume(_Ferme):
+    """Fiche de calage du plan : nom et version seulement (les valeurs restent au serveur)."""
+    nom: str
+    version: int
+
+
 class PlanResume(_Ferme):
     id: int
     statut: StatutPlan
     message: Optional[str] = None
     progression: Optional[Nombre] = None
-    fiche_calage: Optional[int] = None
+    fiche_calage: Optional[FicheCalageResume] = None
 
 
 class ResumeBassin(_Ferme):
@@ -116,7 +131,7 @@ class PlanLigne(_Ferme):
     message: Optional[str] = None
     progression: Optional[Nombre] = None
     empreinte_modele: Optional[str] = None
-    fiche_calage: Optional[int] = None
+    fiche_calage: Optional[FicheCalageResume] = None
 
 
 class Consigne(_Ouvert):

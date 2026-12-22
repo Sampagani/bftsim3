@@ -6,7 +6,8 @@ import { police, texte } from '../theme';
 import { s } from './styles';
 import { useCouleurs } from './theme';
 
-export function Field({ libelle, aide, unite, nombreSaisi, ...props }: TextInputProps & { libelle: string; aide?: string; unite?: string; nombreSaisi?: boolean }) {
+/** `erreur` : faute affichée sous le champ (contrôle local ou refus 422 du serveur, I04). */
+export function Field({ libelle, aide, unite, nombreSaisi, erreur, ...props }: TextInputProps & { libelle: string; aide?: string; unite?: string; nombreSaisi?: boolean; erreur?: string | null }) {
   const c = useCouleurs();
   const [focus, setFocus] = useState(false);
   return (
@@ -15,17 +16,22 @@ export function Field({ libelle, aide, unite, nombreSaisi, ...props }: TextInput
         {libelle}
         {aide ? <Text style={[texte.bodyMd, { fontSize: 15, color: c.onSurfaceVariant }]}>{' · ' + aide}</Text> : null}
       </Text>
-      <View style={[s.champ, { borderColor: focus ? c.secondary : c.outline, borderWidth: focus ? 2 : 1, backgroundColor: c.surfaceField }]}>
+      <View style={[s.champ, { borderColor: erreur ? c.texteErreur : focus ? c.secondary : c.outline, borderWidth: focus || erreur ? 2 : 1, backgroundColor: c.surfaceField }]}>
         <TextInput
           {...props}
-          accessibilityLabel={libelle + (unite ? ` (${unite})` : '')}
+          accessibilityLabel={libelle + (unite ? ` (${unite})` : '') + (erreur ? `. ${erreur}` : '')}
           placeholderTextColor={c.outline}
           onFocus={(e) => { setFocus(true); props.onFocus?.(e); }}
           onBlur={(e) => { setFocus(false); props.onBlur?.(e); }}
-          style={[nombreSaisi ? texte.monoInput : texte.bodyLg, { flex: 1, color: c.onSurface, paddingVertical: 10 }, { outlineWidth: 0 }]}
+          style={[nombreSaisi ? texte.monoInput : texte.bodyLg, { flex: 1, minWidth: 0, color: c.onSurface, paddingVertical: 10 }, { outlineWidth: 0 }]}
         />
-        {unite ? <Text style={[texte.monoMd, { color: c.onSurfaceVariant }]}>{unite}</Text> : null}
+        {unite ? <Text style={[texte.monoMd, { color: c.onSurfaceVariant, flexShrink: 0, marginStart: 8 }]}>{unite}</Text> : null}
       </View>
+      {erreur ? (
+        <Text accessibilityRole="alert" style={[texte.bodyMd, { color: c.texteErreur }]}>
+          {erreur}
+        </Text>
+      ) : null}
     </View>
   );
 }

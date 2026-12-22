@@ -1,47 +1,87 @@
-/* Courbe prévu (trait Lagon) contre mesuré (points d'encre), en SVG. */
+/* Courbe prévu (trait Lagon) contre mesuré (points d'encre), en SVG.
+ * Zone d'alerte ombrée au-delà des seuils du serveur (I10) ; toucher un point affiche sa valeur. */
 import { useState } from 'react';
-import { LayoutChangeEvent, View } from 'react-native';
-import Svg, { Circle, G, Line, Polyline, Text as SvgText } from 'react-native-svg';
+import { LayoutChangeEvent, Pressable, Text, View } from 'react-native';
+import Svg, { Circle, G, Line, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 
-import { nombre } from '../lib/format';
-import { police } from '../theme';
+import { Bande, echelle } from '../lib/courbe';
+import { avecUnite, nombre } from '../lib/format';
+import { police, texte } from '../theme';
 import { useCouleurs } from './theme';
 
-export function Courbe({ prevu, reel, description }: { prevu: (number | null)[] | null; reel: [number, number][]; description: string }) {
+const H = 200, GAUCHE = 40, DROITE = 10, BAS = 22, HAUT = 10;
+
+export function Courbe({ prevu, reel, description, bande, unite = '' }: {
+  prevu: (number | null)[] | null; reel: [number, number][]; description: string; bande?: Bande | null; unite?: string;
+}) {
   const c = useCouleurs();
   const [W, setW] = useState(320);
-  const H = 200, g = 40, d = 10, hb = 22;
-  const xs: number[] = [], ys: number[] = [];
-  (prevu ?? []).forEach((v, j) => { if (v !== null && v !== undefined) { xs.push(j); ys.push(v); } });
-  reel.forEach(([j, v]) => { xs.push(j); ys.push(v); });
-  if (!ys.length) return null;
-  const x0 = Math.min(0, ...xs), x1 = Math.max(1, ...xs);
-  let y0 = Math.min(...ys), y1 = Math.max(...ys);
-  if (y1 - y0 < 1e-9) { y0 -= 1; y1 += 1; }
-  const m = (y1 - y0) * 0.08;
-  y0 = Math.max(0, y0 - m); y1 += m;
-  const X = (j: number) => g + ((j - x0) / (x1 - x0)) * (W - g - d);
-  const Y = (v: number) => H - hb - ((v - y0) / (y1 - y0)) * (H - hb - d);
+  const [choisi, setChoisi] = useState<number | null>(null);
+  const e = echelle(prevu, reel, bande ?? null, { W, H, gauche: GAUCHE, droite: DROITE, bas: BAS, haut: HAUT });
+  if (!e) return null;
+  const { X, Y, x0, x1, y0, y1 } = e;
   const points = (prevu ?? []).map((v, j) => (v === null || v === undefined ? null : `${X(j).toFixed(1)},${Y(v).toFixed(1)}`)).filter(Boolean).join(' ');
+  const bas = bande?.bas ?? null, haut = bande?.haut ?? null;
+  const p = choisi !== null ? reel[choisi] ?? null : null;
+  const pv = p && prevu ? prevu[p[0]] ?? null : null;
   return (
-    <View onLayout={(e: LayoutChangeEvent) => setW(Math.max(240, e.nativeEvent.layout.width))} accessible accessibilityLabel={description}>
-      <Svg width={W} height={H}>
-        {[0, 1, 2, 3, 4].map((k) => {
-          const v = y0 + (k * (y1 - y0)) / 4, y = Y(v);
-          return (
-            <G key={'y' + k}>
-              <Line x1={g} x2={W - d} y1={y} y2={y} stroke={c.surfaceContainerHigh} />
-              <SvgText x={g - 4} y={y + 4} fontSize={10} textAnchor="end" fill={c.onSurfaceVariant} fontFamily={police.mono}>{nombre(v, v < 10 ? 2 : 0)}</SvgText>
+    <View style={{ gap: 6 }}>
+      <View onLayout={(ev: LayoutChangeEvent) => setW(Math.max(240, ev.nativeEvent.layout.width))} accessible accessibilityLabel={description}>
+        <Svg width={W} height={H}>
+          {/* Zone d'alerte : sous le seuil bas, au-dessus du seuil haut. */}
+          {bas !== null && bas > y0 ? (
+            <G>
+              <Rect x={GAUCHE} y={Y(Math.min(bas, y1))} width={W - GAUCHE - DROITE} height={Y(y0) - Y(Math.min(bas, y1))} fill={c.texteErreur} fillOpacity={0.12} />
+              <Line x1={GAUCHE} x2={W - DROITE} y1={Y(bas)} y2={Y(bas)} stroke={c.texteErreur} strokeDasharray="5 4" />
             </G>
-          );
-        })}
-        {[0, 1, 2, 3, 4].map((k) => {
-          const j = x0 + (k * (x1 - x0)) / 4;
-          return <SvgText key={'x' + k} x={X(j)} y={H - 6} fontSize={10} textAnchor="middle" fill={c.onSurfaceVariant} fontFamily={police.mono}>{`j${Math.round(j)}`}</SvgText>;
-        })}
-        {points ? <Polyline points={points} fill="none" stroke={c.chartPlanned} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" /> : null}
-        {reel.map(([j, v], i) => <Circle key={i} cx={X(j)} cy={Y(v)} r={4.5} fill={c.chartMeasured} />)}
-      </Svg>
+          ) : null}
+          {haut !== null && haut < y1 ? (
+            <G>
+              <Rect x={GAUCHE} y={Y(y1)} width={W - GAUCHE - DROITE} height={Y(Math.max(haut, y0)) - Y(y1)} fill={c.texteErreur} fillOpacity={0.12} />
+              <Line x1={GAUCHE} x2={W - DROITE} y1={Y(haut)} y2={Y(haut)} stroke={c.texteErreur} strokeDasharray="5 4" />
+            </G>
+          ) : null}
+          {[0, 1, 2, 3, 4].map((k) => {
+            const v = y0 + (k * (y1 - y0)) / 4, y = Y(v);
+            return (
+              <G key={'y' + k}>
+                <Line x1={GAUCHE} x2={W - DROITE} y1={y} y2={y} stroke={c.surfaceContainerHigh} />
+                <SvgText x={GAUCHE - 4} y={y + 4} fontSize={10} textAnchor="end" fill={c.onSurfaceVariant} fontFamily={police.mono}>{nombre(v, v < 10 ? 2 : 0)}</SvgText>
+              </G>
+            );
+          })}
+          {[0, 1, 2, 3, 4].map((k) => {
+            const j = x0 + (k * (x1 - x0)) / 4;
+            return <SvgText key={'x' + k} x={X(j)} y={H - 6} fontSize={10} textAnchor="middle" fill={c.onSurfaceVariant} fontFamily={police.mono}>{`j${Math.round(j)}`}</SvgText>;
+          })}
+          {points ? <Polyline points={points} fill="none" stroke={c.chartPlanned} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" /> : null}
+          {p ? <Line x1={X(p[0])} x2={X(p[0])} y1={HAUT} y2={H - BAS} stroke={c.onSurfaceVariant} strokeDasharray="2 3" /> : null}
+          {reel.map(([j, v], i) => (
+            <Circle key={i} cx={X(j)} cy={Y(v)} r={i === choisi ? 7 : 4.5} fill={c.chartMeasured} stroke={i === choisi ? c.chartPlanned : 'none'} strokeWidth={2} />
+          ))}
+        </Svg>
+        {/* Cibles tactiles (32 px) posées sur les points : des Pressable, pas des gestes SVG, pour le web comme le téléphone.
+            « left » et non « start » : les coordonnées du SVG ne s'inversent pas en arabe. */}
+        {reel.map(([j, v], i) => (
+          <Pressable
+            key={'t' + i}
+            testID={`courbe-point-${i}`}
+            onPress={() => setChoisi(i === choisi ? null : i)}
+            accessibilityRole="button"
+            accessibilityLabel={`Mesure du jour ${j} : ${avecUnite(v, unite, 2)}`}
+            style={{ position: 'absolute', left: X(j) - 16, top: Y(v) - 16, width: 32, height: 32, borderRadius: 16 }}
+          />
+        ))}
+      </View>
+      {p ? (
+        <View testID="courbe-valeur" accessibilityLiveRegion="polite">
+          <Text style={[texte.monoMd, { color: c.onSurface }]}>
+            Jour {p[0]} : {avecUnite(p[1], unite, 2)} mesuré{pv !== null ? ` · ${nombre(pv, 2)} prévu` : ''}
+          </Text>
+        </View>
+      ) : reel.length ? (
+        <Text style={[texte.bodyMd, { color: c.onSurfaceVariant }]}>Touchez un point pour lire la mesure.</Text>
+      ) : null}
     </View>
   );
 }

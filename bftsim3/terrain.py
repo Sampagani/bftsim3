@@ -17,6 +17,7 @@ import unicodedata
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
@@ -118,6 +119,21 @@ REPERES = {
     "co2": (">", 20.0, "CO₂ élevé : gêne respiratoire, renforcez l'aération ou le dégazage"),
     "nh3_libre": (">", 0.08, "NH₃ libre toxique (seuil du pilote)"),
 }
+PH_PLAGE = (6.5, 8.5)                    # pH hors de cette plage : alerte (seuils du pilote)
+
+
+def reperes() -> dict[str, dict[str, Any]]:
+    """Repères d'alerte pour l'app (bande des courbes, alerte avant envoi) : une seule source,
+    ``REPERES`` et ``PH_PLAGE``, celle de ``alertes``."""
+    out: dict[str, dict[str, Any]] = {}
+    for cle, (sens, seuil, texte) in REPERES.items():
+        m = PAR_CLE.get(cle)
+        out[cle] = {"libelle": m.libelle if m else "NH₃ libre", "unite": m.unite if m else "mg N/L",
+                    "bas": seuil if sens == "<" else None, "haut": seuil if sens == ">" else None,
+                    "texte": texte}
+    out["ph"] = {"libelle": "pH", "unite": "", "bas": PH_PLAGE[0], "haut": PH_PLAGE[1],
+                 "texte": "hors de 6,5–8,5 (seuils du pilote)"}
+    return out
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS mesures (
@@ -203,7 +219,7 @@ def alertes(v: dict[str, float]) -> list[str]:
             lib = PAR_CLE[cle].libelle if cle in PAR_CLE else "NH₃ libre"
             unite = PAR_CLE[cle].unite if cle in PAR_CLE else "mg N/L"
             out.append(f"{lib} {x:.3g} {unite} {sens} {seuil:.3g} : {texte}")
-    if "ph" in vals and not (6.5 <= vals["ph"] <= 8.5):
+    if "ph" in vals and not (PH_PLAGE[0] <= vals["ph"] <= PH_PLAGE[1]):
         out.append(f"pH {vals['ph']:.2f} hors de 6,5–8,5 (seuils du pilote)")
     if "n_peses" in vals and "poids_moyen" in vals and vals["n_peses"] < 30:
         out.append(f"Seulement {vals['n_peses']:.0f} poissons pesés : moyenne peu fiable (≥ 30 conseillé)")

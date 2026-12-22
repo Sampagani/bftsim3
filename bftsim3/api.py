@@ -160,6 +160,12 @@ def mesures_schema(a: dict[str, Any] = Depends(acces)) -> list[dict[str, Any]]:
             for m in terrain.MESURES]
 
 
+@app.get("/api/reperes", response_model=dict[str, M.Repere], **_TEL_QUEL)
+def reperes(a: dict[str, Any] = Depends(acces)) -> dict[str, dict[str, Any]]:
+    """Seuils d'alerte des mesures (o2, no2, tss, imhoff, alk, po4, co2, nh3_libre, ph)."""
+    return terrain.reperes()
+
+
 def _resume_bassin(b: dict[str, Any]) -> dict[str, Any]:
     ref = ferme.plan_reference(b["bassin"])
     return {"bassin": b["bassin"], "nom": b["nom"], "fiche": b["fiche"],

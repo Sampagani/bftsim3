@@ -58,7 +58,7 @@
 ## B. Architecture et code existant (10)
 
 - [x] **B01** · P1 · — Créer `src/lib/` pour la logique pure ; y déplacer `format.ts` et les validations min/max de `bassin/[id].tsx`. *Fini quand :* aucun import de React dans `src/lib/`.
-- [ ] **B02** · P1 · 11 — Découper `bassin/[id].tsx` (423 lignes) en `OngletJour`, `OngletPlan`, `OngletCourbes`. *Fini quand :* rendu identique, fichier écran < 150 lignes.
+- [x] **B02** · P1 · 11 — Découper `bassin/[id].tsx` (423 lignes) en `OngletJour`, `OngletPlan`, `OngletCourbes`. *Fini quand :* rendu identique, fichier écran < 150 lignes. — fait 22/12 : écran 72 lignes + `src/ui/bassin/Onglet{Jour,Plan,Courbes}.tsx` ; captures avant/après identiques octet par octet.
 - [x] **B03** · P2 · 02 — Découper `src/ui/composants.tsx` (448 lignes) par famille avec réexport. *Fini quand :* les imports existants marchent.
 - [x] **B04** · P1 · 05 — Garde de routes unique dans `_layout.tsx` (au lieu des redirections 401/403 de chaque écran). *Fini quand :* `index.tsx` ne gère plus 401/403 lui-même. → fait 22/12 : `Stack.Protected` + `surRefus` ; index, bassin, lier, profil ne redirigent plus.
 - [x] **B05** · P1 · — Error boundary racine avec écran « Quelque chose s'est mal passé » et « Recommencer ». *Fini quand :* une erreur lancée exprès affiche l'écran.
@@ -144,18 +144,18 @@
 
 ## I. Bassins, plan et courbes (12)
 
-- [ ] **I01** · P1 · 07 — Badge « calé / non calé » depuis `plan.fiche_calage`, explication en feuille. *Fini quand :* visible sur la liste et le détail.
-- [ ] **I02** · P2 · 07 — État vide de la liste avec « Créer mon premier bassin ». *Fini quand :* ferme sans bassin = cet écran.
-- [ ] **I03** · P1 · 07 — `nouveau.tsx` en étapes par groupe de champs, avec brouillon local. *Fini quand :* quitter puis revenir garde la saisie.
-- [ ] **I04** · P1 · 07 — Erreurs 422 du serveur affichées sous le bon champ. *Fini quand :* test avec une réponse 422 simulée.
-- [ ] **I05** · P1 · 11 — Découpage de l'écran détail (voir B02) sans changement de rendu. *Fini quand :* comparaison visuelle avant/après.
-- [ ] **I06** · P1 · 11 — Écran « Résultat prévu » : date et poids de récolte, survie, FCR, marge, hypothèses. *Fini quand :* chiffres = onglet Plan.
-- [ ] **I07** · P1 · 11 — Saisie des mesures par groupe (`/api/mesures`) avec NH₃ libre affiché. *Fini quand :* NH₃ = valeur Python à 1 % près.
-- [ ] **I08** · P1 · 11 — Alerte immédiate quand une saisie dépasse un seuil. *Fini quand :* O₂ = 2,5 → carte urgence avant envoi.
-- [ ] **I09** · P1 · 11 — « Relancer le plan » avec confirmation. *Fini quand :* annuler ne lance rien.
-- [ ] **I10** · P2 · 11 — Courbes : bande des seuils, toucher un point pour lire la valeur. *Fini quand :* valeur lue = mesure.
-- [ ] **I11** · P2 · 11 — Courbes : choix de la période (7 j, 30 j, tout). *Fini quand :* axe recalculé.
-- [ ] **I12** · P2 · 11 — Tableau du plan : semaine en cours en avant, défilement horizontal propre. *Fini quand :* lisible sur écran 360 px.
+- [x] **I01** · P1 · 07 — Badge « calé / non calé » depuis `plan.fiche_calage`, explication en feuille. *Fini quand :* visible sur la liste et le détail. — fait 22/12 : `BadgeCalage` sur la liste (badge seul, la carte se touche) et sur le détail (feuille d'explication). Modèle serveur `fiche_calage` corrigé en `{nom, version}`.
+- [x] **I02** · P2 · 07 — État vide de la liste avec « Créer mon premier bassin ». *Fini quand :* ferme sans bassin = cet écran. — fait 22/12 : `Vide` + « Créer mon premier bassin » (capture 34, liste simulée vide).
+- [x] **I03** · P1 · 07 — `nouveau.tsx` en étapes par groupe de champs, avec brouillon local. *Fini quand :* quitter puis revenir garde la saisie. — fait 22/12 : une étape par groupe (8), validation du groupe à « Suivant », brouillon AsyncStorage repris (capture 37). Corrige aussi la monnaie « Non précisée » refusée à tort.
+- [x] **I04** · P1 · 07 — Erreurs 422 du serveur affichées sous le bon champ. *Fini quand :* test avec une réponse 422 simulée. — fait 22/12 : `fautesServeur` (découpe « ; » hors crochets, libellé le plus long) → message sous le champ et retour à son étape ; test jest + capture 38 (422 simulée).
+- [x] **I05** · P1 · 11 — Découpage de l'écran détail (voir B02) sans changement de rendu. *Fini quand :* comparaison visuelle avant/après. — fait 22/12 : voir B02.
+- [x] **I06** · P1 · 11 — Écran « Résultat prévu » : date et poids de récolte, survie, FCR, marge, hypothèses. *Fini quand :* chiffres = onglet Plan. — fait 22/12 : `bassin/[id]/resultat.tsx` ; chiffres via `chiffresFinCycle`, la même fonction que l'onglet Plan.
+- [x] **I07** · P1 · 11 — Saisie des mesures par groupe (`/api/mesures`) avec NH₃ libre affiché. *Fini quand :* NH₃ = valeur Python à 1 % près. — fait 22/12 : groupes de `/api/mesures`, NH₃ libre `src/lib/seuils.ts` = Python à 1 % (4 cas). Pas de TAN au jour capturé : NH₃ vérifié par test seulement.
+- [x] **I08** · P1 · 11 — Alerte immédiate quand une saisie dépasse un seuil. *Fini quand :* O₂ = 2,5 → carte urgence avant envoi. — fait 22/12 : seuils servis par `GET /api/reperes` (terrain.REPERES, test pytest même source que les alertes) ; O₂ 2,5 → carte « Seuil dépassé » avant envoi (capture 41).
+- [x] **I09** · P1 · 11 — « Relancer le plan » avec confirmation. *Fini quand :* annuler ne lance rien. — fait 22/12 : `Confirmer` ; scénario de capture 43 vérifie qu'« Annuler » n'envoie aucun POST.
+- [x] **I10** · P2 · 11 — Courbes : bande des seuils, toucher un point pour lire la valeur. *Fini quand :* valeur lue = mesure. — fait 22/12 : zone d'alerte ombrée + tirets, cible tactile 32 px par point (Pressable, pas de geste SVG), valeur lue = mesure (capture 46).
+- [x] **I11** · P2 · 11 — Courbes : choix de la période (7 j, 30 j, tout). *Fini quand :* axe recalculé. — fait 22/12 : 7 j / 30 j / tout, axe recalculé (`fenetre` + `echelle`, tests jest).
+- [x] **I12** · P2 · 11 — Tableau du plan : semaine en cours en avant, défilement horizontal propre. *Fini quand :* lisible sur écran 360 px. — fait 22/12 : semaine en cours surlignée, colonnes fixes en défilement horizontal, colonne biomasse ajoutée.
 
 ## J. Tâches du jour et journal (12)
 
@@ -196,7 +196,7 @@
 
 ## M. Calculatrices hors ligne (6)
 
-- [ ] **M01** · P1 · 15 — NH₃ libre (TAN, pH, T) portée depuis `terrain.nh3_libre`. *Fini quand :* test = Python.
+- [x] **M01** · P1 · 15 — NH₃ libre (TAN, pH, T) portée depuis `terrain.nh3_libre`. *Fini quand :* test = Python. — fait 22/12 (étape 7) : `nh3Libre` dans `src/lib/seuils.ts`, test contre 4 valeurs Python.
 - [ ] **M02** · P2 · 15 — Sel (dose pour une salinité cible et un volume). *Fini quand :* test = formule serveur.
 - [ ] **M03** · P1 · 15 — Ration du jour (biomasse, taux, nombre de repas). *Fini quand :* test = plan sur 3 jours.
 - [ ] **M04** · P1 · 15 — Carbone / mélasse (C/N, aliment donné), dose plafonnée comme côté serveur. *Fini quand :* test = Python ; source affichée.

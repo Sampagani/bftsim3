@@ -51,7 +51,8 @@ function Pile() {
         </Stack.Protected>
         <Stack.Protected guard={connecte && !aRelier} redirectTo={depart}>
           <Stack.Screen name="(onglets)" />
-          <Stack.Screen name="bassin/[id]" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="bassin/[id]/index" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="bassin/[id]/resultat" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="nouveau" options={{ animation: 'slide_from_bottom' }} />
         </Stack.Protected>
       </Stack>

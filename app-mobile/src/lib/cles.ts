@@ -13,6 +13,8 @@ export const CLES = {
   requetes: 'bftsim.requetes',
   /** Journal des saisies en web seulement (le téléphone utilise SQLite). */
   journalWeb: 'bftsim.journal',
+  /** Brouillon du formulaire « Nouveau bassin » (I03), effacé après création. */
+  brouillonBassin: 'bftsim.brouillon.bassin',
   /** Rôle forcé en développement (voir session.tsx). */
   roleDev: 'bftsim.dev.role',
   /** Anciennes clés, lues seulement par les migrations. */

@@ -239,6 +239,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reperes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reperes
+         * @description Seuils d'alerte des mesures (o2, no2, tss, imhoff, alk, po4, co2, nh3_libre, ph).
+         */
+        get: operations["reperes_api_reperes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sante": {
         parameters: {
             query?: never;
@@ -394,6 +414,16 @@ export interface components {
             volume_m3?: number | null;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * FicheCalageResume
+         * @description Fiche de calage du plan : nom et version seulement (les valeurs restent au serveur).
+         */
+        FicheCalageResume: {
+            /** Nom */
+            nom: string;
+            /** Version */
+            version: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -582,8 +612,7 @@ export interface components {
             duree_d?: number | null;
             /** Empreinte Modele */
             empreinte_modele?: string | null;
-            /** Fiche Calage */
-            fiche_calage?: number | null;
+            fiche_calage?: components["schemas"]["FicheCalageResume"] | null;
             /** Id */
             id: number;
             /** Message */
@@ -602,8 +631,7 @@ export interface components {
         };
         /** PlanResume */
         PlanResume: {
-            /** Fiche Calage */
-            fiche_calage?: number | null;
+            fiche_calage?: components["schemas"]["FicheCalageResume"] | null;
             /** Id */
             id: number;
             /** Message */
@@ -649,6 +677,22 @@ export interface components {
             rappel: boolean;
             /** Si Fait */
             si_fait: boolean;
+            /** Unite */
+            unite: string;
+        };
+        /**
+         * Repere
+         * @description Repère d'alerte d'une grandeur (``terrain.reperes``) : alerte sous ``bas`` ou au-dessus de ``haut``.
+         */
+        Repere: {
+            /** Bas */
+            bas?: number | null;
+            /** Haut */
+            haut?: number | null;
+            /** Libelle */
+            libelle: string;
+            /** Texte */
+            texte: string;
             /** Unite */
             unite: string;
         };
@@ -1209,6 +1253,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Moi"];
+                };
+            };
+        };
+    };
+    reperes_api_reperes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["Repere"];
+                    };
                 };
             };
         };
