@@ -44,15 +44,15 @@
 
 ## A. Outillage et qualité (10)
 
-- [ ] **A01** · P1 · 01 — Scripts npm : retirer `reset-project`, ajouter `typecheck`, `verifier`, `test`. *Fini quand :* `npm run verifier` passe.
+- [x] **A01** · P1 · 01 — Scripts npm : retirer `reset-project`, ajouter `typecheck`, `verifier`, `test`. *Fini quand :* `npm run verifier` passe.
 - [ ] **A02** · P1 · 01 — Règle ESLint interdisant les couleurs `#xxxxxx` hors `src/theme.ts` (sauf bouton Google). *Fini quand :* le lint échoue sur une couleur ajoutée exprès.
 - [ ] **A03** · P2 · 01 — Règle ESLint interdisant `any` explicite (`@typescript-eslint/no-explicit-any` en erreur). *Fini quand :* lint vert après E04.
-- [ ] **A04** · P1 · 06 — Installer jest-expo + @testing-library/react-native ; `npm test` ; un premier test sur `format.ts`. *Fini quand :* `npm test` vert.
+- [x] **A04** · P1 · 06 — Installer jest-expo + @testing-library/react-native ; `npm test` ; un premier test sur `format.ts`. *Fini quand :* `npm test` vert.
 - [x] **A05** · P1 · — Créer `progress.txt` et l'entretenir (une ligne par tâche). *Fini quand :* le fichier existe et liste la dernière tâche.
 - [ ] **A06** · P2 · — Prettier aligné sur le style actuel (largeur 160, quotes simples) ; `npm run format`. *Fini quand :* aucun diff sur le code actuel hors espaces.
 - [ ] **A07** · P2 · — Hook git `pre-commit` léger (typecheck + lint sur fichiers modifiés). *Fini quand :* un commit avec erreur de type est refusé.
 - [ ] **A08** · P2 · — `npx expo-doctor` lancé (sur une machine avec réseau) et ses remarques traitées. *Fini quand :* 0 erreur, ou écarts expliqués dans README.
-- [ ] **A09** · P1 · — Banc web : `npx expo start --web` + script Playwright qui capture chaque écran en 360 × 800, clair et sombre, avec le serveur BFTSim local et une ferme d'exemple. *Fini quand :* `npm run captures` produit les images des 9 écrans.
+- [x] **A09** · P1 · — Banc web : `npx expo start --web` + script Playwright qui capture chaque écran en 360 × 800, clair et sombre, avec le serveur BFTSim local et une ferme d'exemple. *Fini quand :* `npm run captures` produit les images des 9 écrans.
 - [ ] **A10** · P2 · — Mettre à jour `README.md` (commandes, `EXPO_OFFLINE`, structure, liens vers CLAUDE.md et TACHES_200.md). *Fini quand :* un nouveau venu lance l'app avec le seul README.
 
 ## B. Architecture et code existant (10)
@@ -61,7 +61,7 @@
 - [ ] **B02** · P1 · 11 — Découper `bassin/[id].tsx` (423 lignes) en `OngletJour`, `OngletPlan`, `OngletCourbes`. *Fini quand :* rendu identique, fichier écran < 150 lignes.
 - [ ] **B03** · P2 · 02 — Découper `src/ui/composants.tsx` (448 lignes) par famille avec réexport. *Fini quand :* les imports existants marchent.
 - [ ] **B04** · P1 · 05 — Garde de routes unique dans `_layout.tsx` (au lieu des redirections 401/403 de chaque écran). *Fini quand :* `index.tsx` ne gère plus 401/403 lui-même.
-- [ ] **B05** · P1 · — Error boundary racine avec écran « Quelque chose s'est mal passé » et « Recommencer ». *Fini quand :* une erreur lancée exprès affiche l'écran.
+- [x] **B05** · P1 · — Error boundary racine avec écran « Quelque chose s'est mal passé » et « Recommencer ». *Fini quand :* une erreur lancée exprès affiche l'écran.
 - [ ] **B06** · P2 · — Centraliser les clés de stockage et leur version (`CLES` + `VERSION_STOCKAGE`) avec migration. *Fini quand :* changer la version déclenche la migration testée.
 - [ ] **B07** · P2 · — `src/config.ts` : lire et valider toutes les variables `EXPO_PUBLIC_*` au démarrage. *Fini quand :* variable manquante = message clair en dev.
 - [ ] **B08** · P2 · — Remplacer les `setTimeout` de polling par `refetchInterval` (après F02). *Fini quand :* plus de `setTimeout` dans les écrans.

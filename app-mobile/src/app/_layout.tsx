@@ -9,9 +9,13 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SessionProvider, useSession } from '@/session';
+import { EcranErreur } from '@/ui/erreur';
 import { useCouleurs, useSombre } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
+
+/** Toute erreur d'affichage d'un écran tombe ici (B05). */
+export const ErrorBoundary = EcranErreur;
 
 function Pile() {
   const { pret } = useSession();

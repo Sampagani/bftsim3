@@ -12,3 +12,16 @@ Blocages connus : api.expo.dev bloqué dans le cloud (EXPO_OFFLINE=1) ; expo-doc
 22/12/2026  PLAN.md écrit (étapes 0 à 16, règle : aperçu → contrôle visuel → branchement → vérification → push).
             Volet chercheur ajouté (X01–X20, hors des 200). Simulateur cloud Expo retiré des md : vérification en web.
 Prochaine étape : 0 (banc de vérification visuelle : A01, A04, A09, B05, captures « avant »).
+22/12/2026  Étape 0 faite (banc de vérification visuelle).
+            A01 fait : scripts typecheck, test, verifier, captures ; reset-project retiré. `npm run verifier` vert.
+            A04 fait : jest-expo + testing-library ; 8 tests sur format.ts.
+            A09 fait : `npm run captures [-- nom]` → ferme d'exemple (outils/ferme_exemple.py), serveur
+                       BFTSim, app web, attente des plans, 10 écrans × clair/sombre dans docs/captures/<nom>/.
+            B05 fait : ErrorBoundary racine (src/ui/erreur.tsx), vérifié par la route dev/erreur.
+            Captures de référence : docs/captures/avant/.
+            Défauts vus sur les captures « avant » (à corriger aux étapes 1 et 7) :
+              - sombre : titre « Calcul du plan du cycle en cours » presque illisible ;
+              - « Relier ma ferme » désactivé : contraste faible ;
+              - profil en mode code : écran presque vide.
+            À confirmer sur téléphone : écran d'erreur natif (le web ne prouve pas le natif).
+Prochaine étape : 1 (style et composants Marée, prompts 01–03).
