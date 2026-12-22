@@ -51,9 +51,10 @@ Un seul code pour Android, iPhone et web (react-native-web). On avance vite en w
 - « Marche en web » ne prouve pas « marche sur téléphone » : modules natifs (carte, caméra, position,
   SecureStore, notifications, SQLite), clavier, bouton retour Android, zone sûre, RTL, performances.
   Le dire à chaque fois.
-- Vérification native : téléphone de l'utilisateur (`npx expo run:android`) ou simulateur cloud
-  d'Expo (outils Expo, projet `extra.eas.projectId` requis). Le cloud Expo reçoit le code : accord
-  explicite de l'utilisateur avant chaque build ou session de simulateur.
+- Vérification native : sur le téléphone de l'utilisateur (`npx expo start` ou `npx expo run:android`).
+  Pas de simulateur cloud Expo : la vérification visuelle se fait en web.
+- Publier sur GitHub (commit + push sur `main`) une étape seulement quand elle est sûre visuellement
+  (captures regardées), comme le demande `PLAN.md`.
 </web_first_workflow>
 
 <avoid_overengineering>

@@ -48,14 +48,15 @@ Côté serveur (racine du dépôt) : `python -m pytest tests/ -q` (long : viser 
 7. Pas de dossier `ios/` ni `android/` (CNG) : tout passe par `app.json` / `app.config.js`.
 8. Un seul code pour mobile et web : pas d'élément HTML dans le code partagé ; une version web
    différente va dans un fichier `.web.tsx`. Ce qui est vérifié en web doit être confirmé sur
-   téléphone (ou simulateur cloud Expo, avec l'accord de l'utilisateur).
+   téléphone de l'utilisateur.
 
 ## Sécurité
 
 - Ne jamais écrire de secret dans le code ni dans le chat (`sb_secret_…`, mot de passe de base,
   secret OAuth Google, jeton Expo). Seules les clés `EXPO_PUBLIC_*` publiques vont dans `.env`.
 - Code d'accès dans SecureStore ; positions lues une seule fois au premier plan.
-- Ne rien publier (push, build EAS, `expo publish`, boutique) sans demande explicite.
+- Push sur GitHub : seulement une étape vérifiée visuellement (voir `PLAN.md`). Build EAS,
+  `expo publish`, boutique : jamais sans demande explicite.
 - Ne pas utiliser le connecteur Supabase MCP : le projet est sur un autre compte.
 
 ## Fini veut dire

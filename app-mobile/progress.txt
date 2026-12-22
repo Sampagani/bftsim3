@@ -5,7 +5,10 @@
             Jamais essayé sur téléphone réel ; Google et SMS réels non essayés.
 22/12/2026  AGENTS.md réécrit, CLAUDE.md créé, prompts/01–15 écrits, TACHES_200.md (200 tâches).
 
-Prochaine tâche : A01 (scripts npm), puis A04 (jest), A05 fait (ce fichier).
+Prochaine tâche : voir la dernière ligne « Prochaine étape ».
 Blocages connus : api.expo.dev bloqué dans le cloud (EXPO_OFFLINE=1) ; expo-doctor à lancer ailleurs.
 22/12/2026  Méthode ajoutée aux md : développement et vérification en version web (Playwright 360 × 800),
             confirmation native sur téléphone ou simulateur cloud Expo (accord explicite). A09, T08, F03, U04 revus.
+22/12/2026  PLAN.md écrit (étapes 0 à 16, règle : aperçu → contrôle visuel → branchement → vérification → push).
+            Volet chercheur ajouté (X01–X20, hors des 200). Simulateur cloud Expo retiré des md : vérification en web.
+Prochaine étape : 0 (banc de vérification visuelle : A01, A04, A09, B05, captures « avant »).

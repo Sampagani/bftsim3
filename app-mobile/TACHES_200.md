@@ -29,6 +29,7 @@
 - Cocher `[x]` et noter la ligne dans `progress.txt`.
 - Ordre conseillé : phases 1 → 6 ci-dessous.
 - Méthode : développer et vérifier en version web (A09), confirmer en natif à chaque fin de phase (U04).
+- L'ordre de travail détaillé est dans `PLAN.md` (étapes 0 à 16).
 
 | Phase | Contenu | Tâches |
 |-------|---------|--------|
@@ -284,7 +285,7 @@
 - [ ] **U01** · P1 · — `eas.json` : profils `development`, `preview` (APK interne), `production`. *Fini quand :* fichier relu ; aucun build lancé sans accord.
 - [ ] **U02** · P1 · — Identifiant définitif (remplacer `fr.bftsim.eleveur` provisoire) décidé par l'utilisateur. *Fini quand :* `app.json` mis à jour.
 - [ ] **U03** · P1 · — Variables d'environnement EAS (publiques) réglées par l'utilisateur ; aucun secret dans le dépôt. *Fini quand :* liste dans README.
-- [ ] **U04** · P1 · — Premier essai natif : build de développement sur un vrai Android (par l'utilisateur), ou build EAS + simulateur cloud Expo (accord explicite, projet créé sur expo.dev par l'utilisateur). *Fini quand :* app ouverte en natif, captures jointes.
+- [ ] **U04** · P1 · — Premier essai natif : build de développement sur un vrai Android (par l'utilisateur), avec `npx expo start` ou `npx expo run:android`. *Fini quand :* app ouverte en natif, écarts avec le web notés.
 - [ ] **U05** · P2 · — CI GitHub Actions : typecheck, lint, jest, pytest ciblé. *Fini quand :* badge vert sur main.
 - [ ] **U06** · P2 · — expo-updates : canal `preview`, politique de version runtime. *Fini quand :* une mise à jour OTA arrive sur le téléphone de test.
 - [ ] **U07** · P2 · — Numéro de version et de build affichés dans Profil > À propos. *Fini quand :* visibles.
@@ -314,3 +315,30 @@
 
 Total : A 10 + B 10 + C 8 + D 12 + E 10 + F 12 + G 6 + H 8 + I 12 + J 12 + K 10 + L 6 + M 6 + N 8 +
 O 8 + P 6 + Q 6 + R 14 + S 6 + T 8 + U 8 + V 6 + W 8 = **200**.
+
+---
+
+## X. Volet chercheur (ajout du 22/12/2026, hors des 200)
+
+L'app sert aussi les chercheurs qui utilisent `bftsim3`. Ces 20 tâches s'ajoutent aux 200 (voir `PLAN.md`, étapes 3, 12 et 13).
+
+- [ ] **X01** · P1 · 05 — Rôle dans `profils` (éleveur, technicien, chercheur, admin), migration + RLS ; rôle lu par l'app. *Fini quand :* un compte chercheur voit les onglets chercheur.
+- [ ] **X02** · P1 · — Table `consentements` : une ferme accepte ou refuse le partage par projet, révocable à tout moment. *Fini quand :* refus par défaut, test RLS.
+- [ ] **X03** · P1 · — Tables `projets`, `projet_membres`, `projet_fermes` + RLS. *Fini quand :* un chercheur ne voit que ses projets.
+- [ ] **X04** · P1 · — Écran Projets (liste, création, fermes invitées, état des consentements). *Fini quand :* captures validées.
+- [ ] **X05** · P1 · — `GET /api/recherche/donnees` : mesures, journal et plans des fermes consentantes, anonymisés (pas de nom, téléphone ni position précise). *Fini quand :* pytest prouve l'anonymisation.
+- [ ] **X06** · P1 · — Export CSV + dictionnaire des variables (unités, sources). *Fini quand :* fichier partagé depuis l'app.
+- [ ] **X07** · P2 · — Comparaison multi-bassins (courbes empilées, une grandeur à la fois). *Fini quand :* 3 bassins comparés.
+- [ ] **X08** · P1 · — `POST /api/recherche/simulations` : lancer un scénario (`scenario.py`, `jobs.py`) depuis l'app. *Fini quand :* pytest + calcul suivi dans l'app.
+- [ ] **X09** · P1 · — Suivi des calculs (en file, en cours, fini, erreur) et résultats. *Fini quand :* résultat affiché après calcul.
+- [ ] **X10** · P1 · — Comparer deux scénarios (résumé chiffré + courbes empilées). *Fini quand :* écarts = `comparaison.py`.
+- [ ] **X11** · P2 · — Calage : qualité de l'ajustement de la fiche, lancer un recalage (`calage.py`) avec accord du responsable. *Fini quand :* nouvelle fiche visible.
+- [ ] **X12** · P2 · — Essai contrôlé : protocole (bassins témoin / traité, ex. probiotique), dates, mesures prévues. *Fini quand :* essai créé et suivi.
+- [ ] **X13** · P2 · — Analyse d'essai calculée par le serveur (moyennes, écarts, intervalle). *Fini quand :* pytest sur un jeu connu.
+- [ ] **X14** · P2 · — Bibliothèque des références (`REFERENCES.md`) consultable et citée par les résultats. *Fini quand :* lien depuis chaque résultat.
+- [ ] **X15** · P2 · — Notes de terrain du chercheur (texte, photos) liées à un bassin ou un projet. *Fini quand :* note hors ligne envoyée plus tard.
+- [ ] **X16** · P3 · — Données des sondes (`sondes.py`) : import et courbes. *Fini quand :* une série de sonde affichée.
+- [ ] **X17** · P2 · — Stratégie et économie par pays (`strategie.py`, `systemes.py`) en lecture. *Fini quand :* chiffres = tableau de bord Streamlit.
+- [ ] **X18** · P1 · — Traçabilité : version du modèle et paramètres joints à chaque résultat et export. *Fini quand :* présents dans le CSV.
+- [ ] **X19** · P1 · — Journal des accès aux données (qui a consulté ou exporté quoi), visible par la ferme. *Fini quand :* l'éleveur voit les exports de ses données.
+- [ ] **X20** · P2 · — Mise en page large (tablette, web) en deux colonnes pour les écrans chercheur. *Fini quand :* captures 1280 × 800 validées.
