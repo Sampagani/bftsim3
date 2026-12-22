@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { appel, Comparaison, ErreurApi, HorsLigne, Journee, lireAvecCache, Plan, ResumeBassin } from '@/api';
+import { appel, Comparaison, ConsigneQuantite, ErreurApi, HorsLigne, Journee, lireAvecCache, Plan, ResumeBassin } from '@/api';
 import { avecUnite, dateLongue, lireNombre, nombre, quand } from '@/format';
 import { useSession } from '@/session';
 import { police, texte } from '@/theme';
@@ -16,7 +16,7 @@ import { useCouleurs } from '@/ui/theme';
 
 type Onglet = 'jour' | 'plan' | 'courbes';
 
-const CONSIGNES: [string, string, string][] = [
+const CONSIGNES: [ConsigneQuantite, string, string][] = [
   ['carbone_kg', 'Carbone à ajouter', 'kg'], ['purge_m3', 'Purge des boues', 'm³'],
   ['echange_m3', 'Renouvellement d’eau', 'm³'], ['curage_boues_kg', 'Curage du fond', 'kg'],
   ['sel_kg', 'Sel à ajouter', 'kg'], ['phosphore_g', 'Phosphore à ajouter', 'g P'],
@@ -35,6 +35,7 @@ const UNITES: Record<string, string> = {
 
 export default function Bassin() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const c = useCouleurs();
   const { cfg, deconnecter } = useSession();
   const [info, setInfo] = useState<ResumeBassin | null>(null);
   const [onglet, setOnglet] = useState<Onglet>('jour');
@@ -89,7 +90,7 @@ export default function Bassin() {
       {!info && !erreur ? <Chargement /> : null}
       {info && (!p || p.statut === 'calcul') ? (
         <Card variante="info">
-          <Text style={[texte.labelLg, { fontSize: 16 }]}>Calcul du plan du cycle en cours</Text>
+          <Text style={[texte.labelLg, { fontSize: 16, color: c.onSecondaryContainer }]}>Calcul du plan du cycle en cours</Text>
           <Discret>Environ une minute. Cet écran se met à jour tout seul.</Discret>
           <ProgressBar part={p?.progression ?? 0} />
         </Card>
@@ -314,7 +315,7 @@ function OngletPlan({ bassin }: { bassin: string }) {
       poids[Math.min(poids.length - 1, w * 7 + 7)] ?? null,
     ]);
   }
-  const cell = [texte.monoMd, { color: c.onSurface, flex: 1, textAlign: 'right' as const }];
+  const cell = [texte.monoMd, { color: c.onSurface, flex: 1, textAlign: 'right' as const }]; // chiffres alignés à droite, aussi en RTL
   const tete = [texte.labelMd, { color: c.onSurfaceVariant, flex: 1, textAlign: 'right' as const }];
   return (
     <>
@@ -323,7 +324,7 @@ function OngletPlan({ bassin }: { bassin: string }) {
         <Card style={{ gap: 14 }}>
           <View style={{ flexDirection: 'row', gap: 12 }}>
             {[['Survie', nombre(s.survie_pct, 1) + '\u202f%'], ['FCR', nombre(s.fcr, 2)]].map(([k, v], i) => (
-              <View key={k} style={[{ flex: 1 }, i ? { borderLeftWidth: 1, borderLeftColor: c.surfaceContainerHigh, paddingLeft: 12 } : null]}>
+              <View key={k} style={[{ flex: 1 }, i ? { borderStartWidth: 1, borderStartColor: c.surfaceContainerHigh, paddingStart: 12 } : null]}>
                 <Text style={[texte.labelSm, { color: c.onSurfaceVariant, textTransform: 'uppercase' }]}>{k}</Text>
                 <Text style={[texte.displayLgMobile, { color: c.onSurface }]}>{v}</Text>
               </View>

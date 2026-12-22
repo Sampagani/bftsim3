@@ -68,6 +68,9 @@
     "testPathIgnorePatterns": [
       "/node_modules/",
       "/outils/"
+    ],
+    "setupFiles": [
+      "<rootDir>/jest.setup.js"
     ]
   }
 }

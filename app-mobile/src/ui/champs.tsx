@@ -1,0 +1,74 @@
+/* Composants Marée : champs. */
+import { useState } from 'react';
+import { Pressable, Switch, Text, TextInput, TextInputProps, View } from 'react-native';
+
+import { police, texte } from '../theme';
+import { s } from './styles';
+import { useCouleurs } from './theme';
+
+export function Field({ libelle, aide, unite, nombreSaisi, ...props }: TextInputProps & { libelle: string; aide?: string; unite?: string; nombreSaisi?: boolean }) {
+  const c = useCouleurs();
+  const [focus, setFocus] = useState(false);
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={[texte.labelLg, { color: c.onSurface }]}>
+        {libelle}
+        {aide ? <Text style={[texte.bodyMd, { fontSize: 15, color: c.onSurfaceVariant }]}>{' · ' + aide}</Text> : null}
+      </Text>
+      <View style={[s.champ, { borderColor: focus ? c.secondary : c.outline, borderWidth: focus ? 2 : 1, backgroundColor: c.surfaceField }]}>
+        <TextInput
+          {...props}
+          accessibilityLabel={libelle + (unite ? ` (${unite})` : '')}
+          placeholderTextColor={c.outline}
+          onFocus={(e) => { setFocus(true); props.onFocus?.(e); }}
+          onBlur={(e) => { setFocus(false); props.onBlur?.(e); }}
+          style={[nombreSaisi ? texte.monoInput : texte.bodyLg, { flex: 1, color: c.onSurface, paddingVertical: 10 }, { outlineWidth: 0 }]}
+        />
+        {unite ? <Text style={[texte.monoMd, { color: c.onSurfaceVariant }]}>{unite}</Text> : null}
+      </View>
+    </View>
+  );
+}
+
+export function Interrupteur({ libelle, valeur, onChange }: { libelle: string; valeur: boolean; onChange: (v: boolean) => void }) {
+  const c = useCouleurs();
+  return (
+    <Pressable onPress={() => onChange(!valeur)} accessibilityRole="switch" accessibilityState={{ checked: valeur }} style={s.interrupteur}>
+      <Text style={[texte.labelLg, { color: c.onSurface, flex: 1 }]}>{libelle}</Text>
+      <Switch
+        value={valeur}
+        onValueChange={onChange}
+        trackColor={{ false: c.surfaceContainerHigh, true: c.secondary }}
+        thumbColor={valeur ? c.onAccent : c.outline}
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+      />
+    </Pressable>
+  );
+}
+
+/** Choix parmi une liste fermée, en puces (FilterChips) : tout est visible d'un coup d'œil. */
+export function Choix({ libelle, options, valeur, onChange }: { libelle: string; options: [string, string][]; valeur: string; onChange: (k: string) => void }) {
+  const c = useCouleurs();
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={[texte.labelLg, { color: c.onSurface }]}>{libelle}</Text>
+      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {options.map(([k, l]) => {
+          const on = k === valeur;
+          return (
+            <Pressable
+              key={k}
+              onPress={() => onChange(k)}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on }}
+              hitSlop={6}
+              style={[s.filtre, { borderColor: on ? c.primary : c.outline, backgroundColor: on ? c.primary : 'transparent' }]}>
+              <Text style={[texte.labelMd, { fontFamily: police.sansDemi, color: on ? c.onPrimary : c.onSurface }]}>{l}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}

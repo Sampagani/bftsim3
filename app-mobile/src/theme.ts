@@ -1,4 +1,5 @@
-// Généré depuis le référentiel « BFTSim » (style Marée) : tokens.json. Ne pas modifier à la main.
+// Généré depuis le référentiel « BFTSim » (style Marée) : tokens.json. Ne pas modifier à la main,
+// sauf la section « Ajouts de l'app » de chaque thème.
 
 const light = {
   abysse: '#0b2b2e',
@@ -34,6 +35,12 @@ const light = {
   onUrgence: '#ffffff',
   chartPlanned: '#1f7a74',
   chartMeasured: '#0b2b2e',
+  // Ajouts de l'app (pas dans tokens.json)
+  pastilleLogo: 'rgba(216, 199, 154, 0.22)',
+  pastilleIcone: 'rgba(216, 199, 154, 0.16)',
+  voile: 'rgba(11, 43, 46, 0.72)',
+  onVoile: '#fbf8f0',
+  ombre: '#0b2b2e',
 } as const;
 
 const dark = {
@@ -70,9 +77,25 @@ const dark = {
   onUrgence: '#ffffff',
   chartPlanned: '#7fd0c7',
   chartMeasured: '#f4efe3',
+  // Ajouts de l'app (pas dans tokens.json)
+  pastilleLogo: '#f2ecdb',
+  pastilleIcone: 'rgba(216, 199, 154, 0.16)',
+  voile: 'rgba(11, 43, 46, 0.72)',
+  onVoile: '#fbf8f0',
+  ombre: '#000000',
 } as const;
 
 export const couleurs = { light, dark };
+
+/** Couleurs imposées par la charte Google pour le bouton « Se connecter avec Google ». */
+export const google = {
+  fond: '#ffffff',
+  texte: '#1f1f1f',
+  rouge: '#ea4335',
+  bleu: '#4285f4',
+  jaune: '#fbbc05',
+  vert: '#34a853',
+} as const;
 export type Couleurs = { [K in keyof typeof light]: string };
 
 export const espace = {gutterXs: 4, gutterSm: 8, gutterMd: 12, gutterLg: 16, gutterXl: 24, section: 32, pageMargin: 24} as const;

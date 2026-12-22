@@ -10,6 +10,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SessionProvider, useSession } from '@/session';
 import { EcranErreur } from '@/ui/erreur';
+import { ToastProvider } from '@/ui/toast';
 import { useCouleurs, useSombre } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -50,7 +51,9 @@ export default function Racine() {
   return (
     <SafeAreaProvider>
       <SessionProvider>
-        <Pile />
+        <ToastProvider>
+          <Pile />
+        </ToastProvider>
       </SessionProvider>
     </SafeAreaProvider>
   );

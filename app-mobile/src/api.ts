@@ -47,7 +47,7 @@ export async function appel<T>(cfg: Config, chemin: string, options: RequestInit
   } finally {
     clearTimeout(minuteur);
   }
-  let corps: any = null;
+  let corps: { detail?: unknown } | null = null;
   try {
     corps = await r.json();
   } catch {
@@ -98,7 +98,7 @@ export type ChampFiche = {
   type: 'nombre' | 'entier' | 'booleen' | 'choix' | 'date' | 'texte';
   unite?: string;
   aide?: string;
-  defaut: any;
+  defaut: string | number | boolean | null;
   mini?: number;
   maxi?: number;
   choix?: [string, string][];
@@ -114,6 +114,10 @@ export type Message = {
 
 export type Prelevement = { cle: string; libelle: string; unite: string; quand: string; mini: number; maxi: number };
 
+/** Quantités facultatives d'une consigne du jour (`ferme.construire_plan`). */
+export type ConsigneQuantite =
+  | 'carbone_kg' | 'purge_m3' | 'purge_boues_kg' | 'echange_m3' | 'curage_boues_kg' | 'sel_kg' | 'phosphore_g' | 'probiotique';
+
 export type Journee = {
   j: number;
   duree_d: number;
@@ -128,8 +132,7 @@ export type Journee = {
     aliment_par_repas_kg: number;
     heures_repas: string[];
     carbone_source?: string;
-    [k: string]: any;
-  };
+  } & Partial<Record<ConsigneQuantite, number>>;
   prevu: Record<string, number | null>;
   prelevements: Prelevement[];
   saisi: Record<string, number | null>;
@@ -139,7 +142,7 @@ export type Journee = {
 export type Plan = {
   plan: { pret_le?: string; statut: string };
   contenu: null | {
-    resume: Record<string, any>;
+    resume: Record<string, number | null>;
     consignes: { aliment_kg?: number; carbone_kg?: number }[];
     series: Record<string, (number | null)[]>;
   };

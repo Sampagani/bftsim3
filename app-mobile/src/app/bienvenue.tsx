@@ -3,8 +3,18 @@
  * aucune vraie ferme (règle du référentiel, dossier Photos). */
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { ComponentRef, ReactNode, useRef, useState } from 'react';
-import { Animated, NativeScrollEvent, NativeSyntheticEvent, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { ReactNode, useState } from 'react';
+import { NativeScrollEvent, NativeSyntheticEvent, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  SharedValue,
+  useAnimatedRef,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSession } from '@/session';
@@ -27,15 +37,19 @@ export default function Bienvenue() {
   const { top: haut, bottom: bas } = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { marquerAccueilVu } = useSession();
-  const defile = useRef<ComponentRef<typeof ScrollView>>(null);
-  const [x] = useState(() => new Animated.Value(0));
+  const defile = useAnimatedRef<Animated.ScrollView>();
+  const x = useSharedValue(0);
+  const reduit = useReducedMotion();
+  const suivre = useAnimatedScrollHandler((e) => {
+    x.value = e.contentOffset.x;
+  });
   const [page, setPage] = useState(0);
 
   const pages = [<Anticiper key="a" />, <Apprendre key="b" />, <ZeroOubli key="c" />];
   const derniere = page === pages.length - 1;
 
   const aller = (p: number) => {
-    defile.current?.scrollTo({ x: p * width, animated: true });
+    defile.current?.scrollTo({ x: p * width, animated: !reduit });
     setPage(p);
   };
   const terminer = async () => {
@@ -57,7 +71,7 @@ export default function Bienvenue() {
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         onMomentumScrollEnd={fin}
-        onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], { useNativeDriver: false })}
+        onScroll={suivre}
         scrollEventThrottle={16}
         style={{ flex: 1 }}>
         {pages.map((p, i) => (
@@ -84,28 +98,25 @@ export default function Bienvenue() {
   );
 }
 
-/** Points de pagination : le point actif s'allonge en suivant le doigt. */
-function Points({ nombre, x, largeur }: { nombre: number; x: Animated.Value; largeur: number }) {
-  const c = useCouleurs();
+/** Points de pagination : le point actif s'allonge en suivant le doigt (Reanimated, fil UI). */
+function Points({ nombre, x, largeur }: { nombre: number; x: SharedValue<number>; largeur: number }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {Array.from({ length: nombre }, (_, i) => {
-        const plage = [(i - 1) * largeur, i * largeur, (i + 1) * largeur];
-        return (
-          <Animated.View
-            key={i}
-            style={{
-              height: 6,
-              borderRadius: 3,
-              width: x.interpolate({ inputRange: plage, outputRange: [6, 22, 6], extrapolate: 'clamp' }),
-              backgroundColor: c.primary,
-              opacity: x.interpolate({ inputRange: plage, outputRange: [0.25, 1, 0.25], extrapolate: 'clamp' }),
-            }}
-          />
-        );
-      })}
+      {Array.from({ length: nombre }, (_, i) => <Point key={i} i={i} x={x} largeur={largeur} />)}
     </View>
   );
+}
+
+function Point({ i, x, largeur }: { i: number; x: SharedValue<number>; largeur: number }) {
+  const c = useCouleurs();
+  const style = useAnimatedStyle(() => {
+    const plage = [(i - 1) * largeur, i * largeur, (i + 1) * largeur];
+    return {
+      width: interpolate(x.value, plage, [6, 22, 6], Extrapolation.CLAMP),
+      opacity: interpolate(x.value, plage, [0.25, 1, 0.25], Extrapolation.CLAMP),
+    };
+  });
+  return <Animated.View style={[{ height: 6, borderRadius: 3, backgroundColor: c.primary }, style]} />;
 }
 
 function Titre({ children }: { children: ReactNode }) {
@@ -202,8 +213,8 @@ function Formule() {
         </Text>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c.braise, borderRadius: rayon.radiusFull, paddingHorizontal: 12, paddingVertical: 8 }}>
-        <I.Calcul couleur="#FFFFFF" taille={16} />
-        <Text style={[texte.labelMd, { color: '#FFFFFF' }]}>Calculer</Text>
+        <I.Calcul couleur={c.onAccent} taille={16} />
+        <Text style={[texte.labelMd, { color: c.onAccent }]}>Calculer</Text>
       </View>
     </View>
   );

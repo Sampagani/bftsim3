@@ -265,7 +265,7 @@ export default function ProfilEcran() {
                       accessibilityRole="button"
                       accessibilityLabel="Retirer cette photo"
                       hitSlop={6}
-                      style={{ position: 'absolute', top: 4, right: 4, width: 32, height: 32, borderRadius: 16, backgroundColor: c.surfaceContainer, alignItems: 'center', justifyContent: 'center' }}>
+                      style={{ position: 'absolute', top: 4, end: 4, width: 32, height: 32, borderRadius: 16, backgroundColor: c.surfaceContainer, alignItems: 'center', justifyContent: 'center' }}>
                       <I.Poubelle couleur={c.onSurface} taille={16} />
                     </Pressable>
                   </View>

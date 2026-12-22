@@ -5,7 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { COMPTE_NON_RELIE, ErreurApi, lireAvecCache, Moi, ResumeBassin } from '@/api';
 import { useSession } from '@/session';
 import { texte } from '@/theme';
-import { Button, Card, Chargement, Discret, Info, StatusChip, Urgence, Vigilance } from '@/ui/composants';
+import { Button, Card, Confirmer, Discret, ErreurEcran, Squelette, StatusChip, Vide, Vigilance } from '@/ui/composants';
 import { Ecran } from '@/ui/ecran';
 import * as I from '@/ui/icones';
 import { useCouleurs } from '@/ui/theme';
@@ -27,6 +27,7 @@ export default function Bassins() {
   const [ancien, setAncien] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [rafraichi, setRafraichi] = useState(false);
+  const [confirmerSortie, setConfirmerSortie] = useState(false);
 
   const charger = useCallback(async () => {
     if (!cfg) return;
@@ -59,6 +60,7 @@ export default function Bassins() {
   if (!cfg) return <Redirect href={accueilVu ? '/connexion' : '/bienvenue'} />;
 
   const quitter = async () => {
+    setConfirmerSortie(false);
     await deconnecter();
     router.replace('/connexion');
   };
@@ -74,15 +76,16 @@ export default function Bassins() {
             <I.Personne couleur={c.onSurfaceVariant} />
           </Pressable>
         ) : (
-          <Pressable onPress={quitter} accessibilityRole="button" accessibilityLabel="Changer de code d’accès" hitSlop={8} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable onPress={() => setConfirmerSortie(true)} accessibilityRole="button" accessibilityLabel="Changer de code d’accès" hitSlop={8} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
             <I.Sortie couleur={c.onSurfaceVariant} />
           </Pressable>
         )
       }>
-      {erreur ? <Urgence titre="Chargement impossible">{erreur}</Urgence> : null}
+      {erreur && liste === null ? <ErreurEcran onReessayer={charger}>{erreur}</ErreurEcran> : null}
+      {erreur && liste !== null ? <Vigilance titre="Mise à jour impossible">{erreur}</Vigilance> : null}
       {ancien ? <Vigilance titre="Données du téléphone">Pas de réseau : voici les dernières données connues.</Vigilance> : null}
-      {liste === null && !erreur ? <Chargement /> : null}
-      {liste?.length === 0 ? <Info>Aucun bassin pour l’instant. Créez le premier : le serveur calculera le plan complet du cycle.</Info> : null}
+      {liste === null && !erreur ? <Squelette /> : null}
+      {liste?.length === 0 ? <Vide titre="Aucun bassin pour l’instant">Créez le premier : le serveur calculera le plan complet du cycle.</Vide> : null}
       {liste?.map((b) => {
         const e = etatBassin(b);
         return (
@@ -98,6 +101,15 @@ export default function Bassins() {
         );
       })}
       {liste ? <Button titre="Nouveau bassin" icone={<I.Plus couleur={c.onAccent} taille={18} />} onPress={() => router.push('/nouveau')} /> : null}
+      <Confirmer
+        visible={confirmerSortie}
+        titre="Changer de code d’accès ?"
+        confirmer="Changer de code"
+        danger
+        onConfirmer={quitter}
+        onAnnuler={() => setConfirmerSortie(false)}>
+        Il faudra entrer à nouveau un code. Les saisies pas encore envoyées au serveur seront effacées de ce téléphone.
+      </Confirmer>
     </Ecran>
   );
 }

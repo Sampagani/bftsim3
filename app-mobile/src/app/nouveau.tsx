@@ -7,6 +7,7 @@ import { lireNombre } from '@/format';
 import { useCfg } from '@/session';
 import { Button, Card, Chargement, Choix, Field, Info, Interrupteur, Section, Urgence } from '@/ui/composants';
 import { Ecran } from '@/ui/ecran';
+import { useToast } from '@/ui/toast';
 
 type Valeurs = Record<string, string | boolean>;
 
@@ -16,6 +17,7 @@ export default function Nouveau() {
   const [v, setV] = useState<Valeurs>({});
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
+  const toast = useToast();
 
   useEffect(() => {
     lireAvecCache<ChampFiche[]>(cfg, '/fiche')
@@ -57,6 +59,7 @@ export default function Nouveau() {
     setEnvoi(true);
     try {
       const b = await appel<ResumeBassin>(cfg, '/bassins', { method: 'POST', body: JSON.stringify(fiche) });
+      toast(`Bassin « ${b.nom} » créé : le plan est en calcul.`);
       router.replace({ pathname: '/bassin/[id]', params: { id: b.bassin } });
     } catch (e) {
       setErreur(e instanceof ErreurApi ? e.message : 'Pas de réseau : le bassin n’est pas créé. Réessayez quand le réseau revient.');

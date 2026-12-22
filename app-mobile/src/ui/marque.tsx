@@ -6,11 +6,11 @@ import { Pressable, StyleProp, Text, View, ViewStyle } from 'react-native';
 
 import { galet, police, rayon, texte } from '../theme';
 import * as I from './icones';
-import { useCouleurs, useSombre } from './theme';
+import { useCouleurs } from './theme';
 
 /** Logo sur une pastille crème : en thème sombre, le poisson vert foncé reste lisible. */
 export function Logo({ taille = 104 }: { taille?: number }) {
-  const sombre = useSombre();
+  const c = useCouleurs();
   return (
     <View
       style={{
@@ -19,7 +19,7 @@ export function Logo({ taille = 104 }: { taille?: number }) {
         borderRadius: taille / 2,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: sombre ? '#F2ECDB' : 'rgba(216, 199, 154, 0.22)',
+        backgroundColor: c.pastilleLogo,
       }}>
       <Image
         source={require('@/assets/images/logo-maree.png')}
@@ -56,8 +56,8 @@ export function CartePhoto({ source, description, ratio = 16 / 10, pied, badge, 
       <View>
         <Image source={source} style={{ width: '100%', aspectRatio: ratio }} contentFit="cover" transition={200} accessibilityLabel={description} />
         {badge ? (
-          <View style={{ position: 'absolute', top: 12, left: 12, paddingHorizontal: 10, paddingVertical: 4, borderRadius: rayon.radiusFull, backgroundColor: 'rgba(11, 43, 46, 0.72)' }}>
-            <Text style={[texte.labelSm, { color: '#FBF8F0' }]}>{badge}</Text>
+          <View style={{ position: 'absolute', top: 12, start: 12, paddingHorizontal: 10, paddingVertical: 4, borderRadius: rayon.radiusFull, backgroundColor: c.voile }}>
+            <Text style={[texte.labelSm, { color: c.onVoile }]}>{badge}</Text>
           </View>
         ) : null}
       </View>

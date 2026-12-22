@@ -45,8 +45,8 @@
 ## A. Outillage et qualité (10)
 
 - [x] **A01** · P1 · 01 — Scripts npm : retirer `reset-project`, ajouter `typecheck`, `verifier`, `test`. *Fini quand :* `npm run verifier` passe.
-- [ ] **A02** · P1 · 01 — Règle ESLint interdisant les couleurs `#xxxxxx` hors `src/theme.ts` (sauf bouton Google). *Fini quand :* le lint échoue sur une couleur ajoutée exprès.
-- [ ] **A03** · P2 · 01 — Règle ESLint interdisant `any` explicite (`@typescript-eslint/no-explicit-any` en erreur). *Fini quand :* lint vert après E04.
+- [x] **A02** · P1 · 01 — Règle ESLint interdisant les couleurs `#xxxxxx` hors `src/theme.ts` (sauf bouton Google). *Fini quand :* le lint échoue sur une couleur ajoutée exprès.
+- [x] **A03** · P2 · 01 — Règle ESLint interdisant `any` explicite (`@typescript-eslint/no-explicit-any` en erreur). *Fini quand :* lint vert après E04.
 - [x] **A04** · P1 · 06 — Installer jest-expo + @testing-library/react-native ; `npm test` ; un premier test sur `format.ts`. *Fini quand :* `npm test` vert.
 - [x] **A05** · P1 · — Créer `progress.txt` et l'entretenir (une ligne par tâche). *Fini quand :* le fichier existe et liste la dernière tâche.
 - [ ] **A06** · P2 · — Prettier aligné sur le style actuel (largeur 160, quotes simples) ; `npm run format`. *Fini quand :* aucun diff sur le code actuel hors espaces.
@@ -59,7 +59,7 @@
 
 - [ ] **B01** · P1 · — Créer `src/lib/` pour la logique pure ; y déplacer `format.ts` et les validations min/max de `bassin/[id].tsx`. *Fini quand :* aucun import de React dans `src/lib/`.
 - [ ] **B02** · P1 · 11 — Découper `bassin/[id].tsx` (423 lignes) en `OngletJour`, `OngletPlan`, `OngletCourbes`. *Fini quand :* rendu identique, fichier écran < 150 lignes.
-- [ ] **B03** · P2 · 02 — Découper `src/ui/composants.tsx` (448 lignes) par famille avec réexport. *Fini quand :* les imports existants marchent.
+- [x] **B03** · P2 · 02 — Découper `src/ui/composants.tsx` (448 lignes) par famille avec réexport. *Fini quand :* les imports existants marchent.
 - [ ] **B04** · P1 · 05 — Garde de routes unique dans `_layout.tsx` (au lieu des redirections 401/403 de chaque écran). *Fini quand :* `index.tsx` ne gère plus 401/403 lui-même.
 - [x] **B05** · P1 · — Error boundary racine avec écran « Quelque chose s'est mal passé » et « Recommencer ». *Fini quand :* une erreur lancée exprès affiche l'écran.
 - [ ] **B06** · P2 · — Centraliser les clés de stockage et leur version (`CLES` + `VERSION_STOCKAGE`) avec migration. *Fini quand :* changer la version déclenche la migration testée.
@@ -70,14 +70,14 @@
 
 ## C. Système de design Marée (8)
 
-- [ ] **C01** · P1 · 01 — Couleurs en dur de `marque.tsx` et `connexion.tsx` déplacées dans `theme.ts`. *Fini quand :* grep `#` ne trouve que theme.ts et BoutonGoogle.
-- [ ] **C02** · P1 · 01 — Styles en propriétés logiques (`marginStart`, `paddingEnd`, `start/end`). *Fini quand :* grep `marginLeft|marginRight|left:|right:` vide (hors absolu justifié).
-- [ ] **C03** · P2 · 01 — Écran `dev/catalogue` (seulement `__DEV__`) avec tous les composants clair/sombre. *Fini quand :* chaque composant y figure.
-- [ ] **C04** · P1 · 02 — `TacheCarte` (titre, quantité, moment, pourquoi repliable, Fait / Plus tard / Annuler). *Fini quand :* présent au catalogue, cibles ≥ 48.
-- [ ] **C05** · P1 · 02 — `ErreurEcran`, `Vide`, `Squelette`, `Confirmer`, `FeuilleBas`, `Badge`. *Fini quand :* chacun utilisé au moins une fois.
-- [ ] **C06** · P2 · 02 — Icônes manquantes : cloche, horloge, croix, poisson, goutte, livre, calculatrice, appareil photo. *Fini quand :* au catalogue.
-- [ ] **C07** · P1 · 02 — `ToastProvider` + `useToast()` (file, durée, accessibilité `alert`). *Fini quand :* deux toasts successifs s'affichent l'un après l'autre.
-- [ ] **C08** · P2 · 03 — Accueil (`bienvenue.tsx`) sur Reanimated 4, respect de « réduire les animations ». *Fini quand :* plus d'import `Animated` de react-native.
+- [x] **C01** · P1 · 01 — Couleurs en dur de `marque.tsx` et `connexion.tsx` déplacées dans `theme.ts`. *Fini quand :* grep `#` ne trouve que theme.ts et BoutonGoogle.
+- [x] **C02** · P1 · 01 — Styles en propriétés logiques (`marginStart`, `paddingEnd`, `start/end`). *Fini quand :* grep `marginLeft|marginRight|left:|right:` vide (hors absolu justifié).
+- [x] **C03** · P2 · 01 — Écran `dev/catalogue` (seulement `__DEV__`) avec tous les composants clair/sombre. *Fini quand :* chaque composant y figure.
+- [x] **C04** · P1 · 02 — `TacheCarte` (titre, quantité, moment, pourquoi repliable, Fait / Plus tard / Annuler). *Fini quand :* présent au catalogue, cibles ≥ 48.
+- [x] **C05** · P1 · 02 — `ErreurEcran`, `Vide`, `Squelette`, `Confirmer`, `FeuilleBas`, `Badge`. *Fini quand :* chacun utilisé au moins une fois.
+- [x] **C06** · P2 · 02 — Icônes manquantes : cloche, horloge, croix, poisson, goutte, livre, calculatrice, appareil photo. *Fini quand :* au catalogue.
+- [x] **C07** · P1 · 02 — `ToastProvider` + `useToast()` (file, durée, accessibilité `alert`). *Fini quand :* deux toasts successifs s'affichent l'un après l'autre.
+- [x] **C08** · P2 · 03 — Accueil (`bienvenue.tsx`) sur Reanimated 4, respect de « réduire les animations ». *Fini quand :* plus d'import `Animated` de react-native.
 
 ## D. Connexion et comptes (12)
 

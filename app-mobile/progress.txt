@@ -25,3 +25,25 @@ Prochaine étape : 0 (banc de vérification visuelle : A01, A04, A09, B05, captu
               - profil en mode code : écran presque vide.
             À confirmer sur téléphone : écran d'erreur natif (le web ne prouve pas le natif).
 Prochaine étape : 1 (style et composants Marée, prompts 01–03).
+22/12/2026  Étape 1 faite (style et composants Marée).
+            A02 fait : ESLint interdit les couleurs littérales hors src/theme.ts (essai : '#123456' → erreur).
+            A03 fait : no-explicit-any en erreur ; api.ts typé (ConsigneQuantite, corps, defaut, resume).
+            B03 fait : composants.tsx découpé (textes, navigation, cartes, retours, boutons, champs,
+                       dialogues, toast) ; composants.tsx ne fait plus que réexporter.
+            C01 fait : couleurs de marque, connexion, bienvenue et Google déplacées dans theme.ts.
+            C02 fait : start/end, borderStart, paddingStart (chiffres alignés à droite gardés exprès).
+            C03 fait : écran dev/catalogue (__DEV__), capture 11 en clair et sombre.
+            C04 fait : TacheCarte (Fait / Plus tard / Annuler, pourquoi repliable) + 3 tests.
+            C05 fait : Vide, Squelette, ErreurEcran, Confirmer utilisés dans l'accueil ;
+                       Badge dans TacheCarte ; FeuilleBas sera utilisée à l'étape 9 (saisie rapide).
+            C06 fait : icônes Cloche, Horloge, Croix, Poisson, Goutte, Livre, Photo.
+            C07 fait : ToastProvider + useToast (file, durée, rôle alert) ; test « deux toasts à la suite » ;
+                       toast après création d'un bassin.
+            C08 fait : bienvenue.tsx sur Reanimated 4 (fil UI), défilement sans animation si
+                       « réduire les animations ».
+            Défauts « avant » corrigés : titre « Calcul du plan » lisible en sombre ; bouton désactivé
+            lisible (fond neutre, plus d'opacité 45 %).
+            Jest : doublure minimale de Reanimated (jest.setup.js), les doublures officielles chargent
+            le module natif. `npm run verifier` vert (12 tests). Captures : docs/captures/etape-1/, 0 erreur.
+            À confirmer sur téléphone : dialogues (Modal), toasts, animations Reanimated.
+Prochaine étape : 2 (données typées, prompt 06, B01, E01–E06).

@@ -160,7 +160,7 @@ export default function Connexion() {
               accessibilityRole={googleDispo ? 'button' : undefined}
               accessibilityState={googleDispo ? { expanded: codeOuvert } : undefined}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 14, opacity: pressed ? 0.85 : 1 })}>
-              <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(216, 199, 154, 0.16)' }}>
+              <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: c.pastilleIcone }}>
                 <I.Cle couleur={c.floc} taille={20} />
               </View>
               <View style={{ flex: 1, gap: 2 }}>
