@@ -2,8 +2,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { appel, Comparaison, ConsigneQuantite, ErreurApi, HorsLigne, Journee, lireAvecCache, Plan, ResumeBassin } from '@/api';
-import { avecUnite, dateLongue, lireNombre, nombre, quand } from '@/format';
+import { appel, Comparaison, Consigne, ConsigneQuantite, ErreurApi, HorsLigne, Journee, lireAvecCache, Plan, ResumeBassin } from '@/api';
+import { avecUnite, dateLongue, nombre, quand } from '@/lib/format';
+import { lireMesures } from '@/lib/validation';
 import { useSession } from '@/session';
 import { police, texte } from '@/theme';
 import {
@@ -152,16 +153,7 @@ function OngletJour({ info, j, setJ }: { info: ResumeBassin; j: number; setJ: (j
 
   const enregistrer = async () => {
     if (!cfg) return;
-    const valeurs: Record<string, number> = {};
-    const fautes: string[] = [];
-    for (const m of d.prelevements) {
-      const brut = saisie[m.cle];
-      if (brut === undefined || brut.trim() === '') continue;
-      const n = lireNombre(brut);
-      if (n === null) fautes.push(`${m.libelle} : un nombre est attendu.`);
-      else if (n < m.mini || n > m.maxi) fautes.push(`${m.libelle} : entre ${nombre(m.mini, 2)} et ${nombre(m.maxi, 2)} ${m.unite}.`);
-      else valeurs[m.cle] = n;
-    }
+    const { valeurs, fautes } = lireMesures(d.prelevements, saisie);
     if (fautes.length) {
       setRetour({ genre: 'erreur', texte: fautes.join('\n') });
       return;
@@ -304,7 +296,8 @@ function OngletPlan({ bassin }: { bassin: string }) {
   if (erreur) return <Info>{erreur === 'pas de plan pour ce bassin' ? 'Le plan n’est pas encore prêt.' : erreur}</Info>;
   if (!r) return <Chargement />;
   if (!r.contenu) return <Info>Le plan n’est pas encore prêt.</Info>;
-  const s = r.contenu.resume, cs = r.contenu.consignes, poids = r.contenu.series.poids_moyen ?? [];
+  const s = r.contenu.resume, poids = r.contenu.series.poids_moyen ?? [];
+  const cs: Consigne[] = r.contenu.consignes; // quantités facultatives typées en nombres
   const semaines: [number, number, number, number | null][] = [];
   for (let w = 0; w * 7 < cs.length; w++) {
     const sem = cs.slice(w * 7, w * 7 + 7);

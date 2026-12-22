@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { LayoutChangeEvent, View } from 'react-native';
 import Svg, { Circle, G, Line, Polyline, Text as SvgText } from 'react-native-svg';
 
-import { nombre } from '../format';
+import { nombre } from '../lib/format';
 import { police } from '../theme';
 import { useCouleurs } from './theme';
 

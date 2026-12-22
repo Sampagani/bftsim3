@@ -57,7 +57,7 @@
 
 ## B. Architecture et code existant (10)
 
-- [ ] **B01** · P1 · — Créer `src/lib/` pour la logique pure ; y déplacer `format.ts` et les validations min/max de `bassin/[id].tsx`. *Fini quand :* aucun import de React dans `src/lib/`.
+- [x] **B01** · P1 · — Créer `src/lib/` pour la logique pure ; y déplacer `format.ts` et les validations min/max de `bassin/[id].tsx`. *Fini quand :* aucun import de React dans `src/lib/`.
 - [ ] **B02** · P1 · 11 — Découper `bassin/[id].tsx` (423 lignes) en `OngletJour`, `OngletPlan`, `OngletCourbes`. *Fini quand :* rendu identique, fichier écran < 150 lignes.
 - [x] **B03** · P2 · 02 — Découper `src/ui/composants.tsx` (448 lignes) par famille avec réexport. *Fini quand :* les imports existants marchent.
 - [ ] **B04** · P1 · 05 — Garde de routes unique dans `_layout.tsx` (au lieu des redirections 401/403 de chaque écran). *Fini quand :* `index.tsx` ne gère plus 401/403 lui-même.
@@ -96,12 +96,12 @@
 
 ## E. Données typées et API (10)
 
-- [ ] **E01** · P1 · 06 — Modèles Pydantic `response_model` sur chaque route de `api.py`, JSON inchangé. *Fini quand :* pytest compare l'ancien et le nouveau JSON.
-- [ ] **E02** · P1 · 06 — Script d'export `openapi.json` sans lancer le serveur. *Fini quand :* `python -m bftsim3.exporter_openapi` écrit le fichier.
-- [ ] **E03** · P1 · 06 — `openapi-typescript` → `src/types/api.gen.ts` ; `npm run types`. *Fini quand :* fichier généré commité.
-- [ ] **E04** · P1 · 06 — Supprimer les 3 `any` de `src/api.ts` et le `as any` de `Field`. *Fini quand :* grep `any` vide dans `src/`.
-- [ ] **E05** · P1 · 06 — Types écrits à la main remplacés par des alias des types générés. *Fini quand :* `tsc` vert, plus de doublon.
-- [ ] **E06** · P1 · 06 — Tests jest de `format.ts` (`nombre`, `lireNombre`, `dateLongue`, `quand`). *Fini quand :* ≥ 15 cas verts.
+- [x] **E01** · P1 · 06 — Modèles Pydantic `response_model` sur chaque route de `api.py`, JSON inchangé. *Fini quand :* pytest compare l'ancien et le nouveau JSON.
+- [x] **E02** · P1 · 06 — Script d'export `openapi.json` sans lancer le serveur. *Fini quand :* `python -m bftsim3.exporter_openapi` écrit le fichier.
+- [x] **E03** · P1 · 06 — `openapi-typescript` → `src/types/api.gen.ts` ; `npm run types`. *Fini quand :* fichier généré commité.
+- [x] **E04** · P1 · 06 — Supprimer les 3 `any` de `src/api.ts` et le `as any` de `Field`. *Fini quand :* grep `any` vide dans `src/`.
+- [x] **E05** · P1 · 06 — Types écrits à la main remplacés par des alias des types générés. *Fini quand :* `tsc` vert, plus de doublon.
+- [x] **E06** · P1 · 06 — Tests jest de `format.ts` (`nombre`, `lireNombre`, `dateLongue`, `quand`). *Fini quand :* ≥ 15 cas verts.
 - [ ] **E07** · P2 · — Client API unique (`src/lib/client.ts`) : en-têtes, délai, réessais exponentiels pour GET. *Fini quand :* un GET coupé est relancé 2 fois.
 - [ ] **E08** · P2 · — Contrôle de version d'API : `/api/sante` renvoie la version ; l'app avertit si trop vieille. *Fini quand :* version incompatible = écran « Mettre à jour ».
 - [ ] **E09** · P2 · — Types Supabase générés (`supabase gen types`, lancé par l'utilisateur) dans `src/types/supabase.gen.ts`. *Fini quand :* `supabase.ts` typé.

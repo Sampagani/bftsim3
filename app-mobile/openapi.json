@@ -1,0 +1,2135 @@
+{
+  "components": {
+    "schemas": {
+      "ChampFiche": {
+        "additionalProperties": false,
+        "properties": {
+          "aide": {
+            "default": "",
+            "title": "Aide",
+            "type": "string"
+          },
+          "choix": {
+            "default": [],
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Choix",
+            "type": "array"
+          },
+          "cle": {
+            "title": "Cle",
+            "type": "string"
+          },
+          "defaut": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defaut"
+          },
+          "groupe": {
+            "title": "Groupe",
+            "type": "string"
+          },
+          "libelle": {
+            "title": "Libelle",
+            "type": "string"
+          },
+          "maxi": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxi"
+          },
+          "mini": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mini"
+          },
+          "pas": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pas"
+          },
+          "type": {
+            "enum": [
+              "nombre",
+              "entier",
+              "booleen",
+              "choix",
+              "date",
+              "texte"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "unite": {
+            "default": "",
+            "title": "Unite",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cle",
+          "libelle",
+          "groupe",
+          "type"
+        ],
+        "title": "ChampFiche",
+        "type": "object"
+      },
+      "Comparaison": {
+        "additionalProperties": false,
+        "properties": {
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanStatut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prevu": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prevu"
+          },
+          "reel": {
+            "additionalProperties": {
+              "items": {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  }
+                ],
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "title": "Reel",
+            "type": "object"
+          },
+          "resume": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResumePlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unites": {
+            "additionalProperties": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Unites",
+            "type": "object"
+          }
+        },
+        "required": [
+          "unites",
+          "reel"
+        ],
+        "title": "Comparaison",
+        "type": "object"
+      },
+      "Consigne": {
+        "additionalProperties": true,
+        "description": "Consigne d'un jour (``ferme.construire_plan``) ; quantités facultatives en plus\n(``carbone_kg``, ``purge_m3``, ``sel_kg``, ``probiotique``…).",
+        "properties": {
+          "aliment_kg": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Aliment Kg"
+          },
+          "aliment_par_repas_kg": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Aliment Par Repas Kg"
+          },
+          "carbone_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carbone Source"
+          },
+          "heures_repas": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Heures Repas",
+            "type": "array"
+          },
+          "j": {
+            "title": "J",
+            "type": "integer"
+          },
+          "repas": {
+            "title": "Repas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "j",
+          "aliment_kg",
+          "repas",
+          "aliment_par_repas_kg",
+          "heures_repas"
+        ],
+        "title": "Consigne",
+        "type": "object"
+      },
+      "ContenuPlan": {
+        "additionalProperties": true,
+        "properties": {
+          "consignes": {
+            "items": {
+              "$ref": "#/components/schemas/Consigne"
+            },
+            "title": "Consignes",
+            "type": "array"
+          },
+          "duree_d": {
+            "title": "Duree D",
+            "type": "integer"
+          },
+          "resume": {
+            "$ref": "#/components/schemas/ResumePlan"
+          },
+          "series": {
+            "additionalProperties": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "title": "Series",
+            "type": "object"
+          },
+          "unites": {
+            "additionalProperties": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Unites",
+            "type": "object"
+          }
+        },
+        "required": [
+          "duree_d",
+          "consignes",
+          "series",
+          "unites",
+          "resume"
+        ],
+        "title": "ContenuPlan",
+        "type": "object"
+      },
+      "DateServeur": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "title": "Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date"
+        ],
+        "title": "DateServeur",
+        "type": "object"
+      },
+      "Fiche": {
+        "additionalProperties": true,
+        "description": "Fiche du bassin (``ferme.FICHE``) ; seuls les champs lus par l'app sont nommés.",
+        "properties": {
+          "duree_j": {
+            "title": "Duree J",
+            "type": "integer"
+          },
+          "mise_en_eau": {
+            "title": "Mise En Eau",
+            "type": "string"
+          },
+          "monnaie": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monnaie"
+          },
+          "n_poissons": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Poissons"
+          },
+          "nom": {
+            "title": "Nom",
+            "type": "string"
+          },
+          "volume_m3": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume M3"
+          }
+        },
+        "required": [
+          "nom",
+          "mise_en_eau",
+          "duree_j"
+        ],
+        "title": "Fiche",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Journee": {
+        "additionalProperties": false,
+        "properties": {
+          "actions_alerte": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Actions Alerte",
+            "type": "array"
+          },
+          "alertes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Alertes",
+            "type": "array"
+          },
+          "consignes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Consigne"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "duree_d": {
+            "title": "Duree D",
+            "type": "integer"
+          },
+          "hors_cycle": {
+            "title": "Hors Cycle",
+            "type": "boolean"
+          },
+          "j": {
+            "title": "J",
+            "type": "integer"
+          },
+          "messages": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanJour"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prelevements": {
+            "items": {
+              "$ref": "#/components/schemas/Prelevement"
+            },
+            "title": "Prelevements",
+            "type": "array"
+          },
+          "prevu": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Prevu",
+            "type": "object"
+          },
+          "rappels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Rappels",
+            "type": "array"
+          },
+          "saisi": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Saisi",
+            "type": "object"
+          }
+        },
+        "required": [
+          "j",
+          "date",
+          "duree_d",
+          "hors_cycle",
+          "prelevements",
+          "prevu",
+          "saisi",
+          "alertes",
+          "actions_alerte",
+          "rappels"
+        ],
+        "title": "Journee",
+        "type": "object"
+      },
+      "JourneeEnregistree": {
+        "additionalProperties": false,
+        "properties": {
+          "actions_alerte": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Actions Alerte",
+            "type": "array"
+          },
+          "alertes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Alertes",
+            "type": "array"
+          },
+          "consignes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Consigne"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "duree_d": {
+            "title": "Duree D",
+            "type": "integer"
+          },
+          "enregistrees": {
+            "title": "Enregistrees",
+            "type": "integer"
+          },
+          "hors_cycle": {
+            "title": "Hors Cycle",
+            "type": "boolean"
+          },
+          "j": {
+            "title": "J",
+            "type": "integer"
+          },
+          "messages": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanJour"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prelevements": {
+            "items": {
+              "$ref": "#/components/schemas/Prelevement"
+            },
+            "title": "Prelevements",
+            "type": "array"
+          },
+          "prevu": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Prevu",
+            "type": "object"
+          },
+          "rappels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Rappels",
+            "type": "array"
+          },
+          "saisi": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Saisi",
+            "type": "object"
+          }
+        },
+        "required": [
+          "j",
+          "date",
+          "duree_d",
+          "hors_cycle",
+          "prelevements",
+          "prevu",
+          "saisi",
+          "alertes",
+          "actions_alerte",
+          "rappels",
+          "enregistrees"
+        ],
+        "title": "JourneeEnregistree",
+        "type": "object"
+      },
+      "Liaison": {
+        "properties": {
+          "code": {
+            "maxLength": 200,
+            "minLength": 4,
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "Liaison",
+        "type": "object"
+      },
+      "Message": {
+        "additionalProperties": true,
+        "description": "Ligne ``messages_bassin`` (``SELECT *``) : ouverte, une colonne ajoutée ne casse rien.",
+        "properties": {
+          "auteur": {
+            "title": "Auteur",
+            "type": "string"
+          },
+          "bassin": {
+            "title": "Bassin",
+            "type": "string"
+          },
+          "cree_le": {
+            "title": "Cree Le",
+            "type": "string"
+          },
+          "fait_le": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fait Le"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "lu_le": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lu Le"
+          },
+          "repondu_le": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repondu Le"
+          },
+          "reponse": {
+            "default": "",
+            "title": "Reponse",
+            "type": "string"
+          },
+          "reponse_vue": {
+            "default": 1,
+            "title": "Reponse Vue",
+            "type": "integer"
+          },
+          "statut": {
+            "enum": [
+              "envoye",
+              "lu",
+              "fait"
+            ],
+            "title": "Statut",
+            "type": "string"
+          },
+          "texte": {
+            "title": "Texte",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "bassin",
+          "auteur",
+          "texte",
+          "cree_le",
+          "statut"
+        ],
+        "title": "Message",
+        "type": "object"
+      },
+      "Mesure": {
+        "additionalProperties": false,
+        "description": "Grandeur saisissable (``terrain.MESURES``) : bornes toujours présentes.",
+        "properties": {
+          "aide": {
+            "default": "",
+            "title": "Aide",
+            "type": "string"
+          },
+          "cle": {
+            "title": "Cle",
+            "type": "string"
+          },
+          "groupe": {
+            "title": "Groupe",
+            "type": "string"
+          },
+          "libelle": {
+            "title": "Libelle",
+            "type": "string"
+          },
+          "maxi": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Maxi"
+          },
+          "mini": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Mini"
+          },
+          "pas": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Pas"
+          },
+          "unite": {
+            "title": "Unite",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cle",
+          "libelle",
+          "unite",
+          "mini",
+          "maxi",
+          "pas",
+          "groupe"
+        ],
+        "title": "Mesure",
+        "type": "object"
+      },
+      "Moi": {
+        "additionalProperties": false,
+        "properties": {
+          "ferme": {
+            "title": "Ferme",
+            "type": "string"
+          },
+          "ferme_id": {
+            "title": "Ferme Id",
+            "type": "integer"
+          },
+          "nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nom"
+          }
+        },
+        "required": [
+          "ferme",
+          "ferme_id"
+        ],
+        "title": "Moi",
+        "type": "object"
+      },
+      "Plan": {
+        "additionalProperties": false,
+        "properties": {
+          "contenu": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContenuPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mise_en_eau": {
+            "title": "Mise En Eau",
+            "type": "string"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/PlanLigne"
+          }
+        },
+        "required": [
+          "plan",
+          "mise_en_eau"
+        ],
+        "title": "Plan",
+        "type": "object"
+      },
+      "PlanJour": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "statut": {
+            "enum": [
+              "calcul",
+              "pret",
+              "echec"
+            ],
+            "title": "Statut",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "statut"
+        ],
+        "title": "PlanJour",
+        "type": "object"
+      },
+      "PlanLigne": {
+        "additionalProperties": false,
+        "description": "Ligne ``plans_bassin`` (plan de référence).",
+        "properties": {
+          "bassin": {
+            "title": "Bassin",
+            "type": "string"
+          },
+          "calcul_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calcul Id"
+          },
+          "cree_le": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cree Le"
+          },
+          "duree_d": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duree D"
+          },
+          "empreinte_modele": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Empreinte Modele"
+          },
+          "fiche_calage": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fiche Calage"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "pret_le": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pret Le"
+          },
+          "progression": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progression"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "statut": {
+            "enum": [
+              "calcul",
+              "pret",
+              "echec"
+            ],
+            "title": "Statut",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "bassin",
+          "statut"
+        ],
+        "title": "PlanLigne",
+        "type": "object"
+      },
+      "PlanResume": {
+        "additionalProperties": false,
+        "properties": {
+          "fiche_calage": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fiche Calage"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "progression": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progression"
+          },
+          "statut": {
+            "enum": [
+              "calcul",
+              "pret",
+              "echec"
+            ],
+            "title": "Statut",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "statut"
+        ],
+        "title": "PlanResume",
+        "type": "object"
+      },
+      "PlanStatut": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "statut": {
+            "enum": [
+              "calcul",
+              "pret",
+              "echec"
+            ],
+            "title": "Statut",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "statut"
+        ],
+        "title": "PlanStatut",
+        "type": "object"
+      },
+      "Prelevement": {
+        "additionalProperties": false,
+        "properties": {
+          "aide": {
+            "default": "",
+            "title": "Aide",
+            "type": "string"
+          },
+          "cle": {
+            "title": "Cle",
+            "type": "string"
+          },
+          "libelle": {
+            "title": "Libelle",
+            "type": "string"
+          },
+          "maxi": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Maxi"
+          },
+          "mini": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Mini"
+          },
+          "pas": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Pas"
+          },
+          "quand": {
+            "title": "Quand",
+            "type": "string"
+          },
+          "rappel": {
+            "title": "Rappel",
+            "type": "boolean"
+          },
+          "si_fait": {
+            "title": "Si Fait",
+            "type": "boolean"
+          },
+          "unite": {
+            "title": "Unite",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cle",
+          "libelle",
+          "unite",
+          "quand",
+          "si_fait",
+          "rappel",
+          "mini",
+          "maxi",
+          "pas"
+        ],
+        "title": "Prelevement",
+        "type": "object"
+      },
+      "ResumeBassin": {
+        "additionalProperties": false,
+        "properties": {
+          "bassin": {
+            "title": "Bassin",
+            "type": "string"
+          },
+          "fiche": {
+            "$ref": "#/components/schemas/Fiche"
+          },
+          "jour": {
+            "title": "Jour",
+            "type": "integer"
+          },
+          "monnaie": {
+            "title": "Monnaie",
+            "type": "string"
+          },
+          "nom": {
+            "title": "Nom",
+            "type": "string"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanResume"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "bassin",
+          "nom",
+          "fiche",
+          "monnaie",
+          "jour"
+        ],
+        "title": "ResumeBassin",
+        "type": "object"
+      },
+      "ResumePlan": {
+        "additionalProperties": true,
+        "properties": {
+          "aliment_total_kg": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aliment Total Kg"
+          },
+          "biomasse_finale_kg": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Biomasse Finale Kg"
+          },
+          "fcr": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fcr"
+          },
+          "libelle_marge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Libelle Marge"
+          },
+          "marge": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marge"
+          },
+          "monnaie": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monnaie"
+          },
+          "poids_final_g": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poids Final G"
+          },
+          "survie_pct": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Survie Pct"
+          }
+        },
+        "title": "ResumePlan",
+        "type": "object"
+      },
+      "Saisie": {
+        "properties": {
+          "remarque": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Remarque",
+            "type": "string"
+          },
+          "valeurs": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Valeurs",
+            "type": "object"
+          }
+        },
+        "title": "Saisie",
+        "type": "object"
+      },
+      "Sante": {
+        "additionalProperties": false,
+        "properties": {
+          "etat": {
+            "title": "Etat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "etat"
+        ],
+        "title": "Sante",
+        "type": "object"
+      },
+      "Suite": {
+        "properties": {
+          "reponse": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Reponse",
+            "type": "string"
+          },
+          "statut": {
+            "pattern": "^(lu|fait)$",
+            "title": "Statut",
+            "type": "string"
+          }
+        },
+        "required": [
+          "statut"
+        ],
+        "title": "Suite",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "BFTSim — app éleveur",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/aujourdhui": {
+      "get": {
+        "operationId": "date_serveur_api_aujourdhui_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DateServeur"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Date Serveur"
+      }
+    },
+    "/api/bassins": {
+      "get": {
+        "operationId": "bassins_api_bassins_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ResumeBassin"
+                  },
+                  "title": "Response Bassins Api Bassins Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Bassins"
+      },
+      "post": {
+        "operationId": "creer_bassin_api_bassins_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Fiche",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeBassin"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Creer Bassin"
+      }
+    },
+    "/api/bassins/{bassin}": {
+      "get": {
+        "operationId": "lire_bassin_api_bassins__bassin__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bassin",
+            "required": true,
+            "schema": {
+              "title": "Bassin",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeBassin"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lire Bassin"
+      }
+    },
+    "/api/bassins/{bassin}/aujourdhui": {
+      "get": {
+        "operationId": "aujourdhui_api_bassins__bassin__aujourdhui_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bassin",
+            "required": true,
+            "schema": {
+              "title": "Bassin",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Journee"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Aujourdhui"
+      }
+    },
+    "/api/bassins/{bassin}/comparaison": {
+      "get": {
+        "operationId": "comparer_api_bassins__bassin__comparaison_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bassin",
+            "required": true,
+            "schema": {
+              "title": "Bassin",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Comparaison"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Comparer"
+      }
+    },
+    "/api/bassins/{bassin}/jour/{j}": {
+      "get": {
+        "operationId": "jour_api_bassins__bassin__jour__j__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bassin",
+            "required": true,
+            "schema": {
+              "title": "Bassin",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "j",
+            "required": true,
+            "schema": {
+              "title": "J",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Journee"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Jour"
+      },
+      "put": {
+        "operationId": "saisir_api_bassins__bassin__jour__j__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bassin",
+            "required": true,
+            "schema": {
+              "title": "Bassin",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "j",
+            "required": true,
+            "schema": {
+              "title": "J",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Saisie"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JourneeEnregistree"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Saisir"
+      }
+    },
+    "/api/bassins/{bassin}/messages": {
+      "get": {
+        "operationId": "lire_messages_api_bassins__bassin__messages_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bassin",
+            "required": true,
+            "schema": {
+              "title": "Bassin",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Message"
+                  },
+                  "title": "Response Lire Messages Api Bassins  Bassin  Messages Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lire Messages"
+      }
+    },
+    "/api/bassins/{bassin}/messages/{mid}": {
+      "post": {
+        "operationId": "suite_message_api_bassins__bassin__messages__mid__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bassin",
+            "required": true,
+            "schema": {
+              "title": "Bassin",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "mid",
+            "required": true,
+            "schema": {
+              "title": "Mid",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Suite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Suite Message"
+      }
+    },
+    "/api/bassins/{bassin}/plan": {
+      "get": {
+        "operationId": "plan_api_bassins__bassin__plan_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bassin",
+            "required": true,
+            "schema": {
+              "title": "Bassin",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Plan"
+      },
+      "post": {
+        "description": "Relance le calcul du plan de référence s'il a échoué (un plan prêt reste figé).",
+        "operationId": "relancer_plan_api_bassins__bassin__plan_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bassin",
+            "required": true,
+            "schema": {
+              "title": "Bassin",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeBassin"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Relancer Plan"
+      }
+    },
+    "/api/fiche": {
+      "get": {
+        "operationId": "fiche_schema_api_fiche_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChampFiche"
+                  },
+                  "title": "Response Fiche Schema Api Fiche Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Fiche Schema"
+      }
+    },
+    "/api/lier": {
+      "post": {
+        "description": "Relie le compte Google de la session à la ferme d'un code d'accès (une seule fois).",
+        "operationId": "lier_api_lier_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Liaison"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Moi"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lier"
+      }
+    },
+    "/api/mesures": {
+      "get": {
+        "operationId": "mesures_schema_api_mesures_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Mesure"
+                  },
+                  "title": "Response Mesures Schema Api Mesures Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mesures Schema"
+      }
+    },
+    "/api/moi": {
+      "get": {
+        "operationId": "moi_api_moi_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Moi"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Moi"
+      }
+    },
+    "/api/sante": {
+      "get": {
+        "operationId": "sante_api_sante_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sante"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Sante"
+      }
+    }
+  }
+}

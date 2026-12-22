@@ -60,7 +60,8 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "verifier": "tsc --noEmit && expo lint && jest",
-    "captures": "bash outils/banc.sh"
+    "captures": "bash outils/banc.sh",
+    "types": "cd .. && python -m bftsim3.exporter_openapi && cd app-mobile && npx -y openapi-typescript@7.13.0 openapi.json -o src/types/api.gen.ts"
   },
   "private": true,
   "jest": {

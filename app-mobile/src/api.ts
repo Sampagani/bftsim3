@@ -1,5 +1,6 @@
 /* Appels à l'API BFTSim (bftsim3/api.py). Chaque requête porte le code d'accès de
  * l'éleveur, ou le jeton de sa session Google : « Authorization: Bearer <…> ». */
+import type { components } from './types/api.gen';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { CLES } from './stockage';
@@ -81,74 +82,27 @@ export async function viderCache(): Promise<void> {
 }
 
 // ------------------------------------------------------------------ types de l'API
-export type ResumeBassin = {
-  bassin: string;
-  nom: string;
-  fiche: { duree_j: number; mise_en_eau: string; [k: string]: unknown };
-  jour: number;
-  plan: { id: number; statut: 'calcul' | 'pret' | 'echec'; message: string | null; progression: number | null } | null;
-};
+// Générés depuis le schéma OpenAPI du serveur (`npm run types`, ne pas éditer api.gen.ts).
+// Ici seulement des alias, et le typage des quantités facultatives des consignes.
+type S = components['schemas'];
 
-export type Moi = { ferme: string; ferme_id: number; nom: string };
-
-export type ChampFiche = {
-  cle: string;
-  libelle: string;
-  groupe: string;
-  type: 'nombre' | 'entier' | 'booleen' | 'choix' | 'date' | 'texte';
-  unite?: string;
-  aide?: string;
-  defaut: string | number | boolean | null;
-  mini?: number;
-  maxi?: number;
-  choix?: [string, string][];
-};
-
-export type Message = {
-  id: number;
-  texte: string;
-  statut: 'envoye' | 'lu' | 'fait';
-  cree_le: string;
-  reponse: string | null;
-};
-
-export type Prelevement = { cle: string; libelle: string; unite: string; quand: string; mini: number; maxi: number };
+export type ResumeBassin = S['ResumeBassin'];
+export type Moi = S['Moi'];
+export type ChampFiche = S['ChampFiche'];
+export type Message = S['Message'];
+export type Prelevement = S['Prelevement'];
+export type Comparaison = S['Comparaison'];
 
 /** Quantités facultatives d'une consigne du jour (`ferme.construire_plan`). */
 export type ConsigneQuantite =
   | 'carbone_kg' | 'purge_m3' | 'purge_boues_kg' | 'echange_m3' | 'curage_boues_kg' | 'sel_kg' | 'phosphore_g' | 'probiotique';
 
-export type Journee = {
-  j: number;
-  duree_d: number;
-  date: string;
-  hors_cycle?: boolean;
-  actions_alerte: string[];
-  rappels?: string[];
-  alertes: string[];
-  consignes: null | {
-    aliment_kg: number;
-    repas: number;
-    aliment_par_repas_kg: number;
-    heures_repas: string[];
-    carbone_source?: string;
-  } & Partial<Record<ConsigneQuantite, number>>;
-  prevu: Record<string, number | null>;
-  prelevements: Prelevement[];
-  saisi: Record<string, number | null>;
-  messages?: Message[];
-};
+/** Consigne d'un jour : champs nommés par le serveur + quantités facultatives (nombres). */
+export type Consigne = S['Consigne'] & Partial<Record<ConsigneQuantite, number>>;
 
-export type Plan = {
-  plan: { pret_le?: string; statut: string };
-  contenu: null | {
-    resume: Record<string, number | null>;
-    consignes: { aliment_kg?: number; carbone_kg?: number }[];
-    series: Record<string, (number | null)[]>;
-  };
-};
+// Intersections et non `Omit` : `Omit` sur un type ouvert (signature d'index) perd les champs nommés.
+export type Journee = S['Journee'] & { consignes?: Consigne | null };
 
-export type Comparaison = {
-  prevu: Record<string, (number | null)[]> | null;
-  reel: Record<string, [number, number][]>;
+export type Plan = S['Plan'] & {
+  contenu?: (S['ContenuPlan'] & { consignes: Consigne[] }) | null;
 };

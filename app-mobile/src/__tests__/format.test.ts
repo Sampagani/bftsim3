@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { avecUnite, dateLongue, lireNombre, nombre, quand } from '../format';
+import { avecUnite, dateLongue, lireNombre, nombre, quand } from '../lib/format';
 
 const F = '\u202f'; // espace fine insécable
 
@@ -50,5 +50,37 @@ describe('dates', () => {
     expect(quand('2026-12-19 20:10:00')).toBe('19 déc., 20:10');
     expect(quand('2026-12-19')).toBe('19 déc., 12:00');
     expect(quand('pas une date')).toBe('pas une date');
+  });
+});
+
+describe('cas limites', () => {
+  it('nombre arrondit au plus proche et garde le zéro', () => {
+    expect(nombre(0)).toBe('0');
+    expect(nombre(0.04)).toBe('0');
+    expect(nombre(2.06)).toBe('2,1');
+    expect(nombre(999.96)).toBe(`1${F}000`);
+  });
+  it('nombre accepte zéro décimale et ne sépare pas les centaines', () => {
+    expect(nombre(5.6, 0)).toBe('6');
+    expect(nombre(950, 0)).toBe('950');
+  });
+  it('nombre garde le signe moins et tolère une chaîne numérique', () => {
+    expect(nombre(-0.5)).toBe('-0,5');
+    expect(nombre('12' as unknown as number)).toBe('12');
+  });
+  it('avecUnite affiche un tiret sans unité quand la valeur manque', () => {
+    expect(avecUnite(null, 'kg')).toBe(`—${F}kg`);
+  });
+  it('lireNombre refuse deux virgules et lit les négatifs', () => {
+    expect(lireNombre('1,2,3')).toBeNull();
+    expect(lireNombre('-3,5')).toBe(-3.5);
+    expect(lireNombre('0')).toBe(0);
+  });
+  it('dateLongue gère un 29 février et le premier de l’an', () => {
+    expect(dateLongue('2028-02-29')).toBe('mardi 29 février');
+    expect(dateLongue('2027-01-01')).toBe('vendredi 1 janvier');
+  });
+  it('quand lit le format ISO avec T et remet les zéros des heures', () => {
+    expect(quand('2026-03-05T07:04:00')).toBe('5 mars, 07:04');
   });
 });

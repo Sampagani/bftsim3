@@ -47,3 +47,18 @@ Prochaine étape : 1 (style et composants Marée, prompts 01–03).
             le module natif. `npm run verifier` vert (12 tests). Captures : docs/captures/etape-1/, 0 erreur.
             À confirmer sur téléphone : dialogues (Modal), toasts, animations Reanimated.
 Prochaine étape : 2 (données typées, prompt 06, B01, E01–E06).
+22/12/2026  Étape 2 faite (données typées et logique pure).
+            E01 fait : bftsim3/modeles_api.py, response_model sur les 17 routes (clés absentes gardées
+                       absentes, entiers gardés entiers) ; tests/test_modeles_api.py compare la réponse HTTP
+                       au dictionnaire brut de chaque route : JSON identique.
+            E02 fait : python -m bftsim3.exporter_openapi → app-mobile/openapi.json.
+            E03 fait : npm run types → src/types/api.gen.ts (openapi-typescript 7.13.0 lancé par npx à
+                       version fixe : il exige TypeScript 5, le projet est en 6 ; pas de dépendance forcée).
+            E04 fait : grep « any » vide dans src/ (hors fichier généré).
+            E05 fait : types de src/api.ts = alias des types générés (+ quantités de consigne typées).
+                       Corrigé en passant : Plan.resume contient aussi des textes (libelle_marge, monnaie).
+            E06 fait : 15 tests sur format.ts (27 tests au total avec validations et composants).
+            B01 fait : src/lib/format.ts et src/lib/validation.ts (lireMesures, lireFiche, fauteNombre),
+                       sans React. Défaut corrigé : « entre null et 365 » quand une borne manque.
+            Captures etape-2 identiques à etape-1 (écarts = palette 256 couleurs), non gardées. pytest : 30 verts.
+Prochaine étape : 3 (comptes et rôles : D01–D11, B04, S01–S03, X01).

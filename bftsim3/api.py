@@ -33,6 +33,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from bftsim3 import comptes, ferme, jobs, store, suivi, terrain
+from bftsim3 import modeles_api as M
 
 MOBILE = Path(__file__).resolve().parent / "mobile"
 
@@ -109,12 +110,15 @@ def _erreur_valeur(_: Request, exc: ValueError) -> JSONResponse:
 
 
 # --------------------------------------------------------------------------- routes
-@app.get("/api/sante")
+# Modèles de réponse (schéma OpenAPI → types de l'app) sans changer le JSON : une clé absente
+# du dictionnaire renvoyé reste absente (voir modeles_api.py et tests/test_modeles_api.py).
+_TEL_QUEL = {"response_model_exclude_unset": True}
+@app.get("/api/sante", response_model=M.Sante, **_TEL_QUEL)
 def sante() -> dict[str, str]:
     return {"etat": "ok"}
 
 
-@app.get("/api/moi")
+@app.get("/api/moi", response_model=M.Moi, **_TEL_QUEL)
 def moi(a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
     return {"ferme": a["ferme"], "ferme_id": a["ferme_id"], "nom": a["nom"]}
 
@@ -123,7 +127,7 @@ class Liaison(BaseModel):
     code: str = Field(min_length=4, max_length=200)
 
 
-@app.post("/api/lier")
+@app.post("/api/lier", response_model=M.Moi, **_TEL_QUEL)
 def lier(corps: Liaison, request: Request) -> dict[str, Any]:
     """Relie le compte Google de la session à la ferme d'un code d'accès (une seule fois)."""
     u = _compte(_jeton(request))
@@ -133,12 +137,12 @@ def lier(corps: Liaison, request: Request) -> dict[str, Any]:
     return {"ferme": r["ferme"], "ferme_id": r["ferme_id"], "nom": u["nom"]}
 
 
-@app.get("/api/fiche")
+@app.get("/api/fiche", response_model=list[M.ChampFiche], **_TEL_QUEL)
 def fiche_schema(a: dict[str, Any] = Depends(acces)) -> list[dict[str, Any]]:
     return ferme.schema_fiche(int(a["ferme_id"]))    # prix et monnaie du responsable
 
 
-@app.get("/api/mesures")
+@app.get("/api/mesures", response_model=list[M.Mesure], **_TEL_QUEL)
 def mesures_schema(a: dict[str, Any] = Depends(acces)) -> list[dict[str, Any]]:
     return [{"cle": m.cle, "libelle": m.libelle, "unite": m.unite, "mini": m.mini,
              "maxi": m.maxi, "pas": m.pas, "groupe": m.groupe, "aide": m.aide}
@@ -155,12 +159,12 @@ def _resume_bassin(b: dict[str, Any]) -> dict[str, Any]:
                                                     "fiche_calage")}}
 
 
-@app.get("/api/bassins")
+@app.get("/api/bassins", response_model=list[M.ResumeBassin], **_TEL_QUEL)
 def bassins(a: dict[str, Any] = Depends(acces)) -> list[dict[str, Any]]:
     return [_resume_bassin(b) for b in ferme.bassins_de(int(a["ferme_id"]))]
 
 
-@app.post("/api/bassins", status_code=201)
+@app.post("/api/bassins", status_code=201, response_model=M.ResumeBassin, **_TEL_QUEL)
 def creer_bassin(fiche: dict[str, Any], a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
     bassin = ferme.creer_bassin(int(a["ferme_id"]), fiche, par=_par(a))
     store.journaliser(_par(a), "bassin créé (mobile)", bassin)
@@ -168,12 +172,12 @@ def creer_bassin(fiche: dict[str, Any], a: dict[str, Any] = Depends(acces)) -> d
     return _resume_bassin(_bassin(bassin, a))
 
 
-@app.get("/api/bassins/{bassin}")
+@app.get("/api/bassins/{bassin}", response_model=M.ResumeBassin, **_TEL_QUEL)
 def lire_bassin(bassin: str, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
     return _resume_bassin(_bassin(bassin, a))
 
 
-@app.post("/api/bassins/{bassin}/plan", status_code=202)
+@app.post("/api/bassins/{bassin}/plan", status_code=202, response_model=M.ResumeBassin, **_TEL_QUEL)
 def relancer_plan(bassin: str, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
     """Relance le calcul du plan de référence s'il a échoué (un plan prêt reste figé)."""
     b = _bassin(bassin, a)
@@ -184,7 +188,7 @@ def relancer_plan(bassin: str, a: dict[str, Any] = Depends(acces)) -> dict[str, 
     return _resume_bassin(b)
 
 
-@app.get("/api/bassins/{bassin}/plan")
+@app.get("/api/bassins/{bassin}/plan", response_model=M.Plan, **_TEL_QUEL)
 def plan(bassin: str, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
     b = _bassin(bassin, a)
     ref = ferme.plan_reference(bassin)
@@ -199,18 +203,18 @@ def _avec_messages(d: dict[str, Any], bassin: str) -> dict[str, Any]:
     return d
 
 
-@app.get("/api/bassins/{bassin}/jour/{j}")
+@app.get("/api/bassins/{bassin}/jour/{j}", response_model=M.Journee, **_TEL_QUEL)
 def jour(bassin: str, j: int, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
     return _avec_messages(ferme.journee(_bassin(bassin, a), j), bassin)
 
 
-@app.get("/api/bassins/{bassin}/aujourdhui")
+@app.get("/api/bassins/{bassin}/aujourdhui", response_model=M.Journee, **_TEL_QUEL)
 def aujourdhui(bassin: str, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
     b = _bassin(bassin, a)
     return _avec_messages(ferme.journee(b, ferme.jour_du_cycle(b)), bassin)
 
 
-@app.get("/api/bassins/{bassin}/messages")
+@app.get("/api/bassins/{bassin}/messages", response_model=list[M.Message], **_TEL_QUEL)
 def lire_messages(bassin: str, a: dict[str, Any] = Depends(acces)) -> list[dict[str, Any]]:
     _bassin(bassin, a)
     return suivi.messages(bassin)
@@ -221,7 +225,7 @@ class Suite(BaseModel):
     reponse: str = Field(default="", max_length=1000)
 
 
-@app.post("/api/bassins/{bassin}/messages/{mid}")
+@app.post("/api/bassins/{bassin}/messages/{mid}", response_model=M.Message, **_TEL_QUEL)
 def suite_message(bassin: str, mid: int, s: Suite,
                   a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
     _bassin(bassin, a)
@@ -239,7 +243,7 @@ class Saisie(BaseModel):
     remarque: str = Field(default="", max_length=1000)
 
 
-@app.put("/api/bassins/{bassin}/jour/{j}")
+@app.put("/api/bassins/{bassin}/jour/{j}", response_model=M.JourneeEnregistree, **_TEL_QUEL)
 def saisir(bassin: str, j: int, s: Saisie, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
     b = _bassin(bassin, a)
     res = ferme.enregistrer_journee(b, j, s.valeurs, par=_par(a), remarque=s.remarque)
@@ -247,12 +251,12 @@ def saisir(bassin: str, j: int, s: Saisie, a: dict[str, Any] = Depends(acces)) -
     return res
 
 
-@app.get("/api/bassins/{bassin}/comparaison")
+@app.get("/api/bassins/{bassin}/comparaison", response_model=M.Comparaison, **_TEL_QUEL)
 def comparer(bassin: str, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
     return ferme.comparaison(_bassin(bassin, a))
 
 
-@app.get("/api/aujourdhui")
+@app.get("/api/aujourdhui", response_model=M.DateServeur, **_TEL_QUEL)
 def date_serveur() -> dict[str, str]:
     return {"date": date.today().isoformat()}
 

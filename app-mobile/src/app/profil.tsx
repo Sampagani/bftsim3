@@ -6,7 +6,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 
-import { lireNombre } from '@/format';
+import { lireNombre } from '@/lib/format';
 import { adresseDe, fx, usePositionAuto } from '@/position';
 import { useSession } from '@/session';
 import {

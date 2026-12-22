@@ -27,7 +27,8 @@ Depuis `app-mobile/` :
 - `npx tsc --noEmit` ; `EXPO_OFFLINE=1 npx expo lint` ;
 - `npx expo start --web` : version web, utilisable dans le cloud (captures Playwright au format 360 × 800) ;
 - `npx expo start` : téléphone de l'utilisateur seulement ;
-- tests (à créer, tâche A04) : `npm test`.
+- `npm test` (jest) ; `npm run verifier` (tsc + lint + jest) ; `npm run captures [-- nom]` (captures web) ;
+- `npm run types` : schéma OpenAPI du serveur → `src/types/api.gen.ts` (après tout changement de `bftsim3/modeles_api.py`).
 Depuis la racine : `python -m pytest tests/test_<module>.py -q`.
 </commands>
 
@@ -36,9 +37,11 @@ Depuis la racine : `python -m pytest tests/test_<module>.py -q`.
   seuils et calculatrices, portées en TS avec des tests qui comparent au Python.
 - Supabase = qui est l'utilisateur et sa ferme ; serveur BFTSim = l'élevage.
 - Toute saisie passe par la file hors ligne (`mettreEnAttente`) ou le journal local (à venir).
-- Routes dans `src/app/`, composants dans `src/ui/`, logique pure testable dans `src/lib/` (à créer).
+- Routes dans `src/app/`, composants dans `src/ui/`, logique pure testable dans `src/lib/` (sans React : format, validations).
 - Couleurs uniquement via `useCouleurs()` ; espacements et textes via `src/theme.ts`.
-- Pas de `any` nouveau ; types partagés dans `src/api.ts` (puis générés depuis OpenAPI, tâche E02).
+- Pas de `any` (règle ESLint) ; types de l'API générés depuis OpenAPI (`src/types/api.gen.ts`, jamais édité
+  à la main), alias dans `src/api.ts`. Côté serveur, chaque route a un modèle dans `bftsim3/modeles_api.py`
+  et `tests/test_modeles_api.py` vérifie que le JSON ne change pas.
 </architecture_rules>
 
 <web_first_workflow>

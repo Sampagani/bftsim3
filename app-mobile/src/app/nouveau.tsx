@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { appel, ChampFiche, ErreurApi, lireAvecCache, ResumeBassin } from '@/api';
-import { lireNombre } from '@/format';
+import { lireFiche } from '@/lib/validation';
 import { useCfg } from '@/session';
 import { Button, Card, Chargement, Choix, Field, Info, Interrupteur, Section, Urgence } from '@/ui/composants';
 import { Ecran } from '@/ui/ecran';
@@ -34,23 +34,7 @@ export default function Nouveau() {
 
   const creer = async () => {
     if (!schema) return;
-    const fiche: Record<string, unknown> = {};
-    const fautes: string[] = [];
-    for (const ch of schema) {
-      const x = v[ch.cle];
-      if (ch.type === 'booleen') fiche[ch.cle] = !!x;
-      else if (ch.type === 'nombre' || ch.type === 'entier') {
-        const n = lireNombre(String(x ?? ''));
-        if (n === null) fautes.push(`${ch.libelle} : un nombre est attendu.`);
-        else if ((ch.mini != null && n < ch.mini) || (ch.maxi != null && n > ch.maxi)) fautes.push(`${ch.libelle} : entre ${ch.mini} et ${ch.maxi}${ch.unite ? ' ' + ch.unite : ''}.`);
-        fiche[ch.cle] = ch.type === 'entier' && n !== null ? Math.round(n) : n;
-      } else {
-        const t = String(x ?? '').trim();
-        if (!t) fautes.push(`${ch.libelle} : à remplir.`);
-        else if (ch.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(t)) fautes.push(`${ch.libelle} : au format AAAA-MM-JJ.`);
-        fiche[ch.cle] = t;
-      }
-    }
+    const { fiche, fautes } = lireFiche(schema, v);
     if (fautes.length) {
       setErreur(fautes.join('\n'));
       return;
