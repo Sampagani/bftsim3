@@ -237,25 +237,82 @@ _ENTREES_IGNOREES = ("yaml",)
 def _valeur_lisible(v: Any) -> str:
     if isinstance(v, bool):
         return "oui" if v else "non"
-    if v is None:
+    if v is None or (isinstance(v, float) and math.isnan(v)):
         return "—"
     if isinstance(v, float):
         return f"{v:.6g}"
     return str(v)
 
 
+_COMPOSITION = (("cp", "protéine", 100.0, "%"), ("fat", "lipides", 100.0, "%"),
+                ("fiber", "fibres", 100.0, "%"), ("ash", "cendres", 100.0, "%"),
+                ("moisture", "humidité", 100.0, "%"), ("P", "phosphore", 100.0, "%"),
+                ("prix", "prix", 1.0, ""))
+
+
+def _programme_lisible(al: Mapping[str, Any] | None) -> str:
+    """« Alevin 40 % jusqu'à 10 g → … → Finition 28 % » ; sans programme : aliment unique."""
+    prog = (al or {}).get("programme") or []
+    if not prog:
+        return "aliment par défaut du modèle (un seul)"
+    morceaux = []
+    for t in prog:
+        jusqua = t.get("jusqu_a_g")
+        morceaux.append(f"{t.get('aliment')}" + (f" jusqu'à {jusqua:g} g"
+                                                  if isinstance(jusqua, (int, float)) else ""))
+    return " → ".join(morceaux)
+
+
+def _composition_lisible(a: Mapping[str, Any]) -> str:
+    parts = []
+    for cle, lib, facteur, u in _COMPOSITION:
+        v = a.get(cle)
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            parts.append(f"{lib} {v * facteur:.3g}{' ' + u if u else ''}")
+    return ", ".join(parts) or "—"
+
+
+def _lignes_aliments(params: Sequence[tuple[str, Mapping[str, Any]]]) -> list[dict[str, str]]:
+    """Programme d'aliments en une ligne lisible ; composition d'un aliment seulement si elle
+    diffère entre les scénarios qui l'utilisent (« non utilisé » pour les autres)."""
+    noms = [n for n, _ in params]
+    progs = {n: _programme_lisible(p.get("aliments")) for n, p in params}
+    lignes = []
+    if len(set(progs.values())) > 1:
+        lignes.append({"entrée": "Programme d'aliments", **progs})
+    cats = {n: dict((p.get("aliments") or {}).get("catalogue") or {}) for n, p in params}
+    for aliment in sorted(set().union(*(set(c) for c in cats.values()))):
+        compo = {n: _composition_lisible(c[aliment]) for n, c in cats.items() if aliment in c}
+        if len(set(compo.values())) > 1:
+            lignes.append({"entrée": f"Composition « {aliment} »",
+                           **{n: compo.get(n, "non utilisé") for n in noms}})
+    return lignes
+
+
 def entrees_modifiees(params: Sequence[tuple[str, Mapping[str, Any]]]) -> pd.DataFrame:
     """Entrées qui changent d'un scénario à l'autre, avec un nom lisible et des valeurs en
     texte : une ligne par entrée, une colonne par scénario."""
-    df = ecarts_reglages(params)
-    df = df[~df["réglage"].isin(_ENTREES_IGNOREES)]
     noms = [n for n, _ in params]
-    lignes = []
+    lignes = _lignes_aliments(params)
+    df = ecarts_reglages([(n, {k: v for k, v in p.items() if k != "aliments"})
+                          for n, p in params])
+    df = df[~df["réglage"].isin(_ENTREES_IGNOREES)]
     for _, ligne in df.iterrows():
         cle = str(ligne["réglage"])
         lib = LIBELLES_ENTREES.get(cle) or cle.split(".", 1)[-1].replace("sections.", "")
-        lignes.append({"entrée": lib, **{n: _valeur_lisible(ligne[n]) for n in noms}})
+        trad = _VALEURS_LISIBLES.get(cle, {})
+        lignes.append({"entrée": lib, **{n: trad.get(ligne[n], _valeur_lisible(ligne[n]))
+                                         for n in noms}})
     return pd.DataFrame(lignes, columns=["entrée"] + noms)
+
+
+_SOURCES_CARBONE = {"molasses": "mélasse", "wheat_bran": "son de blé",
+                    "wheat_flour": "farine de blé", "rice_bran": "son de riz"}
+_VALEURS_LISIBLES: dict[str, dict[Any, str]] = {
+    "sections.bio.carbon_source": _SOURCES_CARBONE,
+    "engine_opts.carbon_mode": {"continu": "continu (pilote)", "quotidien": "une fois par jour",
+                                "tan": "seulement si le TAN dépasse le seuil"},
+}
 
 
 def ecarts_reglages(params: Sequence[tuple[str, Mapping[str, Any]]]) -> pd.DataFrame:

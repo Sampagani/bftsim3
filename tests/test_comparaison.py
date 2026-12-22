@@ -180,3 +180,21 @@ def _memes_reglages(dash, aliments):
         page_simulation = dash._build_params(dv, yaml_path, base)
         [(_, compare)] = dash._params_compares([nom], [], None, None, email)
         assert compare == page_simulation
+
+
+def test_entrees_modifiees_aliments_lisibles():
+    """Programme d'aliments en une ligne lisible, ni « nan » ni détail du catalogue."""
+    from bftsim3 import comparaison as cmp
+    prog = [{"jusqu_a_g": 10.0, "aliment": "Alevin 40 %"},
+            {"jusqu_a_g": None, "aliment": "Finition 28 %"}]
+    cat = {"Alevin 40 %": {"nom": "Alevin 40 %", "cp": 0.4, "prix": 220, "exemple": True}}
+    a = {"yaml": "", "sections": {"bio": {"carbon_source": "molasses"}}}
+    b = {"yaml": "", "sections": {"bio": {"carbon_source": "wheat_bran"}},
+         "aliments": {"programme": prog, "catalogue": cat}}
+    df = cmp.entrees_modifiees([("A", a), ("B", b)])
+    lignes = {r["entrée"]: (r["A"], r["B"]) for _, r in df.iterrows()}
+    assert lignes == {
+        "Programme d'aliments": ("aliment par défaut du modèle (un seul)",
+                                 "Alevin 40 % jusqu'à 10 g → Finition 28 %"),
+        "Carbone : source": ("mélasse", "son de blé")}
+    assert "nan" not in df.to_string()
