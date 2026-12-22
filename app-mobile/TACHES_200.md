@@ -133,14 +133,14 @@
 
 ## H. Ma journée (8)
 
-- [ ] **H01** · P1 · 10 — Hook `useMaJournee()` : journée de chaque bassin fusionnée avec le journal. *Fini quand :* test de fusion.
-- [ ] **H02** · P1 · 10 — Urgences de tous les bassins en tête, toujours visibles. *Fini quand :* une alerte O₂ apparaît sans défiler.
-- [ ] **H03** · P1 · 10 — Tâches groupées par moment (matin, midi, soir) puis par bassin. *Fini quand :* ordre conforme au plan.
-- [ ] **H04** · P1 · 10 — Progression « 7 sur 12 faites ». *Fini quand :* mise à jour immédiate après « Fait ».
-- [ ] **H05** · P2 · 10 — Bouton « Bilan du soir » mis en avant après 17 h. *Fini quand :* visible selon l'heure.
-- [ ] **H06** · P1 · 10 — Hors ligne : dernière journée connue + journal. *Fini quand :* mode avion → écran rempli.
-- [ ] **H07** · P2 · 10 — États vide et erreur (`Vide`, `ErreurEcran`). *Fini quand :* les deux visibles en dev.
-- [ ] **H08** · P2 · 10 — Tirer pour rafraîchir + heure de la dernière mise à jour. *Fini quand :* « mis à jour il y a 5 min » affiché.
+- [x] **H01** · P1 · 10 — Hook `useMaJournee()` : journée de chaque bassin fusionnée avec le journal. *Fini quand :* test de fusion. — fait 22/12 : `src/maJournee.ts` + logique pure `lib/maJournee.ts`, 11 tests sur une vraie journée du serveur (`__tests__/donnees/journee-j14.json`).
+- [x] **H02** · P1 · 10 — Urgences de tous les bassins en tête, toujours visibles. *Fini quand :* une alerte O₂ apparaît sans défiler. — fait 22/12 : urgences (`actions_alerte`, sinon `alertes`) en tête ; capture 31 (O₂ à 2 saisi au bassin Nord).
+- [x] **H03** · P1 · 10 — Tâches groupées par moment (matin, midi, soir) puis par bassin. *Fini quand :* ordre conforme au plan. — fait 22/12 : Matin / Midi / Soir puis bassin puis heure ; le téléphone n'invente rien, tout vient de `/aujourdhui`.
+- [x] **H04** · P1 · 10 — Progression « 7 sur 12 faites ». *Fini quand :* mise à jour immédiate après « Fait ». — fait 22/12 : « 1 sur 12 faite » → « 2 sur 12 faites » au toucher (capture 26). Coche gardée dans le journal (type `tache`), pas encore envoyée : route serveur au prompt 14.
+- [x] **H05** · P2 · 10 — Bouton « Bilan du soir » mis en avant après 17 h. *Fini quand :* visible selon l'heure. — fait 22/12 : bouton en tête après 17 h, en bas avant ; ouvre le relevé du soir du bassin en attendant l'écran Bilan (étape 9). `?heure=18` en dev.
+- [x] **H06** · P1 · 10 — Hors ligne : dernière journée connue + journal. *Fini quand :* mode avion → écran rempli. — fait 22/12 : cache des requêtes + journal ; bandeau « Données du téléphone » (capture 30). Mode avion réel non vérifié (web seulement).
+- [x] **H07** · P2 · 10 — États vide et erreur (`Vide`, `ErreurEcran`). *Fini quand :* les deux visibles en dev. — fait 22/12 : `/journee?apercu=vide` et `?apercu=erreur` en dev (captures 28, 29).
+- [x] **H08** · P2 · 10 — Tirer pour rafraîchir + heure de la dernière mise à jour. *Fini quand :* « mis à jour il y a 5 min » affiché. — fait 22/12 : tirer pour rafraîchir (`Ecran`) + « mis à jour il y a N min » (`misAJour`, testé). Geste de tirage non vérifié sur téléphone.
 
 ## I. Bassins, plan et courbes (12)
 

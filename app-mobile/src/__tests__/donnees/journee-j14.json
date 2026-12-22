@@ -1,0 +1,300 @@
+{
+ "j": 14,
+ "date": "2026-12-22",
+ "duree_d": 180,
+ "hors_cycle": false,
+ "plan": {
+  "id": 1,
+  "statut": "pret",
+  "message": null
+ },
+ "consignes": {
+  "j": 14,
+  "aliment_kg": 3.6,
+  "repas": 3,
+  "aliment_par_repas_kg": 1.2,
+  "heures_repas": [
+   "08:00",
+   "12:30",
+   "17:00"
+  ],
+  "carbone_kg": 1.8,
+  "carbone_source": "mélasse"
+ },
+ "prelevements": [
+  {
+   "cle": "temp",
+   "libelle": "Température",
+   "unite": "°C",
+   "quand": "le matin, avec l'oxygène",
+   "si_fait": false,
+   "rappel": false,
+   "aide": "",
+   "mini": 5.0,
+   "maxi": 45.0,
+   "pas": 0.1
+  },
+  {
+   "cle": "o2",
+   "libelle": "Oxygène dissous",
+   "unite": "mg/L",
+   "quand": "le matin, avant le premier repas (valeur la plus basse)",
+   "si_fait": false,
+   "rappel": false,
+   "aide": "Mesure du matin avant aération renforcée = la plus basse de la journée.",
+   "mini": 0.0,
+   "maxi": 25.0,
+   "pas": 0.1
+  },
+  {
+   "cle": "ph",
+   "libelle": "pH",
+   "unite": "",
+   "quand": "le matin",
+   "si_fait": false,
+   "rappel": false,
+   "aide": "",
+   "mini": 3.0,
+   "maxi": 11.0,
+   "pas": 0.01
+  },
+  {
+   "cle": "aliment",
+   "libelle": "Aliment distribué",
+   "unite": "kg",
+   "quand": "total distribué dans la journée",
+   "si_fait": false,
+   "rappel": false,
+   "aide": "",
+   "mini": 0.0,
+   "maxi": 100000.0,
+   "pas": 0.1
+  },
+  {
+   "cle": "morts",
+   "libelle": "Morts du jour",
+   "unite": "nombre",
+   "quand": "le soir",
+   "si_fait": false,
+   "rappel": false,
+   "aide": "",
+   "mini": 0.0,
+   "maxi": 1000000.0,
+   "pas": 1.0
+  },
+  {
+   "cle": "tan",
+   "libelle": "Azote ammoniacal total (TAN)",
+   "unite": "mg N/L",
+   "quand": "le matin",
+   "si_fait": false,
+   "rappel": false,
+   "aide": "NH₄⁺ + NH₃ exprimé en azote. Un résultat en mg NH₄⁺/L se divise par 1,29.",
+   "mini": 0.0,
+   "maxi": 100.0,
+   "pas": 0.01
+  },
+  {
+   "cle": "no2",
+   "libelle": "Nitrite",
+   "unite": "mg N/L",
+   "quand": "le matin",
+   "si_fait": false,
+   "rappel": false,
+   "aide": "En azote. Un résultat en mg NO₂⁻/L se divise par 3,28.",
+   "mini": 0.0,
+   "maxi": 100.0,
+   "pas": 0.01
+  },
+  {
+   "cle": "no3",
+   "libelle": "Nitrate",
+   "unite": "mg N/L",
+   "quand": "le matin",
+   "si_fait": false,
+   "rappel": false,
+   "aide": "En azote. Un résultat en mg NO₃⁻/L se divise par 4,43.",
+   "mini": 0.0,
+   "maxi": 2000.0,
+   "pas": 1.0
+  },
+  {
+   "cle": "po4",
+   "libelle": "Phosphate",
+   "unite": "mg P/L",
+   "quand": "le matin",
+   "si_fait": false,
+   "rappel": false,
+   "aide": "En phosphore. Un résultat en mg PO₄³⁻/L se divise par 3,07.",
+   "mini": 0.0,
+   "maxi": 500.0,
+   "pas": 0.01
+  },
+  {
+   "cle": "tss",
+   "libelle": "Matières en suspension (MES)",
+   "unite": "mg/L",
+   "quand": "le matin",
+   "si_fait": false,
+   "rappel": false,
+   "aide": "Filtration et pesée (g MS/m³ = mg/L).",
+   "mini": 0.0,
+   "maxi": 5000.0,
+   "pas": 10.0
+  },
+  {
+   "cle": "imhoff",
+   "libelle": "Cône Imhoff",
+   "unite": "mL/L",
+   "quand": "le matin",
+   "si_fait": false,
+   "rappel": false,
+   "aide": "Volume décanté en 15–30 min. Non utilisé pour le calage : la conversion en MES dépend du floc.",
+   "mini": 0.0,
+   "maxi": 1000.0,
+   "pas": 1.0
+  },
+  {
+   "cle": "alk",
+   "libelle": "Alcalinité titrée",
+   "unite": "mg CaCO₃/L",
+   "quand": "le matin",
+   "si_fait": false,
+   "rappel": false,
+   "aide": "Titrage au point de virage (≈ pH 4,5). Comparée à l'alcalinité titrée du modèle.",
+   "mini": 0.0,
+   "maxi": 1000.0,
+   "pas": 1.0
+  },
+  {
+   "cle": "poids_moyen",
+   "libelle": "Poids moyen (pesée)",
+   "unite": "g",
+   "quand": "pesée d'au moins 30 poissons, avant le repas",
+   "si_fait": false,
+   "rappel": false,
+   "aide": "Moyenne d'un échantillon pesé.",
+   "mini": 0.1,
+   "maxi": 5000.0,
+   "pas": 0.1
+  },
+  {
+   "cle": "n_peses",
+   "libelle": "Poissons pesés",
+   "unite": "nombre",
+   "quand": "",
+   "si_fait": false,
+   "rappel": false,
+   "aide": "Taille de l'échantillon : moins de 30 poissons donne une moyenne peu fiable.",
+   "mini": 1.0,
+   "maxi": 10000.0,
+   "pas": 1.0
+  },
+  {
+   "cle": "carbone",
+   "libelle": "Carbone ajouté (mélasse…)",
+   "unite": "kg",
+   "quand": "si fait aujourd'hui : quantité totale de la journée",
+   "si_fait": true,
+   "rappel": false,
+   "aide": "",
+   "mini": 0.0,
+   "maxi": 100000.0,
+   "pas": 0.1
+  },
+  {
+   "cle": "bicarbonate",
+   "libelle": "Bicarbonate ajouté",
+   "unite": "kg",
+   "quand": "si fait aujourd'hui : quantité totale de la journée",
+   "si_fait": true,
+   "rappel": false,
+   "aide": "",
+   "mini": 0.0,
+   "maxi": 100000.0,
+   "pas": 0.1
+  },
+  {
+   "cle": "purge_m3",
+   "libelle": "Purge des boues (eau retirée)",
+   "unite": "m³",
+   "quand": "si fait aujourd'hui : quantité totale de la journée",
+   "si_fait": true,
+   "rappel": false,
+   "aide": "Volume d'eau sorti avec les boues du décanteur ou du fond.",
+   "mini": 0.0,
+   "maxi": 10000.0,
+   "pas": 0.1
+  },
+  {
+   "cle": "echange_m3",
+   "libelle": "Renouvellement d'eau",
+   "unite": "m³",
+   "quand": "si fait aujourd'hui : quantité totale de la journée",
+   "si_fait": true,
+   "rappel": false,
+   "aide": "Eau neuve ajoutée pour remplacer de l'eau du bassin (hors appoint d'évaporation).",
+   "mini": 0.0,
+   "maxi": 10000.0,
+   "pas": 0.1
+  },
+  {
+   "cle": "curage_m3",
+   "libelle": "Curage du fond (boue retirée)",
+   "unite": "m³",
+   "quand": "si fait aujourd'hui : quantité totale de la journée",
+   "si_fait": true,
+   "rappel": false,
+   "aide": "Volume de boue pompée ou vidangée du fond du bassin.",
+   "mini": 0.0,
+   "maxi": 10000.0,
+   "pas": 0.1
+  },
+  {
+   "cle": "sel_kg",
+   "libelle": "Sel ajouté (NaCl)",
+   "unite": "kg",
+   "quand": "si fait aujourd'hui : quantité totale de la journée",
+   "si_fait": true,
+   "rappel": false,
+   "aide": "",
+   "mini": 0.0,
+   "maxi": 100000.0,
+   "pas": 0.1
+  },
+  {
+   "cle": "phosphore_g",
+   "libelle": "Phosphore ajouté",
+   "unite": "g P",
+   "quand": "si fait aujourd'hui : quantité totale de la journée",
+   "si_fait": true,
+   "rappel": false,
+   "aide": "En phosphore (P), pas en produit.",
+   "mini": 0.0,
+   "maxi": 1000000.0,
+   "pas": 1.0
+  },
+  {
+   "cle": "probiotique_g",
+   "libelle": "Probiotique ajouté (produit)",
+   "unite": "g",
+   "quand": "à faire aujourd'hui : rappel du probiotique (réensemencer le floc). Notez la quantité versée",
+   "si_fait": true,
+   "rappel": true,
+   "aide": "Pour le cahier d'élevage : le modèle ne le rejoue pas (il suppose l'effet du probiotique entretenu tout le cycle).",
+   "mini": 0.0,
+   "maxi": 100000.0,
+   "pas": 1.0
+  }
+ ],
+ "prevu": {
+  "o2": 5.1
+ },
+ "saisi": {},
+ "alertes": [],
+ "actions_alerte": [],
+ "rappels": [
+  "Rappel : donnez le probiotique aujourd'hui pour entretenir et réensemencer le floc (tous les 7 jours)."
+ ],
+ "messages": []
+}

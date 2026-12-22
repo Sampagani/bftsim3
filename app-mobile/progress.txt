@@ -85,4 +85,9 @@ Prochaine étape : 4 (navigation par rôle : G01–G06 ; finir X01 = onglets che
             bouton / chaque minute, refus 422 avec Corriger et Abandonner, bandeau Ecran. Serveur : CORS accepte
             Idempotency-Key. Jest 68 verts, captures docs/captures/etape-5 (20–24). Doc : docs/HORS_LIGNE.md.
             Non vérifié : SQLite natif, mode avion réel, AppState et NetInfo sur téléphone.
-Prochaine étape : 6 (Ma journée : H01–H08).
+H01–H08 fait 22/12 : Ma journée. Tâches tirées de /bassins/{b}/aujourdhui (repas, mesures, pesée,
+            apports, probiotique, relevé du soir), urgences en tête, progression, bilan après 17 h, hors ligne,
+            vide/erreur en dev, tirer pour rafraîchir. Coche « Fait » = entrée `tache` du journal, locale
+            jusqu'à la route serveur (prompt 14). Jest 82 verts, captures docs/captures/etape-6 (25–31).
+            Non vérifié : téléphone (geste de tirage, mode avion réel), écran Bilan (étape 9).
+Prochaine étape : 7 (I01–I12, B02).

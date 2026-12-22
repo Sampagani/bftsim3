@@ -11,7 +11,7 @@ import { appel, COMPTE_NON_RELIE, Config, ErreurApi, HorsLigne, surRefus } from 
 import { ouvrirJournal } from './depotJournal';
 import { etapesStockage } from './lib/cles';
 import {
-  aEnvoyer, annulation, compter, CorpsMesures, Depot, Entree, envoyerJournal as envoyerDepot, Issue, nouvelleSaisie, refusees,
+  aEnvoyer, annulation, compter, marqueTache, CorpsMesures, Depot, Entree, envoyerJournal as envoyerDepot, Issue, nouvelleSaisie, refusees,
 } from './lib/journal';
 import { migrerStockage } from './lib/versionStockage';
 import { ecouterReseau } from './reseau';
@@ -60,6 +60,8 @@ type Session = {
   abandonner: (uuid: string) => Promise<void>;
   /** F06 : bouton « Envoyer maintenant », retour du réseau, premier plan. */
   envoyerJournal: () => Promise<void>;
+  /** H04 : cocher ou décocher une tâche du plan (nouvelle entrée du journal, visible tout de suite). */
+  cocherTache: (bassin: string, j: number, tache: string, fait: boolean) => Promise<void>;
 };
 
 const Ctx = createContext<Session | null>(null);
@@ -346,6 +348,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await relireJournal();
       },
       envoyerJournal,
+      async cocherTache(bassin, j, tache, fait) {
+        const d = depot.current;
+        if (!d) return;
+        const e = marqueTache(randomUUID(), bassin, j, { tache, fait }, Date.now());
+        await d.ajouter(e);
+        setJournal((t) => [...t, e]);
+      },
     }),
     [pret, cfg, relie, profil, roleDev, rafraichirProfil, motifSortie, accueilVu, enLigne, journal, relireJournal, envoyerJournal, effacerLocal],
   );

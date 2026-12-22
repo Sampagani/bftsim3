@@ -7,7 +7,11 @@
  * (node:sqlite). Le téléphone ouvre la base avec expo-sqlite (`src/depotJournal.ts`), le web garde
  * les entrées dans AsyncStorage (`src/depotJournal.web.ts`, voir docs/HORS_LIGNE.md). */
 
-export type TypeEntree = 'mesures' | 'annulation';
+export type TypeEntree = 'mesures' | 'annulation' | 'tache';
+
+/** « tache » (étape 6) : une tâche du plan cochée ou décochée. Gardée sur le téléphone ; envoyée au
+ * serveur quand sa route existera (prompt 14). Décocher = nouvelle entrée, jamais d'effacement. */
+export type CorpsTache = { tache: string; fait: boolean };
 
 export type CorpsMesures = { valeurs: Record<string, number>; remarque: string };
 
@@ -16,7 +20,7 @@ export type Entree = {
   type: TypeEntree;
   bassin: string;
   jour: number;
-  /** JSON : CorpsMesures pour « mesures », { cible: uuid } pour « annulation ». */
+  /** JSON : CorpsMesures pour « mesures », { cible: uuid } pour « annulation », CorpsTache pour « tache ». */
   corps: string;
   /** Millisecondes depuis 1970 (horloge du téléphone). */
   cree_le: number;
@@ -85,7 +89,29 @@ export function saisieLocale(entrees: Entree[], bassin: string, jour: number): C
   return e ? corpsMesures(e) : null;
 }
 
+/** Tâches cochées d'un bassin un jour donné : pour chaque tâche, la dernière entrée l'emporte. */
+export function tachesFaites(entrees: Entree[], bassin: string, jour: number): Set<string> {
+  const etat = new Map<string, { fait: boolean; t: number }>();
+  for (const e of entrees) {
+    if (e.type !== 'tache' || e.bassin !== bassin || e.jour !== jour) continue;
+    let c: Partial<CorpsTache>;
+    try {
+      c = JSON.parse(e.corps) as Partial<CorpsTache>;
+    } catch {
+      continue;
+    }
+    if (typeof c.tache !== 'string') continue;
+    const d = etat.get(c.tache);
+    if (!d || e.cree_le >= d.t) etat.set(c.tache, { fait: c.fait === true, t: e.cree_le });
+  }
+  return new Set([...etat].filter(([, v]) => v.fait).map(([k]) => k));
+}
+
 // ------------------------------------------------------------------ création
+
+export function marqueTache(uuid: string, bassin: string, jour: number, corps: CorpsTache, maintenant: number): Entree {
+  return { uuid, type: 'tache', bassin, jour, corps: JSON.stringify(corps), cree_le: maintenant, envoye_le: null, refus: null };
+}
 
 export function nouvelleSaisie(uuid: string, bassin: string, jour: number, corps: CorpsMesures, maintenant: number): Entree {
   return { uuid, type: 'mesures', bassin, jour, corps: JSON.stringify(corps), cree_le: maintenant, envoye_le: null, refus: null };

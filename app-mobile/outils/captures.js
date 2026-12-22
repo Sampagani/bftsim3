@@ -43,6 +43,14 @@ const ECRANS = [
   ['22-refus', '/bassin/F1-BASSIN-NORD?j=40', true, 800, '#refus'],
   ['23-refus-bassins', '/bassin/F1-BASSIN-NORD?j=40', true, 800, '#refus-puis-liste'],
   ['24-cache-sans-serveur', '/bassins', true, 800, '#cache'],
+  // Étape 6 (Ma journée).
+  ['25-journee-complete', '/', true, 2600],
+  ['26-journee-fait', '/', true, 2600, '#cocher'],
+  ['27-journee-soir', '/journee?heure=18', true],
+  ['28-journee-vide', '/journee?apercu=vide', true],
+  ['29-journee-erreur', '/journee?apercu=erreur', true],
+  ['30-journee-hors-ligne', '/', true, 800, '#cache-vieux'],
+  ['31-journee-urgence', '/bassin/F1-BASSIN-NORD', true, 800, '#urgence-o2'],
 ];
 
 const attendre = (page, ms) => page.waitForTimeout(ms);
@@ -60,12 +68,29 @@ const SCENARIOS = {
   // Jour futur : le serveur refuse (422), le refus reste dans le bandeau avec ses deux actions.
   'refus': async (page) => { await saisir(page); },
   'refus-puis-liste': async (page) => { await saisir(page); await page.goto(BASE + '/bassins', { waitUntil: 'networkidle' }); await attendre(page, 2500); },
+  // Cache plus vieux que staleTime (30 s) : le téléphone essaie le serveur, échoue, montre ce qu'il garde.
+  'cache-vieux': async (page) => {
+    await attendre(page, 32000);
+    await page.route('http://localhost:8000/**', (r) => r.abort());
+    await page.reload({ waitUntil: 'networkidle' });
+    await attendre(page, 7000);
+  },
+  // Ma journée : cocher le premier repas, la progression bouge tout de suite.
+  'cocher': async (page) => { await page.locator('[data-testid^="fait-"]').first().click(); await attendre(page, 800); },
+  // Oxygène bas saisi au bassin Nord : l'urgence passe en tête de Ma journée.
+  'urgence-o2': async (page) => {
+    await page.getByTestId('mesure-o2').fill('2');
+    await page.getByTestId('jour-enregistrer').click();
+    await attendre(page, 2500);
+    await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+    await attendre(page, 3000);
+  },
   // Serveur injoignable après une première visite : la liste vient du cache gardé (F02).
   'cache': async (page) => {
     await attendre(page, 1500); // laisse le cache s'écrire (AsyncStorage, 1 s)
     await page.route('http://localhost:8000/**', (r) => r.abort());
     await page.reload({ waitUntil: 'networkidle' });
-    await attendre(page, 4000);
+    await attendre(page, 7000);
   },
 };
 
