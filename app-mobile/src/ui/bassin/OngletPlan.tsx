@@ -13,7 +13,7 @@ import { useCouleurs } from '@/ui/theme';
 // Colonnes du tableau : largeur fixe, chiffres à droite ; la 1re colonne reste lisible au défilement.
 const COLONNES: [string, number][] = [['Sem.', 52], ['Jours', 72], ['Aliment kg', 92], ['Carbone kg', 92], ['Poids g', 76], ['Biomasse kg', 100]];
 
-export function OngletPlan({ bassin, jour, onRelancer }: { bassin: string; jour: number; onRelancer?: () => void }) {
+export function OngletPlan({ bassin, jour }: { bassin: string; jour: number }) {
   const c = useCouleurs();
   const lecture = useLecture<Plan>(`/bassins/${encodeURIComponent(bassin)}/plan`);
   const r = lecture.donnees ?? null;
@@ -85,12 +85,6 @@ export function OngletPlan({ bassin, jour, onRelancer }: { bassin: string; jour:
         </Card>
         {enCours ? <Discret>Semaine en cours surlignée (semaine {enCours}). Faites glisser le tableau de côté pour voir la biomasse.</Discret> : null}
       </View>
-      {onRelancer ? (
-        <View style={{ gap: 8 }}>
-          <Button genre="tertiaire" titre="Relancer le plan" testID="plan-relancer" onPress={onRelancer} />
-          <Discret>À faire seulement si la fiche du bassin a changé ou si la ferme a un nouveau calage.</Discret>
-        </View>
-      ) : null}
     </>
   );
 }

@@ -68,6 +68,12 @@ def test_json_identique_avec_et_sans_modeles(db, monkeypatch):
     assert s.json()["saisi"]["o2"] == 2.7 and s.json()["alertes"]
     meme(cl.get(f"/api/bassins/{b}/aujourdhui", headers=h), api.aujourdhui(b, a))
     meme(cl.get(f"/api/bassins/{b}/comparaison", headers=h), api.comparer(b, a))
+    jf = meme(cl.get("/api/journee", headers=h), api.journee_ferme(a))
+    assert jf["bassins"][0]["journee"]["taches"]
+    lot = api.LotJournal(entrees=[api.EntreeJournal(uuid="u1", type="bilan", bassin=b, jour=3,
+                                                    corps={"morts": 2})])
+    api.envoyer_journal(lot, a)                       # reçu une fois : les deux suivants = doublon
+    meme(cl.post("/api/journal", json=lot.model_dump(), headers=h), api.envoyer_journal(lot, a))
     m = cl.post(f"/api/bassins/{b}/messages/{mid}", json={"statut": "fait", "reponse": "fait"},
                 headers=h)
     assert m.status_code == 200 and m.json()["statut"] == "fait"

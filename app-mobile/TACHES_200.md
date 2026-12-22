@@ -152,7 +152,7 @@
 - [x] **I06** · P1 · 11 — Écran « Résultat prévu » : date et poids de récolte, survie, FCR, marge, hypothèses. *Fini quand :* chiffres = onglet Plan. — fait 22/12 : `bassin/[id]/resultat.tsx` ; chiffres via `chiffresFinCycle`, la même fonction que l'onglet Plan.
 - [x] **I07** · P1 · 11 — Saisie des mesures par groupe (`/api/mesures`) avec NH₃ libre affiché. *Fini quand :* NH₃ = valeur Python à 1 % près. — fait 22/12 : groupes de `/api/mesures`, NH₃ libre `src/lib/seuils.ts` = Python à 1 % (4 cas). Pas de TAN au jour capturé : NH₃ vérifié par test seulement.
 - [x] **I08** · P1 · 11 — Alerte immédiate quand une saisie dépasse un seuil. *Fini quand :* O₂ = 2,5 → carte urgence avant envoi. — fait 22/12 : seuils servis par `GET /api/reperes` (terrain.REPERES, test pytest même source que les alertes) ; O₂ 2,5 → carte « Seuil dépassé » avant envoi (capture 41).
-- [x] **I09** · P1 · 11 — « Relancer le plan » avec confirmation. *Fini quand :* annuler ne lance rien. — fait 22/12 : `Confirmer` ; scénario de capture 43 vérifie qu'« Annuler » n'envoie aucun POST.
+- [x] **I09** · P1 · 11 — « Relancer le plan » avec confirmation. *Fini quand :* annuler ne lance rien. — fait 22/12 : `Confirmer` ; scénario de capture 43 vérifie qu'« Annuler » n'envoie aucun POST. Relance offerte seulement pour un plan en échec (un plan prêt est figé : 409 serveur).
 - [x] **I10** · P2 · 11 — Courbes : bande des seuils, toucher un point pour lire la valeur. *Fini quand :* valeur lue = mesure. — fait 22/12 : zone d'alerte ombrée + tirets, cible tactile 32 px par point (Pressable, pas de geste SVG), valeur lue = mesure (capture 46).
 - [x] **I11** · P2 · 11 — Courbes : choix de la période (7 j, 30 j, tout). *Fini quand :* axe recalculé. — fait 22/12 : 7 j / 30 j / tout, axe recalculé (`fenetre` + `echelle`, tests jest).
 - [x] **I12** · P2 · 11 — Tableau du plan : semaine en cours en avant, défilement horizontal propre. *Fini quand :* lisible sur écran 360 px. — fait 22/12 : semaine en cours surlignée, colonnes fixes en défilement horizontal, colonne biomasse ajoutée.
@@ -245,15 +245,15 @@
 
 ## R. Serveur `bftsim3/` pour l'app (14)
 
-- [ ] **R01** · P1 · 14 — `plan.version` (entier qui augmente à chaque nouveau plan). *Fini quand :* test pytest.
-- [ ] **R02** · P1 · 14 — `plan.taches[j]` : `{id, moment, type, quantite, unite, pourquoi}` à partir des consignes existantes. *Fini quand :* test sur un plan exemple.
-- [ ] **R03** · P1 · 14 — `GET /api/journee` : journée de tous les bassins de la ferme. *Fini quand :* tests accès + nominal.
-- [ ] **R04** · P1 · 14 — `POST /api/journal` : lot d'entrées (mesure, tâche, bilan, message). *Fini quand :* tests accès + nominal.
-- [ ] **R05** · P1 · 14 — Idempotence par `uuid` (doublon ignoré, compté). *Fini quand :* même lot envoyé 2 fois = 1 enregistrement.
-- [ ] **R06** · P1 · 14 — Refus par entrée avec motif lisible (hors bornes, bassin inconnu, jour hors cycle). *Fini quand :* réponse `{acceptees, refusees[{uuid, motif}]}`.
-- [ ] **R07** · P1 · 14 — `GET /api/mesures` avec seuils (`REPERES`) et source. *Fini quand :* test.
-- [ ] **R08** · P2 · 14 — `GET /plan?depuis_version=` : 304 / vide si inchangé. *Fini quand :* test.
-- [ ] **R09** · P1 · 14 — Enregistrer morts et observations du bilan du soir. *Fini quand :* visibles dans le tableau de bord Streamlit.
+- [x] **R01** · P1 · 14 — `plan.version` (entier qui augmente à chaque nouveau plan). *Fini quand :* test pytest. — fait 22/12 : `version` = rang du plan parmi ceux du bassin (1, 2…), dans le plan, le résumé du bassin et la journée ; test `test_version_augmente_a_chaque_nouveau_plan`.
+- [x] **R02** · P1 · 14 — `plan.taches[j]` : `{id, moment, type, quantite, unite, pourquoi}` à partir des consignes existantes. *Fini quand :* test sur un plan exemple. — fait 22/12 : `ferme.taches` (non stockées : le plan reste figé) → `contenu.taches[j]` et `journee.taches` ; `id` identiques à ceux de l'app (`repas-08:00`, `apport-carbone_kg`…), `pourquoi` tiré des déclencheurs du pilote (`catalogue.ACTIONS`).
+- [x] **R03** · P1 · 14 — `GET /api/journee` : journée de tous les bassins de la ferme. *Fini quand :* tests accès + nominal. — fait 22/12 : `GET /api/journee` → `{date, bassins[{bassin, nom, journee}]}` (messages compris) ; tests 401 et autre ferme exclue.
+- [x] **R04** · P1 · 14 — `POST /api/journal` : lot d'entrées (mesure, tâche, bilan, message). *Fini quand :* tests accès + nominal. — fait 22/12 : `POST /api/journal` (`journal_mobile.py`, table `journal_mobile`) : mesure, tâche, bilan, message ; lot ≤ 200.
+- [x] **R05** · P1 · 14 — Idempotence par `uuid` (doublon ignoré, compté). *Fini quand :* même lot envoyé 2 fois = 1 enregistrement. — fait 22/12 : clé (ferme, uuid) ; doublon acquitté dans `acceptees` et compté dans `doublons` ; même lot 2 fois = 4 enregistrements, pas 8.
+- [x] **R06** · P1 · 14 — Refus par entrée avec motif lisible (hors bornes, bassin inconnu, jour hors cycle). *Fini quand :* réponse `{acceptees, refusees[{uuid, motif}]}`. — fait 22/12 : `{acceptees, doublons, refusees[{uuid, motif}]}` ; motifs : hors bornes, bassin inconnu (y compris d'une autre ferme), jour hors cycle ou futur, type ou état inconnu, bilan vide.
+- [x] **R07** · P1 · 14 — `GET /api/mesures` avec seuils (`REPERES`) et source. *Fini quand :* test. — fait 22/12 : `seuil {bas, haut, texte, source}` dans `/api/mesures` quand la grandeur a un repère ; `source` aussi dans `/api/reperes` (`terrain.SOURCES_REPERES`).
+- [x] **R08** · P2 · 14 — `GET /plan?depuis_version=` : 304 / vide si inchangé. *Fini quand :* test. — fait 22/12 : `?depuis_version=N` → 304 sans corps si le plan prêt est toujours la version N.
+- [x] **R09** · P1 · 14 — Enregistrer morts et observations du bilan du soir. *Fini quand :* visibles dans le tableau de bord Streamlit. — fait 22/12 : entrée `bilan` → mesure `morts` + remarque « Bilan du soir : … » ajoutée (sans écraser) ; visibles dans « Dernières saisies » du tableau de bord (même source `terrain.tableau`, vérifiée par test ; page Streamlit non capturée).
 - [ ] **R10** · P2 · 14 — Recalage proposé quand assez de mesures réelles (`calage.py`), avec accord du responsable. *Fini quand :* test du seuil de déclenchement.
 - [ ] **R11** · P2 · 14 — O₂ horaire prévu dans le plan (pour les rappels de nuit). *Fini quand :* 24 valeurs par jour.
 - [ ] **R12** · P2 · — `DELETE /api/bassins/{b}` (archiver, pas effacer). *Fini quand :* bassin archivé absent de la liste, données gardées.

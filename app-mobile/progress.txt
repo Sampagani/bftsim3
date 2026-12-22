@@ -96,4 +96,11 @@ I01–I12, B02, M01 fait 22/12 : bassins et plan. Badge calé/non calé, liste v
             point touché, période), tableau du plan défilant. Serveur : GET /api/reperes, modèle fiche_calage.
             Jest 109 verts, pytest modèles + terrain verts, captures docs/captures/etape-7 (04–05c, 32–47).
             Non vérifié : téléphone (toucher des points, défilement horizontal, clavier décimal), NH₃ à l'écran.
-Prochaine étape : 8 (R01–R09).
+R01–R09 fait 22/12 : serveur, plan enrichi et API. Version du plan, tâches structurées (id de l'app,
+            pourquoi du pilote), GET /api/journee, POST /api/journal par lots (idempotent par uuid, refus par
+            entrée avec motif), seuils et source dans /api/mesures, ?depuis_version → 304, bilan du soir
+            (morts + observations) dans les tables terrain. pytest test_api_journal (8) + ferme, terrain,
+            modèles, suivi, comptes verts ; types TS régénérés ; doc docs/API_SERVEUR.md.
+            App : « Relancer le calcul » seulement sur un plan en échec (un plan prêt est figé, 409) ;
+            captures docs/captures/etape-8 (42–44). Non fait : R10 (recalage auto, étape 16).
+Prochaine étape : 9 (J01–J12, L01–L06).

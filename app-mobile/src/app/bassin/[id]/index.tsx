@@ -34,7 +34,7 @@ export default function Bassin() {
   const erreur = faute ?? (lecture.erreur ? (lecture.erreur instanceof ErreurApi ? lecture.erreur.message : 'Pas de réseau, et ce bassin n’a pas encore été ouvert sur ce téléphone.') : null);
 
   const p = info?.plan;
-  // I09 : relancer remplace le plan de référence ; toujours après confirmation.
+  // I09 : relancer seulement un plan en échec (un plan prêt est figé : le serveur répond 409), après confirmation.
   const [aConfirmer, setAConfirmer] = useState(false);
   const [relance, setRelance] = useState(false);
   const relancer = async () => {
@@ -66,7 +66,7 @@ export default function Bassin() {
       {p?.statut === 'echec' ? (
         <Vigilance titre="Plan en échec">
           {(p.message ?? 'Le calcul du plan a échoué.') + '\n'}
-          <Text onPress={() => setAConfirmer(true)} accessibilityRole="button" style={{ fontFamily: police.sansDemi, textDecorationLine: 'underline' }}>Relancer le calcul</Text>
+          <Text testID="plan-relancer" onPress={() => setAConfirmer(true)} accessibilityRole="button" style={{ fontFamily: police.sansDemi, textDecorationLine: 'underline' }}>Relancer le calcul</Text>
         </Vigilance>
       ) : null}
       {info ? <BadgeCalage plan={info.plan} testID="detail-calage" /> : null}
@@ -74,7 +74,7 @@ export default function Bassin() {
         <Tabs<Onglet> onglets={[['jour', 'Aujourd’hui'], ['plan', 'Plan'], ['courbes', 'Courbes']]} actif={onglet} onChange={setOnglet} />
       ) : null}
       {info && j !== null && onglet === 'jour' ? <OngletJour key={`${j}-${info.plan?.statut ?? 'aucun'}`} info={info} j={j} setJ={setJ} /> : null}
-      {info && onglet === 'plan' ? <OngletPlan bassin={info.bassin} jour={info.jour} onRelancer={p && p.statut !== 'calcul' ? () => setAConfirmer(true) : undefined} /> : null}
+      {info && onglet === 'plan' ? <OngletPlan bassin={info.bassin} jour={info.jour} /> : null}
       {info && onglet === 'courbes' ? <OngletCourbes bassin={info.bassin} jour={info.jour} /> : null}
       <Confirmer
         visible={aConfirmer}
@@ -85,7 +85,7 @@ export default function Bassin() {
         onConfirmer={relancer}
         onAnnuler={() => setAConfirmer(false)}
         testID="relancer">
-        Le nouveau plan remplacera le plan de référence de ce bassin (avec le calage actuel de la ferme). Vos mesures sont gardées. Le calcul prend environ une minute.
+        Un nouveau calcul du plan de référence démarre, avec la fiche du bassin et le calage actuel de la ferme. Vos mesures sont gardées. Le calcul prend environ une minute.
       </Confirmer>
     </Ecran>
   );

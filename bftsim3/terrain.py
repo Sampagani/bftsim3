@@ -120,6 +120,13 @@ REPERES = {
     "nh3_libre": (">", 0.08, "NH₃ libre toxique (seuil du pilote)"),
 }
 PH_PLAGE = (6.5, 8.5)                    # pH hors de cette plage : alerte (seuils du pilote)
+# D'où vient chaque seuil (montré à l'éleveur et au chercheur à côté de la valeur).
+SOURCES_REPERES = {
+    "o2": "pilote (advisor.PilotConfig)", "no2": "pilote (advisor.PilotConfig)",
+    "alk": "pilote (advisor.PilotConfig)", "po4": "pilote (advisor.PilotConfig)",
+    "nh3_libre": "pilote (advisor.PilotConfig)", "ph": "pilote (advisor.PilotConfig)",
+    "tss": "terrain (seuil prudent)", "imhoff": "audit terrain", "co2": "terrain (aquaculture)",
+}
 
 
 def reperes() -> dict[str, dict[str, Any]]:
@@ -130,9 +137,9 @@ def reperes() -> dict[str, dict[str, Any]]:
         m = PAR_CLE.get(cle)
         out[cle] = {"libelle": m.libelle if m else "NH₃ libre", "unite": m.unite if m else "mg N/L",
                     "bas": seuil if sens == "<" else None, "haut": seuil if sens == ">" else None,
-                    "texte": texte}
+                    "texte": texte, "source": SOURCES_REPERES[cle]}
     out["ph"] = {"libelle": "pH", "unite": "", "bas": PH_PLAGE[0], "haut": PH_PLAGE[1],
-                 "texte": "hors de 6,5–8,5 (seuils du pilote)"}
+                 "texte": "hors de 6,5–8,5 (seuils du pilote)", "source": SOURCES_REPERES["ph"]}
     return out
 
 _SCHEMA = """

@@ -337,6 +337,17 @@
             "title": "Series",
             "type": "object"
           },
+          "taches": {
+            "default": [],
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/Tache"
+              },
+              "type": "array"
+            },
+            "title": "Taches",
+            "type": "array"
+          },
           "unites": {
             "additionalProperties": {
               "maxItems": 2,
@@ -391,6 +402,68 @@
           "delie"
         ],
         "title": "Deliaison",
+        "type": "object"
+      },
+      "EntreeJournal": {
+        "properties": {
+          "bassin": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Bassin",
+            "type": "string"
+          },
+          "corps": {
+            "additionalProperties": true,
+            "title": "Corps",
+            "type": "object"
+          },
+          "jour": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jour"
+          },
+          "type": {
+            "maxLength": 20,
+            "title": "Type",
+            "type": "string"
+          },
+          "uuid": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uuid",
+          "type"
+        ],
+        "title": "EntreeJournal",
+        "type": "object"
+      },
+      "EntreeRefusee": {
+        "additionalProperties": false,
+        "properties": {
+          "motif": {
+            "title": "Motif",
+            "type": "string"
+          },
+          "uuid": {
+            "title": "Uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uuid",
+          "motif"
+        ],
+        "title": "EntreeRefusee",
         "type": "object"
       },
       "Fiche": {
@@ -595,6 +668,14 @@
             },
             "title": "Saisi",
             "type": "object"
+          },
+          "taches": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Tache"
+            },
+            "title": "Taches",
+            "type": "array"
           }
         },
         "required": [
@@ -610,6 +691,29 @@
           "rappels"
         ],
         "title": "Journee",
+        "type": "object"
+      },
+      "JourneeBassin": {
+        "additionalProperties": false,
+        "properties": {
+          "bassin": {
+            "title": "Bassin",
+            "type": "string"
+          },
+          "journee": {
+            "$ref": "#/components/schemas/Journee"
+          },
+          "nom": {
+            "title": "Nom",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bassin",
+          "nom",
+          "journee"
+        ],
+        "title": "JourneeBassin",
         "type": "object"
       },
       "JourneeEnregistree": {
@@ -724,6 +828,14 @@
             },
             "title": "Saisi",
             "type": "object"
+          },
+          "taches": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Tache"
+            },
+            "title": "Taches",
+            "type": "array"
           }
         },
         "required": [
@@ -742,6 +854,29 @@
         "title": "JourneeEnregistree",
         "type": "object"
       },
+      "JourneeFerme": {
+        "additionalProperties": false,
+        "description": "Journée du jour de tous les bassins de la ferme (``GET /api/journee``).",
+        "properties": {
+          "bassins": {
+            "items": {
+              "$ref": "#/components/schemas/JourneeBassin"
+            },
+            "title": "Bassins",
+            "type": "array"
+          },
+          "date": {
+            "title": "Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "bassins"
+        ],
+        "title": "JourneeFerme",
+        "type": "object"
+      },
       "Liaison": {
         "properties": {
           "code": {
@@ -755,6 +890,23 @@
           "code"
         ],
         "title": "Liaison",
+        "type": "object"
+      },
+      "LotJournal": {
+        "properties": {
+          "entrees": {
+            "items": {
+              "$ref": "#/components/schemas/EntreeJournal"
+            },
+            "maxItems": 200,
+            "title": "Entrees",
+            "type": "array"
+          }
+        },
+        "required": [
+          "entrees"
+        ],
+        "title": "LotJournal",
         "type": "object"
       },
       "Message": {
@@ -847,7 +999,7 @@
       },
       "Mesure": {
         "additionalProperties": false,
-        "description": "Grandeur saisissable (``terrain.MESURES``) : bornes toujours présentes.",
+        "description": "Grandeur saisissable (``terrain.MESURES``) : bornes toujours présentes ; ``seuil``\nseulement pour les grandeurs qui ont un repère d'alerte.",
         "properties": {
           "aide": {
             "default": "",
@@ -898,6 +1050,16 @@
               }
             ],
             "title": "Pas"
+          },
+          "seuil": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SeuilMesure"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "unite": {
             "title": "Unite",
@@ -1000,6 +1162,17 @@
             ],
             "title": "Statut",
             "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
           }
         },
         "required": [
@@ -1130,6 +1303,17 @@
             ],
             "title": "Statut",
             "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
           }
         },
         "required": [
@@ -1190,6 +1374,17 @@
             ],
             "title": "Statut",
             "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
           }
         },
         "required": [
@@ -1339,6 +1534,10 @@
             "title": "Libelle",
             "type": "string"
           },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
           "texte": {
             "title": "Texte",
             "type": "string"
@@ -1351,9 +1550,41 @@
         "required": [
           "libelle",
           "unite",
-          "texte"
+          "texte",
+          "source"
         ],
         "title": "Repere",
+        "type": "object"
+      },
+      "ReponseJournal": {
+        "additionalProperties": false,
+        "description": "Réponse à un lot du journal (``journal_mobile.recevoir``).",
+        "properties": {
+          "acceptees": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Acceptees",
+            "type": "array"
+          },
+          "doublons": {
+            "title": "Doublons",
+            "type": "integer"
+          },
+          "refusees": {
+            "items": {
+              "$ref": "#/components/schemas/EntreeRefusee"
+            },
+            "title": "Refusees",
+            "type": "array"
+          }
+        },
+        "required": [
+          "acceptees",
+          "doublons",
+          "refusees"
+        ],
+        "title": "ReponseJournal",
         "type": "object"
       },
       "ResumeBassin": {
@@ -1552,6 +1783,54 @@
         "title": "Sante",
         "type": "object"
       },
+      "SeuilMesure": {
+        "additionalProperties": false,
+        "description": "Seuil d'alerte d'une grandeur saisissable (sans libellé ni unité : ceux de la mesure).",
+        "properties": {
+          "bas": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bas"
+          },
+          "haut": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Haut"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "texte": {
+            "title": "Texte",
+            "type": "string"
+          }
+        },
+        "required": [
+          "texte",
+          "source"
+        ],
+        "title": "SeuilMesure",
+        "type": "object"
+      },
       "Suite": {
         "properties": {
           "reponse": {
@@ -1570,6 +1849,90 @@
           "statut"
         ],
         "title": "Suite",
+        "type": "object"
+      },
+      "Tache": {
+        "additionalProperties": false,
+        "description": "Tâche d'un jour (``ferme.taches``) : ``id`` stable, le même que dans l'app.",
+        "properties": {
+          "cles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cles",
+            "type": "array"
+          },
+          "heure": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heure"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "moment": {
+            "enum": [
+              "matin",
+              "midi",
+              "soir"
+            ],
+            "title": "Moment",
+            "type": "string"
+          },
+          "pourquoi": {
+            "title": "Pourquoi",
+            "type": "string"
+          },
+          "quantite": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantite"
+          },
+          "titre": {
+            "title": "Titre",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "mesures",
+              "repas",
+              "apport",
+              "releve"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "unite": {
+            "title": "Unite",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "moment",
+          "type",
+          "titre",
+          "unite",
+          "pourquoi",
+          "cles"
+        ],
+        "title": "Tache",
         "type": "object"
       },
       "ValidationError": {
@@ -2022,6 +2385,7 @@
     },
     "/api/bassins/{bassin}/plan": {
       "get": {
+        "description": "Plan de référence. Avec ``depuis_version`` : 304 sans corps si le téléphone a déjà ce\nplan prêt (un plan prêt est figé : même version, même contenu).",
         "operationId": "plan_api_bassins__bassin__plan_get",
         "parameters": [
           {
@@ -2031,6 +2395,22 @@
             "schema": {
               "title": "Bassin",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "depuis_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Depuis Version"
             }
           }
         ],
@@ -2044,6 +2424,9 @@
               }
             },
             "description": "Successful Response"
+          },
+          "304": {
+            "description": "plan prêt inchangé depuis `depuis_version`"
           },
           "422": {
             "content": {
@@ -2119,6 +2502,64 @@
         "summary": "Fiche Schema"
       }
     },
+    "/api/journal": {
+      "post": {
+        "description": "Lot d'entrées du téléphone (mesure, tâche, bilan, message), idempotent par ``uuid`` :\nchaque entrée est acceptée ou refusée seule, avec son motif.",
+        "operationId": "envoyer_journal_api_journal_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LotJournal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReponseJournal"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Envoyer Journal"
+      }
+    },
+    "/api/journee": {
+      "get": {
+        "description": "Journée du jour (jour du cycle de chacun) de tous les bassins de la ferme.",
+        "operationId": "journee_ferme_api_journee_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JourneeFerme"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Journee Ferme"
+      }
+    },
     "/api/lier": {
       "delete": {
         "description": "Coupe le lien entre le compte Google de la session et sa ferme (avant la suppression du\ncompte dans Supabase). Sans lien, renvoie ``delie: false``.",
@@ -2177,6 +2618,7 @@
     },
     "/api/mesures": {
       "get": {
+        "description": "Grandeurs saisissables, avec leur seuil d'alerte et sa source quand elles en ont un.",
         "operationId": "mesures_schema_api_mesures_get",
         "responses": {
           "200": {

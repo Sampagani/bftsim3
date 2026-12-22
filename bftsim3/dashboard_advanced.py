@@ -5673,7 +5673,7 @@ def _fermes_page() -> None:
         ref = ferme.plan_reference(b["bassin"])
         res = None
         if ref and ref["statut"] == "pret":
-            res = (ferme.contenu_plan(int(ref["id"])) or {}).get("resume")
+            res = (ferme.contenu_plan(int(ref["id"]), avec_taches=False) or {}).get("resume")
         n_mes = len(terrain.tableau(b["bassin"]))
         lignes.append({"Ferme": b["ferme"], "Bassin": b["nom"], "Identifiant": b["bassin"],
                        "Mise en charge": b["fiche"]["mise_en_eau"],

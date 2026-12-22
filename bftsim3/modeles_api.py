@@ -63,8 +63,27 @@ class ChampFiche(_Ferme):
     choix: list[tuple[str, str]] = []   # [valeur, libellé]
 
 
+class Repere(_Ferme):
+    """Repère d'alerte d'une grandeur (``terrain.reperes``) : alerte sous ``bas`` ou au-dessus de ``haut``."""
+    libelle: str
+    unite: str
+    bas: Optional[Nombre] = None
+    haut: Optional[Nombre] = None
+    texte: str
+    source: str
+
+
+class SeuilMesure(_Ferme):
+    """Seuil d'alerte d'une grandeur saisissable (sans libellé ni unité : ceux de la mesure)."""
+    bas: Optional[Nombre] = None
+    haut: Optional[Nombre] = None
+    texte: str
+    source: str
+
+
 class Mesure(_Ferme):
-    """Grandeur saisissable (``terrain.MESURES``) : bornes toujours présentes."""
+    """Grandeur saisissable (``terrain.MESURES``) : bornes toujours présentes ; ``seuil``
+    seulement pour les grandeurs qui ont un repère d'alerte."""
     cle: str
     libelle: str
     unite: str
@@ -73,15 +92,7 @@ class Mesure(_Ferme):
     pas: Nombre
     groupe: str
     aide: str = ""
-
-
-class Repere(_Ferme):
-    """Repère d'alerte d'une grandeur (``terrain.reperes``) : alerte sous ``bas`` ou au-dessus de ``haut``."""
-    libelle: str
-    unite: str
-    bas: Optional[Nombre] = None
-    haut: Optional[Nombre] = None
-    texte: str
+    seuil: Optional[SeuilMesure] = None
 
 
 # --------------------------------------------------------------------------- bassins
@@ -104,6 +115,7 @@ class FicheCalageResume(_Ferme):
 class PlanResume(_Ferme):
     id: int
     statut: StatutPlan
+    version: Optional[int] = None
     message: Optional[str] = None
     progression: Optional[Nombre] = None
     fiche_calage: Optional[FicheCalageResume] = None
@@ -132,6 +144,7 @@ class PlanLigne(_Ferme):
     progression: Optional[Nombre] = None
     empreinte_modele: Optional[str] = None
     fiche_calage: Optional[FicheCalageResume] = None
+    version: Optional[int] = None
 
 
 class Consigne(_Ouvert):
@@ -160,9 +173,27 @@ Series = dict[str, list[Optional[Nombre]]]
 Unites = dict[str, tuple[str, str]]   # clé → (libellé, unité)
 
 
+Moment = Literal["matin", "midi", "soir"]
+TypeTache = Literal["mesures", "repas", "apport", "releve"]
+
+
+class Tache(_Ferme):
+    """Tâche d'un jour (``ferme.taches``) : ``id`` stable, le même que dans l'app."""
+    id: str
+    moment: Moment
+    heure: Optional[str] = None
+    type: TypeTache
+    titre: str
+    quantite: Optional[Nombre] = None
+    unite: str
+    pourquoi: str
+    cles: list[str]
+
+
 class ContenuPlan(_Ouvert):
     duree_d: int
     consignes: list[Consigne]
+    taches: list[list[Tache]] = []
     series: Series
     unites: Unites
     resume: ResumePlan
@@ -179,6 +210,7 @@ class PlanJour(_Ferme):
     id: int
     statut: StatutPlan
     message: Optional[str] = None
+    version: Optional[int] = None
 
 
 class Prelevement(_Ferme):
@@ -217,6 +249,7 @@ class Journee(_Ferme):
     plan: Optional[PlanJour] = None
     consignes: Optional[Consigne] = None
     prelevements: list[Prelevement]
+    taches: list[Tache] = []
     prevu: dict[str, Optional[Nombre]]
     saisi: dict[str, Optional[Nombre]]
     alertes: list[str]
@@ -241,3 +274,28 @@ class Comparaison(_Ferme):
     unites: Unites
     resume: Optional[ResumePlan] = None
     reel: dict[str, list[tuple[Nombre, Nombre]]]   # [jour, valeur]
+
+
+# --------------------------------------------------------------------------- ferme et journal
+class JourneeBassin(_Ferme):
+    bassin: str
+    nom: str
+    journee: Journee
+
+
+class JourneeFerme(_Ferme):
+    """Journée du jour de tous les bassins de la ferme (``GET /api/journee``)."""
+    date: str
+    bassins: list[JourneeBassin]
+
+
+class EntreeRefusee(_Ferme):
+    uuid: str
+    motif: str
+
+
+class ReponseJournal(_Ferme):
+    """Réponse à un lot du journal (``journal_mobile.recevoir``)."""
+    acceptees: list[str]
+    doublons: int
+    refusees: list[EntreeRefusee]

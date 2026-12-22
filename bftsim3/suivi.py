@@ -151,7 +151,8 @@ def etat_bassin(b: Mapping[str, Any], aujourd_hui: date | None = None,
     duree = int(fiche["duree_j"])
     j_cur = (auj - debut).days
     ref = ferme.plan_reference(b["bassin"], path)
-    contenu = ferme.contenu_plan(int(ref["id"]), path) if ref and ref["statut"] == "pret" else None
+    contenu = (ferme.contenu_plan(int(ref["id"]), path, avec_taches=False)
+               if ref and ref["statut"] == "pret" else None)
 
     df = terrain.tableau(b["bassin"], path)
     par_jour: dict[int, dict[str, float]] = {}

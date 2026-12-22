@@ -112,6 +112,11 @@ export type RepereSeuil = S['Repere'];
 export type Message = S['Message'];
 export type Prelevement = S['Prelevement'];
 export type Comparaison = S['Comparaison'];
+// Étape 8 (serveur) : tâches structurées, journée de la ferme, journal par lots.
+export type TacheServeur = S['Tache'];
+export type JourneeFerme = S['JourneeFerme'];
+export type ReponseJournal = S['ReponseJournal'];
+export type EntreeJournal = S['EntreeJournal'];
 
 /** Quantités facultatives d'une consigne du jour (`ferme.construire_plan`). */
 export type ConsigneQuantite =

@@ -111,9 +111,19 @@ const SCENARIOS = {
     await page.getByTestId('jour-alerte-seuil').scrollIntoViewIfNeeded();
     await attendre(page, 400);
   },
+  // Plan en échec (réponse simulée) : « Relancer le calcul » demande confirmation.
   'relancer': async (page) => {
-    await page.getByText('Plan', { exact: true }).click();
-    await attendre(page, 1200);
+    await page.route(SERVEUR + '/api/bassins/F1-BASSIN-NORD', async (r) => {
+      if (r.request().method() !== 'GET') return r.continue();
+      const rep = await r.fetch();
+      const b = await rep.json();
+      b.plan = { id: b.plan?.id ?? 1, statut: 'echec', message: 'Le calcul du plan a échoué (essai simulé).' };
+      await r.fulfill({ response: rep, json: b });
+    });
+    // Cache persistant vidé : sinon la relecture (moins de 30 s) ne repasse pas par le serveur.
+    await page.evaluate(() => localStorage.removeItem('bftsim.requetes'));
+    await page.reload({ waitUntil: 'networkidle' });
+    await attendre(page, 2500);
     await page.getByTestId('plan-relancer').click();
     await attendre(page, 600);
   },
@@ -126,7 +136,6 @@ const SCENARIOS = {
     await attendre(page, 1500);
     if (lances) throw new Error(`Annuler a lancé ${lances} calcul(s)`);
     console.log('relancer-annule : aucun POST /plan');
-    await page.getByTestId('plan-relancer').scrollIntoViewIfNeeded();
   },
   'plan-tableau': async (page) => {
     await page.getByText('Plan', { exact: true }).click();

@@ -28,11 +28,11 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from bftsim3 import comptes, ferme, jobs, store, suivi, terrain
+from bftsim3 import comptes, ferme, jobs, journal_mobile, store, suivi, terrain
 from bftsim3 import modeles_api as M
 
 MOBILE = Path(__file__).resolve().parent / "mobile"
@@ -155,9 +155,16 @@ def fiche_schema(a: dict[str, Any] = Depends(acces)) -> list[dict[str, Any]]:
 
 @app.get("/api/mesures", response_model=list[M.Mesure], **_TEL_QUEL)
 def mesures_schema(a: dict[str, Any] = Depends(acces)) -> list[dict[str, Any]]:
-    return [{"cle": m.cle, "libelle": m.libelle, "unite": m.unite, "mini": m.mini,
-             "maxi": m.maxi, "pas": m.pas, "groupe": m.groupe, "aide": m.aide}
-            for m in terrain.MESURES]
+    """Grandeurs saisissables, avec leur seuil d'alerte et sa source quand elles en ont un."""
+    rep = terrain.reperes()
+    out = []
+    for m in terrain.MESURES:
+        d: dict[str, Any] = {"cle": m.cle, "libelle": m.libelle, "unite": m.unite, "mini": m.mini,
+                             "maxi": m.maxi, "pas": m.pas, "groupe": m.groupe, "aide": m.aide}
+        if m.cle in rep:
+            d["seuil"] = {k: rep[m.cle][k] for k in ("bas", "haut", "texte", "source")}
+        out.append(d)
+    return out
 
 
 @app.get("/api/reperes", response_model=dict[str, M.Repere], **_TEL_QUEL)
@@ -173,7 +180,7 @@ def _resume_bassin(b: dict[str, Any]) -> dict[str, Any]:
             "jour": ferme.jour_du_cycle(b),
             "plan": None if ref is None else {k: ref.get(k) for k in
                                               ("id", "statut", "message", "progression",
-                                                    "fiche_calage")}}
+                                                    "fiche_calage", "version")}}
 
 
 @app.get("/api/bassins", response_model=list[M.ResumeBassin], **_TEL_QUEL)
@@ -205,12 +212,18 @@ def relancer_plan(bassin: str, a: dict[str, Any] = Depends(acces)) -> dict[str, 
     return _resume_bassin(b)
 
 
-@app.get("/api/bassins/{bassin}/plan", response_model=M.Plan, **_TEL_QUEL)
-def plan(bassin: str, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
+@app.get("/api/bassins/{bassin}/plan", response_model=M.Plan, **_TEL_QUEL,
+         responses={304: {"description": "plan prêt inchangé depuis `depuis_version`"}})
+def plan(bassin: str, a: dict[str, Any] = Depends(acces),
+         depuis_version: int | None = None) -> Any:
+    """Plan de référence. Avec ``depuis_version`` : 304 sans corps si le téléphone a déjà ce
+    plan prêt (un plan prêt est figé : même version, même contenu)."""
     b = _bassin(bassin, a)
     ref = ferme.plan_reference(bassin)
     if ref is None:
         raise HTTPException(404, "pas de plan pour ce bassin")
+    if depuis_version is not None and ref["statut"] == "pret" and ref["version"] == depuis_version:
+        return Response(status_code=304)
     contenu = ferme.contenu_plan(int(ref["id"])) if ref["statut"] == "pret" else None
     return {"plan": ref, "contenu": contenu, "mise_en_eau": b["fiche"]["mise_en_eau"]}
 
@@ -271,6 +284,40 @@ def saisir(bassin: str, j: int, s: Saisie, a: dict[str, Any] = Depends(acces)) -
 @app.get("/api/bassins/{bassin}/comparaison", response_model=M.Comparaison, **_TEL_QUEL)
 def comparer(bassin: str, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
     return ferme.comparaison(_bassin(bassin, a))
+
+
+@app.get("/api/journee", response_model=M.JourneeFerme, **_TEL_QUEL)
+def journee_ferme(a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
+    """Journée du jour (jour du cycle de chacun) de tous les bassins de la ferme."""
+    return {"date": date.today().isoformat(),
+            "bassins": [{"bassin": b["bassin"], "nom": b["nom"],
+                         "journee": _avec_messages(ferme.journee(b, ferme.jour_du_cycle(b)),
+                                                   b["bassin"])}
+                        for b in ferme.bassins_de(int(a["ferme_id"]))]}
+
+
+class EntreeJournal(BaseModel):
+    uuid: str = Field(min_length=1, max_length=100)
+    type: str = Field(max_length=20)
+    bassin: str = Field(default="", max_length=200)
+    jour: int | None = None
+    corps: dict[str, Any] = Field(default_factory=dict)
+
+
+class LotJournal(BaseModel):
+    entrees: list[EntreeJournal] = Field(max_length=journal_mobile.LOT_MAX)
+
+
+@app.post("/api/journal", response_model=M.ReponseJournal, **_TEL_QUEL)
+def envoyer_journal(lot: LotJournal, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
+    """Lot d'entrées du téléphone (mesure, tâche, bilan, message), idempotent par ``uuid`` :
+    chaque entrée est acceptée ou refusée seule, avec son motif."""
+    res = journal_mobile.recevoir(int(a["ferme_id"]), [e.model_dump() for e in lot.entrees],
+                                  par=_par(a))
+    store.journaliser(_par(a), "journal (mobile)",
+                      f"{len(res['acceptees'])} acceptée(s) dont {res['doublons']} doublon(s), "
+                      f"{len(res['refusees'])} refusée(s)")
+    return res
 
 
 @app.get("/api/aujourdhui", response_model=M.DateServeur, **_TEL_QUEL)

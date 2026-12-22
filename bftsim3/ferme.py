@@ -813,11 +813,18 @@ def _synchroniser(r: Any, path: Path | None) -> dict[str, Any]:
     return p
 
 
+# Version d'un plan : son rang parmi les plans du bassin (1, 2, 3…). Elle augmente à chaque
+# nouveau plan (relance après échec, recalcul) ; un plan prêt étant figé, même version = même plan.
+_VERSION = ("(SELECT COUNT(*) FROM plans p2 WHERE p2.bassin = plans.bassin "
+            "AND p2.id <= plans.id) AS version")
+
+
 def plan_reference(bassin: str, path: Path | None = None) -> dict[str, Any] | None:
     """Le plan de référence le plus récent non en échec, sinon le dernier (sans contenu)."""
     with _Db(path) as con:
         rows = con.execute("SELECT id, bassin, reference, statut, calcul_id, duree_d, "
-                           "empreinte_modele, fiche_calage, message, cree_le, pret_le FROM plans "
+                           "empreinte_modele, fiche_calage, message, cree_le, pret_le, "
+                           f"{_VERSION} FROM plans "
                            "WHERE bassin = ? AND reference = 1 ORDER BY id", (bassin,)).fetchall()
     plans = [_synchroniser(r, path) for r in rows]
     vivants = [p for p in plans if p["statut"] != "echec"]
@@ -827,16 +834,26 @@ def plan_reference(bassin: str, path: Path | None = None) -> dict[str, Any] | No
 def plans_du_bassin(bassin: str, path: Path | None = None) -> list[dict[str, Any]]:
     with _Db(path) as con:
         rows = con.execute("SELECT id, bassin, reference, statut, calcul_id, duree_d, "
-                           "empreinte_modele, fiche_calage, message, cree_le, pret_le FROM plans "
+                           "empreinte_modele, fiche_calage, message, cree_le, pret_le, "
+                           f"{_VERSION} FROM plans "
                            "WHERE bassin = ? ORDER BY id", (bassin,)).fetchall()
     return [_synchroniser(r, path) for r in rows]
 
 
-def contenu_plan(plan_id: int, path: Path | None = None) -> dict[str, Any] | None:
+def contenu_plan(plan_id: int, path: Path | None = None, *,
+                 avec_taches: bool = True) -> dict[str, Any] | None:
+    """Contenu d'un plan prêt, avec ``taches[j]`` dérivées des consignes (voir :func:`taches`)."""
     with _Db(path) as con:
-        r = con.execute("SELECT contenu FROM plans WHERE id = ? AND statut = 'pret'",
+        r = con.execute("SELECT contenu, fiche FROM plans WHERE id = ? AND statut = 'pret'",
                         (plan_id,)).fetchone()
-    return json.loads(r["contenu"]) if r else None
+    if not r:
+        return None
+    contenu = json.loads(r["contenu"])
+    if not avec_taches:
+        return contenu
+    tous_les = rythme_probiotique(json.loads(r["fiche"]))
+    contenu["taches"] = [taches(j, c, tous_les) for j, c in enumerate(contenu["consignes"])]
+    return contenu
 
 
 # --------------------------------------------------------------------------- jour et comparaison
@@ -849,6 +866,91 @@ CONSIGNES_LIBELLES = {
     "sel_kg": ("Sel à ajouter", "kg"),
     "phosphore_g": ("Phosphore à ajouter", "g P"),
 }
+
+
+# Pourquoi de chaque tâche : les déclencheurs du pilote et des régulateurs du modèle
+# (``catalogue.ACTIONS``, ``advisor.PilotConfig``), dits simplement. Aucun calcul en plus.
+POURQUOI = {
+    "repas": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à "
+             "l'oxygène prévus.",
+    "carbone_kg": "Le carbone nourrit les bactéries du floc, qui transforment l'ammoniac rejeté "
+                  "par les poissons (rapport carbone/azote du plan).",
+    "purge_m3": "Les matières en suspension prévues dépassent la cible : purger évite le "
+                "colmatage des branchies.",
+    "echange_m3": "Le nitrate prévu dépasse la cible : un renouvellement d'eau le fait baisser.",
+    "curage_boues_kg": "La boue prévue au fond dépasse la cible : la retirer évite qu'elle "
+                       "consomme l'oxygène.",
+    "sel_kg": "Le nitrite prévu est haut : le chlorure du sel protège les poissons.",
+    "phosphore_g": "Le phosphate prévu passe sous le minimum : les bactéries du floc en manquent.",
+    "probiotique": "Rythme de la fiche : le probiotique entretient et réensemence le floc.",
+    "mesures": "Protocole de suivi : ces mesures comparent le bassin au plan et déclenchent les "
+               "alertes.",
+    "pesee": "Pesée tous les 14 jours : elle vérifie la croissance prévue et règle la ration.",
+    "releve": "Relevé du soir : morts du jour et aliment réellement distribué.",
+}
+# Apports du plan : quantité de la consigne → (titre, unité, mesure qui dit que c'est fait).
+APPORTS = (("carbone_kg", "Ajouter le carbone", "kg", "carbone"),
+           ("purge_m3", "Purger les boues", "m³", "purge_m3"),
+           ("echange_m3", "Renouveler l'eau", "m³", "echange_m3"),
+           ("curage_boues_kg", "Curer le fond", "kg MS", "curage_m3"),
+           ("sel_kg", "Ajouter le sel", "kg", "sel_kg"),
+           ("phosphore_g", "Ajouter le phosphore", "g P", "phosphore_g"))
+_PESEE = ("poids_moyen", "n_peses")
+
+
+def moment_de_l_heure(heure: str) -> str:
+    """« matin » avant 11 h, « midi » avant 15 h, sinon « soir » (même règle que l'app)."""
+    try:
+        h = int(heure.split(":")[0])
+    except ValueError:
+        return "matin"
+    return "matin" if h < 11 else ("midi" if h < 15 else "soir")
+
+
+def taches(j: int, consigne: Mapping[str, Any] | None, tous_les: int = 7) -> list[dict[str, Any]]:
+    """Tâches du jour ``j`` : ``{id, moment, heure, type, titre, quantite, unite, pourquoi, cles}``.
+
+    L'``id`` est stable (même jour, même plan → même id) et identique à celui de l'app
+    (``repas-08:00``, ``apport-carbone_kg``, ``mesures-matin``…) : une tâche cochée hors ligne
+    se retrouve au retour du réseau."""
+    prel = prelevements(j, tous_les)
+    out: list[dict[str, Any]] = []
+
+    def ajouter(id_: str, moment: str, type_: str, titre: str, pourquoi: str, *,
+                heure: str | None = None, quantite: float | None = None, unite: str = "",
+                cles: list[str] | None = None) -> None:
+        out.append({"id": id_, "moment": moment, "heure": heure, "type": type_, "titre": titre,
+                    "quantite": quantite, "unite": unite, "pourquoi": pourquoi,
+                    "cles": cles or []})
+
+    mesures = [p for p in prel if not p["si_fait"] and p["cle"] not in _PESEE]
+    soir = [p for p in mesures if "soir" in p["quand"] or p["quand"].startswith("total")]
+    matin = [p for p in mesures if p not in soir]
+    if matin:
+        ajouter("mesures-matin", "matin", "mesures", "Mesures du matin", POURQUOI["mesures"],
+                cles=[p["cle"] for p in matin])
+    if any(p["cle"] == "poids_moyen" for p in prel):
+        ajouter("pesee", "matin", "mesures", "Pesée", POURQUOI["pesee"], cles=list(_PESEE))
+    c = consigne or {}
+    if float(c.get("aliment_kg") or 0) > 0:
+        for h in c.get("heures_repas") or []:
+            ajouter(f"repas-{h}", moment_de_l_heure(h), "repas", f"Repas de {h}",
+                    POURQUOI["repas"], heure=h, quantite=c.get("aliment_par_repas_kg"),
+                    unite="kg")
+    for cle, titre, unite, mesure in APPORTS:
+        q = float(c.get(cle) or 0)
+        if q > 0:
+            if cle == "carbone_kg" and c.get("carbone_source"):
+                titre = f"{titre} ({c['carbone_source']})"
+            ajouter(f"apport-{cle}", "midi", "apport", titre, POURQUOI[cle], quantite=round(q, 3),
+                    unite=unite, cles=[mesure])
+    if float(c.get("probiotique") or 0) > 0 or any(p["rappel"] for p in prel):
+        ajouter("apport-probiotique", "midi", "apport", "Donner le probiotique",
+                f"{POURQUOI['probiotique']} Tous les {tous_les} jours.", cles=["probiotique_g"])
+    if soir:
+        ajouter("releve-soir", "soir", "releve", "Relevé du soir", POURQUOI["releve"],
+                cles=[p["cle"] for p in soir])
+    return out
 
 
 def _mesures_du_jour(bassin: str, jour: date, path: Path | None) -> dict[str, float]:
@@ -902,7 +1004,8 @@ def journee(b: Mapping[str, Any], j: int, path: Path | None = None) -> dict[str,
     debut = date.fromisoformat(b["fiche"]["mise_en_eau"])
     jour = debut + timedelta(days=j)
     ref = plan_reference(b["bassin"], path)
-    contenu = contenu_plan(int(ref["id"]), path) if ref and ref["statut"] == "pret" else None
+    contenu = (contenu_plan(int(ref["id"]), path, avec_taches=False)
+               if ref and ref["statut"] == "pret" else None)
     duree = int(b["fiche"]["duree_j"])
     prevu: dict[str, float | None] = {}
     consignes: dict[str, Any] | None = None
@@ -934,9 +1037,11 @@ def journee(b: Mapping[str, Any], j: int, path: Path | None = None) -> dict[str,
         actions_alerte.append("Alcalinité ou pH hors plage : ajoutez du bicarbonate.")
     return {"j": j, "date": jour.isoformat(), "duree_d": duree,
             "hors_cycle": not (0 <= j < duree),
-            "plan": None if ref is None else {k: ref[k] for k in ("id", "statut", "message")},
+            "plan": None if ref is None else {k: ref[k] for k in ("id", "statut", "message",
+                                                                "version")},
             "consignes": consignes,
             "prelevements": prelevements(j, tous_les) if 0 <= j < duree else [],
+            "taches": taches(j, consignes, tous_les) if 0 <= j < duree else [],
             "prevu": prevu, "saisi": saisi, "alertes": alertes,
             "actions_alerte": actions_alerte, "rappels": rappels}
 
@@ -944,7 +1049,8 @@ def journee(b: Mapping[str, Any], j: int, path: Path | None = None) -> dict[str,
 def comparaison(b: Mapping[str, Any], path: Path | None = None) -> dict[str, Any]:
     """Séries prévues (plan de référence) et mesures réelles, par grandeur."""
     ref = plan_reference(b["bassin"], path)
-    contenu = contenu_plan(int(ref["id"]), path) if ref and ref["statut"] == "pret" else None
+    contenu = (contenu_plan(int(ref["id"]), path, avec_taches=False)
+               if ref and ref["statut"] == "pret" else None)
     debut = date.fromisoformat(b["fiche"]["mise_en_eau"])
     df = terrain.tableau(b["bassin"], path)
     reel: dict[str, list[list[float]]] = {}

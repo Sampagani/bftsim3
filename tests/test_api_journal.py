@@ -1,0 +1,211 @@
+"""Étape 8 de l'app : plan versionné, tâches structurées, journée de la ferme, journal par lots,
+seuils des mesures, plan seulement s'il a changé, bilan du soir (R01–R09)."""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+import pytest
+
+from bftsim3 import ferme, jobs, journal_mobile, suivi, terrain
+
+
+@pytest.fixture()
+def db(tmp_path, monkeypatch):
+    monkeypatch.setenv("BFTSIM_DB", str(tmp_path / "f.db"))
+    monkeypatch.delenv("BFTSIM_ADMINS", raising=False)
+    monkeypatch.setattr(ferme, "params_depuis_fiche",
+                        lambda f, precision="Standard", _o=ferme.params_depuis_fiche: _o(f, "Rapide"))
+    return tmp_path
+
+
+def _client():
+    from fastapi.testclient import TestClient
+
+    from bftsim3 import api
+    return TestClient(api.app)
+
+
+def _ferme(cl, nom, bassin="B1", recul=3, calculer=True):
+    code = ferme.creer_acces(ferme.creer_ferme(nom), "Ali")
+    h = {"Authorization": "Bearer " + code}
+    fiche = {"nom": bassin, "mise_en_eau": (date.today() - timedelta(days=recul)).isoformat(),
+             "duree_j": 30, "n_poissons": 2000, "volume_m3": 50}
+    r = cl.post("/api/bassins", json=fiche, headers=h)
+    assert r.status_code == 201, r.text
+    b = r.json()["bassin"]
+    if calculer:
+        jobs.executer(int(ferme.plan_reference(b)["calcul_id"]))
+    return h, b
+
+
+# --------------------------------------------------------------------------- R01, R02, R08
+def test_version_et_taches_du_plan(db):
+    cl = _client()
+    h, b = _ferme(cl, "Ferme A")
+    p = cl.get(f"/api/bassins/{b}/plan", headers=h).json()
+    assert p["plan"]["version"] == 1 and p["plan"]["statut"] == "pret"
+    assert cl.get(f"/api/bassins/{b}", headers=h).json()["plan"]["version"] == 1
+    taches = p["contenu"]["taches"]
+    assert len(taches) == len(p["contenu"]["consignes"]) == 30
+    j0 = {t["id"]: t for t in taches[0]}
+    assert {"mesures-matin", "pesee", "releve-soir"} <= j0.keys()
+    repas = [t for t in taches[0] if t["type"] == "repas"]
+    c0 = p["contenu"]["consignes"][0]
+    assert [t["id"] for t in repas] == [f"repas-{h_}" for h_ in c0["heures_repas"]]
+    assert all(t["quantite"] == c0["aliment_par_repas_kg"] and t["unite"] == "kg" for t in repas)
+    assert all(t["pourquoi"] and t["moment"] in ("matin", "midi", "soir") for t in taches[0])
+    # même tâche, même id : la liste est stable d'une lecture à l'autre
+    assert cl.get(f"/api/bassins/{b}/plan", headers=h).json()["contenu"]["taches"] == taches
+    # les apports du plan deviennent des tâches avec leur quantité
+    for j, c in enumerate(p["contenu"]["consignes"]):
+        if c.get("carbone_kg"):
+            t = {x["id"]: x for x in taches[j]}["apport-carbone_kg"]
+            assert t["quantite"] == pytest.approx(c["carbone_kg"]) and t["cles"] == ["carbone"]
+            break
+    # la journée porte les tâches du jour et la version
+    jr = cl.get(f"/api/bassins/{b}/jour/0", headers=h).json()
+    assert jr["taches"] == taches[0] and jr["plan"]["version"] == 1
+    assert cl.get(f"/api/bassins/{b}/jour/40", headers=h).json()["taches"] == []
+
+    # R08 : 304 si le téléphone a déjà ce plan prêt, le plan sinon
+    r = cl.get(f"/api/bassins/{b}/plan?depuis_version=1", headers=h)
+    assert r.status_code == 304 and r.content == b""
+    assert cl.get(f"/api/bassins/{b}/plan?depuis_version=0", headers=h).json()["plan"]["version"] == 1
+
+
+def test_version_augmente_a_chaque_nouveau_plan(db):
+    cl = _client()
+    h, b = _ferme(cl, "Ferme A", calculer=False)
+    with ferme._Db() as con:                                   # le premier calcul échoue
+        con.execute("UPDATE plans SET statut = 'echec', message = 'essai' WHERE bassin = ?", (b,))
+    assert cl.get(f"/api/bassins/{b}/plan?depuis_version=1", headers=h).status_code == 200
+    r = cl.post(f"/api/bassins/{b}/plan", headers=h)
+    assert r.status_code == 202 and r.json()["plan"]["version"] == 2
+    jobs.executer(int(ferme.plan_reference(b)["calcul_id"]))
+    assert cl.get(f"/api/bassins/{b}/plan?depuis_version=1", headers=h).status_code == 200
+    assert cl.get(f"/api/bassins/{b}/plan?depuis_version=2", headers=h).status_code == 304
+
+
+def test_taches_sans_plan_et_probiotique():
+    t = ferme.taches(0, None, 7)
+    assert [x["id"] for x in t] == ["mesures-matin", "pesee", "apport-probiotique", "releve-soir"]
+    assert "Tous les 7 jours" in t[2]["pourquoi"]
+    t = ferme.taches(1, {"aliment_kg": 6, "heures_repas": ["08:00", "12:30", "17:00"],
+                         "aliment_par_repas_kg": 2, "sel_kg": 1.5}, 7)
+    ids = {x["id"]: x for x in t}
+    assert [ids[f"repas-{h}"]["moment"] for h in ("08:00", "12:30", "17:00")] == ["matin", "midi", "soir"]
+    assert ids["apport-sel_kg"]["quantite"] == 1.5 and "pesee" not in ids
+    assert "apport-probiotique" not in ids
+
+
+# --------------------------------------------------------------------------- R03
+def test_journee_de_la_ferme(db):
+    cl = _client()
+    assert cl.get("/api/journee").status_code == 401
+    h, b = _ferme(cl, "Ferme A")
+    cl.post("/api/bassins", json={"nom": "B2", "mise_en_eau": date.today().isoformat(),
+                                  "duree_j": 30, "n_poissons": 1000, "volume_m3": 20}, headers=h)
+    _, autre = _ferme(cl, "Ferme B", calculer=False)
+    suivi.envoyer(b, "Vérifiez l'aérateur", par="conseiller")
+    r = cl.get("/api/journee", headers=h)
+    assert r.status_code == 200
+    d = r.json()
+    assert d["date"] == date.today().isoformat()
+    noms = {x["nom"]: x for x in d["bassins"]}
+    assert set(noms) == {"B1", "B2"} and autre not in {x["bassin"] for x in d["bassins"]}
+    assert noms["B1"]["journee"]["j"] == 3 and noms["B2"]["journee"]["j"] == 0
+    assert noms["B1"]["journee"]["taches"] and noms["B1"]["journee"]["messages"]
+
+
+# --------------------------------------------------------------------------- R04–R06, R09
+def test_journal_acces(db):
+    cl = _client()
+    lot = {"entrees": [{"uuid": "u1", "type": "mesure", "bassin": "x", "jour": 0,
+                        "corps": {"valeurs": {"o2": 5}}}]}
+    assert cl.post("/api/journal", json=lot).status_code == 401
+    h, b = _ferme(cl, "Ferme A", calculer=False)
+    h2, b2 = _ferme(cl, "Ferme B", calculer=False)
+    lot["entrees"][0]["bassin"] = b2                           # bassin d'une autre ferme
+    r = cl.post("/api/journal", json=lot, headers=h).json()
+    assert r == {"acceptees": [], "doublons": 0,
+                 "refusees": [{"uuid": "u1", "motif": "bassin inconnu"}]}
+    assert terrain.tableau(b2).empty
+
+
+def test_journal_nominal_idempotent_et_refus(db):
+    cl = _client()
+    h, b = _ferme(cl, "Ferme A", calculer=False)
+    mid = suivi.envoyer(b, "Purgez le décanteur", par="conseiller")
+    lot = {"entrees": [
+        {"uuid": "m1", "type": "mesure", "bassin": b, "jour": 3,
+         "corps": {"valeurs": {"o2": 4.2, "temp": 27}, "remarque": "eau claire"}},
+        {"uuid": "t1", "type": "tache", "bassin": b, "jour": 3,
+         "corps": {"tache": "repas-08:00", "etat": "fait"}},
+        {"uuid": "b1", "type": "bilan", "bassin": b, "jour": 3,
+         "corps": {"morts": 4, "observations": "poissons calmes"}},
+        {"uuid": "g1", "type": "message", "bassin": b,
+         "corps": {"message": mid, "statut": "fait", "reponse": "purgé"}},
+        # refus, chacun avec son motif
+        {"uuid": "x1", "type": "mesure", "bassin": b, "jour": 3, "corps": {"valeurs": {"o2": 99}}},
+        {"uuid": "x2", "type": "mesure", "bassin": "inconnu", "jour": 3,
+         "corps": {"valeurs": {"o2": 5}}},
+        {"uuid": "x3", "type": "mesure", "bassin": b, "jour": 90, "corps": {"valeurs": {"o2": 5}}},
+        {"uuid": "x4", "type": "tache", "bassin": b, "jour": 3, "corps": {"tache": "pesee",
+                                                                          "etat": "oublie"}},
+        {"uuid": "x5", "type": "photo", "bassin": b, "jour": 3, "corps": {}},
+        {"uuid": "x6", "type": "bilan", "bassin": b, "jour": 3, "corps": {}},
+        {"uuid": "x7", "type": "mesure", "bassin": b, "corps": {"valeurs": {"o2": 5}}},
+    ]}
+    r = cl.post("/api/journal", json=lot, headers=h)
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["acceptees"] == ["m1", "t1", "b1", "g1"] and d["doublons"] == 0
+    motifs = {x["uuid"]: x["motif"] for x in d["refusees"]}
+    assert set(motifs) == {"x1", "x2", "x3", "x4", "x5", "x6", "x7"}
+    assert "hors de la plage possible" in motifs["x1"]
+    assert motifs["x2"] == "bassin inconnu"
+    assert "hors du cycle" in motifs["x3"]
+    assert "état" in motifs["x4"] and "type inconnu" in motifs["x5"]
+    assert "bilan vide" in motifs["x6"] and "jour du cycle" in motifs["x7"]
+
+    # enregistrés là où le tableau de bord les lit (R09 : morts et observations du bilan)
+    ligne = terrain.tableau(b).iloc[0]
+    assert ligne["o2"] == 4.2 and ligne["morts"] == 4
+    assert ligne["remarque"] == "eau claire · Bilan du soir : poissons calmes"
+    assert suivi.messages(b)[0]["statut"] == "fait" and suivi.messages(b)[0]["reponse"] == "purgé"
+    assert [e["corps"]["tache"] for e in journal_mobile.entrees(b, type_="tache")] == ["repas-08:00"]
+
+    # R05 : même lot renvoyé = rien de nouveau, doublons comptés et acquittés
+    r2 = cl.post("/api/journal", json=lot, headers=h).json()
+    assert r2["acceptees"] == ["m1", "t1", "b1", "g1"] and r2["doublons"] == 4
+    assert len(r2["refusees"]) == 7
+    assert len(journal_mobile.entrees(b)) == 4
+    assert terrain.tableau(b).iloc[0]["remarque"] == "eau claire · Bilan du soir : poissons calmes"
+    # même uuid deux fois dans un lot : une seule fois enregistré
+    e = {"uuid": "d1", "type": "bilan", "bassin": b, "jour": 2, "corps": {"morts": 1}}
+    r3 = cl.post("/api/journal", json={"entrees": [e, e]}, headers=h).json()
+    assert r3 == {"acceptees": ["d1", "d1"], "doublons": 1, "refusees": []}
+    assert len(journal_mobile.entrees(b, type_="bilan")) == 2
+
+
+def test_journal_lot_trop_gros(db):
+    cl = _client()
+    h, b = _ferme(cl, "Ferme A", calculer=False)
+    e = [{"uuid": f"u{i}", "type": "tache", "bassin": b, "jour": 0,
+          "corps": {"tache": "pesee", "etat": "fait"}} for i in range(journal_mobile.LOT_MAX + 1)]
+    assert cl.post("/api/journal", json={"entrees": e}, headers=h).status_code == 422
+
+
+# --------------------------------------------------------------------------- R07
+def test_mesures_avec_seuils_et_source(db):
+    cl = _client()
+    assert cl.get("/api/mesures").status_code == 401
+    h, _ = _ferme(cl, "Ferme A", calculer=False)
+    m = {x["cle"]: x for x in cl.get("/api/mesures", headers=h).json()}
+    assert m["o2"]["seuil"] == {"bas": 3.0, "haut": None, "texte": "hypoxie (seuil du pilote)",
+                                "source": "pilote (advisor.PilotConfig)"}
+    assert m["ph"]["seuil"]["bas"] == 6.5 and m["ph"]["seuil"]["haut"] == 8.5
+    assert m["imhoff"]["seuil"]["source"] == "audit terrain"
+    assert "seuil" not in m["temp"]                             # pas de repère : pas de clé
+    assert set(terrain.SOURCES_REPERES) == set(terrain.REPERES) | {"ph"}

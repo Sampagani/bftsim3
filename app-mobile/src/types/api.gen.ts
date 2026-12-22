@@ -149,7 +149,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Plan */
+        /**
+         * Plan
+         * @description Plan de référence. Avec ``depuis_version`` : 304 sans corps si le téléphone a déjà ce
+         *     plan prêt (un plan prêt est figé : même version, même contenu).
+         */
         get: operations["plan_api_bassins__bassin__plan_get"];
         put?: never;
         /**
@@ -172,6 +176,47 @@ export interface paths {
         };
         /** Fiche Schema */
         get: operations["fiche_schema_api_fiche_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envoyer Journal
+         * @description Lot d'entrées du téléphone (mesure, tâche, bilan, message), idempotent par ``uuid`` :
+         *     chaque entrée est acceptée ou refusée seule, avec son motif.
+         */
+        post: operations["envoyer_journal_api_journal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Journee Ferme
+         * @description Journée du jour (jour du cycle de chacun) de tous les bassins de la ferme.
+         */
+        get: operations["journee_ferme_api_journee_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -212,7 +257,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Mesures Schema */
+        /**
+         * Mesures Schema
+         * @description Grandeurs saisissables, avec leur seuil d'alerte et sa source quand elles en ont un.
+         */
         get: operations["mesures_schema_api_mesures_get"];
         put?: never;
         post?: never;
@@ -375,6 +423,11 @@ export interface components {
             series: {
                 [key: string]: (number | null)[];
             };
+            /**
+             * Taches
+             * @default []
+             */
+            taches: components["schemas"]["Tache"][][];
             /** Unites */
             unites: {
                 [key: string]: [
@@ -394,6 +447,31 @@ export interface components {
         Deliaison: {
             /** Delie */
             delie: boolean;
+        };
+        /** EntreeJournal */
+        EntreeJournal: {
+            /**
+             * Bassin
+             * @default
+             */
+            bassin: string;
+            /** Corps */
+            corps?: {
+                [key: string]: unknown;
+            };
+            /** Jour */
+            jour?: number | null;
+            /** Type */
+            type: string;
+            /** Uuid */
+            uuid: string;
+        };
+        /** EntreeRefusee */
+        EntreeRefusee: {
+            /** Motif */
+            motif: string;
+            /** Uuid */
+            uuid: string;
         };
         /**
          * Fiche
@@ -463,6 +541,19 @@ export interface components {
             saisi: {
                 [key: string]: number | null;
             };
+            /**
+             * Taches
+             * @default []
+             */
+            taches: components["schemas"]["Tache"][];
+        };
+        /** JourneeBassin */
+        JourneeBassin: {
+            /** Bassin */
+            bassin: string;
+            journee: components["schemas"]["Journee"];
+            /** Nom */
+            nom: string;
         };
         /** JourneeEnregistree */
         JourneeEnregistree: {
@@ -499,11 +590,31 @@ export interface components {
             saisi: {
                 [key: string]: number | null;
             };
+            /**
+             * Taches
+             * @default []
+             */
+            taches: components["schemas"]["Tache"][];
+        };
+        /**
+         * JourneeFerme
+         * @description Journée du jour de tous les bassins de la ferme (``GET /api/journee``).
+         */
+        JourneeFerme: {
+            /** Bassins */
+            bassins: components["schemas"]["JourneeBassin"][];
+            /** Date */
+            date: string;
         };
         /** Liaison */
         Liaison: {
             /** Code */
             code: string;
+        };
+        /** LotJournal */
+        LotJournal: {
+            /** Entrees */
+            entrees: components["schemas"]["EntreeJournal"][];
         };
         /**
          * Message
@@ -546,7 +657,8 @@ export interface components {
         };
         /**
          * Mesure
-         * @description Grandeur saisissable (``terrain.MESURES``) : bornes toujours présentes.
+         * @description Grandeur saisissable (``terrain.MESURES``) : bornes toujours présentes ; ``seuil``
+         *     seulement pour les grandeurs qui ont un repère d'alerte.
          */
         Mesure: {
             /**
@@ -566,6 +678,7 @@ export interface components {
             mini: number;
             /** Pas */
             pas: number;
+            seuil?: components["schemas"]["SeuilMesure"] | null;
             /** Unite */
             unite: string;
         };
@@ -596,6 +709,8 @@ export interface components {
              * @enum {string}
              */
             statut: "calcul" | "pret" | "echec";
+            /** Version */
+            version?: number | null;
         };
         /**
          * PlanLigne
@@ -628,6 +743,8 @@ export interface components {
              * @enum {string}
              */
             statut: "calcul" | "pret" | "echec";
+            /** Version */
+            version?: number | null;
         };
         /** PlanResume */
         PlanResume: {
@@ -643,6 +760,8 @@ export interface components {
              * @enum {string}
              */
             statut: "calcul" | "pret" | "echec";
+            /** Version */
+            version?: number | null;
         };
         /** PlanStatut */
         PlanStatut: {
@@ -691,10 +810,24 @@ export interface components {
             haut?: number | null;
             /** Libelle */
             libelle: string;
+            /** Source */
+            source: string;
             /** Texte */
             texte: string;
             /** Unite */
             unite: string;
+        };
+        /**
+         * ReponseJournal
+         * @description Réponse à un lot du journal (``journal_mobile.recevoir``).
+         */
+        ReponseJournal: {
+            /** Acceptees */
+            acceptees: string[];
+            /** Doublons */
+            doublons: number;
+            /** Refusees */
+            refusees: components["schemas"]["EntreeRefusee"][];
         };
         /** ResumeBassin */
         ResumeBassin: {
@@ -747,6 +880,20 @@ export interface components {
             /** Etat */
             etat: string;
         };
+        /**
+         * SeuilMesure
+         * @description Seuil d'alerte d'une grandeur saisissable (sans libellé ni unité : ceux de la mesure).
+         */
+        SeuilMesure: {
+            /** Bas */
+            bas?: number | null;
+            /** Haut */
+            haut?: number | null;
+            /** Source */
+            source: string;
+            /** Texte */
+            texte: string;
+        };
         /** Suite */
         Suite: {
             /**
@@ -756,6 +903,36 @@ export interface components {
             reponse: string;
             /** Statut */
             statut: string;
+        };
+        /**
+         * Tache
+         * @description Tâche d'un jour (``ferme.taches``) : ``id`` stable, le même que dans l'app.
+         */
+        Tache: {
+            /** Cles */
+            cles: string[];
+            /** Heure */
+            heure?: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Moment
+             * @enum {string}
+             */
+            moment: "matin" | "midi" | "soir";
+            /** Pourquoi */
+            pourquoi: string;
+            /** Quantite */
+            quantite?: number | null;
+            /** Titre */
+            titre: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "mesures" | "repas" | "apport" | "releve";
+            /** Unite */
+            unite: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -1084,7 +1261,9 @@ export interface operations {
     };
     plan_api_bassins__bassin__plan_get: {
         parameters: {
-            query?: never;
+            query?: {
+                depuis_version?: number | null;
+            };
             header?: never;
             path: {
                 bassin: string;
@@ -1101,6 +1280,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Plan"];
                 };
+            };
+            /** @description plan prêt inchangé depuis `depuis_version` */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -1160,6 +1346,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChampFiche"][];
+                };
+            };
+        };
+    };
+    envoyer_journal_api_journal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LotJournal"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReponseJournal"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    journee_ferme_api_journee_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JourneeFerme"];
                 };
             };
         };
