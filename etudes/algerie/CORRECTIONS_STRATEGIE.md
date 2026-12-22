@@ -47,3 +47,14 @@ Ce document liste les corrections demandées le 22/12/2026 et leur état. Il est
   Stratégie B, 33 000 t ajoutées (7 000 → 40 000 t en 2030) : 424 DA/kg, 28,2 milliards de DA,
   biofloc = 3 691 fois le scénario. (Une version précédente de ce journal donnait 22,2 milliards
   et 2 908 fois : c'était un calcul sur 26 000 t, corrigé ici.)
+
+### 22/12/2026 : probiotique
+
+- Coût du probiotique : simulateur (`eco.probiotic_per_kg`, dose 3 g/m³ tous les 3 jours, compté
+  seulement si le probiotique est utilisé), tableau de bord (prix et dose) et page Stratégie
+  (0,18 kg/m³ par cycle, 1 500 DA/kg en hypothèse, soit environ 10 DA par kg de poisson).
+- Références ajoutées (REFERENCES.md, 18 à 21) : Zabidi 2021, méta-analyse 2024, dose, prix.
+- Présentation `presentation_gains_2030.html` (script `presentation_gains_2030.py`) : gains du
+  biofloc + probiotique face à la moyenne des 4 autres systèmes pour +33 000 t en 2030.
+- À noter : la page Stratégie compte le probiotique pour le biofloc même si le scénario choisi
+  n'en utilise pas (coût prudent).

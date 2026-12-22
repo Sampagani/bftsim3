@@ -175,3 +175,20 @@ def test_page_strategie_s_ouvre_et_recalcule(tmp_path, monkeypatch):
     assert not at.exception, at.exception
     assert any("Relizane" in x.value for x in [*at.warning, *at.info])
     assert not any(b.label == "Stratégie nationale" for b in at.button)
+
+
+def test_probiotique_compte_avec_son_prix():
+    from dataclasses import replace
+    from bftsim3.economics import compute_economics, run_from_config
+    from bftsim3.scenario import ScenarioConfig
+    cfg = ScenarioConfig(duration_d=6.0)
+    sans = compute_economics(run_from_config(cfg), cfg)
+    assert "probiotic" not in sans["costs"]
+    cfg = replace(cfg, bio=replace(cfg.bio, probiotic_cfu_ml=cfg.bio.probiotic_full_cfu_ml),
+                  eco=replace(cfg.eco, probiotic_per_kg=10.0))
+    avec = compute_economics(run_from_config(cfg), cfg)
+    kg = 2 * 3.0 * cfg.volume_m3 / 1000.0          # 6 jours, un apport tous les 3 jours
+    assert abs(avec["inputs"]["probiotic_kg"] - kg) < 1e-9
+    assert abs(avec["costs"]["probiotic"] - 10.0 * kg) < 1e-9
+    ligne = next(x for x in T.INTRANTS_DEFAUT if x["nom"] == "Probiotiques")
+    assert ligne["q"]["biofloc"] == 0.18 and ligne["prix"] > 0

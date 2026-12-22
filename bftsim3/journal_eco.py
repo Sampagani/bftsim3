@@ -24,7 +24,7 @@ PRIX_CONFIG: tuple[tuple[str, str], ...] = (
     ("water_per_m3", "Eau"))
 PRIX_OPTIONS: tuple[tuple[str, str], ...] = (
     ("fingerling_price", "Alevin"), ("fixed_cost_per_d", "Charges fixes et main-d'œuvre"))
-POSTES = {"feed": "Aliment", "carbon": "Carbone", "alk": "Bicarbonate", "salt": "Sel",
+POSTES = {"feed": "Aliment", "carbon": "Carbone", "alk": "Bicarbonate", "salt": "Sel", "probiotic": "Probiotique",
           "electricity": "Électricité", "water": "Eau", "fingerlings": "Alevins",
           "fixed_labor": "Charges fixes"}
 

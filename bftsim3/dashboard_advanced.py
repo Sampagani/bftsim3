@@ -655,6 +655,9 @@ def _widget_defaults(base: ScenarioConfig, saved: dict[str, Any] | None) -> dict
         "rice_bran_price": float(base.eco.rice_bran_per_kg),
         "alk_price": float(base.eco.alk_per_kg),
         "salt_price": float(base.eco.salt_per_kg),
+        "prob_price": float(base.eco.probiotic_per_kg),
+        "prob_g_m3": float(base.eco.probiotic_g_m3),
+        "prob_int_j": float(base.eco.probiotic_interval_j),
         "fing_price": _clamp(eco_o.get("fingerling_price") or 0.0, 0.0, 1000.0),
         "fixed_day": _clamp(eco_o.get("fixed_cost_per_d") or 0.0, 0.0, 1.0e7),
         "exch_on": base.exchange_no3_cible is not None,
@@ -751,7 +754,10 @@ def _build_params(v: dict[str, Any], yaml_path: str, base: ScenarioConfig) -> di
                     "wheat_flour_per_kg": float(v["wheat_flour_price"]),
                     "wheat_bran_per_kg": float(v["wheat_bran_price"]),
                     "rice_bran_per_kg": float(v["rice_bran_price"]),
-                    "alk_per_kg": float(v["alk_price"]), "salt_per_kg": float(v["salt_price"])},
+                    "alk_per_kg": float(v["alk_price"]), "salt_per_kg": float(v["salt_price"]),
+                    "probiotic_per_kg": float(v["prob_price"]),
+                    "probiotic_g_m3": float(v["prob_g_m3"]),
+                    "probiotic_interval_j": float(v["prob_int_j"])},
         },
         "engine_opts": {
             "solver_rtol": PRECISIONS[v["precision"]][0],
@@ -789,7 +795,7 @@ def _params_aliments(v: dict[str, Any], base: ScenarioConfig) -> dict[str, Any]:
 _CLES_EXPERTES = (
     "kla", "alpha", "alpha_tss", "cp_scale", "floc_cap", "ration_ft", "ne_on", "ed_inc", "exch_on", "exch_no3",
     "exch_int", "salt_on", "salt_ratio", "po4_on", "po4_min", "drain_on", "drain_mode",
-    "drain_load_ms", "drain_load_cod", "drain_int", "outages", "probiotic", "prob_prot", "prob_dig", "prob_stress",
+    "drain_load_ms", "drain_load_cod", "drain_int", "outages", "probiotic", "prob_prot", "prob_dig", "prob_stress", "prob_g_m3", "prob_int_j",
     "precision", "dt_max", "record", "pilot_on", "ff_min", "hypoxia", "uia_alert", "fcr_max",
 )
 
@@ -807,6 +813,7 @@ PRIX: tuple[tuple[str, str, str, float, float], ...] = (
     ("rice_bran_price", "Son de riz", "par kg", 2000.0, 0.01),
     ("alk_price", "Bicarbonate", "par kg", 2000.0, 0.01),
     ("salt_price", "Sel", "par kg", 2000.0, 0.01),
+    ("prob_price", "Probiotique", "par kg", 1.0e5, 0.01),
     ("kwh_price", "Électricité", "par kWh", 500.0, 0.01),
     ("water_price", "Eau", "par m³", 2000.0, 0.05),
     ("fixed_day", "Charges fixes et main-d'œuvre", "par jour", 1.0e7, 1.0),
@@ -1400,6 +1407,18 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                         "Protection contre le stress (%)", 0, 100, dv["prob_stress"], 5,
                         help="Part de la perte d'appétit (O₂ bas, NH₃, NO₂) et de la mortalité due "
                              "à l'O₂ bas et au NO₂ évitée par le probiotique. 30 % par défaut.")
+                    c1, c2 = st.columns(2)
+                    v["prob_g_m3"] = c1.number_input(
+                        "Dose de produit (g/m³)", 0.0, 100.0, float(dv["prob_g_m3"]), 0.1,
+                        help="Grammes de produit commercial par m³ d'eau à chaque apport. 3 g/m³ "
+                             "pour un produit à ~1e9 UFC/g (dose du fabricant dans un essai en "
+                             "bassins de 50 m³, 2025) ; 0,1 g/m³ pour un produit à 2,5e10 UFC/g "
+                             "(MDPI 2025). Sert au coût ; le prix au kg est avec les autres prix.")
+                    v["prob_int_j"] = c2.number_input(
+                        "Tous les (jours)", 1.0, 30.0, float(dv["prob_int_j"]), 1.0,
+                        help="Intervalle entre deux apports de produit. Coût = dose × volume × "
+                             "nombre d'apports × prix au kg, compté seulement si le probiotique "
+                             "est coché.")
                     v["prob_prot"] = st.slider(
                         "Protection NH₃ du probiotique (%)", 0, 100, dv["prob_prot"], 5,
                         help='Baisse de la mortalité due au NH₃ libre, à pleine dose. 65 % = '

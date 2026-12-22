@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biofloc + probiotique : ce que le pays gagne en 2030</title>
+<style>
+:root { --surface:#ffffff; --fond:#f4f7f6; --txt:#191919; --txt2:#5c6660; --bio:#257de0;
+  --aut:#b5bcb8; --accent:#0b6e4f; --alerte:#b54708; --lab:15rem; }
+* { box-sizing:border-box; }
+html { scroll-snap-type:y proximity; }
+body { margin:0; font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--txt);
+  background:var(--fond); }
+section { min-height:100vh; padding:7vh 7vw; scroll-snap-align:start; display:flex; flex-direction:column;
+  justify-content:center; border-bottom:1px solid #dfe5e2; background:var(--surface); }
+section:nth-child(even) { background:var(--fond); }
+h1 { font-size:clamp(2.2rem,5vw,3.8rem); line-height:1.1; margin:.2em 0; letter-spacing:-.02em; }
+h2 { font-size:clamp(1.6rem,3.2vw,2.4rem); margin:0 0 .4em; letter-spacing:-.01em; }
+.sur { text-transform:uppercase; letter-spacing:.14em; font-size:.8rem; color:var(--accent); font-weight:700; }
+.couv { background:linear-gradient(135deg,#0b3d2e 0%,#0b6e4f 55%,#257de0 130%) !important; color:#fff; }
+.couv .sur { color:#bfe8d8; } .couv p { color:#e6f4ee; max-width:46rem; font-size:1.15rem; }
+.couv .cible { display:inline-block; margin-top:1.4rem; padding:.6rem 1rem; border:1px solid #ffffff55;
+  border-radius:10px; font-size:1.05rem; }
+.lead { color:var(--txt2); max-width:52rem; font-size:1.08rem; }
+.tuiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(15rem,1fr)); gap:1rem; margin-top:1rem; }
+.tuile { background:var(--surface); border:1px solid #dfe5e2; border-radius:14px; padding:1.1rem 1.2rem; }
+section:nth-child(odd) .tuile { background:var(--fond); }
+.hero { font-size:2.3rem; font-weight:750; color:var(--accent); line-height:1.1; font-variant-numeric:tabular-nums; }
+.hero span { font-size:1rem; font-weight:600; margin-left:.35rem; color:var(--txt2); }
+.tuile p { margin:.4rem 0 0; color:var(--txt2); }
+.graph { margin:1.2rem 0 .6rem; max-width:60rem; }
+figcaption { font-weight:650; margin-bottom:.6rem; } figcaption small { font-weight:400; color:var(--txt2); }
+.barres { position:relative; padding-bottom:1.8rem; }
+.ligne { display:flex; align-items:center; height:2.1rem; cursor:default; }
+.ligne:hover .lab { color:var(--txt); font-weight:600; }
+.lab { width:var(--lab); flex:none; color:var(--txt2); font-size:.95rem; }
+.piste { position:relative; flex:1; height:100%; display:flex; align-items:center; }
+.barre { height:.9rem; border-radius:0 4px 4px 0; }
+.barre.bio { background:var(--bio); } .barre.aut { background:var(--aut); }
+.val { margin-left:.45rem; font-variant-numeric:tabular-nums; font-size:.92rem; }
+.moy { position:absolute; top:0; bottom:1.4rem; border-left:2px dashed var(--txt2); }
+.moy span { position:absolute; bottom:-1.5rem; left:-.2rem; white-space:nowrap; font-size:.82rem; color:var(--txt2); }
+.note { color:var(--txt2); font-size:.88rem; margin:.3rem 0 0; max-width:60rem; }
+.deux { max-width:60rem; }
+.carte { background:var(--surface); border-left:4px solid var(--accent); border-radius:8px; padding:.8rem 1rem;
+  margin:.6rem 0; max-width:60rem; }
+section:nth-child(odd) .carte { background:var(--fond); }
+.carte.alerte { border-left-color:var(--alerte); }
+.carte b { color:var(--txt); }
+table { border-collapse:collapse; margin-top:.8rem; max-width:60rem; width:100%; font-variant-numeric:tabular-nums; }
+th,td { text-align:left; padding:.45rem .6rem; border-bottom:1px solid #dfe5e2; }
+th { color:var(--txt2); font-weight:600; font-size:.9rem; }
+td.n, th.n { text-align:right; }
+ul.src li { margin:.3rem 0; color:var(--txt2); }
+#tip { position:fixed; pointer-events:none; background:#191919; color:#fff; padding:.35rem .6rem; border-radius:6px;
+  font-size:.85rem; opacity:0; transition:opacity .1s; z-index:9; }
+@media print { section { min-height:auto; page-break-after:always; } #tip { display:none; } }
+</style></head><body>
+
+<section class="couv">
+  <div class="sur">Stratégie nationale tilapia · horizon 2030</div>
+  <h1>Biofloc + probiotique :<br>ce que le pays gagne</h1>
+  <p>Produire les 33 000 tonnes qui manquent pour atteindre 40 000 t en 2030 :
+  comparaison du biofloc avec probiotique et de la moyenne des quatre autres systèmes (RAS aéré,
+  RAS non aéré, étang aéré, étang non aéré), avec les mêmes poissons et le même poids de vente.</p>
+  <div class="cible">7 000 t en 2023 → 40 000 t en 2030 : <b>+33 000 t/an</b></div>
+</section>
+
+<section>
+  <div class="sur">L'essentiel</div>
+  <h2>Chaque année, pour 33 000 t de plus</h2>
+  <div class="tuiles"><div class="tuile"><div class="hero">11 496<span>t</span></div><p>d'aliment économisées chaque année, soit 1,9 usines comme celle d'Aïn Oussara et 2,0 milliard(s) de DA</p></div><div class="tuile"><div class="hero">+10 172<span>t</span></div><p>de poisson en plus avec le même aliment que les autres systèmes</p></div><div class="tuile"><div class="hero">92<span>millions de m³</span></div><p>d'eau épargnés par an</p></div><div class="tuile"><div class="hero">2,4<span>millions</span></div><p>d'alevins en moins à produire, grâce à la survie</p></div><div class="tuile"><div class="hero">−37<span>%</span></div><p>d'azote rejeté (552 t de moins par an)</p></div><div class="tuile"><div class="hero">4,7<span>milliards de DA</span></div><p>de coût de production en moins par an (face à la moyenne des 4 autres)</p></div></div>
+  <p class="note">Gains = moyenne des 4 autres systèmes moins biofloc + probiotique, multipliés par
+  33 000 t. Le biofloc consomme en revanche plus d'électricité (voir « Ce que le biofloc
+  demande en plus »).</p>
+</section>
+
+<section>
+  <div class="sur">1 · Aliment</div>
+  <h2>Le même aliment donne 31 % de poisson en plus</h2>
+  <p class="lead">Le poisson broute le floc : une partie de l'azote rejeté redevient protéine. Il faut
+  1,13 kg d'aliment par kg de poisson en biofloc + probiotique, contre 1,48
+  en moyenne ailleurs.</p>
+  <figure class="graph"><figcaption>Aliment par kg de poisson vendu <small>(kg ; plus bas = mieux)</small></figcaption><div class="barres"><div class="ligne" data-tip="Biofloc sous serre : 1,13 kg"><span class="lab">Biofloc sous serre</span><span class="piste"><span class="barre bio" style="width:62.85%"></span><span class="val">1,13</span></span></div><div class="ligne" data-tip="RAS aéré : 1,36 kg"><span class="lab">RAS aéré</span><span class="piste"><span class="barre aut" style="width:75.68%"></span><span class="val">1,36</span></span></div><div class="ligne" data-tip="RAS non aéré : 1,47 kg"><span class="lab">RAS non aéré</span><span class="piste"><span class="barre aut" style="width:81.66%"></span><span class="val">1,47</span></span></div><div class="ligne" data-tip="Étang ou bassin agricole aéré : 1,48 kg"><span class="lab">Étang ou bassin agricole aéré</span><span class="piste"><span class="barre aut" style="width:82.26%"></span><span class="val">1,48</span></span></div><div class="ligne" data-tip="Étang non aéré : 1,61 kg"><span class="lab">Étang non aéré</span><span class="piste"><span class="barre aut" style="width:89.29%"></span><span class="val">1,61</span></span></div><div class="moy" style="left:calc(var(--lab) + (100% - var(--lab)) * 0.8222)"><span>moyenne des 4 autres : 1,48</span></div></div></figure>
+  <div class="carte">En 2030 : <b>11 496 t d'aliment économisées par an</b>
+  (1,9 usines de 6 000 t, 2,0 milliard(s) de DA à
+  170 DA/kg) — ou <b>10 172 t de poisson en plus</b> avec
+  l'aliment que les autres systèmes auraient consommé.</div>
+</section>
+
+<section>
+  <div class="sur">2 · Survie</div>
+  <h2>Moins de morts = plus de poids sur le marché</h2>
+  <p class="lead">Survie du scénario biofloc : 96,1 % ; moyenne publiée des autres
+  systèmes : 92,8 %.</p>
+  <figure class="graph"><figcaption>Survie du cycle <small>(% ; plus haut = mieux)</small></figcaption><div class="barres"><div class="ligne" data-tip="Biofloc sous serre : 96,1 %"><span class="lab">Biofloc sous serre</span><span class="piste"><span class="barre bio" style="width:89.29%"></span><span class="val">96,1</span></span></div><div class="ligne" data-tip="RAS aéré : 92,0 %"><span class="lab">RAS aéré</span><span class="piste"><span class="barre aut" style="width:85.43%"></span><span class="val">92,0</span></span></div><div class="ligne" data-tip="RAS non aéré : 92,0 %"><span class="lab">RAS non aéré</span><span class="piste"><span class="barre aut" style="width:85.43%"></span><span class="val">92,0</span></span></div><div class="ligne" data-tip="Étang ou bassin agricole aéré : 95,0 %"><span class="lab">Étang ou bassin agricole aéré</span><span class="piste"><span class="barre aut" style="width:88.22%"></span><span class="val">95,0</span></span></div><div class="ligne" data-tip="Étang non aéré : 92,0 %"><span class="lab">Étang non aéré</span><span class="piste"><span class="barre aut" style="width:85.43%"></span><span class="val">92,0</span></span></div><div class="moy" style="left:calc(var(--lab) + (100% - var(--lab)) * 0.8613)"><span>moyenne des 4 autres : 92,8</span></div></div></figure>
+  <div class="carte">Pour 33 000 t : <b>2,5 millions de poissons morts</b>
+  en biofloc contre 5,0 millions en moyenne ailleurs. Soit
+  <b>2,4 millions d'alevins en moins</b> à produire, ou, avec les mêmes alevins,
+  <b>+1 209 t vendues</b>.</div>
+</section>
+
+<section>
+  <div class="sur">3 · Eau</div>
+  <h2>41 litres par kg, contre 2 826 en moyenne</h2>
+  <p class="lead">Le biofloc ne renouvelle presque pas son eau : il la traite sur place. Les étangs
+  perdent par évaporation et infiltration ; le RAS rejette une part de son volume chaque jour.</p>
+  <figure class="graph"><figcaption>Eau consommée par kg de poisson <small>(litres ; plus bas = mieux)</small></figcaption><div class="barres"><div class="ligne" data-tip="Biofloc sous serre : 41 litres"><span class="lab">Biofloc sous serre</span><span class="piste"><span class="barre bio" style="width:0.60%"></span><span class="val">41</span></span></div><div class="ligne" data-tip="RAS aéré : 270 litres"><span class="lab">RAS aéré</span><span class="piste"><span class="barre aut" style="width:3.33%"></span><span class="val">270</span></span></div><div class="ligne" data-tip="RAS non aéré : 667 litres"><span class="lab">RAS non aéré</span><span class="piste"><span class="barre aut" style="width:8.21%"></span><span class="val">667</span></span></div><div class="ligne" data-tip="Étang ou bassin agricole aéré : 3 119 litres"><span class="lab">Étang ou bassin agricole aéré</span><span class="piste"><span class="barre aut" style="width:38.43%"></span><span class="val">3 119</span></span></div><div class="ligne" data-tip="Étang non aéré : 7 246 litres"><span class="lab">Étang non aéré</span><span class="piste"><span class="barre aut" style="width:89.29%"></span><span class="val">7 246</span></span></div><div class="moy" style="left:calc(var(--lab) + (100% - var(--lab)) * 0.3482)"><span>moyenne des 4 autres : 2 826</span></div></div></figure>
+  <div class="carte">En 2030 : <b>92 millions de m³ d'eau épargnés par an</b>, dans un
+  pays où l'eau est la première contrainte.</div>
+</section>
+
+<section>
+  <div class="sur">4 · Rejets et déjections</div>
+  <h2>552 t d'azote de moins dans l'environnement</h2>
+  <p class="lead">Moins d'aliment par kg, donc moins d'azote et de fèces. En biofloc, l'azote restant
+  est capté par les bactéries, et les boues récupérées peuvent fertiliser les cultures.</p>
+  <figure class="graph"><figcaption>Azote rejeté par kg de poisson <small>(g N ; plus bas = mieux)</small></figcaption><div class="barres"><div class="ligne" data-tip="Biofloc sous serre : 28 g N"><span class="lab">Biofloc sous serre</span><span class="piste"><span class="barre bio" style="width:49.39%"></span><span class="val">28</span></span></div><div class="ligne" data-tip="RAS aéré : 39 g N"><span class="lab">RAS aéré</span><span class="piste"><span class="barre aut" style="width:68.75%"></span><span class="val">39</span></span></div><div class="ligne" data-tip="RAS non aéré : 44 g N"><span class="lab">RAS non aéré</span><span class="piste"><span class="barre aut" style="width:77.78%"></span><span class="val">44</span></span></div><div class="ligne" data-tip="Étang ou bassin agricole aéré : 45 g N"><span class="lab">Étang ou bassin agricole aéré</span><span class="piste"><span class="barre aut" style="width:78.69%"></span><span class="val">45</span></span></div><div class="ligne" data-tip="Étang non aéré : 51 g N"><span class="lab">Étang non aéré</span><span class="piste"><span class="barre aut" style="width:89.29%"></span><span class="val">51</span></span></div><div class="moy" style="left:calc(var(--lab) + (100% - var(--lab)) * 0.7863)"><span>moyenne des 4 autres : 45</span></div></div><p class=note>Estimation : aliment à 30 % de protéines (4,8 % d'azote), tilapia entier à 2,6 % d'azote. Fèces : 25 % de la matière sèche de l'aliment non digérée.</p></figure>
+  <table><tr><th>Par an, pour 33 000 t</th><th class="n">Biofloc + probiotique</th>
+  <th class="n">Moyenne des autres</th><th class="n">Gain</th></tr>
+  <tr><td>Azote rejeté</td><td class="n">932 t</td><td class="n">1 484 t</td>
+  <td class="n">−552 t</td></tr>
+  <tr><td>Fèces (matière sèche)</td><td class="n">8 392 t</td>
+  <td class="n">10 979 t</td><td class="n">−2 587 t</td></tr></table>
+</section>
+
+<section>
+  <div class="sur">5 · Probiotique</div>
+  <h2>Ce que le probiotique ajoute au biofloc</h2>
+  <div class="carte"><b>Digestion</b> : enzymes digestives plus actives, meilleure efficacité de
+  l'aliment (Bacillus subtilis chez l'alevin, PMC12071117). Indice de conversion 0,92 → 0,76 en biofloc
+  avec probiotique (Zabidi et al. 2021). Méta-analyse de 67 études : indice nettement plus bas.</div>
+  <div class="carte"><b>Qualité de l'eau</b> : ammonium 2,97 → 2,60 mg/L et nitrite 1,45 → 0,84 mg/L
+  (Zabidi et al. 2021) ; nitrite d'environ 12,8 à 6,3 mg/L (MDPI 2025).</div>
+  <div class="carte"><b>Stress et mortalité</b> : cortisol plus bas après un stress de transport
+  (PMC11018433) ; mortalité au choc d'ammoniac de 25 % à 8,75 % (Liao et al. 2023) ; survie après
+  streptococcose 40 % sans protection → 83 % en biofloc + probiotique (Zabidi et al. 2021).</div>
+  <div class="carte alerte"><b>Prudence</b> : hors maladie, la survie n'augmente pas nettement
+  (méta-analyse 2024) ; un essai à forte densité en biofloc n'a pas trouvé de gain de croissance
+  (Oliveira et al. 2025). Le simulateur garde donc des effets prudents : digestion +4 %, stress −30 %,
+  mortalité due au NH₃ −65 %.</div>
+  <table><tr><th>Simulateur, bassin de 100 m³, 180 j</th><th class="n">Biofloc seul</th>
+  <th class="n">+ probiotique</th></tr>
+  <tr><td>Poids final</td><td class="n">498 g</td><td class="n">519 g</td></tr>
+  <tr><td>Aliment par kg récolté</td><td class="n">1,15</td><td class="n">1,13</td></tr>
+  <tr><td>Récolte</td><td class="n">référence</td><td class="n">+4,2 %</td></tr></table>
+  <p class="note">À l'échelle de 2030 : +1 386 t avec les mêmes bassins. Coût du produit :
+  213 t/an, 319 millions de DA (hypothèse 1 500 DA/kg, soit
+  9,7 DA par kg de poisson). Dans ce scénario calme, le gain de poids paie à peine le produit :
+  le probiotique est surtout une <b>assurance</b> contre le stress et les maladies.</p>
+</section>
+
+<section>
+  <div class="sur">6 · Médicaments</div>
+  <h2>Moins de maladies, moins d'antibiotiques</h2>
+  <p class="lead">Les probiotiques sont présentés comme une alternative aux antibiotiques (Zabidi et al.
+  2021). Dans leur essai, 83 % des poissons survivent à une streptococcose en biofloc + probiotique,
+  contre 40 % sans protection, avec moins de lésions des branchies, du foie et des reins.</p>
+  <div class="carte alerte">Aucune source trouvée ne chiffre les médicaments économisés par kg de
+  poisson. Ce gain n'est donc pas mis en dinars ici : il faudrait les relevés vétérinaires des fermes
+  algériennes (traitements, pertes lors des épisodes de maladie).</div>
+</section>
+
+<section>
+  <div class="sur">7 · Coût</div>
+  <h2>365 DA/kg, contre 507 DA/kg en moyenne</h2>
+  <figure class="graph"><figcaption>Coût de production par kg (page Stratégie, prix par défaut) <small>(DA/kg ; plus bas = mieux)</small></figcaption><div class="barres"><div class="ligne" data-tip="Biofloc sous serre : 365 DA/kg"><span class="lab">Biofloc sous serre</span><span class="piste"><span class="barre bio" style="width:44.21%"></span><span class="val">365</span></span></div><div class="ligne" data-tip="RAS aéré : 400 DA/kg"><span class="lab">RAS aéré</span><span class="piste"><span class="barre aut" style="width:48.54%"></span><span class="val">400</span></span></div><div class="ligne" data-tip="RAS non aéré : 419 DA/kg"><span class="lab">RAS non aéré</span><span class="piste"><span class="barre aut" style="width:50.84%"></span><span class="val">419</span></span></div><div class="ligne" data-tip="Étang ou bassin agricole aéré : 470 DA/kg"><span class="lab">Étang ou bassin agricole aéré</span><span class="piste"><span class="barre aut" style="width:57.05%"></span><span class="val">470</span></span></div><div class="ligne" data-tip="Étang non aéré : 736 DA/kg"><span class="lab">Étang non aéré</span><span class="piste"><span class="barre aut" style="width:89.29%"></span><span class="val">736</span></span></div><div class="moy" style="left:calc(var(--lab) + (100% - var(--lab)) * 0.6143)"><span>moyenne des 4 autres : 507</span></div></div><p class=note>Comprend aliment, électricité, alevins, bicarbonate, probiotique, remboursement de l'investissement, entretien et main-d'œuvre.</p></figure>
+  <div class="carte">En 2030 : <b>4,7 milliards de DA par an</b> face à la
+  moyenne des 4 autres ; <b>1,2 milliard(s)</b> face au meilleur d'entre
+  eux (RAS aéré).</div>
+</section>
+
+<section>
+  <div class="sur">8 · Ce que le biofloc demande en plus</div>
+  <h2>Plus d'électricité, plus de savoir-faire</h2>
+  <figure class="graph"><figcaption>Électricité par kg de poisson <small>(kWh ; plus bas = mieux)</small></figcaption><div class="barres"><div class="ligne" data-tip="Biofloc sous serre : 5,33 kWh"><span class="lab">Biofloc sous serre</span><span class="piste"><span class="barre bio" style="width:89.29%"></span><span class="val">5,33</span></span></div><div class="ligne" data-tip="RAS aéré : 2,12 kWh"><span class="lab">RAS aéré</span><span class="piste"><span class="barre aut" style="width:35.52%"></span><span class="val">2,12</span></span></div><div class="ligne" data-tip="RAS non aéré : 1,68 kWh"><span class="lab">RAS non aéré</span><span class="piste"><span class="barre aut" style="width:28.08%"></span><span class="val">1,68</span></span></div><div class="ligne" data-tip="Étang ou bassin agricole aéré : 0,26 kWh"><span class="lab">Étang ou bassin agricole aéré</span><span class="piste"><span class="barre aut" style="width:4.42%"></span><span class="val">0,26</span></span></div><div class="ligne" data-tip="Étang non aéré : 0,15 kWh"><span class="lab">Étang non aéré</span><span class="piste"><span class="barre aut" style="width:2.55%"></span><span class="val">0,15</span></span></div><div class="moy" style="left:calc(var(--lab) + (100% - var(--lab)) * 0.1764)"><span>moyenne des 4 autres : 1,05</span></div></div></figure>
+  <div class="carte alerte"><b>+141 GWh par an</b> en 2030 par rapport à la moyenne
+  des autres systèmes : l'aération tourne jour et nuit. Il faut un réseau fiable et un groupe électrogène :
+  une panne d'aération de quelques heures peut tuer le bassin.</div>
+  <div class="carte alerte"><b>Savoir-faire</b> : suivre l'oxygène, le TAN, le nitrite, le volume de
+  floc et le pH chaque jour ; ajouter bicarbonate et carbone au besoin. Former des techniciens fait partie
+  du plan.</div>
+</section>
+
+<section>
+  <div class="sur">Sources et limites</div>
+  <h2>D'où viennent ces chiffres</h2>
+  <ul class="src"><li><b>Scénario du simulateur</b> : bassin de 100 m³, 180 jours, carbone au besoin, probiotique entretenu</li><li><b>RAS et étangs</b> : indices de conversion publiés et formules de la page Stratégie (systemes.py)</li><li><b>Probiotique</b> : Zabidi et al. 2021, Animals 11:3514 ; méta-analyse de 67 études, Aquaculture International 2024 ; Liao et al. 2023, Animal Nutrition 15:375 ; MDPI 2025 ; voir REFERENCES.md</li><li><b>Objectif</b> : 40 000 t de tilapia en 2030 (ministre, oct. 2024), 7 000 t produites en 2023</li></ul>
+  <div class="carte alerte">Le biofloc est un scénario simulé (un bassin de 100 m³, sans incident) ; les
+  autres systèmes reposent sur des valeurs publiées centrales. La moyenne des 4 autres pèse autant
+  l'étang non aéré que le RAS aéré. Médicaments et maladies ne sont pas chiffrés. Le prix du
+  probiotique est une hypothèse. À confirmer par un pilote en Algérie avant de généraliser.</div>
+</section>
+
+<div id="tip"></div>
+<script>
+const tip = document.getElementById('tip');
+document.querySelectorAll('[data-tip]').forEach(el => {
+  el.addEventListener('mousemove', e => { tip.textContent = el.dataset.tip; tip.style.opacity = 1;
+    tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; });
+  el.addEventListener('mouseleave', () => tip.style.opacity = 0);
+});
+</script>
+</body></html>

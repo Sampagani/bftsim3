@@ -81,6 +81,13 @@ class EcoParams:
     water_per_m3: float = 0.30
     sae_kgO2_kWh: float = 1.60
     salt_per_kg: float = 0.20
+    # Probiotique (produit commercial) : prix au kg, dose de produit et intervalle entre deux
+    # apports. Compté seulement si le scénario utilise un probiotique. Dose par défaut : 3 g/m³
+    # tous les 3 jours d'un produit à ~1e9 UFC/g, selon le fabricant (essai en bassins de 50 m³,
+    # Aquaculture Science and Management 2025, doi 10.1186/s44365-025-00008-4). Prix : à saisir.
+    probiotic_per_kg: float = 0.0
+    probiotic_g_m3: float = 3.0
+    probiotic_interval_j: float = 3.0
 
 
 @dataclass

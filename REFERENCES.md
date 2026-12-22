@@ -168,6 +168,30 @@ prudentes et réglables.
     - Mortalité au challenge NH₃ aigu de 25 % à 8,75 % à la dose efficace : protection NH₃ de
       65 %.
 
+18. **Zabidi et al. (2021), Animals 11(12):3514, doi 10.3390/ani11123514**, tilapia rouge en
+    biofloc avec ou sans probiotique (lu en entier jusqu'aux résultats) :
+    <https://pmc.ncbi.nlm.nih.gov/articles/PMC8697905/>
+    - Indice de conversion : eau claire 1,39 ; biofloc 0,92 ; biofloc + probiotique multisouche 0,76.
+    - NH4-N 3,8 / 2,97 / 2,60 mg/L et NO2-N 2,0 / 1,45 / 0,84 mg/L (eau claire / biofloc /
+      biofloc + probiotique).
+    - Survie après une infection à *Streptococcus agalactiae* : 40 % sans protection, 83 % en
+      biofloc + probiotique (5 jours). Survie hors infection non différente (84 à 91 %).
+    - Petits aquariums de 6 L, 4 semaines, alevins : effet réel mais à confirmer à l'échelle d'une
+      ferme.
+19. **Méta-analyse de 67 études chez le tilapia (Aquaculture International 2024,
+    doi 10.1007/s10499-024-01404-8)**, résumé seulement : indice de conversion nettement plus bas
+    avec probiotique ; survie hors maladie pas nettement plus haute ; survie après infection plus
+    haute.
+20. **Dose de produit** : 3 g/m³ tous les 3 jours d'un produit à ~1e9 UFC/g, selon le fabricant,
+    en bassins de biofloc de 50 m³ (Aquaculture Science and Management 2025,
+    doi 10.1186/s44365-025-00008-4) ; 0,1 g/m³ conseillé pour un produit à 2,5e10 UFC/g
+    (MDPI 2025, source 16). Valeurs par défaut du coût du probiotique (`eco.probiotic_g_m3`,
+    `eco.probiotic_interval_j`).
+21. **Prix** : produits à 1e9 UFC/g affichés 200 à 710 roupies le kg chez des fournisseurs
+    indiens (annonces IndiaMART, décembre 2026), soit environ 3 à 8 dollars ; prix rendu en
+    Algérie inconnu. La page Stratégie prend 1 500 DA/kg comme hypothèse, à remplacer par un
+    devis.
+
 ## Ce que ces sources ne disent pas
 
 - **« Une fois par semaine »** : aucune des sources trouvées n'en fait une règle. C'est

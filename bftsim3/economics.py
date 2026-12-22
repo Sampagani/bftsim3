@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from dataclasses import replace
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
@@ -62,6 +64,13 @@ def compute_economics(
     water_m3 = float(u.get("water_m3", 0.0))
     salt_kg = float(u.get("salt_added_kg", 0.0))
 
+    # Probiotique : produit apporté tous les probiotic_interval_j jours, au volume du bassin.
+    bio = cfg.bio
+    prob_on = bio.probiotic_interval_d > 0.0 or bio.probiotic_cfu_ml > bio.probiotic_ref_cfu
+    dur_j = float(res.t[-1] - res.t[0]) if len(res.t) > 0 else float(cfg.duration_d)
+    n_apports = math.ceil(dur_j / max(1e-9, float(eco.probiotic_interval_j)) - 1e-9) if prob_on else 0
+    probiotic_kg = n_apports * float(eco.probiotic_g_m3) * float(cfg.volume_m3) / 1000.0
+
     harvest_kg = float(res.fish_stats.get("biomass_kg", 0.0))
     revenue = harvest_kg * eco.fish_per_kg
     costs: dict[str, float] = {
@@ -71,6 +80,8 @@ def compute_economics(
         "electricity": kwh_aer * eco.kwh,
         "water": water_m3 * eco.water_per_m3,
     }
+    if probiotic_kg > 0.0:
+        costs["probiotic"] = probiotic_kg * float(eco.probiotic_per_kg)
     if salt_kg > 0.0:
         costs["salt"] = salt_kg * float(getattr(eco, "salt_per_kg", salt_per_kg))
     if fingerling_price > 0.0 and cfg.n_fish > 0.0:
@@ -97,6 +108,7 @@ def compute_economics(
             "carbon_unit_price": carbon_price,
             "alk_kg": alk_kg,
             "salt_kg": salt_kg,
+            "probiotic_kg": probiotic_kg,
             "electricity_kwh": kwh_aer,
             "water_m3": water_m3,
             "purged_ms_kg": float(u.get("purged_ms_kg", 0.0)),

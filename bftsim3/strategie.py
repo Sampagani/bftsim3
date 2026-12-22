@@ -191,8 +191,14 @@ INTRANTS_DEFAUT: list[dict[str, Any]] = [
     {"nom": "Chauffage d'hiver (énergie)", "unite": "kWh", "prix": 4.68, "base": "par_m3_cycle", "q": _q(),
      "statut": "à renseigner", "source": "Biofloc sous serre : kWh (ou équivalent gaz) par m³ et par cycle, "
      "selon la région et la saison ; non compté dans l'électricité du simulateur (aération seule)"},
-    {"nom": "Probiotiques", "unite": "kg", "prix": 0.0, "base": "par_m3_cycle", "q": _q(),
-     "statut": "à renseigner", "source": "Dose et prix du fournisseur"},
+    {"nom": "Probiotiques", "unite": "kg", "prix": 1500.0, "base": "par_m3_cycle", "q": _q(biofloc=0.18),
+     "statut": "hypothèse",
+     "source": "Biofloc : 3 g de produit (~1e9 UFC/g) par m³ tous les 3 jours, dose du fabricant suivie dans un "
+               "essai en bassins de 50 m³ (Aquaculture Science and Management 2025), soit 0,18 kg/m³ pour "
+               "180 jours ; les produits plus concentrés (2,5e10 UFC/g) s'emploient à 0,1 g/m³ (MDPI 2025). "
+               "Prix : hypothèse de 1 500 DA/kg rendu ferme (produit à 1e9 UFC/g affiché 200 à 710 roupies "
+               "le kg chez des fournisseurs indiens en 2026, soit 3 à 8 dollars, plus transport et taxes) ; "
+               "remplacer par le devis du fournisseur"},
     {"nom": "Oxygène pur", "unite": "kg", "prix": 0.0, "base": "par_kg_aliment", "q": _q(),
      "statut": "à renseigner", "source": "Seulement si l'élevage en utilise (RAS à forte densité)"},
     {"nom": "Sel", "unite": "kg", "prix": 0.0, "base": "par_m3_cycle", "q": _q(),
