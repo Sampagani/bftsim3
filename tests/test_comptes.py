@@ -61,6 +61,16 @@ def test_couper_un_compte(client):
     assert [x["actif"] for x in comptes.comptes()] == [0]
 
 
+def test_delier_depuis_l_app(client):
+    c, code_a, _ = client
+    c.post("/api/lier", json={"code": code_a}, headers=_h(JETON))
+    r = c.delete("/api/lier", headers=_h(JETON))
+    assert r.status_code == 200 and r.json() == {"delie": True}
+    assert c.get("/api/moi", headers=_h(JETON)).status_code == 403
+    assert c.delete("/api/lier", headers=_h(AUTRE)).json() == {"delie": False}
+    assert c.delete("/api/lier", headers=_h(code_a)).status_code == 401   # un code n'est pas un compte
+
+
 def test_sans_supabase_le_jeton_est_refuse(tmp_path, monkeypatch):
     monkeypatch.delenv("SUPABASE_URL", raising=False)
     assert comptes.actif() is False

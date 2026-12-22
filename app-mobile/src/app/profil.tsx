@@ -6,22 +6,27 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 
+import { messageErreur } from '@/lib/erreurs';
 import { lireNombre } from '@/lib/format';
+import { numeroLisible } from '@/lib/telephone';
 import { adresseDe, fx, usePositionAuto } from '@/position';
 import { useSession } from '@/session';
 import {
   adressesPhotos, avecDelai, envoyerPhoto, FermeInfo, lireFerme, lireProfil, modifierFerme, modifierProfil,
-  moiGoogle, numeroLisible, photosDeFerme, Profil, supprimerPhoto,
+  moiGoogle, photosDeFerme, Profil, Role, ROLES, supprimerPhoto,
 } from '@/supabase';
 import { texte } from '@/theme';
-import { Button, Card, Chargement, Discret, Field, Info, Section, StatusChip, T, Toast, Urgence, Vigilance } from '@/ui/composants';
+import { Button, Card, Chargement, Choix, Confirmer, Discret, Field, Info, Section, StatusChip, T, Toast, Urgence, Vigilance } from '@/ui/composants';
 import { Carte, Point } from '@/ui/carte';
 import { Ecran } from '@/ui/ecran';
 import { CartePosition } from '@/ui/position';
+import { ConfirmerSortie } from '@/ui/sortie';
 import * as I from '@/ui/icones';
 import { useCouleurs } from '@/ui/theme';
 
 type Retour = { genre: 'ok' | 'erreur'; texte: string } | null;
+
+const CHOIX_ROLES: [Exclude<Role, 'admin'>, string][] = [['eleveur', ROLES.eleveur], ['technicien', ROLES.technicien], ['chercheur', ROLES.chercheur]];
 
 async function choisirImage(source: 'camera' | 'galerie'): Promise<ImagePicker.ImagePickerAsset | null> {
   if (source === 'camera') {
@@ -35,7 +40,8 @@ async function choisirImage(source: 'camera' | 'galerie'): Promise<ImagePicker.I
 
 export default function ProfilEcran() {
   const c = useCouleurs();
-  const { cfg, deconnecter } = useSession();
+  const { cfg, deconnecter, attente, role, choisirRole, supprimerCompte } = useSession();
+  const [dialogue, setDialogue] = useState<'sortie' | 'suppression' | null>(null);
   const [email, setEmail] = useState('');
   const [profil, setProfil] = useState<Profil | null>(null);
   const [ferme, setFerme] = useState<FermeInfo | null>(null);
@@ -88,7 +94,7 @@ export default function ProfilEcran() {
       if (pr?.photo_chemin) setAvatar((await adressesPhotos('avatars', [pr.photo_chemin]))[pr.photo_chemin] ?? null);
       else setAvatar(pr?.photo_google ?? null);
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : 'Pas de réseau : le profil ne peut pas être chargé.');
+      setErreur(messageErreur(e));
     } finally {
       setCharge(true);
     }
@@ -108,7 +114,7 @@ export default function ProfilEcran() {
       const t = await avecDelai(action(), 60000);
       if (t) setRetour({ genre: 'ok', texte: t });
     } catch (e) {
-      setRetour({ genre: 'erreur', texte: e instanceof Error ? e.message : String(e) });
+      setRetour({ genre: 'erreur', texte: messageErreur(e) });
     } finally {
       setOccupe(null);
     }
@@ -201,6 +207,7 @@ export default function ProfilEcran() {
               <Discret>{email}</Discret>
               <Discret>{ferme ? ferme.nom : 'Ferme non encore enregistrée dans Supabase'}</Discret>
             </View>
+            <StatusChip etat="stable">{ROLES[role]}</StatusChip>
           </Card>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Button style={{ flex: 1 }} genre="secondaire" titre="Photographier" icone={<I.Appareil couleur={c.onSurface} taille={18} />} onPress={() => changerAvatar('camera')} chargement={occupe === 'avatar'} />
@@ -225,6 +232,25 @@ export default function ProfilEcran() {
             </View>
           </Card>
           <Button titre="Enregistrer le profil" onPress={enregistrerProfil} chargement={occupe === 'profil'} />
+
+          <Section>Mon rôle</Section>
+          <Card style={{ gap: 12 }}>
+            {role === 'admin' ? (
+              <T>Administrateur : ce rôle est donné par le responsable du projet.</T>
+            ) : (
+              <Choix
+                libelle="Je suis"
+                options={CHOIX_ROLES}
+                valeur={role}
+                testID="profil-role"
+                onChange={(k) => faire('role', async () => {
+                  await choisirRole(k as Exclude<Role, 'admin'>);
+                  return `Rôle enregistré : ${ROLES[k as Role]}.`;
+                })}
+              />
+            )}
+            <Discret>Le rôle chercheur ouvre les outils de recherche. Il ne donne accès aux données d’une ferme qu’avec l’accord de cette ferme.</Discret>
+          </Card>
 
           <Section>Ma position</Section>
           <CartePosition {...pos} enregistree={profil?.position_lat != null && profil.position_lng != null ? { lat: profil.position_lat, lng: profil.position_lng } : null} />
@@ -282,17 +308,40 @@ export default function ProfilEcran() {
             </Vigilance>
           )}
 
+          <Section>Compte</Section>
           <Button
-            genre="tertiaire"
+            testID="profil-sortie"
+            genre="secondaire"
             titre="Se déconnecter"
-            icone={<I.Sortie couleur={c.secondary} taille={18} />}
-            onPress={async () => {
-              await deconnecter();
-              router.replace('/connexion');
-            }}
+            icone={<I.Sortie couleur={c.onSurface} taille={18} />}
+            onPress={() => setDialogue('sortie')}
           />
+          <Button testID="profil-supprimer" genre="tertiaire" titre="Supprimer mon compte" icone={<I.Poubelle couleur={c.secondary} taille={18} />} onPress={() => setDialogue('suppression')} />
         </>
       ) : null}
+      <ConfirmerSortie
+        visible={dialogue === 'sortie'}
+        attente={attente.length}
+        google
+        onAnnuler={() => setDialogue(null)}
+        onConfirmer={async () => {
+          setDialogue(null);
+          await deconnecter();
+        }}
+      />
+      <Confirmer
+        visible={dialogue === 'suppression'}
+        titre="Supprimer votre compte ?"
+        confirmer="Supprimer définitivement"
+        danger
+        chargement={occupe === 'suppression'}
+        testID="suppression"
+        onAnnuler={() => setDialogue(null)}
+        onConfirmer={() => faire('suppression', async () => {
+          await supprimerCompte();
+        }).finally(() => setDialogue(null))}>
+        {`Votre profil, votre téléphone, votre photo et votre lien avec la ferme seront effacés. Les bassins, les mesures et les photos de la ferme restent à la ferme.${attente.length ? ` ${attente.length} saisie(s) pas encore envoyée(s) seront perdues.` : ''} Cette action ne peut pas être annulée.`}
+      </Confirmer>
     </Ecran>
   );
 }

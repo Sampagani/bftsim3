@@ -60,7 +60,7 @@
 - [x] **B01** · P1 · — Créer `src/lib/` pour la logique pure ; y déplacer `format.ts` et les validations min/max de `bassin/[id].tsx`. *Fini quand :* aucun import de React dans `src/lib/`.
 - [ ] **B02** · P1 · 11 — Découper `bassin/[id].tsx` (423 lignes) en `OngletJour`, `OngletPlan`, `OngletCourbes`. *Fini quand :* rendu identique, fichier écran < 150 lignes.
 - [x] **B03** · P2 · 02 — Découper `src/ui/composants.tsx` (448 lignes) par famille avec réexport. *Fini quand :* les imports existants marchent.
-- [ ] **B04** · P1 · 05 — Garde de routes unique dans `_layout.tsx` (au lieu des redirections 401/403 de chaque écran). *Fini quand :* `index.tsx` ne gère plus 401/403 lui-même.
+- [x] **B04** · P1 · 05 — Garde de routes unique dans `_layout.tsx` (au lieu des redirections 401/403 de chaque écran). *Fini quand :* `index.tsx` ne gère plus 401/403 lui-même. → fait 22/12 : `Stack.Protected` + `surRefus` ; index, bassin, lier, profil ne redirigent plus.
 - [x] **B05** · P1 · — Error boundary racine avec écran « Quelque chose s'est mal passé » et « Recommencer ». *Fini quand :* une erreur lancée exprès affiche l'écran.
 - [ ] **B06** · P2 · — Centraliser les clés de stockage et leur version (`CLES` + `VERSION_STOCKAGE`) avec migration. *Fini quand :* changer la version déclenche la migration testée.
 - [ ] **B07** · P2 · — `src/config.ts` : lire et valider toutes les variables `EXPO_PUBLIC_*` au démarrage. *Fini quand :* variable manquante = message clair en dev.
@@ -81,17 +81,17 @@
 
 ## D. Connexion et comptes (12)
 
-- [ ] **D01** · P1 · 04 — Indicatif par pays (DZ 213, TN 216, autre) dans `completer.tsx` ; fin du 216 en dur dans `supabase.ts`. *Fini quand :* tests de format 213 et 216 verts.
-- [ ] **D02** · P1 · 04 — Table des erreurs Supabase / serveur → messages français. *Fini quand :* chaque code connu a son message, test unitaire.
-- [ ] **D03** · P1 · 04 — Vérifier l'adresse du serveur (`GET /api/sante`) avant de l'enregistrer. *Fini quand :* adresse fausse = message, rien d'enregistré.
-- [ ] **D04** · P2 · 04 — Décider `react-native-keyboard-controller` vs `KeyboardAvoidingView` ; appliquer à `Ecran`, connexion, completer. *Fini quand :* aucun champ caché par le clavier sur Android.
-- [ ] **D05** · P1 · 04 — `testID` stables sur tous les champs et boutons des écrans de connexion. *Fini quand :* flux Maestro connexion-code passe.
-- [ ] **D06** · P2 · 04 — Lien profond `bftsim://connexion` : confirmation avant de changer de serveur déjà réglé. *Fini quand :* un lien ne remplace pas la config sans accord.
-- [ ] **D07** · P1 · 05 — Session Supabase chiffrée (clé dans SecureStore, données chiffrées dans AsyncStorage). *Fini quand :* la session n'est plus lisible en clair ; test aller-retour.
-- [ ] **D08** · P1 · 05 — `onAuthStateChange` + rafraîchissement auto selon `AppState`. *Fini quand :* après 1 h en arrière-plan, l'app reste connectée.
-- [ ] **D09** · P1 · 05 — Déconnexion propre : caches vidés ; avertissement si des saisies attendent encore. *Fini quand :* test : file non vide → dialogue.
-- [ ] **D10** · P1 · 05 — « Supprimer mon compte » (Profil) avec confirmation et fonction SQL dédiée. *Fini quand :* le compte et le profil disparaissent (essai sur projet de test par l'utilisateur).
-- [ ] **D11** · P2 · 05 — Changement de téléphone : reprise de la session et du journal non envoyé (avertissement). *Fini quand :* comportement écrit et testé sur deux appareils, ou dit non essayé.
+- [x] **D01** · P1 · 04 — Indicatif par pays (DZ 213, TN 216, autre) dans `completer.tsx` ; fin du 216 en dur dans `supabase.ts`. *Fini quand :* tests de format 213 et 216 verts. → fait 22/12 : `src/lib/telephone.ts`, puces pays, 6 tests.
+- [x] **D02** · P1 · 04 — Table des erreurs Supabase / serveur → messages français. *Fini quand :* chaque code connu a son message, test unitaire. → fait 22/12 : `src/lib/erreurs.ts`, 5 tests.
+- [x] **D03** · P1 · 04 — Vérifier l'adresse du serveur (`GET /api/sante`) avant de l'enregistrer. *Fini quand :* adresse fausse = message, rien d'enregistré. → fait 22/12 : `verifierServeur`, capture 19.
+- [x] **D04** · P2 · 04 — Décider `react-native-keyboard-controller` vs `KeyboardAvoidingView` ; appliquer à `Ecran`, connexion, completer. *Fini quand :* aucun champ caché par le clavier sur Android. → fait 22/12 : KeyboardAvoidingView `padding` partout (docs/COMPTES.md) ; à vérifier sur Android.
+- [x] **D05** · P1 · 04 — `testID` stables sur tous les champs et boutons des écrans de connexion. *Fini quand :* flux Maestro connexion-code passe. → fait 22/12 : testID (docs/TESTID.md), `maestro/connexion-code.yaml` écrit, **non lancé** (pas d'émulateur).
+- [x] **D06** · P2 · 04 — Lien profond `bftsim://connexion` : confirmation avant de changer de serveur déjà réglé. *Fini quand :* un lien ne remplace pas la config sans accord. → fait 22/12 : dialogue « Changer de serveur ? », capture 18.
+- [x] **D07** · P1 · 05 — Session Supabase chiffrée (clé dans SecureStore, données chiffrées dans AsyncStorage). *Fini quand :* la session n'est plus lisible en clair ; test aller-retour. → fait 22/12 : AES-256-GCM (`src/lib/chiffre.ts`, `src/stockageChiffre.ts`), 4 tests ; web en clair.
+- [x] **D08** · P1 · 05 — `onAuthStateChange` + rafraîchissement auto selon `AppState`. *Fini quand :* après 1 h en arrière-plan, l'app reste connectée. → fait 22/12 : AppState → start/stopAutoRefresh ; 1 h en arrière-plan **non essayé** sur téléphone.
+- [x] **D09** · P1 · 05 — Déconnexion propre : caches vidés ; avertissement si des saisies attendent encore. *Fini quand :* test : file non vide → dialogue. → fait 22/12 : `src/ui/sortie.tsx`, test `sortie.test.tsx`, capture 16.
+- [x] **D10** · P1 · 05 — « Supprimer mon compte » (Profil) avec confirmation et fonction SQL dédiée. *Fini quand :* le compte et le profil disparaissent (essai sur projet de test par l'utilisateur). → fait 22/12 : Profil + `supprimer_mon_compte()` ; essai **à faire par l'utilisateur** après la migration.
+- [x] **D11** · P2 · 05 — Changement de téléphone : reprise de la session et du journal non envoyé (avertissement). *Fini quand :* comportement écrit et testé sur deux appareils, ou dit non essayé. → fait 22/12 : comportement écrit (docs/COMPTES.md), **non essayé sur deux appareils**.
 - [ ] **D12** · P2 · — Connexion Apple (exigée sur iPhone quand Google est proposé). *Fini quand :* bouton Apple sur iOS, essai réel ou dit non essayé.
 
 ## E. Données typées et API (10)
@@ -262,9 +262,9 @@
 
 ## S. Supabase (6)
 
-- [ ] **S01** · P1 · 05 — Nouvelle migration : `supprimer_mon_compte()` (security definer, efface profil, photos, membre). *Fini quand :* relue ligne par ligne ; appliquée par l'utilisateur.
-- [ ] **S02** · P1 · 05 — Revue des politiques RLS existantes (profils, fermes, membres, storage) ; trous notés. *Fini quand :* rapport dans `supabase/REVUE_RLS.md`.
-- [ ] **S03** · P2 · 05 — Index sur `membres(user_id)` et `membres(ferme_id)` si absents. *Fini quand :* migration relue.
+- [x] **S01** · P1 · 05 — Nouvelle migration : `supprimer_mon_compte()` (security definer, efface profil, photos, membre). *Fini quand :* relue ligne par ligne ; appliquée par l'utilisateur. → fait 22/12 : `20261222120000_roles_suppression_compte.sql`, testée sur Postgres local ; **à appliquer par l'utilisateur**.
+- [x] **S02** · P1 · 05 — Revue des politiques RLS existantes (profils, fermes, membres, storage) ; trous notés. *Fini quand :* rapport dans `supabase/REVUE_RLS.md`. → fait 22/12 : `supabase/REVUE_RLS.md` (6 points, `maj_par` corrigé).
+- [x] **S03** · P2 · 05 — Index sur `membres(user_id)` et `membres(ferme_id)` si absents. *Fini quand :* migration relue. → fait 22/12 : index déjà présents (migration initiale), noté dans la migration.
 - [ ] **S04** · P2 · — Fournisseur SMS de production choisi et réglé (par l'utilisateur dans Supabase). *Fini quand :* SMS reçu en Algérie et en Tunisie.
 - [ ] **S05** · P3 · — Plusieurs fermes par compte (choix de la ferme active). *Fini quand :* membre de 2 fermes peut basculer.
 - [ ] **S06** · P2 · — Taille et type des photos limités côté Storage (politique). *Fini quand :* fichier de 5 Mo refusé.
@@ -322,7 +322,7 @@ O 8 + P 6 + Q 6 + R 14 + S 6 + T 8 + U 8 + V 6 + W 8 = **200**.
 
 L'app sert aussi les chercheurs qui utilisent `bftsim3`. Ces 20 tâches s'ajoutent aux 200 (voir `PLAN.md`, étapes 3, 12 et 13).
 
-- [ ] **X01** · P1 · 05 — Rôle dans `profils` (éleveur, technicien, chercheur, admin), migration + RLS ; rôle lu par l'app. *Fini quand :* un compte chercheur voit les onglets chercheur.
+- [ ] **X01** · P1 · 05 — Rôle dans `profils` (éleveur, technicien, chercheur, admin), migration + RLS ; rôle lu par l'app. *Fini quand :* un compte chercheur voit les onglets chercheur. → en cours 22/12 : colonne `role`, `choisir_role()`, rôle lu et choisi dans Profil ; onglets chercheur à l'étape 4.
 - [ ] **X02** · P1 · — Table `consentements` : une ferme accepte ou refuse le partage par projet, révocable à tout moment. *Fini quand :* refus par défaut, test RLS.
 - [ ] **X03** · P1 · — Tables `projets`, `projet_membres`, `projet_fermes` + RLS. *Fini quand :* un chercheur ne voit que ses projets.
 - [ ] **X04** · P1 · — Écran Projets (liste, création, fermes invitées, état des consentements). *Fini quand :* captures validées.

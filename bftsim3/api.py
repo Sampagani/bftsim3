@@ -137,6 +137,17 @@ def lier(corps: Liaison, request: Request) -> dict[str, Any]:
     return {"ferme": r["ferme"], "ferme_id": r["ferme_id"], "nom": u["nom"]}
 
 
+@app.delete("/api/lier", response_model=M.Deliaison, **_TEL_QUEL)
+def delier(request: Request) -> dict[str, bool]:
+    """Coupe le lien entre le compte Google de la session et sa ferme (avant la suppression du
+    compte dans Supabase). Sans lien, renvoie ``delie: false``."""
+    u = _compte(_jeton(request))
+    ok = comptes.delier(u["id"])
+    if ok:
+        store.journaliser(f"compte:{u['email'] or u['id']}", "compte Google délié (mobile)", u["id"])
+    return {"delie": ok}
+
+
 @app.get("/api/fiche", response_model=list[M.ChampFiche], **_TEL_QUEL)
 def fiche_schema(a: dict[str, Any] = Depends(acces)) -> list[dict[str, Any]]:
     return ferme.schema_fiche(int(a["ferme_id"]))    # prix et monnaie du responsable

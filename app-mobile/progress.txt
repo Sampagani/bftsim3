@@ -62,3 +62,15 @@ Prochaine étape : 2 (données typées, prompt 06, B01, E01–E06).
                        sans React. Défaut corrigé : « entre null et 365 » quand une borne manque.
             Captures etape-2 identiques à etape-1 (écarts = palette 256 couleurs), non gardées. pytest : 30 verts.
 Prochaine étape : 3 (comptes et rôles : D01–D11, B04, S01–S03, X01).
+22/12/2026  Étape 3 faite (comptes et rôles).
+            S01–S03, X01 (base) : migration 20261222120000_roles_suppression_compte.sql (rôle, choisir_role,
+                       supprimer_mon_compte, maj_par forcé) ; testée sur un Postgres 16 local avec bouchons auth/storage
+                       (supabase/tests/) ; revue RLS dans supabase/REVUE_RLS.md. À APPLIQUER par l'utilisateur.
+            Serveur : DELETE /api/lier (+ test), types régénérés.
+            D01 téléphone par pays ; D02 erreurs → français ; D03 GET /api/sante avant d'enregistrer ;
+            D04 clavier padding ; D05 testID + flux Maestro (non lancé) ; D06 lien vers autre serveur confirmé ;
+            D07 session chiffrée AES-GCM ; D08 AppState ; D09 dialogue de sortie (test) ; D10 suppression du compte ;
+            D11 écrit dans docs/COMPTES.md (non essayé sur deux appareils) ; B04 garde Stack.Protected + surRefus.
+            Jest 44 verts, pytest 31 verts, captures docs/captures/etape-3 (aperçu Google : /dev/comptes).
+            Non vérifié : Google, SMS, suppression réelle, téléphone Android (clavier, SecureStore, AppState).
+Prochaine étape : 4 (navigation par rôle : G01–G06 ; finir X01 = onglets chercheur).

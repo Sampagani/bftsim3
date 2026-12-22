@@ -44,6 +44,10 @@ class Moi(_Ferme):
     nom: Optional[str] = None
 
 
+class Deliaison(_Ferme):
+    delie: bool
+
+
 # --------------------------------------------------------------------------- schémas
 class ChampFiche(_Ferme):
     cle: str

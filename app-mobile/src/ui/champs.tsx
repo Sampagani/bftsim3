@@ -48,7 +48,8 @@ export function Interrupteur({ libelle, valeur, onChange }: { libelle: string; v
 }
 
 /** Choix parmi une liste fermée, en puces (FilterChips) : tout est visible d'un coup d'œil. */
-export function Choix({ libelle, options, valeur, onChange }: { libelle: string; options: [string, string][]; valeur: string; onChange: (k: string) => void }) {
+/** testID : chaque puce reçoit « <testID>-<clé> ». */
+export function Choix({ libelle, options, valeur, onChange, testID }: { libelle: string; options: [string, string][]; valeur: string; onChange: (k: string) => void; testID?: string }) {
   const c = useCouleurs();
   return (
     <View style={{ gap: 6 }}>
@@ -59,6 +60,7 @@ export function Choix({ libelle, options, valeur, onChange }: { libelle: string;
           return (
             <Pressable
               key={k}
+              testID={testID ? `${testID}-${k}` : undefined}
               onPress={() => onChange(k)}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}

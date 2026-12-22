@@ -9,8 +9,9 @@ import { useCouleurs } from './theme';
 
 type Genre = 'principal' | 'fonce' | 'secondaire' | 'tertiaire' | 'surAccentClair' | 'surAccentContour';
 
-export function Button({ titre, onPress, genre = 'principal', desactive, chargement, icone, style }: {
-  titre: string; onPress: () => void; genre?: Genre; desactive?: boolean; chargement?: boolean; icone?: ReactNode; style?: StyleProp<ViewStyle>;
+/** testID : nom stable pour les essais automatiques (Maestro, D05). */
+export function Button({ titre, onPress, genre = 'principal', desactive, chargement, icone, style, testID }: {
+  titre: string; onPress: () => void; genre?: Genre; desactive?: boolean; chargement?: boolean; icone?: ReactNode; style?: StyleProp<ViewStyle>; testID?: string;
 }) {
   const c = useCouleurs();
   const v = {
@@ -30,6 +31,7 @@ export function Button({ titre, onPress, genre = 'principal', desactive, chargem
   }
   return (
     <Pressable
+      testID={testID}
       onPress={onPress}
       disabled={off}
       accessibilityRole="button"
@@ -52,11 +54,12 @@ export function Button({ titre, onPress, genre = 'principal', desactive, chargem
 
 /** Bouton « Se connecter avec Google » : fond blanc et « G » en couleurs, comme le demande
  * Google, dans la forme pilule du référentiel. */
-export function BoutonGoogle({ onPress, chargement, desactive }: { onPress: () => void; chargement?: boolean; desactive?: boolean }) {
+export function BoutonGoogle({ onPress, chargement, desactive, testID = 'connexion-google' }: { onPress: () => void; chargement?: boolean; desactive?: boolean; testID?: string }) {
   const c = useCouleurs();
   const off = desactive || chargement;
   return (
     <Pressable
+      testID={testID}
       onPress={onPress}
       disabled={off}
       accessibilityRole="button"

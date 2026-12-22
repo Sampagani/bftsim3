@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { ErreurApi } from '@/api';
+import { messageErreur } from '@/lib/erreurs';
 import { useSession } from '@/session';
 import { Button, Card, Field, Info, Urgence } from '@/ui/composants';
 import { Ecran } from '@/ui/ecran';
@@ -22,13 +23,11 @@ export default function Lier() {
       router.replace('/');
     } catch (e) {
       setErreur(
-        e instanceof ErreurApi
-          ? e.statut === 422
-            ? 'Ce code d’accès n’est pas reconnu, ou il a été désactivé. Vérifiez-le avec votre conseiller.'
-            : e.statut === 401
-              ? 'La session Google a expiré : reconnectez-vous.'
-              : e.message
-          : 'Le serveur ne répond pas. Vérifiez le réseau, puis réessayez.',
+        e instanceof ErreurApi && e.statut === 422
+          ? 'Ce code d’accès n’est pas reconnu, ou il a été désactivé. Vérifiez-le avec votre conseiller.'
+          : e instanceof ErreurApi && e.statut === 401
+            ? 'La session Google a expiré : reconnectez-vous.'
+            : messageErreur(e),
       );
     } finally {
       setEnvoi(false);
@@ -42,17 +41,10 @@ export default function Lier() {
       </Info>
       {erreur ? <Urgence titre="Liaison impossible">{erreur}</Urgence> : null}
       <Card style={{ gap: 16 }}>
-        <Field libelle="Code d’accès" value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} placeholder="1A2B3C-4D5E6F-…" onSubmitEditing={valider} />
+        <Field libelle="Code d’accès" value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} placeholder="1A2B3C-4D5E6F-…" onSubmitEditing={valider} testID="lier-code" />
       </Card>
-      <Button titre="Relier ma ferme" onPress={valider} chargement={envoi} desactive={!code.trim()} />
-      <Button
-        titre="Utiliser un autre compte"
-        genre="tertiaire"
-        onPress={async () => {
-          await deconnecter();
-          router.replace('/connexion');
-        }}
-      />
+      <Button testID="lier-valider" titre="Relier ma ferme" onPress={valider} chargement={envoi} desactive={!code.trim()} />
+      <Button testID="lier-autre-compte" titre="Utiliser un autre compte" genre="tertiaire" onPress={deconnecter} />
     </Ecran>
   );
 }

@@ -6,8 +6,9 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { police, rayon } from '../theme';
 import { useCouleurs } from './theme';
 
-export function CodeSms({ valeur, onChange, erreur, desactive, longueur = 6 }: {
+export function CodeSms({ valeur, onChange, erreur, desactive, longueur = 6, testID = 'code-sms' }: {
   longueur?: number;
+  testID?: string;
   valeur: string;
   onChange: (v: string) => void;
   erreur?: boolean;
@@ -42,6 +43,7 @@ export function CodeSms({ valeur, onChange, erreur, desactive, longueur = 6 }: {
       </View>
       <TextInput
         ref={champ}
+        testID={testID}
         value={valeur}
         onChangeText={(t) => onChange(t.replace(/\D/g, '').slice(0, longueur))}
         onFocus={() => setFocus(true)}

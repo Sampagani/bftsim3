@@ -4,11 +4,13 @@
  *   EXPO_PUBLIC_SUPABASE_URL              adresse du projet Supabase
  *   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY  clé publique du projet (jamais la clé secrète)
  * Sans ces réglages, l'app marche comme avant, avec le code d'accès seulement. */
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { makeRedirectUri } from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
+
+import { versErreurSupabase } from './lib/erreurs';
+import { stockageSession } from './stockageChiffre';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -19,7 +21,7 @@ export const supabase: SupabaseClient | null =
   url && cle
     ? createClient(url, cle, {
         auth: {
-          storage: AsyncStorage,
+          storage: stockageSession, // chiffré sur téléphone (D07)
           autoRefreshToken: true,
           persistSession: true,
           detectSessionInUrl: Platform.OS === 'web',
@@ -29,6 +31,25 @@ export const supabase: SupabaseClient | null =
     : null;
 
 export const googleDispo = supabase !== null;
+
+/* D08 : le jeton se renouvelle tant que l'app est au premier plan ; en arrière-plan on arrête
+ * (le système peut geler les minuteurs), et au retour le renouvellement reprend tout de suite,
+ * même après une heure : la session reste ouverte tant que le jeton de rafraîchissement vaut. */
+if (supabase && Platform.OS !== 'web') {
+  AppState.addEventListener('change', (etat) => {
+    if (etat === 'active') supabase.auth.startAutoRefresh();
+    else supabase.auth.stopAutoRefresh();
+  });
+}
+
+/** Prévient quand la session Google se ferme ailleurs (jeton révoqué, compte supprimé). */
+export function surFinDeSession(rappel: () => void): () => void {
+  if (!supabase) return () => undefined;
+  const { data } = supabase.auth.onAuthStateChange((evenement, session) => {
+    if (evenement === 'SIGNED_OUT' || (evenement === 'TOKEN_REFRESHED' && !session)) rappel();
+  });
+  return () => data.subscription.unsubscribe();
+}
 
 /** Adresse de retour après Google : bftsim://auth dans l'app installée, exp://…/--/auth
  * dans Expo Go. Elle doit figurer dans Supabase → Authentication → URL Configuration. */
@@ -43,7 +64,8 @@ export async function connexionGoogle(): Promise<void> {
     provider: 'google',
     options: { redirectTo: adresseRetour, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } },
   });
-  if (error || !data.url) throw new Error(error?.message ?? 'Google ne répond pas.');
+  if (error) throw versErreurSupabase(error);
+  if (!data.url) throw new Error('Google ne répond pas.');
   const r = await WebBrowser.openAuthSessionAsync(data.url, adresseRetour);
   if (r.type !== 'success') throw new Annule('annulé');
   const retour = new URL(r.url);
@@ -52,7 +74,7 @@ export async function connexionGoogle(): Promise<void> {
   const code = retour.searchParams.get('code');
   if (!code) throw new Error('Google n’a pas renvoyé de code de connexion.');
   const ex = await supabase.auth.exchangeCodeForSession(code);
-  if (ex.error) throw new Error(ex.error.message);
+  if (ex.error) throw versErreurSupabase(ex.error);
 }
 
 /** Jeton de la session Google en cours (renouvelé au besoin), ou null. */
@@ -79,6 +101,17 @@ export type Profil = {
   position_lat: number | null;
   position_lng: number | null;
   position_le: string | null;
+  /** Rôle (migration de l'étape 3) ; absent tant qu'elle n'est pas appliquée. */
+  role?: Role;
+};
+
+export type Role = 'eleveur' | 'technicien' | 'chercheur' | 'admin';
+
+export const ROLES: Record<Role, string> = {
+  eleveur: 'Éleveur',
+  technicien: 'Technicien',
+  chercheur: 'Chercheur',
+  admin: 'Administrateur',
 };
 
 export type FermeInfo = {
@@ -113,7 +146,7 @@ export async function lireProfil(): Promise<Profil | null> {
   const u = await moiGoogle();
   if (!u) return null;
   const { data, error } = await sb().from('profils').select('*').eq('id', u.id).maybeSingle();
-  if (error) throw new Error(error.message);
+  if (error) throw versErreurSupabase(error);
   return data as Profil | null;
 }
 
@@ -121,59 +154,58 @@ export async function modifierProfil(champs: Partial<Pick<Profil, 'nom' | 'photo
   const u = await moiGoogle();
   if (!u) throw new Error('session expirée');
   const { error } = await sb().from('profils').update(champs).eq('id', u.id);
-  if (error) throw new Error(error.message);
+  if (error) throw versErreurSupabase(error);
 }
 
 // --------------------------------------------------------------------------- téléphone
-/** Numéro au format international : « 20 123 456 » devient +21620123456 (Tunisie par défaut,
- * ou EXPO_PUBLIC_INDICATIF). Lève une erreur si le numéro n'est pas valable. */
-export function numeroInternational(saisie: string): string {
-  let s = saisie.replace(/[\s.\-()]/g, '');
-  if (s.startsWith('00')) s = '+' + s.slice(2);
-  if (!s.startsWith('+')) s = '+' + (process.env.EXPO_PUBLIC_INDICATIF ?? '216').replace('+', '') + s.replace(/^0+/, '');
-  if (!/^\+[1-9]\d{7,14}$/.test(s)) throw new Error('Numéro non valable : vérifiez-le (ex. 20 123 456 ou +216 20 123 456).');
-  return s;
-}
-
-/** Pour l'affichage : +21620123456 devient +216 20 123 456. */
-export function numeroLisible(n: string | null | undefined): string {
-  if (!n) return '—';
-  const m = /^\+216(\d{2})(\d{3})(\d{3})$/.exec(n);
-  return m ? `+216 ${m[1]} ${m[2]} ${m[3]}` : n;
-}
-
 /** Supabase envoie par SMS un code à 6 chiffres au numéro (le compte garde l'ancien numéro tant
  * que le code n'est pas vérifié). */
 export async function demanderCodeTelephone(telephone: string): Promise<void> {
   const { error } = await sb().auth.updateUser({ phone: telephone });
-  if (error) throw new Error(messageSms(error.message));
+  if (error) throw versErreurSupabase(error);
 }
 
 /** Vérifie le code ; Supabase confirme alors le numéro, recopié dans le profil. */
 export async function verifierCodeTelephone(telephone: string, code: string): Promise<void> {
   const { error } = await sb().auth.verifyOtp({ phone: telephone, token: code, type: 'phone_change' });
-  if (error) throw new Error(messageSms(error.message));
+  if (error) throw versErreurSupabase(error);
 }
 
-function messageSms(m: string): string {
-  const t = m.toLowerCase();
-  if (t.includes('expired') || t.includes('invalid')) return 'Code incorrect ou expiré. Vérifiez-le, ou demandez-en un nouveau.';
-  if (t.includes('rate') || t.includes('seconds') || t.includes('too many')) return 'Trop de demandes : attendez une minute avant de redemander un code.';
-  if (t.includes('provider') || t.includes('sms') || t.includes('phone')) return 'L’envoi de SMS n’est pas encore réglé sur le projet Supabase.';
-  return m;
-}
 
 /** La ferme reliée à ce compte (créée par le serveur au moment de la liaison). */
 export async function lireFerme(): Promise<FermeInfo | null> {
   const { data, error } = await sb().from('fermes').select('*').limit(1).maybeSingle();
-  if (error) throw new Error(error.message);
+  if (error) throw versErreurSupabase(error);
   return data as FermeInfo | null;
 }
 
 export async function modifierFerme(id: string, champs: Partial<Pick<FermeInfo, 'lat' | 'lng' | 'adresse' | 'photo_chemin'>>): Promise<void> {
   const u = await moiGoogle();
   const { error } = await sb().from('fermes').update({ ...champs, maj_par: u?.id ?? null }).eq('id', id);
-  if (error) throw new Error(error.message);
+  if (error) throw versErreurSupabase(error);
+}
+
+/** Choisit son rôle (éleveur, technicien, chercheur) ; « admin » ne se choisit pas. */
+export async function choisirRole(r: Exclude<Role, 'admin'>): Promise<Role> {
+  const { data, error } = await sb().rpc('choisir_role', { r });
+  if (error) throw versErreurSupabase(error);
+  return data as Role;
+}
+
+/** D10 : efface les photos de profil (API Storage), puis le compte, le profil et les liens
+ * « membre » (fonction SQL supprimer_mon_compte), puis ferme la session. */
+export async function supprimerMonCompte(): Promise<void> {
+  const u = await moiGoogle();
+  if (!u) throw new Error('session expirée');
+  const { data: fichiers, error: e1 } = await sb().storage.from('avatars').list(u.id, { limit: 1000 });
+  if (e1) throw versErreurSupabase(e1);
+  if (fichiers.length) {
+    const { error: e2 } = await sb().storage.from('avatars').remove(fichiers.map((f) => `${u.id}/${f.name}`));
+    if (e2) throw versErreurSupabase(e2);
+  }
+  const { error } = await sb().rpc('supprimer_mon_compte');
+  if (error) throw versErreurSupabase(error);
+  await sb().auth.signOut({ scope: 'local' });
 }
 
 // --------------------------------------------------------------------------- photos
@@ -185,20 +217,20 @@ export async function envoyerPhoto(espace: Espace, dossier: string, uri: string,
   const ext = type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg';
   const chemin = `${dossier}/${Date.now()}.${ext}`;
   const { error } = await sb().storage.from(espace).upload(chemin, corps, { contentType: type, upsert: false });
-  if (error) throw new Error(error.message);
+  if (error) throw versErreurSupabase(error);
   return chemin;
 }
 
 export async function supprimerPhoto(espace: Espace, chemin: string): Promise<void> {
   const { error } = await sb().storage.from(espace).remove([chemin]);
-  if (error) throw new Error(error.message);
+  if (error) throw versErreurSupabase(error);
 }
 
 /** Les photos sont privées : on obtient une adresse valable une heure. */
 export async function adressesPhotos(espace: Espace, chemins: string[]): Promise<Record<string, string>> {
   if (!chemins.length) return {};
   const { data, error } = await sb().storage.from(espace).createSignedUrls(chemins, 3600);
-  if (error) throw new Error(error.message);
+  if (error) throw versErreurSupabase(error);
   const r: Record<string, string> = {};
   for (const x of data) if (x.path && x.signedUrl) r[x.path] = x.signedUrl;
   return r;
@@ -206,6 +238,6 @@ export async function adressesPhotos(espace: Espace, chemins: string[]): Promise
 
 export async function photosDeFerme(fermeId: string): Promise<string[]> {
   const { data, error } = await sb().storage.from('fermes').list(fermeId, { limit: 60, sortBy: { column: 'created_at', order: 'desc' } });
-  if (error) throw new Error(error.message);
+  if (error) throw versErreurSupabase(error);
   return data.filter((f) => f.id).map((f) => `${fermeId}/${f.name}`);
 }

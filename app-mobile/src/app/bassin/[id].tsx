@@ -37,7 +37,7 @@ const UNITES: Record<string, string> = {
 export default function Bassin() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const c = useCouleurs();
-  const { cfg, deconnecter } = useSession();
+  const { cfg } = useSession();
   const [info, setInfo] = useState<ResumeBassin | null>(null);
   const [onglet, setOnglet] = useState<Onglet>('jour');
   const [j, setJ] = useState<number | null>(null);
@@ -59,11 +59,6 @@ export default function Bassin() {
         if (!donnees.plan || donnees.plan.statut === 'calcul') minuteur = setTimeout(tour, 5000);
       } catch (e) {
         if (fini) return;
-        if (e instanceof ErreurApi && e.statut === 401) {
-          await deconnecter();
-          router.replace('/connexion');
-          return;
-        }
         setErreur(e instanceof ErreurApi ? e.message : 'Pas de réseau, et ce bassin n’a pas encore été ouvert sur ce téléphone.');
       }
     };
@@ -72,7 +67,7 @@ export default function Bassin() {
       fini = true;
       if (minuteur) clearTimeout(minuteur);
     };
-  }, [cfg, id, deconnecter, version]);
+  }, [cfg, id, version]);
 
   const p = info?.plan;
   const relancer = async () => {

@@ -7,11 +7,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { usePositionAuto } from '@/position';
-import {
-  avecDelai, demanderCodeTelephone, lireProfil, modifierProfil, numeroInternational, numeroLisible, Profil, verifierCodeTelephone,
-} from '@/supabase';
+import { messageErreur } from '@/lib/erreurs';
+import { exemple, numeroInternational, numeroLisible, Pays, PAYS, paysDuNumero, paysParDefaut } from '@/lib/telephone';
+import { avecDelai, demanderCodeTelephone, lireProfil, modifierProfil, Profil, verifierCodeTelephone } from '@/supabase';
 import { texte } from '@/theme';
-import { Button, Card, Chargement, Discret, Field, Info, Section, StatusChip, T, Toast, Urgence } from '@/ui/composants';
+import { Button, Card, Chargement, Choix, Discret, Field, Info, Section, StatusChip, T, Toast, Urgence } from '@/ui/composants';
 import { CodeSms } from '@/ui/code';
 import { Ecran } from '@/ui/ecran';
 import { CartePosition } from '@/ui/position';
@@ -19,6 +19,8 @@ import * as I from '@/ui/icones';
 import { useCouleurs } from '@/ui/theme';
 
 const ATTENTE_RENVOI_S = 60;
+
+const CHOIX_PAYS: [Pays, string][] = [['DZ', `${PAYS.DZ.nom} +${PAYS.DZ.indicatif}`], ['TN', `${PAYS.TN.nom} +${PAYS.TN.indicatif}`], ['autre', 'Autre pays']];
 
 type Etape = 'numero' | 'code';
 
@@ -34,6 +36,7 @@ export default function Completer() {
 
   const [changer, setChanger] = useState(false);
   const [etape, setEtape] = useState<Etape>('numero');
+  const [pays, setPays] = useState<Pays>(paysParDefaut());
   const [saisie, setSaisie] = useState('');
   const [numero, setNumero] = useState('');
   const [code, setCode] = useState('');
@@ -47,9 +50,11 @@ export default function Completer() {
 
   const charger = useCallback(async () => {
     try {
-      setProfil(await avecDelai(lireProfil()));
+      const pr = await avecDelai(lireProfil());
+      setProfil(pr);
+      if (pr?.telephone) setPays(paysDuNumero(pr.telephone));
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : String(e));
+      setErreur(messageErreur(e));
     } finally {
       setCharge(true);
     }
@@ -76,7 +81,7 @@ export default function Completer() {
       const t = await avecDelai(action(), 30000);
       if (t) setOk(t);
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : String(e));
+      setErreur(messageErreur(e));
     } finally {
       setOccupe(null);
     }
@@ -84,7 +89,7 @@ export default function Completer() {
 
   const envoyer = () =>
     faire('envoi', async () => {
-      const n = numeroInternational(saisie || numero);
+      const n = numeroInternational(saisie || numero, pays);
       await demanderCodeTelephone(n);
       setNumero(n);
       setCode('');
@@ -152,10 +157,12 @@ export default function Completer() {
           </>
         ) : etape === 'numero' ? (
           <>
+            <Choix libelle="Pays" options={CHOIX_PAYS} valeur={pays} onChange={(k) => setPays(k as Pays)} testID="completer-pays" />
             <Field
               libelle="Numéro de téléphone"
               aide="un code vous sera envoyé par SMS"
-              placeholder="20 123 456"
+              placeholder={exemple(pays)}
+              testID="completer-numero"
               value={saisie}
               onChangeText={setSaisie}
               keyboardType="phone-pad"
@@ -165,7 +172,7 @@ export default function Completer() {
               maxLength={20}
               onSubmitEditing={envoyer}
             />
-            <Button genre="fonce" titre="Recevoir le code par SMS" onPress={envoyer} chargement={occupe === 'envoi'} desactive={!saisie.trim()} />
+            <Button testID="completer-envoyer" genre="fonce" titre="Recevoir le code par SMS" onPress={envoyer} chargement={occupe === 'envoi'} desactive={!saisie.trim()} />
             {verifie ? <Button genre="tertiaire" titre="Garder mon numéro actuel" onPress={() => setChanger(false)} /> : null}
           </>
         ) : (
@@ -184,10 +191,11 @@ export default function Completer() {
               }}
             />
             {codeFaux && erreur ? <Text style={[texte.labelMd, { color: c.urgence, textAlign: 'center' }]}>{erreur}</Text> : null}
-            <Button titre="Vérifier" onPress={() => verifier()} chargement={occupe === 'code'} desactive={code.length !== 6} />
+            <Button testID="completer-verifier" titre="Vérifier" onPress={() => verifier()} chargement={occupe === 'code'} desactive={code.length !== 6} />
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Button genre="tertiaire" titre="Changer de numéro" onPress={() => setEtape('numero')} />
               <Button
+                testID="completer-renvoyer"
                 genre="tertiaire"
                 titre={renvoi > 0 ? `Renvoyer (${renvoi} s)` : 'Renvoyer le code'}
                 onPress={envoyer}
@@ -203,8 +211,8 @@ export default function Completer() {
       <CartePosition {...pos} enregistree={aPosition ? { lat: profil!.position_lat!, lng: profil!.position_lng! } : null} />
 
       {ok ? <Toast>{ok}</Toast> : null}
-      <Button titre="Continuer" onPress={continuer} desactive={!verifie} icone={<I.Fleche couleur={c.onAccent} taille={18} />} />
-      {!verifie ? <Button genre="tertiaire" titre="Plus tard" onPress={continuer} /> : null}
+      <Button testID="completer-continuer" titre="Continuer" onPress={continuer} desactive={!verifie} icone={<I.Fleche couleur={c.onAccent} taille={18} />} />
+      {!verifie ? <Button testID="completer-plus-tard" genre="tertiaire" titre="Plus tard" onPress={continuer} /> : null}
     </Ecran>
   );
 }

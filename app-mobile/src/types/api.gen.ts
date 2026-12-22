@@ -194,7 +194,12 @@ export interface paths {
          * @description Relie le compte Google de la session à la ferme d'un code d'accès (une seule fois).
          */
         post: operations["lier_api_lier_post"];
-        delete?: never;
+        /**
+         * Delier
+         * @description Coupe le lien entre le compte Google de la session et sa ferme (avant la suppression du
+         *     compte dans Supabase). Sans lien, renvoie ``delie: false``.
+         */
+        delete: operations["delier_api_lier_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -364,6 +369,11 @@ export interface components {
         DateServeur: {
             /** Date */
             date: string;
+        };
+        /** Deliaison */
+        Deliaison: {
+            /** Delie */
+            delie: boolean;
         };
         /**
          * Fiche
@@ -1139,6 +1149,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delier_api_lier_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Deliaison"];
                 };
             };
         };

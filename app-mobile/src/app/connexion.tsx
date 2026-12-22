@@ -1,14 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ErreurApi } from '@/api';
+import { adresse, ErreurApi, HorsLigne, verifierServeur } from '@/api';
+import { messageErreur } from '@/lib/erreurs';
 import { useSession } from '@/session';
 import { Annule, avecDelai, googleDispo, lireProfil } from '@/supabase';
 import { CLES, lire } from '@/stockage';
 import { espace, rayon, texte } from '@/theme';
-import { BoutonGoogle, Button, Field, Ou, Urgence } from '@/ui/composants';
+import { BoutonGoogle, Button, Confirmer, Field, Ou, Urgence, Vigilance } from '@/ui/composants';
 import * as I from '@/ui/icones';
 import { CartePhoto, Logo, MotMarque } from '@/ui/marque';
 import { useCouleurs, useSombre } from '@/ui/theme';
@@ -16,11 +17,22 @@ import { useCouleurs, useSombre } from '@/ui/theme';
 /** Serveur proposé d'office (facultatif) : EXPO_PUBLIC_BFTSIM_SERVEUR dans .env. */
 const SERVEUR_DEFAUT = process.env.EXPO_PUBLIC_BFTSIM_SERVEUR ?? '';
 
+/** D03 : l'adresse mène-t-elle à un serveur BFTSim ? Rien n'est enregistré avant. */
+async function controlerServeur(serveur: string): Promise<string | null> {
+  try {
+    await verifierServeur(serveur);
+    return null;
+  } catch (e) {
+    if (e instanceof HorsLigne) return `Le serveur ne répond pas à l’adresse « ${serveur.trim()} ». Vérifiez-la et le réseau, puis réessayez.`;
+    return messageErreur(e);
+  }
+}
+
 export default function Connexion() {
   const c = useCouleurs();
   const sombre = useSombre();
   const { top: haut, bottom: bas } = useSafeAreaInsets();
-  const { connecter, connecterGoogle } = useSession();
+  const { connecter, connecterGoogle, motifSortie } = useSession();
   // Lien donné par le conseiller : bftsim://connexion?serveur=…&code=…
   const p = useLocalSearchParams<{ serveur?: string; code?: string }>();
   const [serveur, setServeur] = useState<string>(p.serveur ?? SERVEUR_DEFAUT);
@@ -30,12 +42,20 @@ export default function Connexion() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
   const [envoiG, setEnvoiG] = useState(false);
+  /** D06 : serveur proposé par un lien alors qu'un autre est déjà réglé sur ce téléphone. */
+  const [lienAutreServeur, setLienAutreServeur] = useState<string | null>(null);
 
-  // Dernier serveur utilisé sur ce téléphone, s'il n'est pas donné par le lien.
+  // Dernier serveur utilisé sur ce téléphone. Un lien vers un autre serveur ne le remplace
+  // pas sans accord : on garde l'ancien et on demande.
   useEffect(() => {
-    if (p.serveur) return;
     lire(CLES.serveur).then((v) => {
-      if (v) setServeur((x) => x || v);
+      if (!v) return;
+      if (!p.serveur) setServeur((x) => x || v);
+      else if (adresse(p.serveur) !== adresse(v)) {
+        setServeur(v);
+        setCode('');
+        setLienAutreServeur(p.serveur);
+      }
     });
   }, [p.serveur]);
 
@@ -48,6 +68,12 @@ export default function Connexion() {
     }
     setEnvoiG(true);
     try {
+      const faute = await controlerServeur(serveur);
+      if (faute) {
+        setModifServeur(true);
+        setErreur(faute);
+        return;
+      }
       const relie = await connecterGoogle(serveur);
       const suite = relie ? '/' : '/lier';
       // Téléphone pas encore vérifié : on propose de compléter le profil d'abord.
@@ -56,15 +82,7 @@ export default function Connexion() {
       else router.replace(suite);
     } catch (e) {
       if (e instanceof Annule) return;
-      setErreur(
-        e instanceof ErreurApi
-          ? e.statut === 503
-            ? 'Le serveur ne peut pas vérifier les comptes Google pour le moment. Utilisez votre code d’accès, ou réessayez plus tard.'
-            : e.message
-          : e instanceof Error && e.message.includes('réseau')
-            ? e.message
-            : 'La connexion Google n’a pas abouti. Vérifiez l’adresse du serveur et le réseau, puis réessayez.',
-      );
+      setErreur(e instanceof ErreurApi && e.statut === 401 ? 'Le serveur n’a pas reconnu votre compte Google. Réessayez, ou utilisez votre code d’accès.' : messageErreur(e));
     } finally {
       setEnvoiG(false);
     }
@@ -79,16 +97,16 @@ export default function Connexion() {
     }
     setEnvoi(true);
     try {
+      const faute = await controlerServeur(serveur);
+      if (faute) {
+        setModifServeur(true);
+        setErreur(faute);
+        return;
+      }
       await connecter(serveur, code);
       router.replace('/');
     } catch (e) {
-      setErreur(
-        e instanceof ErreurApi
-          ? e.statut === 401
-            ? 'Ce code d’accès n’est pas reconnu, ou il a été désactivé. Vérifiez-le avec votre conseiller.'
-            : e.message
-          : 'Le serveur ne répond pas. Vérifiez l’adresse et le réseau, puis réessayez.',
-      );
+      setErreur(messageErreur(e));
     } finally {
       setEnvoi(false);
     }
@@ -99,7 +117,8 @@ export default function Connexion() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* D04 : « padding » aussi sur Android : l'app est bord à bord, la fenêtre ne se redimensionne plus pour le clavier (guide Expo « Keyboard handling »). */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
@@ -122,6 +141,7 @@ export default function Connexion() {
 
           <CartePhoto source={require('@/assets/images/accueil/ferme.webp')} description="Bassins ronds de biofloc sous serre, avec des tilapias rouges" ratio={16 / 9} />
 
+          {motifSortie && !erreur ? <Vigilance titre="Vous avez été déconnecté">{motifSortie}</Vigilance> : null}
           {erreur ? <Urgence titre="Connexion impossible">{erreur}</Urgence> : null}
 
           {serveurAffiche && !modifServeur ? (
@@ -130,7 +150,7 @@ export default function Connexion() {
               <Text style={[texte.monoMd, { color: c.onSurface, flex: 1 }]} numberOfLines={1}>
                 {serveurAffiche}
               </Text>
-              <Button titre="Modifier" genre="tertiaire" onPress={() => setModifServeur(true)} />
+              <Button titre="Modifier" genre="tertiaire" onPress={() => setModifServeur(true)} testID="connexion-serveur-modifier" />
             </View>
           ) : (
             <Field
@@ -143,6 +163,7 @@ export default function Connexion() {
               autoCorrect={false}
               keyboardType="url"
               inputMode="url"
+              testID="connexion-serveur"
             />
           )}
 
@@ -155,6 +176,7 @@ export default function Connexion() {
 
           <View style={{ backgroundColor: c.abysse, borderRadius: rayon.radiusLg, overflow: 'hidden', borderWidth: sombre ? 1 : 0, borderColor: c.outlineVariant }}>
             <Pressable
+              testID="connexion-code-ouvrir"
               onPress={() => googleDispo && setOuvert(!ouvert)}
               disabled={!googleDispo}
               accessibilityRole={googleDispo ? 'button' : undefined}
@@ -183,6 +205,7 @@ export default function Connexion() {
                   autoCorrect={false}
                   placeholder="1A2B3C-4D5E6F-…"
                   onSubmitEditing={valider}
+                  testID="connexion-code"
                 />
                 <Button
                   titre="Se connecter avec le code"
@@ -190,6 +213,7 @@ export default function Connexion() {
                   onPress={valider}
                   chargement={envoi}
                   desactive={!code.trim() || envoiG}
+                  testID="connexion-valider"
                 />
               </View>
             ) : null}
@@ -202,6 +226,21 @@ export default function Connexion() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      <Confirmer
+        visible={!!lienAutreServeur}
+        titre="Changer de serveur ?"
+        confirmer="Utiliser le nouveau serveur"
+        annuler="Garder l’ancien"
+        testID="connexion-lien"
+        onConfirmer={() => {
+          setServeur(lienAutreServeur ?? serveur);
+          setCode(p.code ?? '');
+          setOuvert(!!p.code);
+          setLienAutreServeur(null);
+        }}
+        onAnnuler={() => setLienAutreServeur(null)}>
+        {`Ce lien propose le serveur « ${(lienAutreServeur ?? '').replace(/^https?:\/\//, '')} », mais ce téléphone utilise « ${serveur.replace(/^https?:\/\//, '')} ». Ne changez que si votre conseiller vous l’a demandé.`}
+      </Confirmer>
     </View>
   );
 }

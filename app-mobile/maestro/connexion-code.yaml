@@ -1,0 +1,42 @@
+# Connexion par code d'accès (D05). À lancer sur un téléphone ou un émulateur Android avec
+# l'app installée (build de développement) et un serveur BFTSim joignable :
+#   maestro test -e SERVEUR=http://10.0.2.2:8000 -e CODE=<code d'accès> maestro/connexion-code.yaml
+# Les testID sont stables : ne pas les renommer sans changer ce flux.
+appId: fr.bftsim.eleveur
+---
+- clearState
+- launchApp
+# Accueil (trois écrans) : on passe.
+- runFlow:
+    when:
+      visible: "Passer"
+    commands:
+      - tapOn: "Passer"
+- tapOn:
+    id: "connexion-serveur"
+- inputText: ${SERVEUR}
+- hideKeyboard
+# Sans Supabase réglé, la carte du code est déjà ouverte ; sinon on l'ouvre.
+- runFlow:
+    when:
+      notVisible:
+        id: "connexion-code"
+    commands:
+      - tapOn:
+          id: "connexion-code-ouvrir"
+- tapOn:
+    id: "connexion-code"
+- inputText: ${CODE}
+- hideKeyboard
+- tapOn:
+    id: "connexion-valider"
+- extendedWaitUntil:
+    visible: "Nouveau bassin"
+    timeout: 20000
+# Déconnexion : confirmation, puis retour à l'écran de connexion.
+- tapOn:
+    id: "accueil-sortie"
+- tapOn:
+    id: "sortie-confirmer"
+- assertVisible:
+    id: "connexion-serveur-modifier"

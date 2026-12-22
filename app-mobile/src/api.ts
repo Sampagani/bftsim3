@@ -6,14 +6,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CLES } from './stockage';
 import { jetonGoogle } from './supabase';
 
-export class ErreurApi extends Error {
-  constructor(public statut: number, message: string) {
-    super(message);
-  }
-}
+import { ErreurApi, HorsLigne } from './lib/erreurs';
 
-/** Pas de réseau, serveur injoignable ou trop lent : ce n'est pas un refus du serveur. */
-export class HorsLigne extends Error {}
+export { ErreurApi, HorsLigne };
 
 /** google : connexion par compte Google (le code est alors vide). */
 export type Config = { serveur: string; code: string; google?: boolean };
@@ -21,26 +16,43 @@ export type Config = { serveur: string; code: string; google?: boolean };
 /** Le serveur connaît le compte Google mais il n'est relié à aucune ferme. */
 export const COMPTE_NON_RELIE = 'compte non relié à une ferme';
 
+/** Refus qui concernent la session entière, et non un écran : la garde de routes du
+ * `_layout.tsx` y répond (B04) ; les écrans n'ont plus à gérer 401 et 403. */
+export type Refus = 'session' | 'non-relie';
+const ecouteurs = new Set<(r: Refus) => void>();
+
+export function surRefus(rappel: (r: Refus) => void): () => void {
+  ecouteurs.add(rappel);
+  return () => {
+    ecouteurs.delete(rappel);
+  };
+}
+
 export function adresse(serveur: string): string {
   let s = serveur.trim().replace(/\/+$/, '');
   if (s && !/^https?:\/\//i.test(s)) s = 'https://' + s;
   return s;
 }
 
-export async function appel<T>(cfg: Config, chemin: string, options: RequestInit = {}): Promise<T> {
+/** signaler : false pendant la connexion elle-même (un code faux n'est pas une session perdue). */
+export async function appel<T>(cfg: Config, chemin: string, options: RequestInit & { signaler?: boolean } = {}): Promise<T> {
   let r: Response;
+  const { signaler = true, ...init } = options;
   const jeton = cfg.google ? await jetonGoogle() : cfg.code;
-  if (!jeton) throw new ErreurApi(401, 'session Google expirée');
+  if (!jeton) {
+    if (signaler) ecouteurs.forEach((f) => f('session'));
+    throw new ErreurApi(401, 'session Google expirée');
+  }
   const ctl = new AbortController();
   const minuteur = setTimeout(() => ctl.abort(), 15000);
   try {
     r = await fetch(adresse(cfg.serveur) + '/api' + chemin, {
-      ...options,
+      ...init,
       signal: ctl.signal,
       headers: {
         'Content-Type': 'application/json',
         Authorization: 'Bearer ' + jeton,
-        ...(options.headers ?? {}),
+        ...(init.headers ?? {}),
       },
     });
   } catch {
@@ -56,12 +68,39 @@ export async function appel<T>(cfg: Config, chemin: string, options: RequestInit
   }
   if (!r.ok) {
     const d = corps?.detail;
-    throw new ErreurApi(r.status, typeof d === 'string' ? d : d ? JSON.stringify(d) : 'erreur ' + r.status);
+    const message = typeof d === 'string' ? d : d ? JSON.stringify(d) : 'erreur ' + r.status;
+    if (signaler && r.status === 401) ecouteurs.forEach((f) => f('session'));
+    if (signaler && r.status === 403 && message === COMPTE_NON_RELIE) ecouteurs.forEach((f) => f('non-relie'));
+    throw new ErreurApi(r.status, message);
   }
   return corps as T;
 }
 
 /** Lecture avec repli : la dernière réponse connue est gardée, et rendue hors réseau. */
+/** D03 : l'adresse mène-t-elle à un serveur BFTSim ? (GET /api/sante, sans code). */
+export async function verifierServeur(serveur: string): Promise<void> {
+  const ctl = new AbortController();
+  const minuteur = setTimeout(() => ctl.abort(), 8000);
+  let r: Response;
+  try {
+    r = await fetch(adresse(serveur) + '/api/sante', { signal: ctl.signal });
+  } catch {
+    throw new HorsLigne('serveur injoignable');
+  } finally {
+    clearTimeout(minuteur);
+  }
+  const corps: unknown = await r.json().catch(() => null);
+  if (!r.ok || (corps as { etat?: unknown } | null)?.etat !== 'ok') throw new ServeurInconnu();
+}
+
+/** L'adresse répond, mais ce n'est pas un serveur BFTSim. */
+export class ServeurInconnu extends Error {
+  constructor() {
+    super('Cette adresse ne mène pas à un serveur BFTSim. Vérifiez-la avec votre conseiller.');
+    this.name = 'ServeurInconnu';
+  }
+}
+
 export async function lireAvecCache<T>(cfg: Config, chemin: string): Promise<{ donnees: T; ancien: boolean }> {
   const cle = CLES.cache + chemin;
   try {
@@ -88,6 +127,7 @@ type S = components['schemas'];
 
 export type ResumeBassin = S['ResumeBassin'];
 export type Moi = S['Moi'];
+export type Deliaison = S['Deliaison'];
 export type ChampFiche = S['ChampFiche'];
 export type Message = S['Message'];
 export type Prelevement = S['Prelevement'];

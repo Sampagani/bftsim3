@@ -29,6 +29,7 @@ Depuis `app-mobile/` :
 - `npx expo start` : téléphone de l'utilisateur seulement ;
 - `npm test` (jest) ; `npm run verifier` (tsc + lint + jest) ; `npm run captures [-- nom]` (captures web) ;
 - `npm run types` : schéma OpenAPI du serveur → `src/types/api.gen.ts` (après tout changement de `bftsim3/modeles_api.py`).
+- Migrations Supabase : `supabase/migrations/` (appliquées par l'utilisateur dans le SQL Editor) ; essais sur Postgres local : `supabase/README.md`.
 Depuis la racine : `python -m pytest tests/test_<module>.py -q`.
 </commands>
 

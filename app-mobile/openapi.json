@@ -379,6 +379,20 @@
         "title": "DateServeur",
         "type": "object"
       },
+      "Deliaison": {
+        "additionalProperties": false,
+        "properties": {
+          "delie": {
+            "title": "Delie",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "delie"
+        ],
+        "title": "Deliaison",
+        "type": "object"
+      },
       "Fiche": {
         "additionalProperties": true,
         "description": "Fiche du bassin (``ferme.FICHE``) ; seuls les champs lus par l'app sont nommés.",
@@ -2035,6 +2049,23 @@
       }
     },
     "/api/lier": {
+      "delete": {
+        "description": "Coupe le lien entre le compte Google de la session et sa ferme (avant la suppression du\ncompte dans Supabase). Sans lien, renvoie ``delie: false``.",
+        "operationId": "delier_api_lier_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deliaison"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Delier"
+      },
       "post": {
         "description": "Relie le compte Google de la session à la ferme d'un code d'accès (une seule fois).",
         "operationId": "lier_api_lier_post",

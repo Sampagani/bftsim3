@@ -1,11 +1,14 @@
-/* Session de l'éleveur : adresse du serveur, code d'accès, état du réseau, et file des
- * saisies faites hors réseau (elles partent toutes seules quand le réseau revient). */
+/* Session de l'éleveur : adresse du serveur, code d'accès ou compte Google, profil et rôle,
+ * état du réseau, et file des saisies faites hors réseau (elles partent toutes seules quand le
+ * réseau revient). La garde de routes du `_layout.tsx` lit `cfg` et `relie` (B04). */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
-import { appel, COMPTE_NON_RELIE, Config, ErreurApi, HorsLigne, viderCache } from './api';
-import { connexionGoogle, sortieGoogle } from './supabase';
+import { appel, COMPTE_NON_RELIE, Config, ErreurApi, HorsLigne, surRefus, viderCache } from './api';
+import {
+  choisirRole as choisirRoleSb, connexionGoogle, googleDispo, lireProfil, Profil, Role, sortieGoogle, supprimerMonCompte, surFinDeSession,
+} from './supabase';
 import { CLES, ecrire, lire } from './stockage';
 
 export type SaisieEnAttente = {
@@ -18,6 +21,16 @@ export type SaisieEnAttente = {
 type Session = {
   pret: boolean;
   cfg: Config | null;
+  /** Compte Google relié à une ferme : true, false (écran « Relier »), null (pas encore su). */
+  relie: boolean | null;
+  /** Profil Supabase (compte Google seulement). */
+  profil: Profil | null;
+  /** Rôle lu dans le profil ; « eleveur » pour une connexion par code (X01). */
+  role: Role;
+  rafraichirProfil: () => Promise<void>;
+  choisirRole: (r: Exclude<Role, 'admin'>) => Promise<void>;
+  /** Pourquoi la session s'est fermée toute seule (code désactivé, session Google expirée). */
+  motifSortie: string | null;
   /** L'accueil (trois écrans de présentation) a déjà été vu sur ce téléphone. */
   accueilVu: boolean;
   marquerAccueilVu: () => Promise<void>;
@@ -28,7 +41,10 @@ type Session = {
   connecterGoogle: (serveur: string) => Promise<boolean>;
   /** Relie le compte Google à la ferme d'un code d'accès (une seule fois). */
   lier: (code: string) => Promise<void>;
+  /** Déconnexion voulue : caches et saisies en attente effacés (D09 : l'écran prévient avant). */
   deconnecter: () => Promise<void>;
+  /** D10 : supprime le compte Google (serveur BFTSim puis Supabase) et ferme la session. */
+  supprimerCompte: () => Promise<void>;
   mettreEnAttente: (s: SaisieEnAttente) => Promise<void>;
   envoyerAttente: () => Promise<void>;
 };
@@ -50,10 +66,17 @@ export function useCfg(): Config {
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [pret, setPret] = useState(false);
   const [cfg, setCfg] = useState<Config | null>(null);
+  const [relie, setRelie] = useState<boolean | null>(null);
+  const [profil, setProfil] = useState<Profil | null>(null);
+  const [motifSortie, setMotifSortie] = useState<string | null>(null);
   const [accueilVu, setAccueilVu] = useState(true);
   const [enLigne, setEnLigne] = useState(true);
   const [attente, setAttente] = useState<SaisieEnAttente[]>([]);
   const envoi = useRef(false);
+  const cfgRef = useRef<Config | null>(null);
+  useEffect(() => {
+    cfgRef.current = cfg;
+  }, [cfg]);
 
   useEffect(() => {
     (async () => {
@@ -78,6 +101,61 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return NetInfo.addEventListener((e) => setEnLigne(e.isConnected !== false));
   }, []);
 
+  /** Fin de session subie : on garde les saisies en attente (elles repartiront après une
+   * nouvelle connexion) mais on vide le cache de la ferme. */
+  const sortieForcee = useCallback(async (motif: string) => {
+    const c = cfgRef.current;
+    if (!c) return;
+    cfgRef.current = null;
+    if (c.google) await sortieGoogle().catch(() => undefined);
+    await ecrire(CLES.mode, null);
+    await ecrire(CLES.code, null);
+    await viderCache();
+    setProfil(null);
+    setRelie(null);
+    setMotifSortie(motif);
+    setCfg(null);
+  }, []);
+
+  // B04 : un 401 ou un 403 « non relié », de n'importe quel écran, est traité ici.
+  useEffect(
+    () =>
+      surRefus((r) => {
+        const c = cfgRef.current;
+        if (!c) return;
+        if (r === 'non-relie') setRelie(false);
+        else sortieForcee(c.google ? 'Votre session Google a expiré : reconnectez-vous.' : 'Ce code d’accès n’est plus valable. Demandez-en un nouveau à votre conseiller.');
+      }),
+    [sortieForcee],
+  );
+
+  // D08 : session Google fermée ailleurs (jeton révoqué, compte supprimé sur un autre téléphone).
+  useEffect(
+    () =>
+      surFinDeSession(() => {
+        if (cfgRef.current?.google) sortieForcee('Votre session Google s’est fermée : reconnectez-vous.');
+      }),
+    [sortieForcee],
+  );
+
+  const rafraichirProfil = useCallback(async () => {
+    if (!cfgRef.current?.google || !googleDispo) {
+      setProfil(null);
+      return;
+    }
+    try {
+      setProfil(await lireProfil());
+    } catch {
+      /* hors réseau : on garde le profil connu */
+    }
+  }, []);
+
+  useEffect(() => {
+    // Le profil n'est modifié qu'après la réponse de Supabase.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    rafraichirProfil();
+  }, [cfg, rafraichirProfil]);
+
   const garderFile = useCallback(async (f: SaisieEnAttente[]) => {
     setAttente(f);
     await ecrire(CLES.file, JSON.stringify(f));
@@ -96,7 +174,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             body: JSON.stringify(s.corps),
           });
         } catch (e) {
-          if (e instanceof HorsLigne) {
+          if (e instanceof HorsLigne || (e instanceof ErreurApi && (e.statut === 401 || e.statut === 403))) {
             restent.push(s);
             continue;
           }
@@ -116,10 +194,32 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enLigne, cfg]);
 
+  const effacerLocal = useCallback(async () => {
+    await ecrire(CLES.mode, null);
+    await ecrire(CLES.code, null);
+    await viderCache(); // données de l'ancienne ferme
+    await AsyncStorage.removeItem(CLES.file);
+    setAttente([]);
+    setProfil(null);
+    setRelie(null);
+    setMotifSortie(null);
+    cfgRef.current = null;
+    setCfg(null);
+  }, []);
+
   const valeur = useMemo<Session>(
     () => ({
       pret,
       cfg,
+      relie,
+      profil,
+      role: profil?.role ?? 'eleveur',
+      rafraichirProfil,
+      async choisirRole(r) {
+        const nouveau = await choisirRoleSb(r);
+        setProfil((p) => (p ? { ...p, role: nouveau } : p));
+      },
+      motifSortie,
       accueilVu,
       async marquerAccueilVu() {
         setAccueilVu(true);
@@ -129,20 +229,22 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       attente,
       async connecter(serveur, code) {
         const c = { serveur: serveur.trim(), code: code.trim() };
-        await appel(c, '/moi'); // lève une erreur si le code ou l'adresse ne vont pas
+        await appel(c, '/moi', { signaler: false }); // lève une erreur si le code ou l'adresse ne vont pas
         await ecrire(CLES.serveur, c.serveur);
         await ecrire(CLES.code, c.code);
         await ecrire(CLES.mode, 'code');
+        setMotifSortie(null);
+        setRelie(true);
         setCfg(c);
       },
       async connecterGoogle(serveur) {
         const c: Config = { serveur: serveur.trim(), code: '', google: true };
         await connexionGoogle();
-        let relie = true;
+        let ok = true;
         try {
-          await appel(c, '/moi');
+          await appel(c, '/moi', { signaler: false });
         } catch (e) {
-          if (e instanceof ErreurApi && e.statut === 403 && e.message === COMPTE_NON_RELIE) relie = false;
+          if (e instanceof ErreurApi && e.statut === 403 && e.message === COMPTE_NON_RELIE) ok = false;
           else {
             await sortieGoogle();
             throw e;
@@ -151,29 +253,37 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await ecrire(CLES.serveur, c.serveur);
         await ecrire(CLES.code, null);
         await ecrire(CLES.mode, 'google');
+        setMotifSortie(null);
+        setRelie(ok);
         setCfg(c);
-        return relie;
+        return ok;
       },
       async lier(code) {
         if (!cfg?.google) throw new Error('pas de session Google');
-        await appel(cfg, '/lier', { method: 'POST', body: JSON.stringify({ code: code.trim() }) });
+        await appel(cfg, '/lier', { method: 'POST', body: JSON.stringify({ code: code.trim() }), signaler: false });
         await viderCache();
+        setRelie(true);
       },
       async deconnecter() {
         if (cfg?.google) await sortieGoogle().catch(() => undefined);
-        await ecrire(CLES.mode, null);
-        await ecrire(CLES.code, null);
-        await viderCache(); // données de l'ancienne ferme
-        await AsyncStorage.removeItem(CLES.file);
-        setAttente([]);
-        setCfg(null);
+        await effacerLocal();
+      },
+      async supprimerCompte() {
+        if (!cfg?.google) throw new Error('Seul un compte Google peut être supprimé ici.');
+        // Le serveur BFTSim oublie le lien ; s'il est injoignable on continue : le jeton du
+        // compte supprimé ne sera plus accepté de toute façon.
+        await appel(cfg, '/lier', { method: 'DELETE', signaler: false }).catch((e) => {
+          if (!(e instanceof HorsLigne)) throw e;
+        });
+        await supprimerMonCompte();
+        await effacerLocal();
       },
       async mettreEnAttente(s) {
         await garderFile([...attente.filter((x) => !(x.bassin === s.bassin && x.j === s.j)), s]);
       },
       envoyerAttente,
     }),
-    [pret, cfg, accueilVu, enLigne, attente, garderFile, envoyerAttente],
+    [pret, cfg, relie, profil, rafraichirProfil, motifSortie, accueilVu, enLigne, attente, garderFile, envoyerAttente, effacerLocal],
   );
 
   return <Ctx.Provider value={valeur}>{children}</Ctx.Provider>;
