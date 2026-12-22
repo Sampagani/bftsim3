@@ -4847,21 +4847,10 @@ def _strategie_page() -> None:
             ref_id = st.selectbox("Le biofloc et la durée du cycle viennent de ce résultat",
                                   opts, format_func=lambda o: noms.get(o, o),
                                   index=opts.index(ref_choix) if ref_choix in opts else 0, key=f"sn_ref{v}")
-            bb = base["biofloc"]
-            modes = list(strategie.MODES_BIOFLOC)
-            bio_mode = st.segmented_control(
-                "Indice de conversion et survie du biofloc", modes, default=bb["mode"],
-                format_func=strategie.MODES_BIOFLOC.get, key=f"sn_bmode{v}") or bb["mode"]
-            with st.container(horizontal=True):
-                bio_fcr = st.number_input("Indice de conversion (kg d'aliment par kg produit)", 0.5, 5.0,
-                                          float(bb["fcr"]), 0.05, key=f"sn_bfcr{v}", disabled=bio_mode != "terrain")
-                bio_surv = st.number_input("Survie (%)", 5.0, 100.0, float(bb["survie"]) * 100, 1.0,
-                                           key=f"sn_bsurv{v}", disabled=bio_mode != "terrain")
-            bio_sim = st.checkbox("Mélasse et bicarbonate du biofloc : doses calculées par le simulateur",
-                                  value=bool(bb["intrants_simulateur"]), key=f"sn_bsim{v}",
-                                  help="Décoché : ratios publiés du tableau « Autres intrants ».")
-            st.caption("Le simulateur décrit un élevage sans accident (indice 1,03, survie 96 % pour le "
-                       "scénario par défaut). Source des valeurs publiées : " + _h.escape(bb["source"]))
+            st.caption("Le biofloc est pris tel que le simulateur l'a calculé (aliment, survie, poids final, "
+                       "électricité, eau, mélasse, bicarbonate) : la stratégie nationale le multiplie seulement "
+                       "par le nombre de fois nécessaire. Les RAS et les étangs utilisent l'indice de conversion "
+                       "choisi plus bas.")
 
         with st.container(border=True):
             st.markdown("**Chiffres nationaux**")
@@ -5026,8 +5015,6 @@ def _strategie_page() -> None:
                            "montant": {x: _nombre(r.get(strategie.NOMS[x])) for x in strategie.SYSTEMES},
                            "statut": r.get("Statut") or "hypothèse", "source": str(r.get("Source") or "")}
                           for r in dfa.to_dict("records") if str(r.get("Investissement") or "").strip()],
-        "biofloc": {**base["biofloc"], "mode": bio_mode, "fcr": _nombre(bio_fcr, 1.4),
-                    "survie": _nombre(bio_surv, 90.0) / 100.0, "intrants_simulateur": bool(bio_sim)},
     })
     reg["reference"] = ref_id
     modifie = json.dumps(reg, sort_keys=True, default=str) != json.dumps(
@@ -5060,7 +5047,7 @@ def _strategie_page() -> None:
     # ---- 2. Calculs
     ref, ref_nom = _sn_reference(ref_id)
     p = reg["parametres"]
-    u = strategie.par_kg(ref, reg["indices"], biofloc=reg["biofloc"])
+    u = strategie.par_kg(ref, reg["indices"])
     ajout_c = max(0.0, p["objectif_court_t"] - p["production_actuelle_t"])
     ajout_l = max(0.0, p["objectif_long_t"] - p["production_actuelle_t"])
     noms_mix = list(reg["mixes"])
@@ -5078,8 +5065,8 @@ def _strategie_page() -> None:
         ajout = ajout_l if horizon == an_l else ajout_c
         mx = {c: max(x[c] for x in res.values()) or 1 for c in ("aliment_t", "gwh", "eau_mm3", "surface_ha",
                                                                "volume_m3", "alevins_m")}
-        bio_txt = (f"biofloc : indice {_fr(u['biofloc']['fcr'], 2)} et survie {u['biofloc']['survie']:.0%} "
-                   + ("(essais publiés)" if reg["biofloc"]["mode"] == "terrain" else "(simulateur)"))
+        bio_txt = (f"biofloc tel que simulé (indice {_fr(u['biofloc']['fcr'], 2)}, survie "
+                   f"{u['biofloc']['survie']:.0%}, récolte {_fr(ref.biomasse_finale_kg)} kg par bassin et par cycle)")
         st.caption(f"Base de calcul : {ref_nom} ; {bio_txt}. Valeurs centrales ; les jauges comparent à la "
                    f"stratégie qui en demande le plus en {an_l}.")
         _sn_cartes([
@@ -5098,9 +5085,11 @@ def _strategie_page() -> None:
              f"profondeur {_fr(systemes.Hypotheses().profondeur_etang[1], 1)} m",
              r["surface_ha"] / mx["surface_ha"]),
             ("Bassins fermés", f"{_fr(r['volume_m3'])} m³", "biofloc et RAS", r["volume_m3"] / mx["volume_m3"]),
+            ("Biofloc : fois le scénario", f"× {_fr(r['par_systeme']['biofloc'].get('fois_scenario', 0))}",
+             f"soit {_fr(r['par_systeme']['biofloc'].get('bassins_scenario', 0))} bassins comme celui du scénario",
+             -1),
             ("Investissement à faire", f"{_fr(r['investissement_mda'], 1)} milliards de DA",
-             f"bassins, étangs, équipements et autres investissements saisis ; plus "
-             f"{_fr(r['fonds_roulement_mda'], 1)} milliard de fonds de roulement", -1),
+             "bassins, étangs, équipements et autres investissements saisis", -1),
             ("Coût complet par kg", f"{_fr(r['cout_kg'])} DA", "intrants, investissement, entretien, main-d'œuvre",
              min(1.0, r["cout_kg"] / max(1.0, p["prix_vente_da_kg"]))),
             ("Reste par kg vendu", f"{_fr(r['reste_kg'])} DA", f"vente {_fr(p['prix_vente_da_kg'])} DA/kg ; "
@@ -5177,9 +5166,6 @@ def _strategie_page() -> None:
             if nom in src:
                 src[nom] = (src[nom][0], f"Quantité : {quoi} ({ref_nom}). " + src[nom][1], src[nom][2])
         src.update({x["nom"]: (x["statut"], x["source"], None) for x in reg["autres_invest"]})
-        src["Intérêts du fonds de roulement"] = (
-            "hypothèse", f"Achats et salaires d'un cycle avancés avant la vente : {_fr(c['fonds_roulement_kg_an'])} DA "
-            f"par kg de capacité annuelle, à {_fr(p['taux_interet_pct'], 1)} %", None)
         fx = reg["fixes"][sys_vu]
         src["Investissement (remboursement et intérêts)"] = (fx["statut"], fx["source"], None)
         src["Entretien"] = ("hypothèse", f"{_fr(p['entretien_pct'], 1)} % de l'investissement par an", None)
@@ -5228,7 +5214,6 @@ def _strategie_page() -> None:
                   ("Coût électricité (milliards DA)", "cout_elec_mda", 2),
                   ("Coûts totaux (milliards DA)", "cout_total_mda", 2),
                   ("Investissement à faire (milliards DA)", "investissement_mda", 1),
-                  ("Fonds de roulement (milliards DA)", "fonds_roulement_mda", 1),
                   ("Coût complet par kg (DA)", "cout_kg", 0), ("Prime (milliards DA)", "prime_mda", 2),
                   ("Ventes (milliards DA)", "ventes_mda", 2), ("Reste par kg (DA)", "reste_kg", 0)]
         metr = st.selectbox("Comparer sur", [l[0] for l in lignes], key="sn_metr")
@@ -5242,9 +5227,7 @@ def _strategie_page() -> None:
                                            **{m: [_fr(rr[m][c], k) for _, c, k in lignes] for m in noms_mix}}),
                              hide_index=True, width="stretch")
         with _panel("Entrées par kg récolté (valeurs centrales)",
-                    "Biofloc : " + ("indice et survie des essais publiés, électricité et eau du simulateur"
-                                    if reg["biofloc"]["mode"] == "terrain" else "résultat du simulateur")
-                    + ". RAS et étang : indice choisi et formules publiées."):
+                    "Biofloc : résultat du scénario choisi, tel quel. RAS et étang : indice choisi et formules publiées."):
             st.dataframe(pd.DataFrame([{
                 "Système": strategie.NOMS[s], "Indice de conversion": round(u[s]["fcr"], 2),
                 "Aliment kg/kg": round(u[s]["aliment"], 2), "kWh/kg": round(u[s]["kwh"], 2),
@@ -5253,7 +5236,7 @@ def _strategie_page() -> None:
         with _panel("Aliment selon l'étude publiée retenue",
                     "Même stratégie, avec les indices publiés les plus bas puis les plus hauts."):
             for m in noms_mix:
-                lo, hi = strategie.fourchette_aliment(ajout_l, reg["mixes"][m], ref, reg["biofloc"])
+                lo, hi = strategie.fourchette_aliment(ajout_l, reg["mixes"][m], ref)
                 st.markdown(f"- **{_h.escape(m)}** : de {_fr(lo)} à {_fr(hi)} t/an, soit "
                             f"{_fr(lo / p['capacite_usine_t'], 1)} à {_fr(hi / p['capacite_usine_t'], 1)} usines")
 
@@ -5287,8 +5270,6 @@ def _strategie_page() -> None:
                               "Source": x["source"]} for k, x in reg["fixes"].items()]
                           + [{"Poste": x["nom"], "Statut": x["statut"], "Source": x["source"]}
                              for x in reg["autres_invest"]]
-                          + [{"Poste": "Biofloc : indice de conversion et survie", "Statut": reg["biofloc"]["statut"],
-                              "Source": reg["biofloc"]["source"]}]
                           + [{"Poste": lib, "Statut": "hypothèse" if "ypothèse" in src else "source", "Source": src}
                              for k, (lib, _, _, src) in strategie.PARAMETRES.items()
                              if k in ("taux_interet_pct", "entretien_pct", "salaire_mensuel_da", "charges_sociales_pct",

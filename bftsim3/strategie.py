@@ -146,18 +146,6 @@ PRIX_CALCULES_DEFAUT: dict[str, dict[str, Any]] = {
                           "EspaceAgro propose 40 DA : à vérifier auprès des écloseries"},
 }
 
-# Biofloc : le simulateur donne un élevage sans accident (indice 1,03, survie 96 %). Par défaut on
-# prend des valeurs d'essais publiés en bassins, plus prudentes ; l'administrateur peut revenir au
-# simulateur. Aucun chiffre de ferme commerciale de biofloc n'a été trouvé.
-MODES_BIOFLOC = {"terrain": "Valeurs publiées (essais en bassins)", "simulateur": "Valeurs du simulateur"}
-BIOFLOC_DEFAUT: dict[str, Any] = {
-    "mode": "terrain", "fcr": 1.4, "survie": 0.90, "intrants_simulateur": True, "statut": "hypothèse",
-    "source": "Indice : essais publiés en bassins, 1,39 (biofloc en monoculture, International Aquatic "
-              "Research 2019, doi 10.1007/s40071-019-0218-9) et 1,57 (bassins en béton, 4 mois, Égypte, "
-              "journals.ekb.eg article 299577) ; 1,4 retenu. Survie 90 % : hypothèse prudente (les essais "
-              "donnent 98 à 100 % sur de petits volumes). Aucun chiffre de ferme commerciale trouvé",
-}
-
 # Relizane (Agroligne) : 2 ha de bassins, 40 millions de DA, 100 t/an annoncées.
 RELIZANE = {"t_ha_an": 50.0, "da_kg_an": 400.0}
 
@@ -178,14 +166,18 @@ def _q(**kw: float) -> dict[str, float]:
 INTRANTS_DEFAUT: list[dict[str, Any]] = [
     {"nom": "Mélasse (source de carbone)", "unite": "kg", "prix": 40.0, "base": "par_kg_aliment",
      "q": _q(biofloc=0.37), "statut": "hypothèse", "auto": "melasse",
-     "source": "Biofloc : dose du simulateur (scénario choisi) si la case « intrants du simulateur » est "
-               "cochée ; sinon environ 0,37 kg par kg d'aliment pour passer le rapport C/N de 7 à 15 "
-               "(Panigrahi et al. 2019, d'après Avnimelech 2009). Prix : hypothèse, aucun prix algérien publié"},
+     "source": "Biofloc : dose du scénario choisi (le simulateur ajoute le carbone selon le TAN excrété ; "
+               "0,57 kg de mélasse par kg d'aliment au scénario par défaut). Repères publiés : 0,5 à 1 kg de "
+               "sucre par kg d'aliment à 30-38 % de protéines pour un contrôle tout hétérotrophe ; une fois le "
+               "bassin mûr, l'apport devient facultatif (Hargreaves 2013, SRAC 4503) ; 20 g de glucides par g "
+               "d'azote (Avnimelech 1999) ; 0,37 kg par kg d'aliment pour passer le C/N de 7 à 15 "
+               "(Panigrahi et al. 2019), valeur prise si le scénario n'a pas de dose. Prix : hypothèse"},
     {"nom": "Bicarbonate de sodium", "unite": "kg", "prix": 100.0, "base": "par_kg_aliment",
      "q": _q(biofloc=0.13, ras_aere=0.25, ras_non_aere=0.25), "statut": "hypothèse", "auto": "bicarbonate",
      "source": "RAS : 0,25 kg par kg d'aliment (règle de Timmons et al., citée par World Aquaculture 2018). "
-               "Biofloc : dose du simulateur si la case est cochée ; sinon environ la moitié du RAS "
-               "(Ebeling et al. 2006 : 3,57 au lieu de 7,05 g d'alcalinité par g d'azote). Prix : hypothèse"},
+               "Biofloc : dose du scénario choisi (le simulateur ajoute du bicarbonate pour tenir le pH à "
+               "7,3). Repère : 3,57 g d'alcalinité par g d'azote en voie hétérotrophe, 7,05 par nitrification "
+               "(Ebeling et al. 2006), soit environ la moitié du RAS ; 0,13 pris si le scénario n'a pas de dose. Prix : hypothèse"},
     {"nom": "Chaux agricole", "unite": "kg", "prix": 15.0, "base": "par_ha_cycle",
      "q": _q(etang_aere=1000, etang_non_aere=1000), "statut": "hypothèse",
      "source": "1 t/ha par cycle : dose courante, à ajuster selon l'analyse du sol (Wurts et Masser, SRAC 4100). "
@@ -259,7 +251,6 @@ def defaut() -> dict[str, Any]:
         "prix_calcules": copy.deepcopy(PRIX_CALCULES_DEFAUT),
         "intrants": copy.deepcopy(INTRANTS_DEFAUT),
         "fixes": copy.deepcopy(FIXES_DEFAUT),
-        "biofloc": copy.deepcopy(BIOFLOC_DEFAUT),
         "autres_invest": copy.deepcopy(AUTRES_INVEST_DEFAUT),
     }
 
@@ -276,26 +267,6 @@ def completer(r: Mapping[str, Any] | None) -> dict[str, Any]:
             d[k] = [_intrant(x) for x in v if isinstance(x, Mapping) and str(x.get("nom") or "").strip()]
         elif k == "autres_invest" and isinstance(v, list):
             d[k] = [_invest(x) for x in v if isinstance(x, Mapping) and str(x.get("nom") or "").strip()]
-        elif k == "biofloc" and isinstance(v, Mapping):
-            b = d[k]
-            if v.get("mode") in MODES_BIOFLOC:
-                b["mode"] = v["mode"]
-            b["fcr"] = min(5.0, max(0.5, _f(v.get("fcr"), b["fcr"])))
-            b["survie"] = min(1.0, max(0.05, _f(v.get("survie"), b["survie"])))
-            if "intrants_simulateur" in v:
-                b["intrants_simulateur"] = bool(v["intrants_simulateur"])
-            if v.get("statut") in STATUTS:
-                b["statut"] = v["statut"]
-            if isinstance(v.get("source"), str):
-                b["source"] = v["source"]
-        elif k in ("prix_calcules", "fixes") and isinstance(v, Mapping):
-            for cle, val in v.items():
-                if cle in d[k] and isinstance(val, Mapping):
-                    for c2, x in val.items():
-                        if isinstance(d[k][cle].get(c2), dict) and isinstance(x, Mapping):
-                            d[k][cle][c2].update({s: float(y) for s, y in x.items() if s in SYSTEMES})
-                        elif c2 in d[k][cle]:
-                            d[k][cle][c2] = x
     # Réglages enregistrés avant les coûts détaillés : un seul prix par poste.
     anciens = (r or {}).get("parametres") or {}
     if "prix_calcules" not in (r or {}):
@@ -382,12 +353,11 @@ def reinitialiser(path: Path | None = None) -> None:
 
 # --------------------------------------------------------------------------- calculs
 def par_kg(ref: S.Reference, indices: Mapping[str, str] | None = None,
-           hyp: S.Hypotheses | None = None, k: int = 1,
-           biofloc: Mapping[str, Any] | None = None) -> dict[str, dict[str, float]]:
+           hyp: S.Hypotheses | None = None, k: int = 1) -> dict[str, dict[str, float]]:
     """Entrées par kg récolté pour chaque système (k : 0 bas, 1 central, 2 haut).
 
-    ``biofloc`` : réglage « biofloc » de la stratégie. En mode « terrain », l'indice de conversion
-    et la survie du biofloc sont ceux saisis (essais publiés) au lieu de ceux du simulateur.
+    Biofloc : le résultat du scénario tel quel (aliment, électricité, eau, survie, densité),
+    divisé par sa récolte. RAS et étangs : indice de conversion choisi et formules publiées.
     """
     res = S.calculer(ref, hyp, k=k, choix=indices)
     out = {}
@@ -397,12 +367,6 @@ def par_kg(ref: S.Reference, indices: Mapping[str, str] | None = None,
         out[s] = {"aliment": r.aliment_kg_m3 / d, "kwh": r.kwh_m3 / d, "eau": r.eau_m3_m3 / d,
                   "kg_m3_cycle": d, "survie": r.survie, "fcr": float(r.details.get("fcr", 0.0)),
                   "rdt_t_ha": r.rendement_t_ha or 0.0}
-    b = biofloc or {}
-    if b.get("mode", "simulateur") == "terrain":
-        gain = max(0.0, 1.0 - ref.biomasse_initiale_kg / max(1e-9, ref.biomasse_finale_kg))
-        fcr = float(b.get("fcr", BIOFLOC_DEFAUT["fcr"]))
-        out["biofloc"].update(aliment=fcr * gain, fcr=fcr,
-                              survie=float(b.get("survie", BIOFLOC_DEFAUT["survie"])))
     return out
 
 
@@ -444,7 +408,7 @@ def couts_par_kg(unites: Mapping[str, Mapping[str, float]], reg: Mapping[str, An
     p = reg["parametres"]
     prof = (hyp or S.Hypotheses()).profondeur_etang[k]
     poids_kg = max(1e-6, ref.poids_final_g / 1000.0)
-    bio = reg.get("biofloc") or BIOFLOC_DEFAUT
+    # Biofloc : doses du scénario (mélasse, NaHCO3) par kg d'aliment ; 0 si le résultat ne les a pas.
     sim = {"melasse": ref.melasse_kg / max(1e-9, ref.aliment_kg),
            "bicarbonate": ref.bicarbonate_kg / max(1e-9, ref.aliment_kg)}
     taux = max(0.0, float(p["taux_interet_pct"])) / 100.0
@@ -464,10 +428,9 @@ def couts_par_kg(unites: Mapping[str, Mapping[str, float]], reg: Mapping[str, An
         for x in reg["intrants"]:
             q = float(x["q"].get(s, 0.0))
             auto = x.get("auto") or ""
-            if (s == "biofloc" and auto in sim and sim[auto] > 0 and bio.get("intrants_simulateur", True)
-                    and x["base"] == "par_kg_aliment"):
+            if s == "biofloc" and auto in sim and sim[auto] > 0 and x["base"] == "par_kg_aliment":
                 q = sim[auto]
-                sources_q[x["nom"]] = "dose du simulateur"
+                sources_q[x["nom"]] = "dose du scénario"
             if q <= 0:
                 continue
             par_kg = {"par_kg_aliment": q * u["aliment"], "par_kg_poisson": q,
@@ -476,7 +439,6 @@ def couts_par_kg(unites: Mapping[str, Mapping[str, float]], reg: Mapping[str, An
                       }[x["base"]]
             postes[x["nom"]] = postes.get(x["nom"], 0.0) + par_kg * float(x["prix"])
             qtes[x["nom"]] = (par_kg, x["unite"])
-        variable = sum(postes.values())          # achats de l'année (aliment, énergie, intrants…)
         f = reg["fixes"][s]
         cap = capacite_kg_an(s, unites, reg, hyp, k, ref)
         inv_kg = _par_kg_an(float(f["invest"]), f["unite"], cap)
@@ -494,12 +456,9 @@ def couts_par_kg(unites: Mapping[str, Mapping[str, float]], reg: Mapping[str, An
                 annuite(p["taux_interet_pct"], x["duree_ans"]) + p["entretien_pct"] / 100.0 if amorti else taux)
         cout_ouvrier = p["salaire_mensuel_da"] * 12 * (1 + p["charges_sociales_pct"] / 100.0)
         postes["Main-d'œuvre"] = cout_ouvrier / max(1.0, float(f["t_par_ouvrier"]) * 1000.0)
-        # Fonds de roulement : achats et salaires d'un cycle à avancer avant la première vente.
-        fdr_kg = (variable + postes["Main-d'œuvre"]) / cyc
-        postes["Intérêts du fonds de roulement"] = fdr_kg * taux
         out[s] = {"postes": postes, "quantites": qtes, "sources_q": sources_q,
                   "invest_kg_an": inv_kg + autres_kg, "invest_base_kg_an": inv_kg,
-                  "fonds_roulement_kg_an": fdr_kg, "cycles": cyc,
+                  "cycles": cyc,
                   "capacite_t_ha_an": cap["ha"] / 1000.0 if s in ETANGS else 0.0,
                   "total": sum(postes.values())}
     return out
@@ -529,27 +488,29 @@ def besoins(tonnes: float, mix: Mapping[str, float], unites: Mapping[str, Mappin
         vol = kg / u["kg_m3_cycle"] / cycles_effectifs(s, reg, ref)
         ligne = {"tonnes": kg / 1000, "aliment_t": kg * u["aliment"] / 1000, "gwh": kg * u["kwh"] / 1e6,
                  "eau_mm3": kg * u["eau"] / 1e6, "alevins_m": kg / poids_kg / max(0.05, u["survie"]) / 1e6}
+        if s == "biofloc":
+            # Passage à l'échelle : la stratégie = N fois le scénario choisi.
+            ligne["fois_scenario"] = kg / max(1e-9, ref.biomasse_finale_kg)
+            ligne["bassins_scenario"] = ligne["fois_scenario"] / cycles_effectifs(s, reg, ref)
         if s in ETANGS:
             ligne["surface_ha"] = vol / (prof * 10_000)
         else:
             ligne["volume_m3"] = vol
         t["par_systeme"][s] = ligne
         for c, x in ligne.items():
-            if c != "tonnes":
+            if c in t and c != "tonnes":
                 t[c] += x
     kg_tot = max(1e-9, tonnes * 1000)
     t["usines"] = t["aliment_t"] / max(1.0, float(p["capacite_usine_t"]))
     # Coûts : chaque poste de chaque système, pondéré par les tonnes de ce système.
     cpk = couts_par_kg(unites, reg, ref, hyp, k)
     postes: dict[str, float] = {}
-    t["investissement_mda"] = t["fonds_roulement_mda"] = 0.0
+    t["investissement_mda"] = 0.0
     for s, ligne in t["par_systeme"].items():
         kg = ligne["tonnes"] * 1000
         ligne["cout_kg"] = cpk[s]["total"]
         ligne["investissement_mda"] = kg * cpk[s]["invest_kg_an"] / 1e9
-        ligne["fonds_roulement_mda"] = kg * cpk[s]["fonds_roulement_kg_an"] / 1e9
         t["investissement_mda"] += ligne["investissement_mda"]
-        t["fonds_roulement_mda"] += ligne["fonds_roulement_mda"]
         for nom, da_kg in cpk[s]["postes"].items():
             postes[nom] = postes.get(nom, 0.0) + kg * da_kg / 1e9
     t["couts_mda"] = postes
@@ -581,11 +542,10 @@ def trajectoire(reg: Mapping[str, Any]) -> list[tuple[int, float]]:
     return out
 
 
-def fourchette_aliment(tonnes: float, mix: Mapping[str, float], ref: S.Reference,
-                       biofloc: Mapping[str, Any] | None = None) -> tuple[float, float]:
+def fourchette_aliment(tonnes: float, mix: Mapping[str, float], ref: S.Reference) -> tuple[float, float]:
     """Aliment (t/an) avec les indices publiés les plus bas puis les plus hauts de chaque système.
 
-    Biofloc : de l'indice du simulateur à celui des essais publiés (réglage « biofloc »).
+    Biofloc : l'indice du scénario choisi (une seule valeur).
     """
     fam = {"ras_aere": "ras", "ras_non_aere": "ras", "etang_aere": "etang_aere",
            "etang_non_aere": "etang_non_aere"}
@@ -594,8 +554,7 @@ def fourchette_aliment(tonnes: float, mix: Mapping[str, float], ref: S.Reference
     for s in SYSTEMES:
         part = max(0.0, float(mix.get(s, 0.0))) / total
         if s == "biofloc":
-            vals = [ref.fcr, float((biofloc or BIOFLOC_DEFAUT).get("fcr", ref.fcr))]
-            a, b = min(vals), max(vals)
+            a = b = ref.fcr
         else:
             f = [i.fcr for i in S.INDICES if i.systeme == fam[s]]
             a, b = min(f), max(f)

@@ -153,14 +153,15 @@ floc, boues, coûts et marge. Il sert à **tester une conduite avant de la faire
   porte sa source et un statut : « source », « hypothèse » ou « à renseigner ». La liste complète
   est dans l'onglet Références. Tout est enregistré dans la base (table `strategie`).
   Points à connaître :
-  - **Biofloc** : par défaut, indice de conversion 1,4 et survie 90 % tirés d'essais publiés en
-    bassins (le simulateur donne un élevage sans accident, indice 1,03). On peut revenir aux
-    valeurs du simulateur. La mélasse et le bicarbonate du biofloc sont les doses du simulateur
-    (case à décocher pour prendre les ratios publiés).
+  - **Biofloc** : le résultat du scénario choisi est pris tel quel (aliment, survie, poids final,
+    électricité, eau, mélasse, bicarbonate). La stratégie le multiplie seulement : la carte
+    « Biofloc : fois le scénario » dit combien de fois. Pour d'autres doses de carbone, lancez un
+    scénario avec un autre mode d'apport (par exemple « seulement si le TAN dépasse le seuil »)
+    et choisissez-le comme référence.
+  - **RAS et étangs** : l'indice de conversion est celui que vous choisissez.
   - **Autres investissements** : serre, chauffage, terrain et toute ligne ajoutée, par système.
     Durée 0 = non amorti (terrain) : seuls les intérêts comptent.
-  - **Fonds de roulement** : les achats et salaires d'un cycle, avancés avant la vente ; ses
-    intérêts sont un poste de coût et son montant s'ajoute à l'investissement affiché.
+  - Le coût d'un kg est la somme des postes, sans intérêts de fonds de roulement.
   - **Cycles par an** : limités à 365 / (durée du cycle + jours de vide entre deux cycles).
   - **Étangs** : la page compare l'investissement par kg de capacité au chiffre de Relizane
     (400 DA par kg/an) et signale un écart important.

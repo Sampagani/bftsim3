@@ -66,6 +66,40 @@ section C). Voici ce que chacune justifie :
      1 g de TAN**.
    - C'est la base d'une dose calculée sur le TAN mesuré plutôt que sur un calendrier fixe.
 
+### Dose de mélasse et de bicarbonate : repères publiés (ajout du 22/12/2026)
+
+- **Hargreaves, J. A. (2013). Biofloc Production Systems for Aquaculture. SRAC 4503**, lu en
+   entier : <https://srac.msstate.edu/pdfs/Fact%20Sheets/4503%20Biofloc%20Production%20Systems%20for%20Aquaculture.pdf>
+   - Contrôle de l'ammoniac **tout hétérotrophe** : « pour 1 kg d'aliment à 30-38 % de
+     protéines, ajouter 0,5 à 1 kg de glucides comme le sucre ».
+   - Mise en route : 15 à 20 mg/L de sucre pour 1 mg/L d'azote ammoniacal.
+   - **Une fois le bassin mûr, l'apport de carbone devient facultatif** : les bactéries
+     nitrifiantes tiennent l'ammoniac et le nitrite. Du carbone peut être ajouté de temps en
+     temps, quand l'ammoniac monte.
+   - La nitrification consomme le plus d'alcalinité : il faut alors plus de bicarbonate.
+- **Ebeling, Timmons & Bisogni (2006), Aquaculture 257 : 346-358** (stœchiométrie) :
+  7,05 g d'alcalinité (en CaCO3) par g d'azote nitrifié, 3,57 g en voie hétérotrophe.
+- **Étude brésilienne sur le tilapia et la mélasse** (Anais da Academia Brasileira de
+  Ciências), *résumé seulement, texte complet non lu* :
+  <http://www.scielo.br/j/aabc/a/4M8wWjC8Y8ydvLFbPYH9cjw/?lang=en>
+  - Mélasse ajoutée chaque jour les 10 premiers jours, puis chaque semaine.
+
+**Ce que dit le simulateur, scénario par défaut (180 jours, 100 m³)** :
+
+| Mode d'apport du carbone | Mélasse | Mélasse par kg d'aliment | Bicarbonate | Récolte | Poids final | Eau ajoutée |
+|---|---|---|---|---|---|---|
+| Continu, selon le TAN excrété (défaut) | 2 053 kg | 0,57 kg | 322 kg | 3 453 kg | 640 g | 93 m³ |
+| Seulement si le TAN dépasse 1 ou 2 mg/L | 0 kg | 0 kg | 473 kg | 2 682 kg | 498 g | 13 m³ |
+
+- Le mode continu est dans la fourchette tout hétérotrophe de SRAC 4503 (0,5 à 1 kg de sucre ;
+  la mélasse contient moins de sucre que le sucre pur). Il n'est donc pas exagéré **pour cette
+  méthode**, mais c'est la méthode la plus gourmande en carbone.
+- Sans apport, la nitrification tient le TAN sous 0,5 mg/L, mais elle consomme plus de
+  bicarbonate (+47 %) et le nitrate monte à 743 mg N/L en fin de cycle.
+- Dans le simulateur, la mélasse nourrit aussi le floc que le poisson broute (1 063 kg de
+  matière sèche en mode continu contre 522 kg sans apport) : d'où 22 % de récolte en moins
+  sans mélasse. Cet effet n'a pas été vérifié sur une ferme.
+
 ### Sources de carbone
 
 8. **Soliman & Abdel-Tawwab (2022), DOI 10.2478/aoas-2022-0025** :

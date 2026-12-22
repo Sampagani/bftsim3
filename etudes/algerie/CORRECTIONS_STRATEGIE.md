@@ -1,0 +1,41 @@
+# Corrections de la page « Stratégie nationale » : document de suivi
+
+Ce document liste les corrections demandées le 22/12/2026 et leur état. Il est mis à jour
+à chaque étape, pour ne rien oublier et ne pas refaire une erreur déjà corrigée.
+
+## Principes demandés (à respecter partout)
+
+1. **Biofloc = le résultat du scénario choisi, tel quel.** Aucun recalcul : l'aliment, le poids
+   final, la biomasse totale, la survie, l'électricité, l'eau, la mélasse et le bicarbonate sont
+   déjà calculés par le simulateur. La stratégie nationale n'est qu'un passage à l'échelle :
+   besoin national = résultat du scénario × N, avec N = tonnes à produire ÷ récolte du scénario.
+2. **Autres systèmes (RAS, étangs)** : l'indice de conversion est celui choisi par l'utilisateur.
+3. **Pas d'intérêts de fonds de roulement** : ce poste n'a pas cours en Algérie. Le coût par kg
+   est la simple somme des postes.
+4. **Doses de mélasse et de bicarbonate** : à vérifier dans le simulateur, avec des références
+   publiées ajoutées au référentiel.
+
+## Liste des corrections
+
+| N° | Correction | État |
+|---|---|---|
+| 1 | Retirer le poste « Intérêts du fonds de roulement » et le montant de fonds de roulement (calcul, page, tests, guide) | fait |
+| 2 | Biofloc : retirer le mode « valeurs publiées » (indice 1,4, survie 90 %) ; reprendre le scénario tel quel | fait |
+| 3 | Biofloc : mélasse et bicarbonate toujours pris du scénario (plus de case à cocher) ; ratio publié seulement si le résultat ne les contient pas | fait |
+| 4 | Afficher le facteur d'échelle : « N fois le scénario choisi » | fait (carte « Biofloc : fois le scénario ») |
+| 5 | Chercher des références publiées sur la dose de mélasse (et de bicarbonate) en biofloc tilapia ; les ajouter au référentiel | fait (REFERENCES.md, sources des intrants) |
+| 6 | Comparer la dose du simulateur à ces références ; corriger le simulateur si elle est exagérée | comparé ; **décision attendue** (voir journal) |
+| 7 | Tests complets, captures de la page, commit local ; pas d'envoi sur GitHub sans accord | à faire |
+
+## Journal
+
+- 22/12/2026 : document créé. Coût biofloc avant ces corrections : 428 DA/kg (dont 59 DA venant
+  de l'indice 1,4 et 11,5 DA d'intérêts de fonds de roulement, tous deux à retirer).
+- 22/12/2026 : corrections 1 à 4 faites. Biofloc revenu à 345 DA/kg (scénario tel quel ; la
+  mélasse vient maintenant du scénario : 23,6 DA/kg au lieu de 15,2 avec l'ancien ratio).
+  Stratégie B : 417 DA/kg, 22,2 milliards de DA d'investissement, biofloc = 2 220 fois le scénario.
+- 22/12/2026 : dose de mélasse. Le simulateur (mode continu) met 0,57 kg de mélasse par kg
+  d'aliment : c'est dans la fourchette publiée pour un contrôle tout hétérotrophe (0,5 à 1 kg de
+  sucre, SRAC 4503), mais SRAC 4503 dit aussi qu'un bassin mûr peut s'en passer. En mode « au
+  besoin » (TAN > 1 ou 2 mg/L) : 0 kg de mélasse, +47 % de bicarbonate, récolte −22 %. Le
+  simulateur n'a pas été modifié : choisir le mode par défaut est une décision de l'utilisateur.

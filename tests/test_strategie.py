@@ -76,34 +76,32 @@ def test_anciens_prix_enregistres_repris(tmp_path):
     assert [x["nom"] for x in T.charger(db)[0]["intrants"]] == [reg["intrants"][0]["nom"]]
 
 
-def test_biofloc_valeurs_publiees_ou_simulateur():
+def test_biofloc_pris_tel_quel_et_mis_a_l_echelle():
+    """Le biofloc est le résultat du scénario sans recalcul ; la stratégie le multiplie."""
     reg = _reg()
     ref = T.REF_DEFAUT
-    sim = T.par_kg(ref, reg["indices"], biofloc={**reg["biofloc"], "mode": "simulateur"})
-    ter = T.par_kg(ref, reg["indices"], biofloc=reg["biofloc"])
-    assert abs(sim["biofloc"]["fcr"] - ref.fcr) < 1e-9 and abs(ter["biofloc"]["fcr"] - 1.4) < 1e-9
-    gain = 1 - ref.biomasse_initiale_kg / ref.biomasse_finale_kg
-    assert abs(ter["biofloc"]["aliment"] - 1.4 * gain) < 1e-9 and ter["biofloc"]["survie"] == 0.90
-    assert ter["biofloc"]["aliment"] > sim["biofloc"]["aliment"]
-    assert ter["ras_aere"] == sim["ras_aere"]
-    # Valeurs saisies hors bornes ramenées dans les bornes.
-    r = T.completer({"biofloc": {"mode": "xx", "fcr": 99, "survie": -1}})
-    assert r["biofloc"]["mode"] == "terrain" and r["biofloc"]["fcr"] == 5.0 and r["biofloc"]["survie"] == 0.05
+    u = T.par_kg(ref, reg["indices"])
+    assert abs(u["biofloc"]["aliment"] - ref.aliment_kg / ref.biomasse_finale_kg) < 1e-12
+    assert abs(u["biofloc"]["fcr"] - ref.fcr) < 1e-12 and u["biofloc"]["survie"] == ref.survie
+    tonnes = 10_000
+    r = T.besoins(tonnes, {"biofloc": 100}, u, reg, ref)
+    n = tonnes * 1000 / ref.biomasse_finale_kg
+    b = r["par_systeme"]["biofloc"]
+    assert abs(b["fois_scenario"] - n) < 1e-6
+    assert abs(r["aliment_t"] - n * ref.aliment_kg / 1000) < 1e-6      # aliment = scénario × N
+    assert "fonds_roulement_mda" not in r
 
 
-def test_melasse_et_bicarbonate_du_simulateur():
+def test_melasse_et_bicarbonate_du_scenario():
     reg = _reg()
     ref = T.REF_DEFAUT
-    u = T.par_kg(ref, reg["indices"], biofloc=reg["biofloc"])
+    u = T.par_kg(ref, reg["indices"])
     c = T.couts_par_kg(u, reg, ref)["biofloc"]
     nom = "Mélasse (source de carbone)"
-    assert abs(c["quantites"][nom][0] - ref.melasse_kg / ref.aliment_kg * u["biofloc"]["aliment"]) < 1e-9
+    # Mélasse par kg récolté = mélasse du scénario ÷ récolte du scénario.
+    assert abs(c["quantites"][nom][0] - ref.melasse_kg / ref.biomasse_finale_kg) < 1e-9
     assert nom in c["sources_q"]
-    reg["biofloc"]["intrants_simulateur"] = False
-    c2 = T.couts_par_kg(u, reg, ref)["biofloc"]
-    assert abs(c2["quantites"][nom][0] - 0.37 * u["biofloc"]["aliment"]) < 1e-9
     # Résultat sans dose connue : ratio publié du tableau.
-    reg["biofloc"]["intrants_simulateur"] = True
     ref0 = T.S.Reference(**{**ref.__dict__, "melasse_kg": 0.0})
     c3 = T.couts_par_kg(u, reg, ref0)["biofloc"]
     assert abs(c3["quantites"][nom][0] - 0.37 * u["biofloc"]["aliment"]) < 1e-9
@@ -118,10 +116,10 @@ def test_cycles_limites_par_les_jours_de_vide():
     assert T.cycles_effectifs("etang_aere", reg, ref) == 1.0
 
 
-def test_autres_investissements_et_fonds_de_roulement():
+def test_autres_investissements_sans_fonds_de_roulement():
     reg = _reg()
     ref = T.REF_DEFAUT
-    u = T.par_kg(ref, reg["indices"], biofloc=reg["biofloc"])
+    u = T.par_kg(ref, reg["indices"])
     c0 = T.couts_par_kg(u, reg, ref)["biofloc"]
     serre, terrain = reg["autres_invest"][0], reg["autres_invest"][2]
     serre["montant"]["biofloc"] = 10_000.0          # DA par m³ de bassin
@@ -134,12 +132,11 @@ def test_autres_investissements_et_fonds_de_roulement():
     assert abs(c1["postes"][serre["nom"]] - 10_000 / cap * (T.annuite(p["taux_interet_pct"], 10)
                                                             + p["entretien_pct"] / 100)) < 1e-6
     assert abs(c1["postes"]["Terrain"] - 50.0 * p["taux_interet_pct"] / 100) < 1e-9
-    assert c1["postes"]["Intérêts du fonds de roulement"] > 0
+    assert not any("roulement" in k for k in c1["postes"])
+    assert abs(sum(c1["postes"].values()) - c1["total"]) < 1e-9          # coût = simple somme des postes
     reg["parametres"]["taux_interet_pct"] = 0.0
     c2 = T.couts_par_kg(u, reg, ref)["biofloc"]
-    assert c2["postes"]["Intérêts du fonds de roulement"] == 0 and c2["postes"]["Terrain"] == 0
-    r = T.besoins(10_000, {"biofloc": 100}, u, reg, ref)
-    assert abs(r["fonds_roulement_mda"] - 10_000 * 1000 * c2["fonds_roulement_kg_an"] / 1e9) < 1e-9
+    assert c2["postes"]["Terrain"] == 0
     db_reg = T.completer({"autres_invest": [{"nom": "Forage", "unite": "zz", "duree_ans": -3,
                                              "montant": {"biofloc": "abc"}}]})
     x = db_reg["autres_invest"][0]
@@ -147,7 +144,7 @@ def test_autres_investissements_et_fonds_de_roulement():
 
 
 def test_page_strategie_s_ouvre_et_recalcule(tmp_path, monkeypatch):
-    """La page s'affiche sans erreur ; passer le biofloc au simulateur change le coût affiché."""
+    """La page s'affiche sans erreur et montre le biofloc tel que simulé."""
     from streamlit.testing.v1 import AppTest
 
     from bftsim3 import store
@@ -167,11 +164,8 @@ def test_page_strategie_s_ouvre_et_recalcule(tmp_path, monkeypatch):
     at = AppTest.from_function(page, default_timeout=120)
     at.run()
     assert not at.exception, at.exception
-    assert any("essais publiés" in c.value for c in at.caption)
+    assert any("tel que simulé" in c.value for c in at.caption)
     at.segmented_control(key="sn_cout_sys").set_value("etang_aere").run()
     assert not at.exception, at.exception
     assert any("Relizane" in x.value for x in [*at.warning, *at.info])
-    at.segmented_control(key="sn_bmode0").set_value("simulateur").run()
-    assert not at.exception, at.exception
-    assert any("(simulateur)" in c.value for c in at.caption)
     assert not any(b.label == "Stratégie nationale" for b in at.button)
