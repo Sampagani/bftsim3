@@ -192,3 +192,46 @@ def test_probiotique_compte_avec_son_prix():
     assert abs(avec["costs"]["probiotic"] - 10.0 * kg) < 1e-9
     ligne = next(x for x in T.INTRANTS_DEFAUT if x["nom"] == "Probiotiques")
     assert ligne["q"]["biofloc"] == 0.18 and ligne["prix"] > 0
+
+
+def test_investissement_et_prix_saisis_gardes_meme_a_zero():
+    d = T.defaut()
+    d["fixes"]["biofloc"]["invest"] = 0.0
+    d["fixes"]["ras_aere"]["duree_ans"] = 15.0
+    d["prix_calcules"]["aliment"]["prix"]["biofloc"] = 0.0
+    r = T.completer(d)
+    assert r["fixes"]["biofloc"]["invest"] == 0.0 and r["fixes"]["ras_aere"]["duree_ans"] == 15.0
+    assert r["prix_calcules"]["aliment"]["prix"]["biofloc"] == 0.0
+    c = T.couts_par_kg(T.par_kg(T.REF_DEFAUT, r["indices"]), r, T.REF_DEFAUT)["biofloc"]["postes"]
+    assert c["Investissement (remboursement et intérêts)"] == 0.0 and c["Entretien"] == 0.0
+    assert c["Aliment"] == 0.0
+
+
+def test_probiotique_ancienne_ligne_et_prix_sans_quantite():
+    d = T.defaut()
+    ligne = next(x for x in d["intrants"] if x["nom"] == "Probiotiques")
+    ligne.update(prix=2000.0, q=dict.fromkeys(T.SYSTEMES, 0.0), source="Dose et prix du fournisseur")
+    r = T.completer(d)
+    assert next(x for x in r["intrants"] if x["nom"] == "Probiotiques")["q"]["biofloc"] == 0.18
+    c = T.couts_par_kg(T.par_kg(T.REF_DEFAUT, r["indices"]), r, T.REF_DEFAUT)["biofloc"]["postes"]
+    assert c["Probiotiques"] > 0
+    ligne.update(source="mon fournisseur")
+    assert T.prix_sans_quantite(T.completer(d)) == ["Probiotiques"]
+    assert T.prix_sans_quantite(T.defaut()) == []
+
+
+def test_enregistrer_puis_charger_garde_toutes_les_donnees(tmp_path):
+    import json
+    d = T.defaut()
+    d["parametres"]["taux_interet_pct"] = 1.23
+    d["cycles"]["biofloc"] = 3.0
+    d["fixes"]["biofloc"].update(invest=0.0, duree_ans=7.0, t_par_ouvrier=9.0, unite="m3", source="x")
+    d["prix_calcules"]["kwh"]["prix"]["ras_aere"] = 9.9
+    d["intrants"][0]["prix"] = 11.0
+    for x in d["intrants"]:
+        x["auto"] = x.get("auto") or ""
+    p = tmp_path / "s.db"
+    T.enregistrer(d, "moi", p)
+    r, _, _ = T.charger(p)
+    for k in d:
+        assert json.dumps(d[k], sort_keys=True) == json.dumps(r[k], sort_keys=True), k

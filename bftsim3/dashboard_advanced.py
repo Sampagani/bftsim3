@@ -2200,11 +2200,17 @@ def _audit(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
         costs.pop("feed", None)
         costs = {**par_aliment, **costs}
     if costs:
-        table = pd.DataFrame({"Poste": list(costs), "Coût": list(costs.values())})
+        from bftsim3.journal_eco import POSTES
+        table = pd.DataFrame({"Poste": [POSTES.get(k, k) for k in costs], "Coût": list(costs.values())})
         _bar_chart(table, "Poste", "Coût", f"Postes de coût ({libelle_monnaie(d['meta'].get('monnaie'))})",
                    horizontal=True,
                    height=60 + 30 * len(costs), fmt="%,.0f",
                    alt="Coût du cycle par poste")
+    ins = eco.get("inputs", {})
+    if float(ins.get("probiotic_unit_price") or 0.0) > 0.0 and not ins.get("probiotic_used"):
+        st.caption("Le prix du probiotique est saisi, mais ce scénario n'utilise pas de probiotique : "
+                   "son coût n'est donc pas compté. Cochez « Probiotique entretenu » dans les réglages "
+                   "(section Probiotique, rôles chercheur et admin) puis relancez la simulation.")
 
 
 def _probiotic_panel(d: dict[str, Any]) -> None:
@@ -5162,6 +5168,11 @@ def _strategie_page() -> None:
         if manque:
             st.warning("Pas encore comptés (statut « à renseigner ») : " + ", ".join(manque)
                        + ". Saisissez prix et quantités dans « Modifier les données ».", icon=":material/info:")
+        sans_q = strategie.prix_sans_quantite(reg)
+        if sans_q:
+            st.warning("Prix saisi mais quantité 0 dans tous les systèmes, donc coût nul : "
+                       + ", ".join(sans_q) + ". Saisissez la quantité par système dans « Modifier les "
+                       "données » (tableau « Autres intrants »).", icon=":material/warning:")
         _sn_cartes([(strategie.NOMS[x], f"{_fr(cpk[x]['total'])} DA/kg",
                      f"vente {_fr(p['prix_vente_da_kg'])} DA/kg : reste {_fr(p['prix_vente_da_kg'] - cpk[x]['total'])} DA",
                      min(1.0, cpk[x]["total"] / max(1.0, p["prix_vente_da_kg"]))) for x in strategie.SYSTEMES])

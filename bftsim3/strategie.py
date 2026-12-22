@@ -273,8 +273,39 @@ def completer(r: Mapping[str, Any] | None) -> dict[str, Any]:
             d[k] = copy.deepcopy(v)
         elif k == "intrants" and isinstance(v, list):
             d[k] = [_intrant(x) for x in v if isinstance(x, Mapping) and str(x.get("nom") or "").strip()]
+            # Ligne « Probiotiques » enregistrée avant le 22/12/2026 : aucune quantité (source
+            # d'origine « Dose et prix du fournisseur ») ; elle reçoit la dose par défaut.
+            prob = next(x for x in INTRANTS_DEFAUT if x["nom"] == "Probiotiques")
+            for x in d[k]:
+                if (x["nom"] == "Probiotiques" and x["source"] == "Dose et prix du fournisseur"
+                        and not any(x["q"].values())):
+                    x["q"] = dict(prob["q"])
+                    x["base"] = prob["base"]
+                    x["source"] = prob["source"]
         elif k == "autres_invest" and isinstance(v, list):
             d[k] = [_invest(x) for x in v if isinstance(x, Mapping) and str(x.get("nom") or "").strip()]
+        elif k == "fixes" and isinstance(v, Mapping):
+            # Investissement, durée et ouvriers par système : une valeur saisie (même 0) remplace
+            # la valeur de départ.
+            for s, f in v.items():
+                if s not in d[k] or not isinstance(f, Mapping):
+                    continue
+                g = d[k][s]
+                g["invest"] = max(0.0, _f(f.get("invest"), g["invest"]))
+                g["unite"] = f.get("unite") if f.get("unite") in UNITES_INVEST else g["unite"]
+                g["duree_ans"] = max(1.0, _f(f.get("duree_ans"), g["duree_ans"]))
+                g["t_par_ouvrier"] = max(0.1, _f(f.get("t_par_ouvrier"), g["t_par_ouvrier"]))
+                g["statut"] = f.get("statut") if f.get("statut") in STATUTS else g["statut"]
+                g["source"] = str(f.get("source") if f.get("source") is not None else g["source"])
+        elif k == "prix_calcules" and isinstance(v, Mapping):
+            for poste, x in v.items():
+                if poste not in d[k] or not isinstance(x, Mapping):
+                    continue
+                g = d[k][poste]
+                prix = x.get("prix") if isinstance(x.get("prix"), Mapping) else {}
+                g["prix"] = {s: max(0.0, _f(prix.get(s), g["prix"][s])) for s in SYSTEMES}
+                g["statut"] = x.get("statut") if x.get("statut") in STATUTS else g["statut"]
+                g["source"] = str(x.get("source") if x.get("source") is not None else g["source"])
     # Réglages enregistrés avant les coûts détaillés : un seul prix par poste.
     anciens = (r or {}).get("parametres") or {}
     if "prix_calcules" not in (r or {}):
@@ -477,6 +508,13 @@ def a_renseigner(reg: Mapping[str, Any]) -> list[str]:
     """Intrants et investissements marqués « à renseigner » (non comptés tant qu'ils sont à 0)."""
     return ([x["nom"] for x in reg["intrants"] if x["statut"] == "à renseigner"]
             + [x["nom"] for x in reg.get("autres_invest") or [] if x["statut"] == "à renseigner"])
+
+
+def prix_sans_quantite(reg: Mapping[str, Any]) -> list[str]:
+    """Intrants qui ont un prix mais aucune quantité dans aucun système : ils ne coûtent rien."""
+    return [x["nom"] for x in reg["intrants"]
+            if x["prix"] > 0 and not any(v > 0 for v in x["q"].values()) and not x.get("auto")
+            and x["statut"] != "à renseigner"]
 
 
 def besoins(tonnes: float, mix: Mapping[str, float], unites: Mapping[str, Mapping[str, float]],

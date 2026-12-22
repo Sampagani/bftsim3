@@ -58,3 +58,13 @@ Ce document liste les corrections demandées le 22/12/2026 et leur état. Il est
   biofloc + probiotique face à la moyenne des 4 autres systèmes pour +33 000 t en 2030.
 - À noter : la page Stratégie compte le probiotique pour le biofloc même si le scénario choisi
   n'en utilise pas (coût prudent).
+
+### 22/12/2026 : données qui ne s'enregistraient pas
+
+- Défaut : en relisant les réglages, la page ignorait les investissements par système (montant,
+  unité, durée, ouvriers) et les prix des postes calculés (aliment, électricité, eau, alevins). Ils
+  revenaient à leur valeur de départ après « Enregistrer ». Corrigé dans `completer` ; une valeur
+  saisie, même 0, est gardée. Test d'aller-retour enregistrer → charger sur toutes les données.
+- Probiotique : une ancienne ligne enregistrée sans quantité reçoit la dose par défaut (0,18 kg/m³
+  par cycle en biofloc) ; alerte si un intrant a un prix mais aucune quantité ; dans le simulateur,
+  note si le prix est saisi mais le probiotique pas coché ; noms des postes de coût en français.

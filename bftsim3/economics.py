@@ -109,6 +109,8 @@ def compute_economics(
             "alk_kg": alk_kg,
             "salt_kg": salt_kg,
             "probiotic_kg": probiotic_kg,
+            "probiotic_used": bool(prob_on),
+            "probiotic_unit_price": float(eco.probiotic_per_kg),
             "electricity_kwh": kwh_aer,
             "water_m3": water_m3,
             "purged_ms_kg": float(u.get("purged_ms_kg", 0.0)),
