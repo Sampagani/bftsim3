@@ -15,7 +15,10 @@ const COLONNES: [string, number][] = [['Sem.', 52], ['Jours', 72], ['Aliment kg'
 
 export function OngletPlan({ bassin, jour }: { bassin: string; jour: number }) {
   const c = useCouleurs();
-  const lecture = useLecture<Plan>(`/bassins/${encodeURIComponent(bassin)}/plan`);
+  // Tant que le plan n'est pas prêt, relu toutes les 5 s : sinon la réponse « pas prêt » resterait en cache 5 min.
+  const lecture = useLecture<Plan>(`/bassins/${encodeURIComponent(bassin)}/plan`, {
+    refetchInterval: (d) => (d?.contenu ? false : 5000),
+  });
   const r = lecture.donnees ?? null;
   const erreur = lecture.erreur ? (lecture.erreur instanceof ErreurApi ? lecture.erreur.message : 'Pas de réseau.') : null;
   if (erreur) return <Info>{erreur === 'pas de plan pour ce bassin' ? 'Le plan n’est pas encore prêt.' : erreur}</Info>;

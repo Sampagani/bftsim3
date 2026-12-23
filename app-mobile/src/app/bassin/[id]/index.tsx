@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { appel, ErreurApi, Recalage, ResumeBassin } from '@/api';
@@ -40,6 +40,13 @@ export default function Bassin() {
   const erreur = faute ?? (lecture.erreur ? (lecture.erreur instanceof ErreurApi ? lecture.erreur.message : 'Pas de réseau, et ce bassin n’a pas encore été ouvert sur ce téléphone.') : null);
 
   const p = info?.plan;
+  // Quand le calcul se termine, relire aussi le plan, le résultat et la journée (gardés en cache sinon).
+  const statut = p?.statut;
+  const statutAvant = useRef(statut);
+  useEffect(() => {
+    if (cfg && statutAvant.current === 'calcul' && statut && statut !== 'calcul') void relireBassin(cfg.serveur, id);
+    statutAvant.current = statut;
+  }, [statut, cfg, id]);
   // I09 : relancer seulement un plan en échec (un plan prêt est figé : le serveur répond 409), après confirmation.
   const [aConfirmer, setAConfirmer] = useState(false);
   const [relance, setRelance] = useState(false);
