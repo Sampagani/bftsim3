@@ -1,0 +1,78 @@
+{
+ "date": "2026-12-23",
+ "source": "bftsim3.terrain.reperes()",
+ "reperes": {
+  "o2": {
+   "libelle": "Oxygène dissous",
+   "unite": "mg/L",
+   "bas": 3.0,
+   "haut": null,
+   "texte": "hypoxie (seuil du pilote)",
+   "source": "pilote (advisor.PilotConfig)"
+  },
+  "no2": {
+   "libelle": "Nitrite",
+   "unite": "mg N/L",
+   "bas": null,
+   "haut": 2.0,
+   "texte": "nitrite chronique (seuil du pilote)",
+   "source": "pilote (advisor.PilotConfig)"
+  },
+  "tss": {
+   "libelle": "Matières en suspension (MES)",
+   "unite": "mg/L",
+   "bas": null,
+   "haut": 550.0,
+   "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
+   "source": "terrain (seuil prudent)"
+  },
+  "imhoff": {
+   "libelle": "Cône Imhoff",
+   "unite": "mL/L",
+   "bas": null,
+   "haut": 50.0,
+   "texte": "floc trop chargé : purger (audit terrain)",
+   "source": "audit terrain"
+  },
+  "alk": {
+   "libelle": "Alcalinité titrée",
+   "unite": "mg CaCO₃/L",
+   "bas": 80.06400000000001,
+   "haut": null,
+   "texte": "alcalinité basse : tamponner (seuil du pilote)",
+   "source": "pilote (advisor.PilotConfig)"
+  },
+  "po4": {
+   "libelle": "Phosphate",
+   "unite": "mg P/L",
+   "bas": 0.05,
+   "haut": null,
+   "texte": "phosphore limitant (seuil du pilote)",
+   "source": "pilote (advisor.PilotConfig)"
+  },
+  "co2": {
+   "libelle": "CO₂ dissous",
+   "unite": "mg CO₂/L",
+   "bas": null,
+   "haut": 20.0,
+   "texte": "CO₂ élevé : gêne respiratoire, renforcez l'aération ou le dégazage",
+   "source": "terrain (aquaculture)"
+  },
+  "nh3_libre": {
+   "libelle": "NH₃ libre",
+   "unite": "mg N/L",
+   "bas": null,
+   "haut": 0.08,
+   "texte": "NH₃ libre toxique (seuil du pilote)",
+   "source": "pilote (advisor.PilotConfig)"
+  },
+  "ph": {
+   "libelle": "pH",
+   "unite": "",
+   "bas": 6.5,
+   "haut": 8.5,
+   "texte": "hors de 6,5–8,5 (seuils du pilote)",
+   "source": "pilote (advisor.PilotConfig)"
+  }
+ }
+}

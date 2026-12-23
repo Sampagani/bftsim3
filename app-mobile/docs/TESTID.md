@@ -16,6 +16,7 @@ Noms utilisés par les flux Maestro (`maestro/`) et les tests. Les renommer cass
 | Détail du bassin | `detail-calage`, `detail-bilan`, `detail-historique`, `mesure-<cle>`, `jour-nh3`, `jour-alerte-seuil`, `jour-enregistrer`, `plan-resultat`, `plan-relancer` (plan en échec), `relancer-confirmer`, `relancer-annuler`, `plan-semaine-en-cours`, `courbes-periode-<7\|30\|tout>`, `courbe-point-<i>`, `courbe-valeur` |
 | Résultat prévu | `resultat-recolte`, `resultat-survie`, `resultat-fcr` |
 | Onglets | `onglet-journee`, `onglet-bassins`, `onglet-outils`, `onglet-profil` ; chercheur : `onglet-projets`, `onglet-donnees`, `onglet-simulations` |
+| Rappels | `profil-rappels`, `rappels-prevus`, `rappels-type-<repas\|mesures\|probiotique\|bilan\|plus_tard>`, `rappels-heureMesures`, `rappels-heureProbiotique`, `rappels-heureBilan`, `rappels-nuit`, `rappels-nuit-debut`, `rappels-nuit-fin`, `rappels-autoriser`, `rappels-reglages-tel` ; détail du bassin : `jour-chute-floc` |
 | Profil | `profil-sortie` (code : changer de code), `profil-role-eleveur`, `profil-role-technicien`, `profil-role-chercheur`, `profil-sortie`, `profil-supprimer`, `suppression-confirmer`, `suppression-annuler` |
 | Déconnexion | `sortie-confirmer`, `sortie-annuler` |
 | Bandeau du journal | `journal-attente`, `journal-envoyer`, `journal-refus`, `journal-corriger`, `journal-abandonner` |

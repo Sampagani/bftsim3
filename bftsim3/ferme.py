@@ -1062,6 +1062,9 @@ def comparaison(b: Mapping[str, Any], path: Path | None = None) -> dict[str, Any
                     reel.setdefault(k, []).append([j, float(r[k])])
             if "aliment" in r and r["aliment"] == r["aliment"]:
                 reel.setdefault("aliment_kg", []).append([j, float(r["aliment"])])
+            # Imhoff : pas de courbe prévue, mais le téléphone en a besoin pour voir la chute du floc.
+            if "imhoff" in r and r["imhoff"] == r["imhoff"]:
+                reel.setdefault("imhoff", []).append([j, float(r["imhoff"])])
     return {"plan": None if ref is None else {k: ref[k] for k in ("id", "statut")},
             "prevu": contenu["series"] if contenu else None,
             "unites": contenu["unites"] if contenu else {c: (lib, u) for c, _, lib, u in SERIES},

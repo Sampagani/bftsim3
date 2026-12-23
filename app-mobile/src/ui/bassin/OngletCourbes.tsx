@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Comparaison, ErreurApi, RepereSeuil } from '@/api';
-import { useLecture } from '@/lecture';
+import { useLecture, useReperes } from '@/lecture';
 import { fenetre, Periode } from '@/lib/courbe';
 import { avecUnite, nombre } from '@/lib/format';
 import { texte } from '@/theme';
@@ -28,7 +28,7 @@ export function OngletCourbes({ bassin, jour }: { bassin: string; jour: number }
   const [choix, setChoix] = useState('poids_moyen');
   const [periode, setPeriode] = useState<Periode>('tout');
   // Seuils d'alerte du serveur (`/api/reperes`) : bande ombrée sur la courbe.
-  const reperes = useLecture<Record<string, RepereSeuil>>('/reperes').donnees ?? {};
+  const { reperes } = useReperes();
   const erreur = lecture.erreur ? (lecture.erreur instanceof ErreurApi ? lecture.erreur.message : 'Pas de réseau.') : null;
   if (erreur) return <Urgence titre="Chargement impossible">{erreur}</Urgence>;
   if (!r) return <Chargement />;

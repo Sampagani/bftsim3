@@ -2,11 +2,11 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { ConsigneQuantite, ErreurApi, Journee, MesureSchema, RepereSeuil, ResumeBassin } from '@/api';
-import { useLecture } from '@/lecture';
+import { Comparaison, ConsigneQuantite, ErreurApi, Journee, MesureSchema, ResumeBassin } from '@/api';
+import { useLecture, useReperes } from '@/lecture';
 import { reponsesLocales, saisieLocale } from '@/lib/journal';
 import { avecUnite, dateLongue, nombre, quand } from '@/lib/format';
-import { depassements, nh3Libre } from '@/lib/seuils';
+import { chuteDuFloc, depassements, flocParJour, nh3Libre } from '@/lib/seuils';
 import { lireMesures } from '@/lib/validation';
 import { useSession } from '@/session';
 import { texte } from '@/theme';
@@ -30,7 +30,8 @@ export function OngletJour({ info, j, setJ }: { info: ResumeBassin; j: number; s
   const lecture = useLecture<Journee>(`/bassins/${encodeURIComponent(bassin)}/jour/${j}`);
   // Groupes des grandeurs et repères d'alerte : du serveur, gardés en cache (pas de seuil en dur).
   const schema = useLecture<MesureSchema[]>('/mesures').donnees ?? [];
-  const reperes = useLecture<Record<string, RepereSeuil>>('/reperes').donnees ?? {};
+  const { reperes } = useReperes();
+  const reel = useLecture<Comparaison>(`/bassins/${encodeURIComponent(bassin)}/comparaison`).donnees?.reel;
   const d = lecture.donnees ?? null;
   const ancien = lecture.ancien;
   const [saisie, setSaisie] = useState<Record<string, string>>({});
@@ -101,6 +102,9 @@ export function OngletJour({ info, j, setJ }: { info: ResumeBassin; j: number; s
   const nh3 = lues.tan !== undefined && lues.ph !== undefined && lues.temp !== undefined ? nh3Libre(lues.tan, lues.ph, lues.temp) : null;
   const groupeNh3 = groupeDe.get('tan') ?? null;
   const alertes = depassements(lues, reperes);
+  // K10 : chute du floc d'après la semaine passée et la saisie en cours ; pas en double si le serveur l'a déjà dite.
+  const chute = reel ? chuteDuFloc(flocParJour(reel, d.j, lues), d.j) : null;
+  const dejaDite = chute !== null && [...d.actions_alerte, ...(d.rappels ?? []), ...d.alertes].some((t) => t.includes('floc s’effondre') || t.includes("floc s'effondre"));
   const prevus = PREVUS.filter(([k]) => d.prevu[k] !== null && d.prevu[k] !== undefined);
 
   return (
@@ -124,6 +128,7 @@ export function OngletJour({ info, j, setJ }: { info: ResumeBassin; j: number; s
         <MessageCard key={m.id} quand={quand(m.cree_le)} texteMessage={m.texte} lu={m.statut === 'lu' || repondus.has(m.id)} reponseDeja={m.reponse ?? repondus.get(m.id) ?? null} onSuite={(st, rep) => suiteMessage(m.id, st, rep)} />
       ))}
       {d.alertes.length ? <Vigilance titre="Vigilance">{d.alertes.join('\n')}</Vigilance> : null}
+      {chute && !dejaDite ? <View testID="jour-chute-floc"><Urgence titre="Floc">{chute}</Urgence></View> : null}
 
       {ch ? (
         <View style={{ gap: 8 }}>

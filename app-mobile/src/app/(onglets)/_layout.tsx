@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { espaceDuRole } from '@/lib/navigation';
 import { texteBadge } from '@/lib/retard';
+import { usePlanificateurRappels } from '@/rappels';
 import { useEnRetard } from '@/retard';
 import { useSession } from '@/session';
 import { tapMin, texte } from '@/theme';
@@ -25,6 +26,7 @@ export default function Onglets() {
   const chercheur = espaceDuRole(role) === 'chercheur';
   const retard = useEnRetard(!chercheur).length;
   const badge = texteBadge(retard);
+  usePlanificateurRappels(!chercheur);
 
   return (
     <Tabs

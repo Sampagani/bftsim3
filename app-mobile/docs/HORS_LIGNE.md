@@ -77,3 +77,11 @@ Le réseau des fermes coupe souvent. Deux mécanismes, séparés :
 - `src/__tests__/bandeauJournal.test.tsx` : nombres dans les deux états, refus avec ses actions.
 - Captures `docs/captures/etape-5/20…24` : saisie hors ligne, retour du réseau, refus, liste lue dans le cache sans serveur.
 - **Pas vérifié sur téléphone** : SQLite natif, mode avion réel, retour au premier plan (AppState), NetInfo Android.
+
+## Rappels et alertes sans réseau (étape 10)
+
+- Les rappels du jour sont calculés dans le téléphone (`src/lib/rappels.ts`) à partir de la dernière
+  journée connue (cache) et du journal local : une tâche cochée hors ligne annule son rappel.
+- Les notifications sont planifiées dans le téléphone (expo-notifications) : elles sonnent sans réseau.
+- Seuils d'alerte : ceux du serveur (`/reperes`) ; sans réseau ni cache, la copie de secours datée
+  `src/lib/reperesSecours.json` (régénérée par `python app-mobile/outils/cas_alertes.py`).

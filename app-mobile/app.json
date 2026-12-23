@@ -63,7 +63,8 @@
           "cameraPermission": "BFTSim utilise l’appareil photo pour photographier la ferme et les bassins.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true,

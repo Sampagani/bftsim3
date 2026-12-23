@@ -162,7 +162,7 @@
 - [x] **J01** · P1 · 12 — `TacheCarte` branchée au journal (Fait). *Fini quand :* « Fait » visible tout de suite et en attente d'envoi.
 - [x] **J02** · P1 · 12 — Défaire une tâche faite (nouvelle entrée). *Fini quand :* fait → défait → fait testé.
 - [x] **J03** · P1 · 12 — Quantité réelle saisissable (aliment donné ≠ prévu) avec l'unité du plan. *Fini quand :* quantité envoyée au serveur.
-- [ ] **J04** · P1 · 12 — « Plus tard » : dans 1 h, 3 h, ce soir → rappel local. *Fini quand :* notification planifiée (après K05).
+- [x] **J04** · P1 · 12 — « Plus tard » : dans 1 h, 3 h, ce soir → rappel local. *Fini quand :* notification planifiée (après K05).
 - [x] **J05** · P1 · 12 — « Annuler » avec motif (pas d'aliment, panne, pluie, autre + texte). *Fini quand :* motif dans le journal.
 - [x] **J06** · P2 · 12 — Retour haptique (expo-haptics) et Toast sur chaque action. *Fini quand :* ressenti sur téléphone ou dit non essayé.
 - [x] **J07** · P1 · 12 — « Pourquoi » de chaque tâche (texte du plan enrichi). *Fini quand :* affiché pour les tâches qui l'ont.
@@ -174,16 +174,16 @@
 
 ## K. Alertes et notifications (10)
 
-- [ ] **K01** · P1 · 13 — Script Python qui exporte des cas d'alerte (`tests/cas_alertes.json`) depuis `terrain.alertes`. *Fini quand :* ≥ 30 cas.
-- [ ] **K02** · P1 · 13 — `src/lib/alertes.ts` + `nh3Libre()` ; test jest = cas Python. *Fini quand :* 100 % des cas identiques.
-- [ ] **K03** · P1 · 13 — Seuils lus du serveur, copie de secours datée dans l'app. *Fini quand :* changer un seuil serveur change l'alerte.
-- [ ] **K04** · P1 · 13 — Installer `expo-notifications` ; permission demandée au premier « Plus tard ». *Fini quand :* pas de demande au démarrage.
-- [ ] **K05** · P1 · 13 — `src/lib/rappels.ts` : planifier les rappels du jour (repas, mesures, probiotique, bilan). *Fini quand :* test des heures calculées.
-- [ ] **K06** · P1 · 13 — Replanifier à chaque ouverture et à chaque nouvelle version du plan. *Fini quand :* pas de doublon de rappel.
-- [ ] **K07** · P2 · 13 — Réglages : heures, nuit silencieuse, types activés. *Fini quand :* désactiver un type annule ses rappels.
-- [ ] **K08** · P1 · 13 — Toucher une notification ouvre le bon écran. *Fini quand :* lien profond testé.
-- [ ] **K09** · P2 · 13 — Canal Android « Urgences » distinct (son, priorité haute). *Fini quand :* deux canaux visibles dans les réglages Android.
-- [ ] **K10** · P2 · 13 — Alerte de chute du floc (`ferme.chute_du_floc`) portée et testée comme K02. *Fini quand :* cas Python = cas TS.
+- [x] **K01** · P1 · 13 — Script Python qui exporte des cas d'alerte (`tests/cas_alertes.json`) depuis `terrain.alertes`. *Fini quand :* ≥ 30 cas.
+- [x] **K02** · P1 · 13 — `src/lib/alertes.ts` + `nh3Libre()` ; test jest = cas Python. *Fini quand :* 100 % des cas identiques.
+- [x] **K03** · P1 · 13 — Seuils lus du serveur, copie de secours datée dans l'app. *Fini quand :* changer un seuil serveur change l'alerte.
+- [x] **K04** · P1 · 13 — Installer `expo-notifications` ; permission demandée au premier « Plus tard ». *Fini quand :* pas de demande au démarrage.
+- [x] **K05** · P1 · 13 — `src/lib/rappels.ts` : planifier les rappels du jour (repas, mesures, probiotique, bilan). *Fini quand :* test des heures calculées.
+- [x] **K06** · P1 · 13 — Replanifier à chaque ouverture et à chaque nouvelle version du plan. *Fini quand :* pas de doublon de rappel.
+- [x] **K07** · P2 · 13 — Réglages : heures, nuit silencieuse, types activés. *Fini quand :* désactiver un type annule ses rappels.
+- [x] **K08** · P1 · 13 — Toucher une notification ouvre le bon écran. *Fini quand :* lien profond testé.
+- [x] **K09** · P2 · 13 — Canal Android « Urgences » distinct (son, priorité haute). *Fini quand :* deux canaux visibles dans les réglages Android.
+- [x] **K10** · P2 · 13 — Alerte de chute du floc (`ferme.chute_du_floc`) portée et testée comme K02. *Fini quand :* cas Python = cas TS.
 
 ## L. Bilan du soir (6)
 
@@ -192,7 +192,7 @@
 - [x] **L03** · P1 · 12 — Photo envoyée vers Supabase Storage seulement avec réseau, reprise sinon. *Fini quand :* mode avion → envoyée plus tard.
 - [x] **L04** · P2 · 12 — Brouillon du bilan gardé si l'app est fermée. *Fini quand :* rouvrir garde la saisie.
 - [x] **L05** · P1 · 12 — Morts du bilan envoyés au serveur (mortalité du bassin). *Fini quand :* le serveur les enregistre (R09).
-- [ ] **L06** · P2 · 12 — Rappel du bilan à l'heure choisie. *Fini quand :* notification à l'heure.
+- [x] **L06** · P2 · 12 — Rappel du bilan à l'heure choisie. *Fini quand :* notification à l'heure.
 
 ## M. Calculatrices hors ligne (6)
 

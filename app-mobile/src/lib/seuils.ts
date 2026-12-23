@@ -36,3 +36,40 @@ export function depassements(valeurs: Readonly<Record<string, number>>, reperes:
 function fr(x: number): string {
   return String(Number(x.toPrecision(3))).replace('.', ',');
 }
+
+/** Chute de moitié en une semaine (`ferme.CHUTE_FLOC`). */
+export const CHUTE_FLOC = 0.5;
+
+/** Python `{:g}` pour des valeurs de terrain (6 chiffres significatifs, sans zéros inutiles). */
+function g(x: number): string {
+  return String(Number(x.toPrecision(6)));
+}
+
+/** K10 : texte si l'Imhoff ou les MES du jour `j` ont chuté de moitié en une semaine (`ferme.chute_du_floc`). */
+export function chuteDuFloc(parJour: Readonly<Record<number, Readonly<Record<string, number>>>>, j: number): string | null {
+  for (const [cle, nom, unite] of [['imhoff', 'Imhoff', 'mL/L'], ['tss', 'MES', 'mg/L']] as const) {
+    const v = parJour[j]?.[cle];
+    const avant: number[] = [];
+    for (let k = j - 7; k < j; k++) {
+      const x = parJour[k]?.[cle];
+      if (x !== undefined) avant.push(x);
+    }
+    if (v === undefined || !avant.length) continue;
+    const haut = Math.max(...avant);
+    if (haut > 0 && v < CHUTE_FLOC * haut) {
+      return `Le floc s'effondre (${nom} ${g(haut)} → ${g(v)} ${unite}) : donnez le probiotique et la source de carbone aujourd'hui pour réensemencer, sans attendre le rappel.`;
+    }
+  }
+  return null;
+}
+
+/** Valeurs par jour (`{ j: { imhoff, tss } }`) depuis les séries réelles du serveur (`/comparaison`),
+ * complétées par la saisie en cours du jour `j` (K10 : la chute du floc se voit avant l'envoi). */
+export function flocParJour(reel: Readonly<Record<string, readonly (readonly [number, number])[]>>, j: number, saisie: Readonly<Record<string, number>>): Record<number, Record<string, number>> {
+  const out: Record<number, Record<string, number>> = {};
+  for (const cle of ['imhoff', 'tss']) {
+    for (const [jour, v] of reel[cle] ?? []) (out[jour] ??= {})[cle] = v;
+    if (saisie[cle] !== undefined) (out[j] ??= {})[cle] = saisie[cle];
+  }
+  return out;
+}

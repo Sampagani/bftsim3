@@ -77,6 +77,12 @@ const ECRANS = [
   ['52-bilan-deja', '/bassin/F1-BASSIN-NORD/bilan', true, 800, '#bilan-envoye'],
   ['53-historique', '/bassin/F1-BASSIN-NORD/historique', true, 1400, '#historique'],
   ['54-bassin-jour-boutons', '/bassin/F1-BASSIN-NORD', true, 2200],
+  // Étape 10 : alertes et rappels.
+  ['55-rappels', '/rappels', true, 2000],
+  ['56-rappels-repas-coupes', '/rappels', true, 2000, '#rappels-coupes'],
+  ['57-plus-tard-rappel', '/', true, 800, '#plus-tard'],
+  ['58-chute-floc', '/bassin/F1-BASSIN-NORD?j=24', true, 800, '#chute-floc'],
+  ['59-profil-rappels', '/profil', true],
 ];
 
 const attendre = (page, ms) => page.waitForTimeout(ms);
@@ -269,6 +275,25 @@ const SCENARIOS = {
     await attendre(page, 3000);
   },
   // Serveur injoignable après une première visite : la liste vient du cache gardé (F02).
+  // K07 : couper les rappels des repas : toast, et l'aperçu du jour n'en montre plus.
+  'rappels-coupes': async (page) => {
+    await page.getByTestId('rappels-type-repas').getByRole('switch').first().click();
+    await attendre(page, 500);
+  },
+  // J04 : « Plus tard » → le toast dit l'heure du rappel.
+  'plus-tard': async (page) => {
+    await page.locator('[data-testid^="actions-"][data-testid*="-repas-"]').last().click();
+    await attendre(page, 600);
+    await page.getByTestId('feuille-plus-tard-1h').click();
+    await attendre(page, 700);
+  },
+  // K10 : Imhoff 32 mL/L il y a 3 jours, 9 aujourd'hui (pas encore envoyé) → carte « Floc ».
+  'chute-floc': async (page) => {
+    await page.getByTestId('mesure-imhoff').fill('9');
+    await attendre(page, 400);
+    await page.getByTestId('jour-chute-floc').scrollIntoViewIfNeeded();
+    await attendre(page, 400);
+  },
   'cache': async (page) => {
     await attendre(page, 1500); // laisse le cache s'écrire (AsyncStorage, 1 s)
     await page.route('http://localhost:8000/**', (r) => r.abort());

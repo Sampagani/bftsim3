@@ -10,6 +10,8 @@ import { dateLongue } from '@/lib/format';
 import { bilanMisEnAvant, enRetard, heurePlusTard, MOMENTS, misAJour, Tache, texteProgression } from '@/lib/maJournee';
 import { useMaJournee } from '@/maJournee';
 import { useEnRetard } from '@/retard';
+import { hhmm } from '@/lib/rappels';
+import { demanderPermission } from '@/notifications';
 import { useSession } from '@/session';
 import { texte } from '@/theme';
 import { Button, Card, Discret, ErreurEcran, ProgressBar, Section, Squelette, T, Urgence, Vide, Vigilance } from '@/ui/composants';
@@ -71,9 +73,12 @@ export default function Journee() {
       vibrer('leger');
       toast(`${t.titre} : à faire`, { genre: 'info' });
     } else if (r.etat === 'plus_tard') {
-      await agirTache(t.bassin, t.jour, { ...base, etat: 'plus_tard', jusqu_a: heurePlusTard(r.choix, new Date()) });
+      const jusqu = heurePlusTard(r.choix, new Date());
+      await agirTache(t.bassin, t.jour, { ...base, etat: 'plus_tard', jusqu_a: jusqu });
       vibrer('leger');
-      toast(`${t.titre} : reportée`, { genre: 'info' });
+      toast(`${t.titre} : rappel à ${hhmm(jusqu)}`, { genre: 'info' });
+      // K04 : la permission des rappels n'est demandée qu'ici, au premier « Plus tard ».
+      void demanderPermission();
     } else {
       await agirTache(t.bassin, t.jour, { ...base, etat: 'annule', motif: r.motif });
       vibrer('leger');

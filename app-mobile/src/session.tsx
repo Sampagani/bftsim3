@@ -10,6 +10,7 @@ import { AppState } from 'react-native';
 import { envoyerPhotos } from './photos';
 import { appel, COMPTE_NON_RELIE, Config, ErreurApi, HorsLigne, ReponseJournal, surRefus } from './api';
 import { ouvrirJournal } from './depotJournal';
+import { toutAnnuler } from './notifications';
 import { etapesStockage } from './lib/cles';
 import {
   aEnvoyer, annulation, compter, corpsServeur, marqueTache, CorpsBilan, CorpsMesures, CorpsTache, Depot, Entree, envoyerJournal as envoyerDepot, Issue, nouveauBilan, nouvelleSaisie, refusees, suiteMessage,
@@ -266,6 +267,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await ecrire(CLES.mode, null);
     await ecrire(CLES.code, null);
     await viderRequetes(); // données de l'ancienne ferme
+    await toutAnnuler().catch(() => undefined); // les rappels de l'ancienne ferme ne sonnent plus
     // Journal en ajout seul : les saisies non envoyées ne sont pas effacées mais abandonnées,
     // pour ne jamais partir vers une autre ferme.
     const d = depot.current;

@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { appel, ErreurApi, HorsLigne } from './api';
 import { cleLecture } from './requetes';
 import { useSession } from './session';
+import { choisirReperes, type Reperes } from './lib/reperes';
 
 export type Lecture<T> = {
   donnees: T | undefined;
@@ -34,4 +35,9 @@ export function useLecture<T>(chemin: string | null, options: { refetchInterval?
     enRafraichissement: q.isRefetching,
     rafraichir: q.refetch,
   };
+}
+
+/** Seuils d'alerte (K03) : ceux du serveur, sinon la copie de secours datée de l'app. */
+export function useReperes(): { reperes: Reperes; secoursDu: string | null } {
+  return choisirReperes(useLecture<Reperes>('/reperes').donnees);
 }

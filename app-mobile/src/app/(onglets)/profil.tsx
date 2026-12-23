@@ -8,6 +8,7 @@ import { Linking, Pressable, Text, View } from 'react-native';
 
 import { messageErreur } from '@/lib/erreurs';
 import { lireNombre } from '@/lib/format';
+import { espaceDuRole } from '@/lib/navigation';
 import { numeroLisible } from '@/lib/telephone';
 import { adresse as adresseServeur, Moi } from '@/api';
 import { useLecture } from '@/lecture';
@@ -70,6 +71,8 @@ function ProfilCode() {
         <Text style={[texte.monoMd, { color: c.onSurface }]} selectable>{adresseServeur(cfg.serveur)}</Text>
       </Card>
       <Info>Pour une photo, un téléphone vérifié et la ferme sur la carte, connectez-vous avec Google puis reliez ce code.</Info>
+      <Section>Rappels</Section>
+      <Button testID="profil-rappels" genre="secondaire" titre="Rappels et notifications" icone={<I.Cloche couleur={c.onSurface} taille={18} />} onPress={() => router.push('/rappels')} />
       <Section>Compte</Section>
       <Button testID="profil-sortie" genre="secondaire" titre="Changer de code d’accès" icone={<I.Sortie couleur={c.onSurface} taille={18} />} onPress={() => setSortie(true)} />
       <ConfirmerSortie
@@ -349,6 +352,12 @@ function ProfilGoogle() {
             </Vigilance>
           )}
 
+          {espaceDuRole(role) !== 'chercheur' ? (
+            <>
+              <Section>Rappels</Section>
+              <Button testID="profil-rappels" genre="secondaire" titre="Rappels et notifications" icone={<I.Cloche couleur={c.onSurface} taille={18} />} onPress={() => router.push('/rappels')} />
+            </>
+          ) : null}
           <Section>Compte</Section>
           <Button
             testID="profil-sortie"

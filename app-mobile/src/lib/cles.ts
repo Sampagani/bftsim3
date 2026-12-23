@@ -19,6 +19,11 @@ export const CLES = {
   brouillonBilan: 'bftsim.brouillon.bilan.',
   /** Photos du bilan en attente d'envoi vers Supabase Storage (L03). */
   photos: 'bftsim.photos',
+  /** Réglages des rappels (K07) et urgences déjà montrées aujourd'hui (une seule fois). */
+  rappels: 'bftsim.rappels',
+  urgencesVues: 'bftsim.rappels.urgences',
+  /** La permission des notifications a déjà été demandée une fois (K04). */
+  permissionDemandee: 'bftsim.rappels.permission',
   /** Rôle forcé en développement (voir session.tsx). */
   roleDev: 'bftsim.dev.role',
   /** Anciennes clés, lues seulement par les migrations. */

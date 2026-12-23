@@ -35,7 +35,9 @@ for nom, il_y_a in (("Bassin 1", 0), ("Bassin Nord", 27)):
 nord = bassins[1]
 for k in range(6, 0, -1):
     terrain.enregistrer(nord, aujourd_hui - timedelta(days=k),
-                        {"temp": 28.2, "o2": 5.6 - 0.1 * k, "ph": 7.4, "tan": 0.6, "no2": 0.3},
+                        {"temp": 28.2, "o2": 5.6 - 0.1 * k, "ph": 7.4, "tan": 0.6, "no2": 0.3,
+                         # Floc bien établi il y a 6 jours (K10 : sa chute se voit à la mesure suivante).
+                         **({"imhoff": 32.0, "tss": 420.0} if k == 6 else {})},
                         par="banc", path=db)
 terrain.enregistrer(nord, aujourd_hui, {"temp": 28.6, "o2": 2.7, "ph": 7.2, "tan": 0.9},
                     par="banc", remarque="Eau un peu trouble ce matin.", path=db)

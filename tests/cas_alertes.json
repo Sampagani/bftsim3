@@ -1,0 +1,899 @@
+{
+ "source": "bftsim3.terrain.alertes, bftsim3.ferme.chute_du_floc",
+ "journees": [
+  {
+   "valeurs": {},
+   "alertes": [],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "o2": 3.0
+   },
+   "alertes": [],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "o2": 2.99
+   },
+   "alertes": [
+    "o2"
+   ],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "o2": 5.5
+   },
+   "alertes": [],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "no2": 2.0
+   },
+   "alertes": [],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "no2": 2.01
+   },
+   "alertes": [
+    "no2"
+   ],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "tss": 550
+   },
+   "alertes": [],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "tss": 551
+   },
+   "alertes": [
+    "tss"
+   ],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "imhoff": 50
+   },
+   "alertes": [],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "imhoff": 60
+   },
+   "alertes": [
+    "imhoff"
+   ],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "alk": 79
+   },
+   "alertes": [
+    "alk"
+   ],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "alk": 81
+   },
+   "alertes": [],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "po4": 0.05
+   },
+   "alertes": [],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "po4": 0.04
+   },
+   "alertes": [
+    "po4"
+   ],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "co2": 25
+   },
+   "alertes": [
+    "co2"
+   ],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "co2": 20
+   },
+   "alertes": [],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "ph": 6.5
+   },
+   "alertes": [],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "ph": 6.49
+   },
+   "alertes": [
+    "ph"
+   ],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "ph": 8.5
+   },
+   "alertes": [],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "ph": 8.51
+   },
+   "alertes": [
+    "ph"
+   ],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "tan": 2.5,
+    "ph": 8.2,
+    "temp": 30
+   },
+   "alertes": [
+    "nh3_libre"
+   ],
+   "nh3_libre": 0.28220369812650486
+  },
+  {
+   "valeurs": {
+    "tan": 0.5,
+    "ph": 7.0,
+    "temp": 25
+   },
+   "alertes": [],
+   "nh3_libre": 0.00281927692168094
+  },
+  {
+   "valeurs": {
+    "tan": 1.0,
+    "ph": 8.0,
+    "temp": 28
+   },
+   "alertes": [],
+   "nh3_libre": 0.06538364802451013
+  },
+  {
+   "valeurs": {
+    "tan": 3.0,
+    "ph": 7.5
+   },
+   "alertes": [],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "tan": 4.0,
+    "ph": 7.8,
+    "temp": 31
+   },
+   "alertes": [
+    "nh3_libre"
+   ],
+   "nh3_libre": 0.20576565487653717
+  },
+  {
+   "valeurs": {
+    "o2": 2.5,
+    "no2": 3,
+    "tss": 700,
+    "imhoff": 80,
+    "ph": 9,
+    "tan": 5,
+    "temp": 32,
+    "co2": 30
+   },
+   "alertes": [
+    "co2",
+    "imhoff",
+    "nh3_libre",
+    "no2",
+    "o2",
+    "ph",
+    "tss"
+   ],
+   "nh3_libre": 2.395472874620387
+  },
+  {
+   "valeurs": {
+    "ph": 8.854,
+    "temp": 28.355
+   },
+   "alertes": [
+    "ph"
+   ],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "no2": 2.103,
+    "temp": 27.161
+   },
+   "alertes": [
+    "no2"
+   ],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "tss": 744.247,
+    "tan": 2.698,
+    "no2": 4.074,
+    "alk": 177.591,
+    "o2": 6.275,
+    "po4": 0.42,
+    "ph": 6.755,
+    "co2": 39.196
+   },
+   "alertes": [
+    "co2",
+    "no2",
+    "tss"
+   ],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "po4": 1.115,
+    "temp": 22.674,
+    "co2": 18.298,
+    "ph": 8.629,
+    "imhoff": 84.477,
+    "alk": 152.807
+   },
+   "alertes": [
+    "imhoff",
+    "ph"
+   ],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "ph": 7.091
+   },
+   "alertes": [],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "co2": 15.926,
+    "po4": 1.049,
+    "tan": 5.067,
+    "temp": 27.024,
+    "alk": 245.921,
+    "no2": 2.565,
+    "o2": 7.344
+   },
+   "alertes": [
+    "no2"
+   ],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "no2": 4.422,
+    "imhoff": 101.955,
+    "alk": 48.063,
+    "ph": 8.102,
+    "o2": 6.232,
+    "tan": 4.287,
+    "tss": 865.679,
+    "co2": 39.155,
+    "po4": 0.502,
+    "temp": 24.433
+   },
+   "alertes": [
+    "alk",
+    "co2",
+    "imhoff",
+    "nh3_libre",
+    "no2",
+    "tss"
+   ],
+   "nh3_libre": 0.2763101075897984
+  },
+  {
+   "valeurs": {
+    "temp": 24.929,
+    "tss": 300.218,
+    "tan": 1.614,
+    "po4": 0.066,
+    "no2": 3.278
+   },
+   "alertes": [
+    "no2"
+   ],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "tan": 3.347,
+    "temp": 32.516,
+    "tss": 756.692,
+    "imhoff": 37.999,
+    "co2": 36.672,
+    "po4": 0.197,
+    "no2": 3.447,
+    "ph": 8.355,
+    "o2": 4.879,
+    "alk": 124.172
+   },
+   "alertes": [
+    "co2",
+    "nh3_libre",
+    "no2",
+    "tss"
+   ],
+   "nh3_libre": 0.5937573770313956
+  },
+  {
+   "valeurs": {
+    "po4": 1.297,
+    "tan": 5.42,
+    "co2": 14.805
+   },
+   "alertes": [],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "po4": 0.184,
+    "imhoff": 54.148,
+    "tan": 3.28,
+    "alk": 212.362
+   },
+   "alertes": [
+    "imhoff"
+   ],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "no2": 0.026,
+    "tss": 614.894,
+    "co2": 22.971,
+    "o2": 8.373,
+    "alk": 217.961,
+    "po4": 1.38,
+    "imhoff": 112.502,
+    "temp": 26.733,
+    "tan": 2.838,
+    "ph": 6.394
+   },
+   "alertes": [
+    "co2",
+    "imhoff",
+    "ph",
+    "tss"
+   ],
+   "nh3_libre": 0.004496350544937962
+  },
+  {
+   "valeurs": {
+    "temp": 24.247,
+    "o2": 1.763,
+    "co2": 32.276,
+    "no2": 1.88,
+    "ph": 8.876,
+    "tan": 2.336,
+    "tss": 112.418,
+    "imhoff": 100.056,
+    "po4": 1.293,
+    "alk": 234.945
+   },
+   "alertes": [
+    "co2",
+    "imhoff",
+    "nh3_libre",
+    "o2",
+    "ph"
+   ],
+   "nh3_libre": 0.6722472504115182
+  },
+  {
+   "valeurs": {
+    "alk": 137.389
+   },
+   "alertes": [],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "o2": 5.359,
+    "tan": 4.83,
+    "ph": 6.462,
+    "alk": 139.511,
+    "no2": 2.168,
+    "temp": 23.383
+   },
+   "alertes": [
+    "no2",
+    "ph"
+   ],
+   "nh3_libre": 0.007063274875878457
+  },
+  {
+   "valeurs": {
+    "no2": 4.34,
+    "co2": 25.634,
+    "po4": 0.968,
+    "alk": 176.086,
+    "temp": 18.328,
+    "ph": 7.937,
+    "tan": 1.312,
+    "imhoff": 105.92,
+    "tss": 810.423,
+    "o2": 1.671
+   },
+   "alertes": [
+    "co2",
+    "imhoff",
+    "no2",
+    "o2",
+    "tss"
+   ],
+   "nh3_libre": 0.038549437985366454
+  },
+  {
+   "valeurs": {
+    "po4": 1.066,
+    "o2": 7.878,
+    "tss": 375.708
+   },
+   "alertes": [],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "ph": 7.392,
+    "imhoff": 119.909,
+    "o2": 7.427
+   },
+   "alertes": [
+    "imhoff"
+   ],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "tan": 2.667,
+    "imhoff": 63.27,
+    "ph": 7.574,
+    "o2": 2.828,
+    "no2": 0.473
+   },
+   "alertes": [
+    "imhoff",
+    "o2"
+   ],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "no2": 3.228,
+    "alk": 113.841,
+    "co2": 31.333,
+    "tss": 772.069
+   },
+   "alertes": [
+    "co2",
+    "no2",
+    "tss"
+   ],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "alk": 100.891,
+    "ph": 8.061,
+    "imhoff": 95.016
+   },
+   "alertes": [
+    "imhoff"
+   ],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "co2": 11.788,
+    "o2": 2.779,
+    "no2": 2.779,
+    "temp": 19.623
+   },
+   "alertes": [
+    "no2",
+    "o2"
+   ],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "co2": 2.417,
+    "po4": 0.713,
+    "imhoff": 96.278,
+    "alk": 168.567,
+    "ph": 6.319
+   },
+   "alertes": [
+    "imhoff",
+    "ph"
+   ],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "o2": 2.677,
+    "co2": 0.555,
+    "tss": 786.519,
+    "imhoff": 108.589,
+    "temp": 22.113,
+    "po4": 1.931
+   },
+   "alertes": [
+    "imhoff",
+    "o2",
+    "tss"
+   ],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "co2": 9.409
+   },
+   "alertes": [],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "co2": 24.29,
+    "tss": 606.51,
+    "ph": 7.845,
+    "imhoff": 110.969,
+    "no2": 1.58
+   },
+   "alertes": [
+    "co2",
+    "imhoff",
+    "tss"
+   ],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "tss": 796.643,
+    "tan": 4.119,
+    "po4": 1.723,
+    "ph": 8.044
+   },
+   "alertes": [
+    "tss"
+   ],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "po4": 1.43,
+    "o2": 7.967,
+    "ph": 6.844,
+    "alk": 96.026,
+    "tan": 4.363
+   },
+   "alertes": [],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "o2": 3.211,
+    "po4": 1.806
+   },
+   "alertes": [],
+   "nh3_libre": null
+  },
+  {
+   "valeurs": {
+    "ph": 6.377,
+    "no2": 1.77,
+    "alk": 169.015,
+    "tss": 607.43,
+    "tan": 0.173,
+    "co2": 23.125,
+    "po4": 0.712,
+    "temp": 24.146,
+    "imhoff": 28.717
+   },
+   "alertes": [
+    "co2",
+    "ph",
+    "tss"
+   ],
+   "nh3_libre": 0.00021969288433616892
+  }
+ ],
+ "chute_floc": [
+  {
+   "par_jour": {
+    "10": {
+     "imhoff": 40
+    },
+    "11": {
+     "imhoff": 42
+    },
+    "12": {
+     "imhoff": 38
+    },
+    "13": {
+     "imhoff": 41
+    },
+    "14": {
+     "imhoff": 39
+    },
+    "15": {
+     "imhoff": 40
+    },
+    "16": {
+     "imhoff": 43
+    },
+    "17": {
+     "imhoff": 20
+    }
+   },
+   "j": 17,
+   "texte": "Le floc s'effondre (Imhoff 43 → 20 mL/L) : donnez le probiotique et la source de carbone aujourd'hui pour réensemencer, sans attendre le rappel."
+  },
+  {
+   "par_jour": {
+    "10": {
+     "imhoff": 40
+    },
+    "11": {
+     "imhoff": 42
+    },
+    "12": {
+     "imhoff": 38
+    },
+    "13": {
+     "imhoff": 41
+    },
+    "14": {
+     "imhoff": 39
+    },
+    "15": {
+     "imhoff": 40
+    },
+    "16": {
+     "imhoff": 43
+    },
+    "17": {
+     "imhoff": 22
+    }
+   },
+   "j": 17,
+   "texte": null
+  },
+  {
+   "par_jour": {
+    "10": {
+     "imhoff": 40
+    },
+    "11": {
+     "imhoff": 42
+    },
+    "12": {
+     "imhoff": 38
+    },
+    "13": {
+     "imhoff": 41
+    },
+    "14": {
+     "imhoff": 39
+    },
+    "15": {
+     "imhoff": 40
+    },
+    "16": {
+     "imhoff": 43
+    },
+    "17": {
+     "imhoff": 21.4
+    }
+   },
+   "j": 17,
+   "texte": "Le floc s'effondre (Imhoff 43 → 21.4 mL/L) : donnez le probiotique et la source de carbone aujourd'hui pour réensemencer, sans attendre le rappel."
+  },
+  {
+   "par_jour": {
+    "10": {
+     "tss": 500
+    },
+    "11": {
+     "tss": 520
+    },
+    "12": {},
+    "13": {
+     "tss": 510
+    },
+    "14": {},
+    "15": {
+     "tss": 530
+    },
+    "16": {
+     "tss": 540
+    },
+    "17": {
+     "tss": 250
+    }
+   },
+   "j": 17,
+   "texte": "Le floc s'effondre (MES 540 → 250 mg/L) : donnez le probiotique et la source de carbone aujourd'hui pour réensemencer, sans attendre le rappel."
+  },
+  {
+   "par_jour": {
+    "10": {
+     "tss": 500
+    },
+    "11": {
+     "tss": 520
+    },
+    "12": {},
+    "13": {
+     "tss": 510
+    },
+    "14": {},
+    "15": {
+     "tss": 530
+    },
+    "16": {
+     "tss": 540
+    },
+    "17": {
+     "tss": 300
+    }
+   },
+   "j": 17,
+   "texte": null
+  },
+  {
+   "par_jour": {
+    "10": {},
+    "11": {},
+    "12": {},
+    "13": {},
+    "14": {},
+    "15": {},
+    "16": {},
+    "17": {
+     "tss": 100
+    }
+   },
+   "j": 17,
+   "texte": null
+  },
+  {
+   "par_jour": {
+    "10": {
+     "imhoff": 30
+    },
+    "11": {
+     "imhoff": 30
+    },
+    "12": {
+     "imhoff": 30,
+     "tss": 600
+    },
+    "13": {
+     "imhoff": 30
+    },
+    "14": {
+     "imhoff": 30
+    },
+    "15": {
+     "imhoff": 30
+    },
+    "16": {
+     "imhoff": 30
+    },
+    "17": {
+     "imhoff": 25,
+     "tss": 200
+    }
+   },
+   "j": 17,
+   "texte": "Le floc s'effondre (MES 600 → 200 mg/L) : donnez le probiotique et la source de carbone aujourd'hui pour réensemencer, sans attendre le rappel."
+  },
+  {
+   "par_jour": {
+    "10": {
+     "imhoff": 0
+    },
+    "11": {
+     "imhoff": 0
+    },
+    "12": {
+     "imhoff": 0
+    },
+    "13": {
+     "imhoff": 0
+    },
+    "14": {
+     "imhoff": 0
+    },
+    "15": {
+     "imhoff": 0
+    },
+    "16": {
+     "imhoff": 0
+    },
+    "17": {
+     "imhoff": 0
+    }
+   },
+   "j": 17,
+   "texte": null
+  },
+  {
+   "par_jour": {
+    "10": {
+     "imhoff": 40
+    },
+    "11": {
+     "imhoff": 10
+    }
+   },
+   "j": 11,
+   "texte": "Le floc s'effondre (Imhoff 40 → 10 mL/L) : donnez le probiotique et la source de carbone aujourd'hui pour réensemencer, sans attendre le rappel."
+  },
+  {
+   "par_jour": {
+    "10": {
+     "imhoff": 40
+    },
+    "11": {},
+    "12": {},
+    "13": {},
+    "14": {},
+    "15": {},
+    "16": {},
+    "17": {},
+    "18": {
+     "imhoff": 10
+    }
+   },
+   "j": 18,
+   "texte": null
+  }
+ ],
+ "chute_floc_ratio": 0.5
+}
