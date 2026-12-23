@@ -120,6 +120,7 @@ const ECRANS = [
   ['86-comparer-large', '/simulations', true, 1100, '#sim-comparer', 'chercheur'],
   ['87-strategie', '/strategie', true, 2300, '#strategie-postes', 'chercheur'],
   ['88-references', '/references', true, 2400, null, 'chercheur'],
+  ['88b-references-outils', '/references', true, 2200],
   ['89-essai-nouveau', '/essai/nouveau?projet=' + '11111111-1111-4111-8111-111111111111', true, 1900, '#essai-remplir', 'chercheur'],
   ['90-essai', '/essai/eeeeeeee-0000-4000-8000-000000000001', true, 1700, '#essai-analyser', 'chercheur'],
   ['91-projet-essais', '/projet/11111111-1111-4111-8111-111111111111', true, 2400, null, 'chercheur'],

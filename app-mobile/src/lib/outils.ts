@@ -1,6 +1,6 @@
 /* Calculatrices de l'onglet Outils (M01–M05) : champs, valeurs par défaut et mise en forme du
  * résultat. Sans React : les formules sont dans `calculatrices.ts` et `seuils.ts`. */
-import { carbone, purge, ration, selNitrite, selSalinite, SOURCES_CARBONE, type SourceCarbone } from './calculatrices';
+import { carbone, IMHOFF_HAUT, MES_CIBLE, purge, ration, selNitrite, selSalinite, SOURCES_CARBONE, type SourceCarbone } from './calculatrices';
 import { lireNombre, nombre } from './format';
 import { nh3Libre } from './seuils';
 
@@ -197,3 +197,50 @@ export function valeursDeDepart(o: Outil, gardees: Valeurs | null): Valeurs {
   if (o.choix) v[o.choix.cle] = gardees?.[o.choix.cle] ?? o.choix.defaut;
   return v;
 }
+
+/** Explications et sources des calculatrices : montrées dans Références (onglet « Outils »),
+ * pas dans les calculatrices elles-mêmes. */
+export type NoteOutil = { explications: string[]; sources: string[] };
+
+export const NOTES_OUTILS: Record<CleOutil, NoteOutil> = {
+  nh3: {
+    explications: [
+      'Calcule la part toxique (NH₃ libre) du TAN mesuré, selon le pH et la température.',
+      `Seuil : ${nombre(NH3_HAUT, 2)} mg N/L. Au-dessus : réduisez la ration et vérifiez le carbone. Au-delà de ${nombre(2 * NH3_HAUT, 2)} : arrêtez le repas et changez une partie de l’eau.`,
+      `Plus le pH et la température montent, plus la part toxique grandit. Un pH sous ${nombre(PH_BAS, 1)} est signalé à part.`,
+    ],
+    sources: ['Emerson et al. (1975) : équilibre NH₄⁺ / NH₃.', 'Formule du serveur BFTSim (terrain.nh3_libre).'],
+  },
+  ration: {
+    explications: [
+      'Aliment du jour selon le nombre et le poids moyen des poissons, réparti en repas à heures fixes.',
+      'Part de la table : moins de 100 % par temps froid ou quand l’eau est chargée.',
+    ],
+    sources: ['Table de ration du modèle BFTSim (fish._RATE_TABLE). Le plan du bassin l’ajuste chaque jour.'],
+  },
+  carbone: {
+    explications: [
+      'Dose de carbone du jour pour que le floc capte l’ammonium rejeté par les poissons.',
+      'Oxygène sous 3 mg/L : la dose baisse. Sous 2,5 mg/L : pas de carbone, aérez d’abord.',
+      'À donner en une fois, après le repas de midi.',
+    ],
+    sources: ['Avnimelech (1999) : la moitié de l’azote de l’aliment est rejetée.', 'Rapport DCO/N et baisse selon l’O₂ : modèle BFTSim.'],
+  },
+  sel: {
+    explications: [
+      'Sel à ajouter contre le nitrite, ou pour atteindre une salinité visée.',
+      'Contre le nitrite : le chlorure de l’eau doit faire au moins 6 fois le nitrite mesuré. Exemple : 6 mg N/L de nitrite → 36 mg/L de chlorure.',
+      'Le chlorure fait environ 55 % de la salinité. 1 g/L = 1 kg de sel par m³.',
+      'Dissoudre dans un seau d’eau du bassin et verser en plusieurs fois.',
+    ],
+    sources: ['Salage du modèle BFTSim : Cl⁻ / NO₂ ≥ 6 (valeur du pilote).'],
+  },
+  mes: {
+    explications: [
+      'Dit s’il faut purger le décanteur, et combien d’eau retirer, à partir du cône Imhoff ou des MES.',
+      `Pas de purge si les MES restent sous ${MES_CIBLE} mg/L et le cône Imhoff sous ${IMHOFF_HAUT} mL/L (15 min).`,
+      'Avec le cône seul, on sait s’il faut purger ; il faut les MES pour calculer le volume.',
+    ],
+    sources: ['Bilan de purge du modèle BFTSim (floc décanté × 4,5).', 'Seuils prudents de terrain.'],
+  },
+};

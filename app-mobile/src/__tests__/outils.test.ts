@@ -43,3 +43,14 @@ describe('calculatrices de l’onglet Outils', () => {
     expect(res(calc('mes', { volume: '30', mes: '800' })).chiffre).toBe('2,1');
   });
 });
+
+describe('notes des outils (Références)', () => {
+  it('chaque outil a une explication et une source', () => {
+    const { NOTES_OUTILS, OUTILS } = jest.requireActual<typeof import('@/lib/outils')>('@/lib/outils');
+    for (const o of OUTILS) {
+      expect(NOTES_OUTILS[o.cle].explications.length).toBeGreaterThan(0);
+      expect(NOTES_OUTILS[o.cle].sources.length).toBeGreaterThan(0);
+    }
+    expect(NOTES_OUTILS.sel.explications.join(' ')).toContain('36 mg/L');
+  });
+});

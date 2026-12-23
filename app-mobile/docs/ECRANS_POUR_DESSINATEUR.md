@@ -189,7 +189,8 @@ En haut : nom du bassin, jour du cycle, pastille d'état. Menu ou boutons : Hist
 ## 4. Onglet Outils (calculatrices, marchent sans réseau)
 
 ### 4.1 Liste des outils
-Une carte par outil (icône + titre) : Ammoniac libre (NH₃) · Ration du jour · Carbone · Sel (NaCl) · MES et purge.
+Une carte par outil (icône + titre + une phrase) : Ammoniac libre (NH₃) · Ration du jour · Carbone · Sel (NaCl) · MES et purge.
+En dernier, une carte **Références** (icône livre) : « Explications et sources des outils », ouvre l'écran Références sur l'onglet Outils.
 
 ### 4.2 Écran d'une calculatrice (même modèle pour les 5)
 Ordre :
@@ -330,14 +331,15 @@ En plus, seulement pour un compte Google :
 ### 6.11 Stratégie
 - **Du moins cher au plus cher** : une carte par système d'élevage, coût par kilo en gros, chaque poste (aliment, énergie, alevins…) en barre horizontale de sa part du total.
 
-### 6.12 Références
-- Champ « Chercher ».
-- Groupées par section : titre de la publication, ce qu'elle apporte, « Ouvrir la publication ».
+### 6.12 Références (ouvert depuis Outils pour l'éleveur, depuis Simulations pour le chercheur)
+Deux onglets en haut : **Outils** · **Modèle**.
+- **Outils** (marche sans réseau) : une carte par calculatrice, avec son titre, les explications en puces (seuils, conseils, exemple « 6 mg N/L de nitrite → 36 mg/L de chlorure »), puis un petit titre « Sources » et les sources en texte discret.
+- **Modèle** : champ « Chercher », puis les publications groupées par section : titre, précision, ce qu'elle apporte (puces), pastille « À vérifier » si besoin, « Ouvrir la publication ».
 
 ---
 
 ## 7. Ce qui n'est plus dans l'app (ne pas dessiner)
 - Académie (missions, badges).
 - Carte « ferme / connecté avec un code / Éleveur » et carte « Serveur » dans le Profil.
-- Sources et commentaires dans les calculatrices.
+- Sources et commentaires **dans les écrans des calculatrices** (ils sont dans Références, onglet Outils).
 - Toute traduction (arabe, darja) : français seulement.

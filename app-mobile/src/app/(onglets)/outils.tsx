@@ -1,4 +1,4 @@
-/* Onglet Outils : calculatrices hors ligne (M01–M06). */
+/* Onglet Outils : calculatrices hors ligne (M01–M06), puis Références (explications et sources). */
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
@@ -23,6 +23,14 @@ export default function Outils() {
           <Text style={[texte.bodyMd, { color: c.onSurfaceVariant }]}>{o.resume}</Text>
         </Card>
       ))}
+      <Card onPress={() => router.push('/references')} libelle="Références : explications et sources des outils" style={{ gap: 4 }}>
+        <View testID="outils-references" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <I.Livre couleur={c.primary} />
+          <Text style={[texte.titleMd, { color: c.onSurface, flex: 1 }]}>Références</Text>
+          <I.Fleche couleur={c.onSurfaceVariant} />
+        </View>
+        <Text style={[texte.bodyMd, { color: c.onSurfaceVariant }]}>Explications et sources des outils.</Text>
+      </Card>
     </Ecran>
   );
 }
