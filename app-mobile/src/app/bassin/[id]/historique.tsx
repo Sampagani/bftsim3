@@ -12,11 +12,13 @@ import { filtrer, FILTRES_TYPE, fusionner, Ligne, resumeSemaine, TypeLigne } fro
 import { retourOu } from '@/lib/navigation';
 import { useSession } from '@/session';
 import { texte } from '@/theme';
-import { Badge, Card, Chargement, Discret, Section, Vide, Vigilance } from '@/ui/composants';
+import { Badge, Button, Card, Chargement, Discret, Section, Vide, Vigilance } from '@/ui/composants';
 import { Ecran } from '@/ui/ecran';
 import { Puce } from '@/ui/puce';
 import { useCouleurs } from '@/ui/theme';
 
+/** Q02 : lignes montrées à la fois (un cycle complet dépasse 2 000 lignes). */
+const PAR_PAGE = 50;
 const STATUT: Record<Ligne['statut'], string | null> = { serveur: null, envoyee: null, attente: 'En attente', refusee: 'Refusée' };
 
 export default function Historique() {
@@ -28,10 +30,12 @@ export default function Historique() {
   const hist = useLecture<EntreeRecue[]>(`${chemin}/journal`);
   const [type, setType] = useState<TypeLigne | 'tout'>('tout');
   const [jour, setJour] = useState<number | null>(null);
+  const [montrees, setMontrees] = useState(PAR_PAGE);
 
   const lignes = fusionner(hist.donnees ?? [], journal, id);
   const jours = [...new Set(lignes.map((l) => l.jour))].sort((a, b) => b - a);
-  const vues = filtrer(lignes, type, jour);
+  const toutes = filtrer(lignes, type, jour);
+  const vues = toutes.slice(0, montrees);
   const r = info ? resumeSemaine(lignes, info.jour) : null;
 
   return (
@@ -51,15 +55,15 @@ export default function Historique() {
       <View style={{ gap: 8 }}>
         <Section>Type</Section>
         <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {FILTRES_TYPE.map(([k, t]) => <Puce key={k} seule testID={`historique-type-${k}`} titre={t} choisie={type === k} onPress={() => setType(k)} />)}
+          {FILTRES_TYPE.map(([k, t]) => <Puce key={k} seule testID={`historique-type-${k}`} titre={t} choisie={type === k} onPress={() => { setType(k); setMontrees(PAR_PAGE); }} />)}
         </View>
       </View>
       {jours.length > 1 ? (
         <View style={{ gap: 8 }}>
           <Section>Jour</Section>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            <Puce seule testID="historique-jour-tous" titre="Tous" choisie={jour === null} onPress={() => setJour(null)} />
-            {jours.map((j) => <Puce key={j} seule testID={`historique-jour-${j}`} titre={`J${j}`} choisie={jour === j} onPress={() => setJour(j)} />)}
+            <Puce seule testID="historique-jour-tous" titre="Tous" choisie={jour === null} onPress={() => { setJour(null); setMontrees(PAR_PAGE); }} />
+            {jours.map((j) => <Puce key={j} seule testID={`historique-jour-${j}`} titre={`J${j}`} choisie={jour === j} onPress={() => { setJour(j); setMontrees(PAR_PAGE); }} />)}
           </ScrollView>
         </View>
       ) : null}
@@ -82,6 +86,14 @@ export default function Historique() {
           </View>
         ))}
       </View>
+      {toutes.length > vues.length ? (
+        <Button
+          testID="historique-plus"
+          genre="secondaire"
+          titre={`Voir ${Math.min(PAR_PAGE, toutes.length - vues.length)} de plus (${toutes.length - vues.length} restantes)`}
+          onPress={() => setMontrees((n) => n + PAR_PAGE)}
+        />
+      ) : null}
     </Ecran>
   );
 }

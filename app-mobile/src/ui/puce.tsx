@@ -12,7 +12,8 @@ export function Puce({ titre, choisie, onPress, testID, seule }: { titre: string
       testID={testID}
       onPress={onPress}
       accessibilityRole={seule ? 'radio' : 'checkbox'}
-      accessibilityState={seule ? { selected: choisie } : { checked: choisie }}
+      accessibilityState={{ checked: choisie }}
+      aria-checked={choisie}
       accessibilityLabel={titre}
       style={({ pressed }) => [{
         minHeight: tapMin, paddingHorizontal: 14, borderRadius: rayon.radiusFull, flexDirection: 'row', alignItems: 'center', gap: 6,

@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { appel, ErreurApi, HorsLigne } from './api';
 import { cleLecture } from './requetes';
 import { useSession } from './session';
+import { fraicheur } from './lib/fraicheur';
 import { choisirReperes, type Reperes } from './lib/reperes';
 
 export type Lecture<T> = {
@@ -24,6 +25,7 @@ export function useLecture<T>(chemin: string | null, options: { refetchInterval?
     queryKey: cleLecture(cfg?.serveur ?? '', chemin ?? ''),
     queryFn: () => appel<T>(cfg!, chemin!),
     enabled: !!cfg && !!chemin && options.actif !== false,
+    staleTime: fraicheur(chemin ?? ''),
     refetchInterval: options.refetchInterval ? (query) => options.refetchInterval!(query.state.data) : undefined,
   });
   const coupure = q.error instanceof HorsLigne || (q.fetchStatus === 'paused' && q.data !== undefined);

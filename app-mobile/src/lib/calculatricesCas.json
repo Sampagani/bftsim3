@@ -1,0 +1,312 @@
+{
+ "sel_salinite": [
+  {
+   "in": [
+    100,
+    0,
+    3
+   ],
+   "out": 300
+  },
+  {
+   "in": [
+    50,
+    2.5,
+    4
+   ],
+   "out": 75.0
+  },
+  {
+   "in": [
+    10,
+    5,
+    3
+   ],
+   "out": 0.0
+  }
+ ],
+ "sel_nitrite": [
+  {
+   "in": [
+    100,
+    2,
+    0
+   ],
+   "out": {
+    "ratio": 6.0,
+    "cl_vise_mg_l": 12.0,
+    "cl_mg_l": 0.0,
+    "sel_kg": 1.978
+   }
+  },
+  {
+   "in": [
+    100,
+    2,
+    0.5
+   ],
+   "out": {
+    "ratio": 6.0,
+    "cl_vise_mg_l": 12.0,
+    "cl_mg_l": 275.0,
+    "sel_kg": 0.0
+   }
+  },
+  {
+   "in": [
+    30,
+    0.5,
+    0.2
+   ],
+   "out": {
+    "ratio": 6.0,
+    "cl_vise_mg_l": 3.0,
+    "cl_mg_l": 110.0,
+    "sel_kg": 0.0
+   }
+  },
+  {
+   "in": [
+    80,
+    5,
+    1,
+    8
+   ],
+   "out": {
+    "ratio": 8,
+    "cl_vise_mg_l": 40,
+    "cl_mg_l": 550.0,
+    "sel_kg": 0.0
+   }
+  }
+ ],
+ "ration": [
+  {
+   "in": [
+    5000,
+    10,
+    3
+   ],
+   "out": {
+    "taux_pct": 5.0,
+    "biomasse_kg": 50.0,
+    "ration_kg": 2.5,
+    "par_repas_kg": 0.833,
+    "heures": [
+     8.0,
+     12.5,
+     17.0
+    ]
+   }
+  },
+  {
+   "in": [
+    2000,
+    80,
+    4
+   ],
+   "out": {
+    "taux_pct": 3.1386,
+    "biomasse_kg": 160.0,
+    "ration_kg": 5.022,
+    "par_repas_kg": 1.255,
+    "heures": [
+     7.0,
+     11.0,
+     15.0,
+     19.0
+    ]
+   }
+  },
+  {
+   "in": [
+    1000,
+    300,
+    2,
+    0.8
+   ],
+   "out": {
+    "taux_pct": 1.8685,
+    "biomasse_kg": 300.0,
+    "ration_kg": 4.484,
+    "par_repas_kg": 2.242,
+    "heures": [
+     8.0,
+     16.0
+    ]
+   }
+  },
+  {
+   "in": [
+    500,
+    0.5,
+    5
+   ],
+   "out": {
+    "taux_pct": 16.0206,
+    "biomasse_kg": 0.25,
+    "ration_kg": 0.04,
+    "par_repas_kg": 0.008,
+    "heures": [
+     6.0,
+     10.0,
+     13.0,
+     16.0,
+     19.0
+    ]
+   }
+  },
+  {
+   "in": [
+    100,
+    3000,
+    3
+   ],
+   "out": {
+    "taux_pct": 1.2,
+    "biomasse_kg": 300.0,
+    "ration_kg": 3.6,
+    "par_repas_kg": 1.2,
+    "heures": [
+     8.0,
+     12.5,
+     17.0
+    ]
+   }
+  }
+ ],
+ "carbone": [
+  {
+   "in": [
+    10,
+    30
+   ],
+   "out": {
+    "n_rejete_kg": 0.24,
+    "ratio_dco_n": 16.14,
+    "dco_par_g": 0.7,
+    "part_o2": 1.0,
+    "produit_kg": 5.534
+   }
+  },
+  {
+   "in": [
+    10,
+    30,
+    "wheat_flour"
+   ],
+   "out": {
+    "n_rejete_kg": 0.24,
+    "ratio_dco_n": 16.14,
+    "dco_par_g": 1.05,
+    "part_o2": 1.0,
+    "produit_kg": 3.689
+   }
+  },
+  {
+   "in": [
+    5,
+    35,
+    "molasses",
+    2.7
+   ],
+   "out": {
+    "n_rejete_kg": 0.14,
+    "ratio_dco_n": 16.14,
+    "dco_par_g": 0.7,
+    "part_o2": 0.4,
+    "produit_kg": 1.291
+   }
+  },
+  {
+   "in": [
+    5,
+    35,
+    "rice_bran",
+    2.0
+   ],
+   "out": {
+    "n_rejete_kg": 0.14,
+    "ratio_dco_n": 16.14,
+    "dco_par_g": 1.15,
+    "part_o2": 0.0,
+    "produit_kg": 0.0
+   }
+  },
+  {
+   "in": [
+    8,
+    28,
+    "wheat_bran",
+    6
+   ],
+   "out": {
+    "n_rejete_kg": 0.1792,
+    "ratio_dco_n": 16.14,
+    "dco_par_g": 0.95,
+    "part_o2": 1.0,
+    "produit_kg": 3.045
+   }
+  }
+ ],
+ "purge": [
+  {
+   "in": [
+    100,
+    700
+   ],
+   "out": {
+    "purger": true,
+    "volume_m3": 4.762,
+    "raison": "mes"
+   }
+  },
+  {
+   "in": [
+    100,
+    400
+   ],
+   "out": {
+    "purger": false,
+    "volume_m3": 0.0,
+    "raison": ""
+   }
+  },
+  {
+   "in": [
+    100,
+    500,
+    60
+   ],
+   "out": {
+    "purger": true,
+    "volume_m3": 0.0,
+    "raison": "imhoff"
+   }
+  },
+  {
+   "in": [
+    50,
+    null,
+    30
+   ],
+   "out": {
+    "purger": false,
+    "volume_m3": 0.0,
+    "raison": ""
+   }
+  },
+  {
+   "in": [
+    100,
+    1200,
+    70
+   ],
+   "out": {
+    "purger": true,
+    "volume_m3": 12.037,
+    "raison": "mes"
+   }
+  }
+ ]
+}

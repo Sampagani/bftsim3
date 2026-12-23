@@ -1,0 +1,70 @@
+{
+ "id": "nitrite",
+ "numero": 2,
+ "titre": "Le nitrite qui monte",
+ "resume": "Bassin neuf, quatrième semaine : le nitrite grimpe et les branchies brunissent.",
+ "relu": false,
+ "depart": { "heure": 8, "no2": 3.5, "tan": 1.5, "alk": 90, "o2": 5.5, "stress": 4 },
+ "etapes": [
+  {
+   "id": "constat",
+   "texte": "Le test donne 3,5 mg N/L de nitrite. Quelques poissons ont les branchies brunes. Premier geste ?",
+   "montrer": ["no2", "stress"],
+   "pilote": "sel",
+   "choix": [
+    { "id": "sel", "texte": "Ajouter du sel (calculatrice « Sel ») pour que le chlorure protège les branchies", "effets": { "stress": -2 }, "duree_h": 1, "points": 2, "retour": "Le chlorure entre en concurrence avec le nitrite dans les branchies : les poissons sont protégés en quelques heures." },
+    { "id": "antibio", "texte": "Traiter aux antibiotiques", "effets": { "stress": 1, "no2": 0.5 }, "duree_h": 1, "points": 0, "retour": "Ce n'est pas une maladie : les antibiotiques tuent aussi les bactéries utiles du floc." },
+    { "id": "vidange", "texte": "Vider la moitié du bassin", "effets": { "no2": -1.5, "stress": 1 }, "duree_h": 3, "points": 1, "retour": "Le nitrite baisse, mais on perd le floc et les bactéries qui commençaient à s'installer." }
+   ]
+  },
+  {
+   "id": "ration",
+   "texte": "Les poissons respirent mieux. Le nitrite vient de l'azote de l'aliment. Et la ration ?",
+   "montrer": ["no2", "tan"],
+   "pilote": "reduire",
+   "choix": [
+    { "id": "reduire", "texte": "Réduire la ration de 30 à 50 % pendant quelques jours", "effets": { "no2": -0.6, "tan": -0.4 }, "duree_h": 4, "points": 2, "retour": "Moins d'aliment, moins d'azote : les bactéries rattrapent leur retard." },
+    { "id": "garder", "texte": "Garder la ration pour ne pas perdre de croissance", "effets": { "no2": 0.5 }, "duree_h": 4, "points": 0, "retour": "Le nitrite continue de monter : la croissance perdue sera bien plus grande." },
+    { "id": "arreter", "texte": "Arrêter complètement l'aliment une semaine", "effets": { "no2": -0.8, "stress": 1 }, "duree_h": 4, "points": 1, "retour": "Efficace mais trop dur : une ration réduite suffit et garde les poissons en forme." }
+   ]
+  },
+  {
+   "id": "alcalinite",
+   "texte": "Les bactéries qui transforment le nitrite consomment de l'alcalinité. Elle est à 90 mg CaCO₃/L.",
+   "montrer": ["alk", "no2"],
+   "pilote": "bicarbonate",
+   "choix": [
+    { "id": "bicarbonate", "texte": "Ajouter du bicarbonate de sodium pour revenir au-dessus de 100", "effets": { "alk": 25, "no2": -0.5 }, "duree_h": 2, "points": 2, "retour": "Les bactéries nitrifiantes ont besoin d'alcalinité pour travailler." },
+    { "id": "chaux", "texte": "Ajouter beaucoup de chaux vive", "effets": { "alk": 20, "ph": 1, "stress": 3 }, "duree_h": 2, "points": 0, "retour": "La chaux vive fait bondir le pH : l'ammoniac devient toxique." },
+    { "id": "rien", "texte": "Ne rien ajouter", "effets": { "alk": -10 }, "duree_h": 2, "points": 1, "retour": "L'alcalinité va encore baisser et freiner la nitrification." }
+   ]
+  },
+  {
+   "id": "suivi",
+   "texte": "Trois jours plus tard, le nitrite redescend. Comment suivre ?",
+   "montrer": ["no2", "alk"],
+   "pilote": "mesurer",
+   "choix": [
+    { "id": "mesurer", "texte": "Mesurer le nitrite tous les 2 jours et remonter la ration par paliers", "effets": { "no2": -1, "stress": -1 }, "duree_h": 72, "points": 2, "retour": "On revient à la ration normale seulement quand le nitrite reste bas." },
+    { "id": "normal", "texte": "Revenir tout de suite à la ration complète", "effets": { "no2": 1 }, "duree_h": 72, "points": 0, "retour": "Le pic revient : les bactéries ne suivent pas encore une charge complète." }
+   ]
+  }
+ ],
+ "debrief": {
+  "quoi": "Dans un bassin neuf, le nitrite est monté vers la quatrième semaine.",
+  "pourquoi": "Les bactéries qui transforment le nitrite en nitrate s'installent plus lentement que celles qui font le nitrite. Une alcalinité basse les freine encore.",
+  "bonnes_pratiques": [
+   "Sel d'urgence : chlorure au moins 6 fois le nitrite.",
+   "Réduire la ration tant que le nitrite est haut.",
+   "Tenir l'alcalinité au-dessus de 100 mg CaCO₃/L avec du bicarbonate.",
+   "Pas d'antibiotique ni de grosse vidange : ce sont les bactéries utiles qu'il faut aider."
+  ]
+ },
+ "quiz": [
+  { "question": "Pourquoi ajoute-t-on du sel contre le nitrite ?", "reponses": ["Pour tuer les bactéries", "Le chlorure protège les branchies", "Pour monter le pH"], "bonne": 1, "explication": "Le chlorure bloque l'entrée du nitrite par les branchies." },
+  { "question": "Le nitrite monte surtout :", "reponses": ["Dans un bassin neuf, les premières semaines", "En fin de cycle seulement", "Quand il pleut"], "bonne": 0, "explication": "Les bactéries nitrifiantes mettent plusieurs semaines à s'installer." },
+  { "question": "Que fait-on de la ration quand le nitrite est haut ?", "reponses": ["On l'augmente", "On la réduit", "On ne change rien"], "bonne": 1, "explication": "Moins d'aliment, moins d'azote à transformer." },
+  { "question": "Pour remonter l'alcalinité sans danger, on utilise :", "reponses": ["Du bicarbonate de sodium", "De la chaux vive en grande quantité", "Du vinaigre"], "bonne": 0, "explication": "Le bicarbonate monte l'alcalinité sans faire bondir le pH." },
+  { "question": "Des branchies brunes font penser à :", "reponses": ["Un excès d'oxygène", "Un nitrite trop haut", "Une eau trop froide"], "bonne": 1, "explication": "Le nitrite transforme l'hémoglobine en méthémoglobine, brune." }
+ ]
+}

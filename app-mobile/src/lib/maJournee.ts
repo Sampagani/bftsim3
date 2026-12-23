@@ -54,7 +54,23 @@ export type MaJournee = {
   faites: number;
   total: number;
   rappels: { bassin: string; nom: string; texte: string }[];
+  /** R11 : creux d'oxygène prévu avant l'aube, sous le seuil de vigilance (un par bassin). */
+  o2Nuit?: CreuxO2[];
 };
+
+export type CreuxO2 = { bassin: string; nom: string; heure: number; valeur: number };
+
+/** Vigilance oxygène de nuit (mg/L) : au-dessus de l'alerte du serveur (3), assez tôt pour agir. */
+export const SEUIL_O2_NUIT = 4;
+
+/** R11 : plus bas O₂ prévu entre 0 h et 7 h, s'il passe sous `seuil` ; `null` sinon (ou plan ancien sans horaire). */
+export function creuxNocturne(o2: readonly (number | null)[] | undefined, seuil = SEUIL_O2_NUIT): { heure: number; valeur: number } | null {
+  let bas: { heure: number; valeur: number } | null = null;
+  (o2 ?? []).slice(0, 7).forEach((v, heure) => {
+    if (v != null && v < seuil && (!bas || v < bas.valeur)) bas = { heure, valeur: v };
+  });
+  return bas;
+}
 
 /** Heure « HH:MM » → moment : avant 11 h le matin, avant 15 h midi, ensuite le soir. */
 export function momentDeLHeure(heure: string): Moment {
@@ -222,8 +238,11 @@ export function construireMaJournee(bassins: BassinDuJour[], journal: Entree[]):
   const tries = [...bassins].sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   const urgences: UrgenceJour[] = [];
   const rappels: MaJournee['rappels'] = [];
+  const o2Nuit: CreuxO2[] = [];
   const parBassin: Tache[][] = [];
   for (const b of tries) {
+    const creux = creuxNocturne(b.journee.o2_horaire);
+    if (creux) o2Nuit.push({ bassin: b.bassin, nom: b.nom, ...creux });
     // Le serveur explique quoi faire (actions_alerte) ; sinon on montre la mesure hors plage.
     const actions = b.journee.actions_alerte;
     for (const t of actions.length ? actions : b.journee.alertes) {
@@ -240,7 +259,7 @@ export function construireMaJournee(bassins: BassinDuJour[], journal: Entree[]):
   // Une tâche annulée (avec son motif) sort du compte : elle n'est plus à faire.
   const comptees = taches.filter((t) => t.etat !== 'annule');
   const faites = comptees.filter((t) => t.faite).length;
-  return { urgences, taches, faites, total: comptees.length, rappels };
+  return { urgences, taches, faites, total: comptees.length, rappels, o2Nuit };
 }
 
 /** H04 : « 7 sur 12 faites ». */

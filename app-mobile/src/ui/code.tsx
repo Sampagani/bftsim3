@@ -18,7 +18,7 @@ export function CodeSms({ valeur, onChange, erreur, desactive, longueur = 6, tes
   const champ = useRef<ComponentRef<typeof TextInput>>(null);
   const [focus, setFocus] = useState(false);
   return (
-    <Pressable onPress={() => champ.current?.focus()} accessibilityLabel={`Code à ${longueur} chiffres, ${valeur.length} saisi${valeur.length > 1 ? 's' : ''}`}>
+    <Pressable onPress={() => champ.current?.focus()} accessibilityRole="button" accessibilityHint="Ouvre le clavier pour saisir le code" accessibilityLabel={`Code à ${longueur} chiffres, ${valeur.length} saisi${valeur.length > 1 ? 's' : ''}`}>
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
         {Array.from({ length: longueur }, (_, i) => {
           const actif = focus && (i === valeur.length || (i === longueur - 1 && valeur.length === longueur));

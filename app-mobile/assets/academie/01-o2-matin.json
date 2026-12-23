@@ -1,0 +1,72 @@
+{
+ "id": "o2-matin",
+ "numero": 1,
+ "titre": "Matin d'été : O₂ bas",
+ "resume": "Nuit chaude, pas de vent. À l'aube, les poissons manquent d'air.",
+ "relu": false,
+ "depart": { "heure": 5.5, "o2": 2.4, "temp": 31, "tan": 0.8, "stress": 5 },
+ "etapes": [
+  {
+   "id": "aube",
+   "texte": "Il est 5 h 30. Les tilapias sont en surface, bouche ouverte. L'oxymètre lit 2,4 mg/L. Que faites-vous d'abord ?",
+   "montrer": ["o2", "temp", "stress"],
+   "pilote": "aerer",
+   "choix": [
+    { "id": "aerer", "texte": "Mettre tous les aérateurs au maximum, et l'aérateur de secours", "effets": { "o2": 1.8, "stress": -2 }, "duree_h": 1, "points": 2, "retour": "Bon réflexe : l'air d'abord. L'oxygène remonte en une heure." },
+    { "id": "nourrir", "texte": "Donner le repas tout de suite pour les calmer", "effets": { "o2": -0.5, "stress": 2 }, "duree_h": 1, "points": 0, "retour": "La digestion consomme beaucoup d'oxygène : le repas aggrave le manque d'air." },
+    { "id": "melasse", "texte": "Verser la mélasse du jour maintenant", "effets": { "o2": -0.8, "stress": 1 }, "duree_h": 1, "points": 0, "retour": "Les bactéries du floc mangent la mélasse et respirent : l'oxygène baisse encore." },
+    { "id": "eau", "texte": "Changer 30 % de l'eau", "effets": { "o2": 0.5, "stress": 1 }, "duree_h": 2, "points": 1, "retour": "Ça aide un peu, mais c'est lent, ça dilue le floc et l'eau du forage est souvent pauvre en oxygène." }
+   ]
+  },
+  {
+   "id": "repas",
+   "texte": "6 h 30. L'O₂ remonte. C'est l'heure du premier repas.",
+   "montrer": ["o2", "stress"],
+   "pilote": "demi",
+   "choix": [
+    { "id": "demi", "texte": "Attendre que l'O₂ passe 4 mg/L, puis donner la moitié du repas en regardant s'ils mangent", "effets": { "o2": 0.6, "stress": -1 }, "duree_h": 1, "points": 2, "retour": "C'est la bonne pratique : on nourrit des poissons actifs, dans une eau qui le supporte." },
+    { "id": "plein", "texte": "Donner le repas complet à l'heure prévue", "effets": { "o2": -0.6, "stress": 1 }, "duree_h": 1, "points": 1, "retour": "Possible si l'O₂ a bien remonté, mais l'aliment non mangé pourrira au fond." },
+    { "id": "rien", "texte": "Ne rien donner de toute la journée", "effets": { "o2": 0.4 }, "duree_h": 1, "points": 1, "retour": "Sûr pour l'oxygène, mais la croissance s'arrête : un demi-repas surveillé suffit." }
+   ]
+  },
+  {
+   "id": "midi",
+   "texte": "13 h. L'O₂ est correct, le TAN reste bas. C'est l'heure de la mélasse.",
+   "montrer": ["o2", "tan"],
+   "pilote": "dose",
+   "choix": [
+    { "id": "dose", "texte": "Mettre la dose calculée sur l'aliment donné, aérateurs au maximum pendant 1 h", "effets": { "o2": -0.3, "tan": -0.2 }, "duree_h": 1, "points": 2, "retour": "La dose suit l'aliment vraiment donné : moins d'aliment ce matin, donc moins de mélasse." },
+    { "id": "double", "texte": "Mettre une double dose pour rattraper", "effets": { "o2": -1.6, "stress": 2 }, "duree_h": 1, "points": 0, "retour": "Trop de carbone fait exploser les bactéries : elles prennent l'oxygène des poissons." },
+    { "id": "sans", "texte": "Ne pas mettre de mélasse aujourd'hui", "effets": { "tan": 0.6 }, "duree_h": 1, "points": 1, "retour": "Acceptable un jour, mais l'ammonium monte : la dose réduite reste préférable." }
+   ]
+  },
+  {
+   "id": "soir",
+   "texte": "22 h. La nuit s'annonce encore chaude et sans vent.",
+   "montrer": ["o2", "temp"],
+   "pilote": "veille",
+   "choix": [
+    { "id": "veille", "texte": "Aération au maximum toute la nuit et une mesure d'O₂ à 2 h et avant l'aube", "effets": { "o2": 0.5, "stress": -1 }, "duree_h": 8, "points": 2, "retour": "La fin de nuit est le moment le plus bas : mesurer avant l'aube évite la surprise." },
+    { "id": "eco", "texte": "Couper un aérateur pour économiser l'électricité", "effets": { "o2": -2, "stress": 3 }, "duree_h": 8, "points": 0, "retour": "L'oxygène chute la nuit, sans photosynthèse : c'est le pire moment pour réduire l'air." },
+    { "id": "reveil", "texte": "Garder l'aération et mesurer seulement à 6 h", "effets": { "o2": -0.3 }, "duree_h": 8, "points": 1, "retour": "Mieux que rien, mais à 6 h il peut être trop tard : mesurer vers 4 h." }
+   ]
+  }
+ ],
+ "debrief": {
+  "quoi": "Après une nuit chaude et sans vent, l'oxygène était tombé sous 3 mg/L à l'aube.",
+  "pourquoi": "L'eau chaude garde moins d'oxygène ; la nuit, les poissons, le floc et les algues respirent sans que la photosynthèse compense. Repas et mélasse ajoutent une demande d'oxygène.",
+  "bonnes_pratiques": [
+   "L'air d'abord : aérateurs au maximum dès que l'O₂ passe sous 3 mg/L.",
+   "Pas de repas ni de mélasse tant que l'O₂ n'est pas revenu au-dessus de 4 mg/L.",
+   "La dose de mélasse suit l'aliment vraiment donné, jamais plus.",
+   "Mesurer l'O₂ avant l'aube pendant les nuits chaudes."
+  ]
+ },
+ "quiz": [
+  { "question": "À quel moment de la journée l'O₂ est-il le plus bas ?", "reponses": ["À midi", "En fin d'après-midi", "Juste avant l'aube"], "bonne": 2, "explication": "Toute la nuit, la respiration consomme l'oxygène sans photosynthèse." },
+  { "question": "L'O₂ est à 2,5 mg/L. Que fait-on du repas ?", "reponses": ["On le donne pour calmer les poissons", "On attend que l'O₂ remonte", "On double la ration"], "bonne": 1, "explication": "La digestion augmente la demande d'oxygène." },
+  { "question": "Pourquoi éviter la mélasse quand l'O₂ est bas ?", "reponses": ["Elle rend l'eau trouble", "Les bactéries qui la mangent consomment de l'oxygène", "Elle fait monter le pH"], "bonne": 1, "explication": "Le carbone nourrit les bactéries, qui respirent." },
+  { "question": "On a donné moins d'aliment ce matin. La mélasse de midi :", "reponses": ["Reste la même", "Baisse avec l'aliment donné", "Double"], "bonne": 1, "explication": "La dose se calcule sur l'azote de l'aliment vraiment donné." },
+  { "question": "Une eau à 31 °C garde, par rapport à 25 °C :", "reponses": ["Plus d'oxygène", "Autant d'oxygène", "Moins d'oxygène"], "bonne": 2, "explication": "Plus l'eau est chaude, moins elle dissout d'oxygène." }
+ ]
+}

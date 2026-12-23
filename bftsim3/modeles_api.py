@@ -32,6 +32,8 @@ class _Ouvert(BaseModel):
 # --------------------------------------------------------------------------- accès
 class Sante(_Ferme):
     etat: str
+    api: int
+    app_min: int
 
 
 class DateServeur(_Ferme):
@@ -127,7 +129,23 @@ class ResumeBassin(_Ferme):
     fiche: Fiche
     monnaie: str
     jour: int
+    archive_le: Optional[str] = None
     plan: Optional[PlanResume] = None
+
+
+class CritereRecalage(_Ferme):
+    cle: str
+    libelle: str
+    a: int
+    faut: int
+
+
+class Recalage(_Ferme):
+    """R10 : assez de mesures pour caler le modèle ? et demande du responsable en attente."""
+    pret: bool
+    criteres: list[CritereRecalage]
+    texte: str
+    demande_le: Optional[str] = None
 
 
 class PlanLigne(_Ferme):
@@ -220,6 +238,7 @@ class ContenuPlan(_Ouvert):
     series: Series
     unites: Unites
     resume: ResumePlan
+    o2_horaire: list[list[Optional[float]]] = []   # R11 : 24 valeurs par jour (plans récents)
 
 
 class Plan(_Ferme):
@@ -260,6 +279,7 @@ class Journee(_Ferme):
     consignes: Optional[Consigne] = None
     prelevements: list[Prelevement]
     taches: list[Tache] = []
+    o2_horaire: list[Optional[float]] = []          # R11 : O₂ prévu de 0 h à 23 h
     prevu: dict[str, Optional[Nombre]]
     saisi: dict[str, Optional[Nombre]]
     alertes: list[str]
@@ -320,3 +340,217 @@ class ReponseJournal(_Ferme):
     acceptees: list[str]
     doublons: int
     refusees: list[EntreeRefusee]
+
+
+# --------------------------------------------------------------------------- recherche (étape 12)
+class VariableRecherche(_Ferme):
+    variable: str
+    libelle: str
+    unite: str
+    groupe: str
+    origine: str
+    mini: Optional[Nombre] = None
+    maxi: Optional[Nombre] = None
+    seuil_bas: Optional[Nombre] = None
+    seuil_haut: Optional[Nombre] = None
+    source_seuil: Optional[str] = None
+
+
+class JourRecherche(_Ferme):
+    j: int
+    date: str
+    mesures: dict[str, Nombre]
+    taches: Optional[dict[str, int]] = None
+
+
+class PlanRecherche(_Ferme):
+    version: int
+    duree_j: int
+    statut: StatutPlan
+
+
+class BassinRecherche(_Ferme):
+    alias: str
+    fiche: dict[str, Union[Nombre, str]]
+    plan: Optional[PlanRecherche]
+    jours: list[JourRecherche]
+
+
+class FermeRecherche(_Ferme):
+    alias: str
+    bassins: list[BassinRecherche]
+
+
+class DonneesRecherche(_Ferme):
+    projet: str
+    genere_le: str
+    fermes: list[FermeRecherche]
+
+
+# --------------------------------------------------------------------------- recherche (étape 13)
+class ReglagesSimulation(_Ferme):
+    duration: Optional[Nombre] = None
+    t_c: Optional[Nombre] = None
+    densite: Optional[Nombre] = None
+
+
+class Scenario(_Ferme):
+    id: str
+    nom: str
+    role: str
+    quoi: str
+    pourquoi: str
+    regarder: str
+    reglages: ReglagesSimulation
+
+
+class Reglage(_Ferme):
+    cle: str
+    libelle: str
+    unite: str
+    mini: Nombre
+    maxi: Nombre
+    pas: Nombre
+
+
+class LibelleIndicateur(_Ferme):
+    cle: str
+    libelle: str
+    unite: str
+    chiffres: int
+    sens: int
+
+
+class LibelleSerie(_Ferme):
+    cle: str
+    libelle: str
+    unite: str
+
+
+class CatalogueSimulations(_Ferme):
+    scenarios: list[Scenario]
+    reglages: list[Reglage]
+    indicateurs: list[LibelleIndicateur]
+    series: list[LibelleSerie]
+
+
+StatutCalcul = Literal["en_attente", "en_cours", "termine", "echec", "annule"]
+
+
+class ResumeSimulation(_Ferme):
+    id: int
+    titre: str
+    statut: StatutCalcul
+    progression: Nombre
+    message: str
+    cree_le: str
+    fin: Optional[str] = None
+
+
+class Tracabilite(_Ferme):
+    empreinte_modele: str
+    version_code: str
+    scenario: str
+    reglages: ReglagesSimulation
+    duree_j: Nombre
+    calcule_le: str
+
+
+class ResultatSimulation(_Ferme):
+    indicateurs: dict[str, Optional[Nombre]]
+    monnaie: str
+    series: dict[str, list[list[Nombre]]]
+    duree_calcul_s: Optional[Nombre] = None
+
+
+class Simulation(ResumeSimulation):
+    scenario: str
+    reglages: ReglagesSimulation
+    tracabilite: Tracabilite
+    resultat: Optional[ResultatSimulation]
+
+
+class DemandeSimulation(_Ferme):
+    scenario: str
+    reglages: ReglagesSimulation = ReglagesSimulation()
+
+
+class LigneComparaison(_Ferme):
+    cle: str
+    libelle: str
+    unite: str
+    chiffres: int
+    sens: int
+    a: Optional[Nombre]
+    b: Optional[Nombre]
+    ecart_pct: Optional[Nombre]
+    meilleur: Optional[Literal["a", "b"]]
+
+
+class ComparaisonSimulations(_Ferme):
+    a: int
+    b: int
+    titre_a: str
+    titre_b: str
+    monnaie: str
+    lignes: list[LigneComparaison]
+
+
+class GroupeEssai(_Ferme):
+    n: int
+    moyenne: Optional[Nombre]
+    ecart_type: Optional[Nombre]
+
+
+class AnalyseEssai(_Ferme):
+    variable: str
+    j_debut: int
+    j_fin: int
+    bassins: dict[str, Optional[Nombre]]
+    temoin: GroupeEssai
+    traite: GroupeEssai
+    difference: Optional[Nombre]
+    difference_pct: Optional[Nombre]
+    ic95: Optional[list[Nombre]]
+    p: Optional[Nombre]
+    ddl: Optional[Nombre]
+
+
+class PosteCout(_Ferme):
+    poste: str
+    montant: Nombre
+
+
+class SystemeStrategie(_Ferme):
+    systeme: str
+    nom: str
+    total: Nombre
+    invest_kg_an: Nombre
+    postes: list[PosteCout]
+    fcr: Optional[Nombre]
+    survie: Optional[Nombre]
+    kg_m3_cycle: Optional[Nombre]
+
+
+class ReferenceStrategie(_Ferme):
+    volume_m3: Nombre
+    duree_j: Nombre
+    poids_initial_g: Nombre
+
+
+class Strategie(_Ferme):
+    monnaie: str
+    mis_a_jour: str
+    reference: ReferenceStrategie
+    systemes: list[SystemeStrategie]
+
+
+class Reference(_Ferme):
+    id: str
+    section: str
+    sous_section: str
+    titre: str
+    precision: str
+    apports: list[str]
+    lien: Optional[str]
+    a_verifier: bool

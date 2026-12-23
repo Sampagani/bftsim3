@@ -19,12 +19,18 @@ echo "1/4 ferme d'exemple"
 PYTHONPATH="$RACINE" python3 "$ICI/outils/ferme_exemple.py" "$TMP" 2>/dev/null
 
 echo "2/4 serveur BFTSim (port 8000)"
-setsid bash -c "cd '$RACINE' && BFTSIM_DB='$TMP/demo.db' BFTSIM_SCENARIOS='$TMP/scenarios' BFTSIM_TRAVAILLEUR_API=1 \
+setsid bash -c "cd '$RACINE' && BFTSIM_DB='$TMP/demo.db' BFTSIM_SCENARIOS='$TMP/scenarios' BFTSIM_TRAVAILLEUR_API=1 BFTSIM_RECHERCHE_ESSAI=1 BFTSIM_LIMITE_MINUTE=0 \
   BFTSIM_CORS=http://localhost:8081 exec python3 -m uvicorn bftsim3.api:app --port 8000" >"$TMP/api.log" 2>&1 &
 PID_API=$!
 
 echo "3/4 app web (port 8081)"
-setsid bash -c "cd '$ICI' && EXPO_OFFLINE=1 CI=1 exec npx expo start --web --port 8081" >"$TMP/web.log" 2>&1 &
+# CAPTURES_SUPABASE=1 : faux Supabase (adresse locale imitée par captures.js) pour les écrans de
+# recherche et de partage. Aucune vraie clé : « cle-factice-banc » n'ouvre rien.
+ENV_WEB=""
+if [ "${CAPTURES_SUPABASE:-}" = 1 ]; then
+  ENV_WEB="EXPO_PUBLIC_SUPABASE_URL=http://localhost:54399 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=cle-factice-banc"
+fi
+setsid bash -c "cd '$ICI' && $ENV_WEB EXPO_OFFLINE=1 CI=1 exec npx expo start --web --port 8081 ${CAPTURES_SUPABASE:+--clear}" >"$TMP/web.log" 2>&1 &
 PID_WEB=$!
 for _ in $(seq 1 120); do curl -sf http://localhost:8000/api/sante >/dev/null && curl -sf http://localhost:8081 >/dev/null && break; sleep 2; done
 

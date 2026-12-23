@@ -10,7 +10,8 @@ import { Button, Card, Field, Info, Urgence } from '@/ui/composants';
 import { Ecran } from '@/ui/ecran';
 
 export default function Lier() {
-  const { lier, deconnecter } = useSession();
+  const { lier, deconnecter, choisirRole } = useSession();
+  const [chercheur, setChercheur] = useState(false);
   const [code, setCode] = useState('');
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
@@ -44,6 +45,24 @@ export default function Lier() {
         <Field libelle="Code d’accès" value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} placeholder="1A2B3C-4D5E6F-…" onSubmitEditing={valider} testID="lier-code" />
       </Card>
       <Button testID="lier-valider" titre="Relier ma ferme" onPress={valider} chargement={envoi} desactive={!code.trim()} />
+      <Button
+        testID="lier-chercheur"
+        titre="Je suis chercheur (sans ferme)"
+        genre="secondaire"
+        chargement={chercheur}
+        onPress={async () => {
+          setErreur(null);
+          setChercheur(true);
+          try {
+            await choisirRole('chercheur');
+            router.replace('/');
+          } catch (e) {
+            setErreur(messageErreur(e));
+          } finally {
+            setChercheur(false);
+          }
+        }}
+      />
       <Button testID="lier-autre-compte" titre="Utiliser un autre compte" genre="tertiaire" onPress={deconnecter} />
     </Ecran>
   );

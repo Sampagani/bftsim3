@@ -11,7 +11,7 @@ module.exports = defineConfig([
   { ignores: ['dist/*', 'outils/*'] },
   {
     files: ['src/**/*.{ts,tsx}'],
-    ignores: ['src/theme.ts'],
+    ignores: ['src/theme.ts', 'src/__tests__/contraste.test.ts'],
     rules: {
       'no-restricted-syntax': ['error', {
         selector: `Literal[value=${COULEUR}]`,

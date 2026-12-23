@@ -38,6 +38,9 @@ export default function Onglets() {
         // Le libellé n'a que la place laissée par l'icône (28) et la marge du bouton (2 × 5) : barre
         // de 72 et ligne de 20, sinon le bas du « j » est coupé (vu en web).
         tabBarLabelStyle: { ...texte.labelMd, lineHeight: 20 },
+        // P03 : la barre a une hauteur fixe ; agrandie à 200 %, « Ma journée » devenait « Ma j ». Comme
+        // iOS (Large Content Viewer), le libellé garde sa taille ; TalkBack le lit en entier.
+        tabBarAllowFontScaling: false,
         // Barre ≥ 56 de haut au-dessus de la zone sûre du bas (prompt 09).
         tabBarStyle: { backgroundColor: c.surfaceContainer, borderTopColor: c.outlineVariant, height: tapMin + 24 + bas, paddingTop: 4, paddingBottom: bas + 4 },
         tabBarBadgeStyle: { backgroundColor: c.accent, color: c.onAccent, ...texte.labelSm },

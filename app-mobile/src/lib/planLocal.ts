@@ -93,6 +93,7 @@ export function journeeLocale(
     consignes: c && dansCycle ? c.consignes[j] : null,
     prelevements,
     taches: dansCycle ? (c?.taches?.[j] ?? []) : [],
+    o2_horaire: dansCycle ? (c?.o2_horaire?.[j] ?? []) : [],
     prevu,
     saisi: { ...saisi },
     alertes,

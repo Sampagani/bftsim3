@@ -20,7 +20,8 @@ const light = {
   primary: '#0b2b2e',
   onPrimary: '#fbf8f0',
   onPrimaryVariant: '#d8c79a',
-  secondary: '#1f7a74',
+  /** Écart au référentiel (P04) : #1f7a74 donnait 4,47:1 sur le fond, sous le seuil AA de 4,5 ; #1d746f donne 4,84. */
+  secondary: '#1d746f',
   secondaryContainer: '#d1eae8',
   onSecondaryContainer: '#0b2b2e',
   accent: '#c2410c',
@@ -88,7 +89,34 @@ const dark = {
   ombre: '#000000',
 } as const;
 
-export const couleurs = { light, dark };
+/** P05 : mode plein soleil. Clair, fond blanc, textes et traits plus sombres : chaque texte passe 7:1
+ * (AAA), chaque trait 4,5:1 (test contraste.test.ts). Choisi dans Profil. */
+const soleil = {
+  ...light,
+  surface: '#ffffff',
+  surfaceContainer: '#f3f0e8',
+  surfaceContainerHigh: '#e2ddd0',
+  surfaceField: '#ffffff',
+  onSurface: '#000000',
+  onSurfaceVariant: '#2b2924',
+  outline: '#4a463c',
+  outlineVariant: '#b8b2a3',
+  primary: '#000000',
+  onPrimary: '#ffffff',
+  secondary: '#0b4a46',
+  onSecondaryContainer: '#000000',
+  accent: '#9a3309',
+  stable: '#0b4a46',
+  onStableContainer: '#000000',
+  vigilance: '#7a4500',
+  onVigilanceContainer: '#000000',
+  urgence: '#7a1f0c',
+  chartPlanned: '#0b4a46',
+  chartMeasured: '#000000',
+  texteErreur: '#7a1f0c',
+} as const;
+
+export const couleurs = { light, dark, soleil };
 
 /** Couleurs imposées par la charte Google pour le bouton « Se connecter avec Google ». */
 export const google = {

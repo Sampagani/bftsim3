@@ -9,6 +9,8 @@ import { useEffect } from 'react';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { verifierConfig } from '@/config';
+import { espaceDuRole } from '@/lib/navigation';
 import { clientRequetes, optionsPersistance } from '@/requetes';
 import { SessionProvider, useSession } from '@/session';
 import { EcranErreur } from '@/ui/erreur';
@@ -16,6 +18,7 @@ import { ToastProvider } from '@/ui/toast';
 import { useCouleurs, useSombre } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
+verifierConfig(); // B07 : avertit en dev si une variable EXPO_PUBLIC_* est mal réglée
 
 /** Toute erreur d'affichage d'un écran tombe ici (B05). */
 export const ErrorBoundary = EcranErreur;
@@ -27,12 +30,13 @@ export const ErrorBoundary = EcranErreur;
  * (session.tsx), et cette garde fait le reste. Les groupes (auth) et (onglets) ne changent pas les
  * adresses : bftsim://connexion?… reste valable (G01, G05). Les écrans dev/ ne sont pas gardés. */
 function Pile() {
-  const { pret, cfg, relie, accueilVu } = useSession();
+  const { pret, cfg, relie, accueilVu, role } = useSession();
   const c = useCouleurs();
   const sombre = useSombre();
   if (!pret) return null;
   const connecte = !!cfg;
-  const aRelier = connecte && !!cfg.google && relie === false;
+  // Un chercheur n'a pas de ferme : il n'est jamais envoyé sur « Relier » (X02).
+  const aRelier = connecte && !!cfg.google && relie === false && espaceDuRole(role) !== 'chercheur';
   // Nom d'une route de ce layout (un lien dans redirectTo est déconseillé par expo-router 58).
   const depart = !connecte ? (accueilVu ? '(auth)/connexion' : '(auth)/bienvenue') : aRelier ? '(auth)/lier' : '(onglets)';
   return (
@@ -56,6 +60,18 @@ function Pile() {
           <Stack.Screen name="nouveau" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="rappels" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="attente" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="partage" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="projet/nouveau" options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="projet/[id]" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="simulation/nouvelle" options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="simulation/[id]" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="simulation/comparer" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="strategie" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="references" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="outil/[cle]" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="academie/[id]" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="essai/nouveau" options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="essai/[id]" options={{ animation: 'slide_from_right' }} />
         </Stack.Protected>
       </Stack>
     </>

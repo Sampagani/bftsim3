@@ -68,6 +68,7 @@ export default function Bienvenue() {
       <Animated.ScrollView
         ref={defile}
         horizontal
+        focusable
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         onMomentumScrollEnd={fin}
@@ -87,7 +88,23 @@ export default function Bienvenue() {
       </Animated.ScrollView>
 
       <View style={{ paddingHorizontal: espace.pageMargin, paddingBottom: bas + 16, paddingTop: 8, gap: 18, width: '100%', maxWidth: LARGEUR_MAX, alignSelf: 'center' }}>
-        <Points nombre={pages.length} x={x} largeur={width} />
+        <View
+          testID="bienvenue-pagination"
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityLabel="Page de la présentation"
+          accessibilityValue={{ min: 1, max: pages.length, now: page + 1, text: `${page + 1} sur ${pages.length}` }}
+          aria-valuemin={1}
+          aria-valuemax={pages.length}
+          aria-valuenow={page + 1}
+          aria-valuetext={`${page + 1} sur ${pages.length}`}
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          onAccessibilityAction={(e) => {
+            if (e.nativeEvent.actionName === 'increment' && !derniere) aller(page + 1);
+            if (e.nativeEvent.actionName === 'decrement' && page > 0) aller(page - 1);
+          }}>
+          <Points nombre={pages.length} x={x} largeur={width} />
+        </View>
         {derniere ? (
           <Button titre="Commencer" onPress={terminer} icone={<I.Fleche couleur={c.onAccent} taille={18} />} />
         ) : (
@@ -228,7 +245,7 @@ function ZeroOubli() {
     <>
       <View style={{ alignItems: 'center' }}>
         <Image
-          source={require('@/assets/images/accueil/bouclier.png')}
+          source={require('@/assets/images/accueil/bouclier.webp')}
           style={compact ? { width: 150, height: 78 } : { width: 220, height: 114 }}
           contentFit="contain"
           accessibilityLabel="Bouclier vert avec une coche, entre deux feuilles"

@@ -4,7 +4,7 @@
 Application Expo de l'éleveur de tilapia en biofloc (BFTSim). Elle affiche le plan d'élevage
 calculé par le serveur Python `bftsim3/` et collecte les mesures, les tâches faites et les photos.
 Utilisateurs : éleveurs et ouvriers en Algérie et en Tunisie, téléphones Android modestes, réseau
-intermittent, lecture en plein soleil, mains mouillées. Langue : français simple, puis arabe et darja.
+intermittent, lecture en plein soleil, mains mouillées. Langue : français simple seulement (pas de traduction, décision du 23/12/2026).
 
 Stack : Expo SDK 58, expo-router (typedRoutes, reactCompiler), React 19.3, RN 0.88.2, TypeScript
 strict, StyleSheet + jetons `src/theme.ts` (style « Marée »), Supabase (auth Google PKCE, SMS,

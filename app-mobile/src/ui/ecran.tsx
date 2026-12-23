@@ -25,8 +25,10 @@ export function useNomBassin(): (id: string) => string {
   };
 }
 
-export function Ecran({ titre, retour, repere, droite, children, rafraichir, enRafraichissement }: {
+export function Ecran({ titre, retour, repere, droite, children, rafraichir, enRafraichissement, large }: {
   titre: string;
+  /** X20 : contenu jusqu'à 1200 de large (deux colonnes sur tablette et web), au lieu de 640. */
+  large?: boolean;
   retour?: () => void;
   repere?: string;
   droite?: ReactNode;
@@ -71,7 +73,7 @@ export function Ecran({ titre, retour, repere, droite, children, rafraichir, enR
         <ScrollView
           keyboardShouldPersistTaps="handled"
           refreshControl={rafraichir ? <RefreshControl refreshing={!!enRafraichissement} onRefresh={rafraichir} tintColor={c.secondary} /> : undefined}
-          contentContainerStyle={{ paddingHorizontal: espace.pageMargin, paddingTop: 8, paddingBottom: espace.section + bas, gap: espace.gutterLg, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
+          contentContainerStyle={{ paddingHorizontal: espace.pageMargin, paddingTop: 8, paddingBottom: espace.section + bas, gap: espace.gutterLg, maxWidth: large ? 1200 : 640, width: '100%', alignSelf: 'center' }}>
           {children}
         </ScrollView>
       </KeyboardAvoidingView>

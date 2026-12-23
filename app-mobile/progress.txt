@@ -131,4 +131,69 @@ J01–J12, L01–L05 fait 23/12 : tâches du jour et bilan du soir. Fait / défa
             /attente « Données en attente » ouvert par « Voir » du bandeau. Jest 22 suites / 230 verts ;
             captures docs/captures/etape-11 (60–63, 20, 30). Non vérifié (téléphone) : SQLite natif (table plans),
             vrai passage de minuit sans réseau, envoi par lots sur réseau mobile lent.
-Prochaine étape : 12.
+Étape 12 faite 23/12 : X02–X07, X19. Supabase : migration 20261223090000_projets_consentements.sql
+            (projets, membres, fermes du projet, consentements refusés par défaut, journal des accès,
+            ouvrir_donnees() note chaque accès) + tests/20 sur Postgres local. Serveur : bftsim3/recherche.py,
+            GET /api/recherche/donnees(.csv) et /dictionnaire(.csv), anonymisés (alias F-XXXX/Bi, sans nom,
+            téléphone, position ni remarque), pytest 5 verts. App : onglets Projets et Données (comparaison
+            d'une grandeur, courbes empilées à la même échelle, export CSV partagé), projet/nouveau, projet/[id],
+            partage (éleveur : rejoindre par code, accepter, retirer, quitter, journal des accès) ; un
+            chercheur Google sans ferme n'est plus bloqué sur « Relier ». Jest 23 suites / 237 verts ;
+            captures docs/captures/etape-12 (70–79, faux Supabase CAPTURES_SUPABASE=1, bassins copiés pour X07).
+            Non vérifié : vrai projet Supabase (migration à appliquer), feuille de partage native (expo-sharing),
+            Share du code sur téléphone.
+Étape 13 faite 23/12 : X08 X09 X10 X12 X13 X14 X17 X18 X20. Serveur bftsim3/simulations.py (10 scénarios,
+            réglages bornés, file de 3 calculs, séries par jour, comparaison, CSV avec empreinte du modèle et
+            version, analyse d'essai Welch, stratégie, 21 références), 14 tests pytest. Supabase : table essais
+            (migration 20261223150000, tests/30 sur Postgres local). App : onglet Simulations, nouvelle,
+            résultat, comparaison (2 colonnes ≥ 900 px), stratégie, références, essais du projet.
+            Jest 24 suites / 248 verts ; captures docs/captures/etape-13 (80–91, 86 en 1280 × 800).
+            Reportés : X11 calage (long calcul, accord du responsable à concevoir), X15 notes de terrain
+            (photos hors ligne), X16 sondes (pas de jeu de sondes réel). Coûts de simulation en « monnaie »
+            (le modèle n'a pas de devise ; la Stratégie, elle, est en DA).
+            Non vérifié : vraie migration essais sur Supabase, calcul long sur téléphone (relecture 2 s).
+Étape 14 faite 23/12 : calculatrices (M02–M06) et académie (N01–N04, N06, N07 ; N05 écrit, N08 en partie).
+            Serveur : bftsim3/calculatrices.py (cas de référence → src/lib/calculatricesCas.json), tests/test_calculatrices.py.
+            App : src/lib/calculatrices.ts (testé contre Python), src/lib/outils.ts, onglet Outils, outil/[cle],
+            5 missions assets/academie/*.json, moteur + validation + progression, academie/[id] (jeu, débrief
+            avec le pilote fantôme, quiz). Captures docs/captures/etape-14 (92–102), 0 erreur console.
+            À faire relire : textes des missions et des quiz par un technicien (relu: false).
+            Non fait : copie de la progression dans Supabase (N08 option).
+15 O 23/12 : traduction commencée (tr(), arabe, darja, RTL), puis retirée à la demande de l'utilisateur :
+            app en français seulement. Écrans revenus à l'identique, expo-localization et expo-updates
+            désinstallés. Tâches O01–O08 marquées abandonnées. Suite de l'étape 15 : P (accessibilité), Q (performance).
+15 P04 23/12 : src/lib/contraste.ts + test (21 paires, clair et sombre) ; secondary clair #1d746f (4,47 → 4,8),
+            devise de connexion en secondary (braise 3,34 en sombre). Tableau : docs/CONTRASTES.md.
+15 P06 23/12 : Courbe : libellé = description + résumé (nombre de mesures, min, max, dernière, prévu).
+15 Q04 23/12 : sousEchantillon() au-delà de 300 points (min et max par paquet, bouts gardés).
+15 Q05 23/12 : src/lib/fraicheur.ts : 24 h repères et fiche, 10 min /moi, 5 min plan et comparaison (relus après
+            une saisie par relireBassin), 30 s le reste. Focus : focusManager déjà branché sur AppState.
+15 Q03 23/12 : bouclier.png → bouclier.webp (75 → 24 Ko) ; les 4 autres images étaient déjà en WebP.
+15 Q02 23/12 : historique par pages de 50 (« Voir 50 de plus ») ; FlashList pas ajoutée : le tableau du plan est
+            par semaine (≈ 26 lignes) et la liste des bassins reste courte. Pas de nouvelle bibliothèque.
+15 P05 23/12 : mode plein soleil (couleurs.soleil, textes ≥ 7:1 testés), bascule Profil > Affichage, gardée
+            dans AsyncStorage (clé bftsim.soleil) ; AsyncStorage simulé dans jest.setup.js.
+15 P02 23/12 : pagination de l'accueil « adjustable » (glisser haut/bas avec TalkBack).
+15 P01 23/12 : audit statique des Pressable, images et champs : tous ont rôle et libellé sauf la case du code
+            SMS (corrigée). axe-core (CAPTURES_AXE=1) : aria-checked, interrupteur imbriqué, barres sans nom,
+            zones défilables corrigés ; 0 violation sur 16 écrans. Bilan : docs/ACCESSIBILITE.md.
+            À faire sur téléphone : parcours TalkBack réel.
+15 P03 23/12 : captures police × 2 (journée, connexion, bassin, historique) : docs/captures/etape-15. Corrigé :
+            onglets coupés (tabBarAllowFontScaling false), boutons Bilan/Historique en colonne (useGrandePolice).
+15 Q06 23/12 : reporté (éleveurs sur téléphones ; écrans de comparaison déjà en mode large).
+15 Q01 : à mesurer sur un Android d'entrée de gamme (pas de téléphone dans le cloud).
+Prochaine étape : 16.
+16 E07 23/12 : retry TanStack seulement si HorsLigne, 2 essais (src/lib/reessayer.ts).
+16 B07 23/12 : fautesConfig() au démarrage (dev) : URL/clé ensemble, https, clé secrète refusée.
+16 E08 U05 T07 U07 V04 V05 B09 23/12 : /api/sante (api, app_min), job CI app, À propos (version, limites, export CSV, erreurs).
+16 R12 23/12 : archivage des bassins (DELETE), données gardées, identifiant réutilisable avec suffixe.
+16 R13 23/12 : limite 240/min par jeton (BFTSIM_LIMITE_MINUTE, 0 = sans), 429 + Retry-After, journal bftsim3.acces.
+16 R11 23/12 : O2 heure par heure ; rappel « Aération de nuit » avant la nuit silencieuse.
+16 R10 23/12 : seuil de recalage (3 pesées, 6 azote, 21 j, 70 % aliment), demande depuis le bassin.
+16 S06 23/12 : photos profil/ferme compressées ; Storage limité à 2 Mo (migration + test Postgres local).
+16 U01 A07 A10 B10 T01 T03 23/12 : eas.json, crochet pre-commit, README, PWA marquée ancienne, couverture lib 93 %,
+            test d'écran Bassins avec faux serveur.
+16 A06 E10 : reportés (décisions dans POINT_D_ANCRAGE). T08 : en local seulement.
+16 Pour l'utilisateur / le terrain : W (essais éleveurs), T04–T06, U02–U04, U06, U08, V01–V03, V06, S04, R14,
+            D12, E09, A08, Q01 (téléphone, comptes boutique, SMS, vrais éleveurs).
+Plan terminé (étapes 0 à 16). Reste : appliquer les migrations, essais sur téléphone.

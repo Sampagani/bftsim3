@@ -140,7 +140,7 @@ export default function Nouveau() {
           ) : null}
           <View style={{ gap: 8 }}>
             <View testID="nouveau-etape"><Discret>Étape {etape + 1} sur {groupes.length}</Discret></View>
-            <ProgressBar part={(etape + 1) / groupes.length} />
+            <ProgressBar part={(etape + 1) / groupes.length} libelle="Étapes du formulaire" />
           </View>
           <Section>{g}</Section>
           <Card style={{ gap: 16 }}>

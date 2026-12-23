@@ -37,6 +37,10 @@ ce qui existe, pourquoi, ce qui n'est pas vérifié, les idées validées, et la
 | Écriture du téléphone | L'app **ne peut pas** écrire `profils.telephone` : seul un déclencheur sur la confirmation Supabase le remplit | « Vérifié » doit vouloir dire vérifié |
 | Position | **Détectée automatiquement** à l'ouverture de « Votre profil » et de « Profil », après demande d'autorisation ; jamais en continu ni en arrière-plan | Demande de l'utilisateur (bouton « Détecter » retiré) |
 | Projet Supabase | Créé **par l'utilisateur, sur un autre compte** que celui du connecteur Supabase de Claude | Ne pas utiliser le connecteur Supabase pour ce projet : donner les étapes à faire soi-même |
+| Ancienne PWA (`bftsim3/mobile/`, servie sous `/app`) — B10, 23/12/2026 | **Gardée, marquée « ancienne version »** (bandeau en haut) ; à retirer (dossier, montage `/app` dans `api.py`, mention du README racine) quand tous les éleveurs ont l'APK | Aucun APK n'est encore distribué : la retirer maintenant laisserait les éleveurs sans rien |
+| Prettier (A06) — 23/12/2026 | **Reporté** | Le formatage sur tout le code donnerait un diff énorme sans gain ; ESLint (expo) et la largeur 160 suffisent pour l'instant. À faire en un seul commit isolé, plus tard |
+| zod (E10) — 23/12/2026 | **Reporté, pas de nouvelle bibliothèque** | Les réponses sont typées depuis OpenAPI et contrôlées côté serveur par `tests/test_modeles_api.py` ; `versionApi.ts` refuse un serveur trop ancien. Une réponse mal formée tombe dans la limite d'erreur de l'écran (pas de plantage de l'app) |
+| Langue — 23/12/2026 | **Français seulement**, aucune traduction | Demande de l'utilisateur |
 | Bouton « Calculer » (accueil, écran 2) | **Décoratif** pour l'instant | Les calculateurs n'existent pas encore |
 
 ---

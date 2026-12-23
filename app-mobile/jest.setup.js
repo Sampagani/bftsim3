@@ -23,3 +23,6 @@ jest.mock('react-native-reanimated', () => {
     withRepeat: (v) => v,
   };
 });
+
+// Le thème lit le mode plein soleil (P05) dans AsyncStorage : module natif absent sous jest.
+jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));

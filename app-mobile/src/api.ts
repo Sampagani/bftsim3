@@ -5,6 +5,7 @@ import type { components } from './types/api.gen';
 import { jetonGoogle } from './supabase';
 
 import { ErreurApi, HorsLigne } from './lib/erreurs';
+import { compatibilite } from './lib/versionApi';
 
 export { ErreurApi, HorsLigne };
 
@@ -88,6 +89,20 @@ export async function verifierServeur(serveur: string): Promise<void> {
   }
   const corps: unknown = await r.json().catch(() => null);
   if (!r.ok || (corps as { etat?: unknown } | null)?.etat !== 'ok') throw new ServeurInconnu();
+  const compat = compatibilite(corps as { api?: unknown; app_min?: unknown });
+  if (compat !== 'ok') throw new VersionIncompatible(compat);
+}
+
+/** E08 : le serveur et l'app ne parlent pas la même version. */
+export class VersionIncompatible extends Error {
+  constructor(public cas: 'serveur-ancien' | 'app-ancienne') {
+    super(
+      cas === 'app-ancienne'
+        ? "Cette version de l'app est trop ancienne pour ce serveur. Mettez l'app à jour depuis le Play Store."
+        : "Le serveur de votre ferme est trop ancien pour cette app. Demandez à votre conseiller de le mettre à jour.",
+    );
+    this.name = 'VersionIncompatible';
+  }
 }
 
 /** L'adresse répond, mais ce n'est pas un serveur BFTSim. */
@@ -104,6 +119,7 @@ export class ServeurInconnu extends Error {
 type S = components['schemas'];
 
 export type ResumeBassin = S['ResumeBassin'];
+export type Recalage = S['Recalage'];
 export type Moi = S['Moi'];
 export type Deliaison = S['Deliaison'];
 export type ChampFiche = S['ChampFiche'];

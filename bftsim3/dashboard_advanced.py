@@ -3727,6 +3727,13 @@ def _calage_page() -> None:
                "compare aux mesures, puis ajuste quelques réglages mal connus.")
     with st.expander("Comprendre le calage (à lire d'abord)", icon=":material/help:"):
         st.markdown(_AIDE_CALAGE)
+    demandes = ferme.demandes_recalage()
+    if demandes:  # R10 : accord donné par le responsable dans l'app mobile
+        st.info("Recalage demandé par la ferme (assez de mesures réelles) : "
+                + " ; ".join(f"**{d['ferme']} · {d['nom']}** (`{d['bassin']}`, le {d['demande_le'][:10]})"
+                             for d in demandes)
+                + ". Calez dans l'onglet « Caler sur un bassin », puis validez une fiche.",
+                icon=":material/notifications:")
     nouveau, jum, resultats, onglet_fiches = st.tabs(
         ["Caler sur un bassin", "Expérience jumelle", "Résultats", "Fiches"])
 

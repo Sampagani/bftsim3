@@ -21,6 +21,7 @@ la tester dans un navigateur depuis une autre adresse, lister les origines permi
 from __future__ import annotations
 
 import os
+import time
 from contextlib import asynccontextmanager
 from datetime import date
 from pathlib import Path
@@ -32,7 +33,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from bftsim3 import comptes, ferme, jobs, journal_mobile, store, suivi, terrain
+from bftsim3 import comptes, ferme, jobs, limite, journal_mobile, recherche, simulations, store, suivi, terrain
 from bftsim3 import modeles_api as M
 
 MOBILE = Path(__file__).resolve().parent / "mobile"
@@ -56,6 +57,25 @@ _ORIGINES = [o.strip().rstrip("/") for o in os.environ.get("BFTSIM_CORS", "").sp
 if _ORIGINES:
     app.add_middleware(CORSMiddleware, allow_origins=_ORIGINES, allow_methods=["*"],
                        allow_headers=["authorization", "content-type", "idempotency-key"])
+
+
+@app.middleware("http")
+async def _debit_et_journal(request: Request, appel_suivant):
+    """R13 : 429 au-delà du seuil par minute ; une ligne de journal par accès à /api/…."""
+    chemin = request.url.path
+    if not chemin.startswith("/api/") or chemin == "/api/sante":
+        return await appel_suivant(request)
+    cle = limite.cle(request.headers.get("authorization"), request.client.host if request.client else None)
+    debut = time.monotonic()
+    attente = limite.fenetre.accepter(cle, limite.limite_par_minute())
+    if attente:
+        reponse = JSONResponse({"detail": "trop de demandes : attendez une minute"}, status_code=429,
+                               headers={"Retry-After": str(int(attente + 0.999))})
+    else:
+        reponse = await appel_suivant(request)
+    limite.journal.info("%s %s %s %.0fms %s", request.method, chemin, reponse.status_code,
+                        (time.monotonic() - debut) * 1000, cle)
+    return reponse
 
 
 # --------------------------------------------------------------------------- accès
@@ -113,9 +133,14 @@ def _erreur_valeur(_: Request, exc: ValueError) -> JSONResponse:
 # Modèles de réponse (schéma OpenAPI → types de l'app) sans changer le JSON : une clé absente
 # du dictionnaire renvoyé reste absente (voir modeles_api.py et tests/test_modeles_api.py).
 _TEL_QUEL = {"response_model_exclude_unset": True}
+# E08 : à monter quand une route change sans rester compatible (VERSION_API), et APP_MIN quand
+# les anciennes apps ne doivent plus parler à ce serveur (elles affichent « Mettre à jour l'app »).
+VERSION_API = 1
+APP_MIN = 1
 @app.get("/api/sante", response_model=M.Sante, **_TEL_QUEL)
-def sante() -> dict[str, str]:
-    return {"etat": "ok"}
+def sante() -> dict[str, Any]:
+    # E08 : version de l'API, et plus vieille version de l'app encore acceptée.
+    return {"etat": "ok", "api": VERSION_API, "app_min": APP_MIN}
 
 
 @app.get("/api/moi", response_model=M.Moi, **_TEL_QUEL)
@@ -177,15 +202,15 @@ def _resume_bassin(b: dict[str, Any]) -> dict[str, Any]:
     ref = ferme.plan_reference(b["bassin"])
     return {"bassin": b["bassin"], "nom": b["nom"], "fiche": b["fiche"],
             "monnaie": str(b["fiche"].get("monnaie") or ""),
-            "jour": ferme.jour_du_cycle(b),
+            "jour": ferme.jour_du_cycle(b), "archive_le": b.get("archive_le"),
             "plan": None if ref is None else {k: ref.get(k) for k in
                                               ("id", "statut", "message", "progression",
                                                     "fiche_calage", "version")}}
 
 
 @app.get("/api/bassins", response_model=list[M.ResumeBassin], **_TEL_QUEL)
-def bassins(a: dict[str, Any] = Depends(acces)) -> list[dict[str, Any]]:
-    return [_resume_bassin(b) for b in ferme.bassins_de(int(a["ferme_id"]))]
+def bassins(a: dict[str, Any] = Depends(acces), archives: bool = False) -> list[dict[str, Any]]:
+    return [_resume_bassin(b) for b in ferme.bassins_de(int(a["ferme_id"]), archives=archives)]
 
 
 @app.post("/api/bassins", status_code=201, response_model=M.ResumeBassin, **_TEL_QUEL)
@@ -199,6 +224,24 @@ def creer_bassin(fiche: dict[str, Any], a: dict[str, Any] = Depends(acces)) -> d
 @app.get("/api/bassins/{bassin}", response_model=M.ResumeBassin, **_TEL_QUEL)
 def lire_bassin(bassin: str, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
     return _resume_bassin(_bassin(bassin, a))
+
+
+@app.delete("/api/bassins/{bassin}", response_model=M.ResumeBassin, **_TEL_QUEL)
+def archiver_bassin(bassin: str, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
+    """R12 : archive (n'efface pas) ; le bassin quitte la liste et la journée, ses données restent."""
+    _bassin(bassin, a)
+    return _resume_bassin(ferme.archiver_bassin(bassin, par=_par(a)))
+
+
+@app.get("/api/bassins/{bassin}/recalage", response_model=M.Recalage, **_TEL_QUEL)
+def lire_recalage(bassin: str, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
+    return ferme.recalage(_bassin(bassin, a)["bassin"])
+
+
+@app.post("/api/bassins/{bassin}/recalage", response_model=M.Recalage, **_TEL_QUEL)
+def demander_recalage(bassin: str, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
+    """R10 : accord du responsable ; l'administrateur cale ensuite (page Calage)."""
+    return ferme.demander_recalage(_bassin(bassin, a)["bassin"], par=_par(a))
 
 
 @app.post("/api/bassins/{bassin}/plan", status_code=202, response_model=M.ResumeBassin, **_TEL_QUEL)
@@ -335,6 +378,152 @@ def historique(bassin: str, type: str | None = None, jour: int | None = None,
 @app.get("/api/aujourdhui", response_model=M.DateServeur, **_TEL_QUEL)
 def date_serveur() -> dict[str, str]:
     return {"date": date.today().isoformat()}
+
+
+# --------------------------------------------------------------------------- recherche (étape 12)
+# Le chercheur se connecte avec son compte Google (pas de ferme à lui) ; ses droits sont ceux du
+# projet dans Supabase (voir recherche.py). Chaque appel de données est noté au journal des accès.
+def _ouvrir(request: Request, projet: str, action: str, quoi: str) -> list[dict[str, Any]]:
+    try:
+        return recherche.autoriser(_jeton(request), projet, action, quoi)
+    except recherche.Refus as e:
+        raise HTTPException(e.code, str(e)) from e
+
+
+@app.get("/api/recherche/donnees", response_model=M.DonneesRecherche, **_TEL_QUEL)
+def recherche_donnees(projet: str, request: Request) -> dict[str, Any]:
+    """X05 : mesures, journal et fiches des fermes consentantes du projet, anonymisés."""
+    return recherche.donnees(_ouvrir(request, projet, "consulter", "les mesures, tâches et fiches"), projet)
+
+
+@app.get("/api/recherche/donnees.csv", response_class=Response,
+         responses={200: {"content": {"text/csv": {}}}})
+def recherche_csv(projet: str, request: Request) -> Response:
+    """X06 : les mêmes données en CSV (format long), à joindre au dictionnaire des variables."""
+    d = recherche.donnees(_ouvrir(request, projet, "exporter", "les mesures, tâches et fiches (CSV)"), projet)
+    nom = f"bftsim-donnees-{date.today().isoformat()}.csv"
+    return Response(recherche.csv_donnees(d), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{nom}"'})
+
+
+@app.get("/api/recherche/dictionnaire", response_model=list[M.VariableRecherche], **_TEL_QUEL)
+def recherche_dictionnaire() -> list[dict[str, Any]]:
+    """X06 : variables exportées (unités, bornes, seuils et leurs sources). Rien de privé."""
+    return recherche.dictionnaire()
+
+
+@app.get("/api/recherche/dictionnaire.csv", response_class=Response,
+         responses={200: {"content": {"text/csv": {}}}})
+def recherche_dictionnaire_csv() -> Response:
+    return Response(recherche.csv_dictionnaire(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="bftsim-dictionnaire.csv"'})
+
+
+# --------------------------------------------------------------------------- recherche (étape 13)
+# Simulations, comparaison, essais, stratégie et références. Les simulations n'utilisent aucune
+# donnée de ferme : il suffit d'être chercheur (recherche.chercheur). L'analyse d'un essai lit les
+# données du projet et passe donc par le consentement des fermes et le journal des accès.
+def chercheur(request: Request) -> str:
+    try:
+        return recherche.chercheur(_jeton(request))
+    except recherche.Refus as e:
+        raise HTTPException(e.code, str(e)) from e
+
+
+def _simulation(sid: int, par: str) -> dict[str, Any]:
+    s = simulations.lire(sid, par)
+    if s is None:
+        raise HTTPException(404, "simulation introuvable")
+    return s
+
+
+@app.get("/api/recherche/scenarios", response_model=M.CatalogueSimulations, **_TEL_QUEL)
+def recherche_scenarios(_par: str = Depends(chercheur)) -> dict[str, Any]:
+    """X08 : scénarios d'exemple, curseurs réglables, libellés des indicateurs et des séries."""
+    return {"scenarios": simulations.scenarios(), "reglages": simulations.reglages(),
+            "indicateurs": simulations.indicateurs_libelles(None),
+            "series": simulations.series_libelles()}
+
+
+@app.post("/api/recherche/simulations", status_code=202, response_model=M.ResumeSimulation, **_TEL_QUEL)
+def recherche_lancer(d: M.DemandeSimulation, par: str = Depends(chercheur)) -> dict[str, Any]:
+    """X08 : lance un scénario dans la file des calculs (3 au plus en même temps)."""
+    try:
+        sid = simulations.soumettre(d.scenario, d.reglages.model_dump(exclude_none=True), par)
+    except OverflowError as e:
+        raise HTTPException(429, str(e)) from e
+    return {k: v for k, v in _simulation(sid, par).items()
+            if k in M.ResumeSimulation.model_fields}
+
+
+@app.get("/api/recherche/simulations", response_model=list[M.ResumeSimulation], **_TEL_QUEL)
+def recherche_simulations(par: str = Depends(chercheur)) -> list[dict[str, Any]]:
+    """X09 : mes simulations, de la plus récente à la plus ancienne."""
+    return simulations.lister(par)
+
+
+@app.get("/api/recherche/simulations/{sid}", response_model=M.Simulation, **_TEL_QUEL)
+def recherche_simulation(sid: int, par: str = Depends(chercheur)) -> dict[str, Any]:
+    """X09, X18 : état, résultat et traçabilité (modèle, code, scénario, réglages)."""
+    return _simulation(sid, par)
+
+
+@app.delete("/api/recherche/simulations/{sid}", response_model=M.ResumeSimulation, **_TEL_QUEL)
+def recherche_annuler(sid: int, par: str = Depends(chercheur)) -> dict[str, Any]:
+    _simulation(sid, par)
+    simulations.annuler(sid, par)
+    return {k: v for k, v in _simulation(sid, par).items() if k in M.ResumeSimulation.model_fields}
+
+
+@app.get("/api/recherche/simulations/{sid}/csv", response_class=Response,
+         responses={200: {"content": {"text/csv": {}}}})
+def recherche_simulation_csv(sid: int, par: str = Depends(chercheur)) -> Response:
+    """X18 : séries journalières avec l'empreinte du modèle et la version du code sur chaque ligne."""
+    s = _simulation(sid, par)
+    if s["resultat"] is None:
+        raise HTTPException(409, "simulation pas encore terminée")
+    return Response(simulations.csv_simulation(s), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="bftsim-simulation-{sid}.csv"'})
+
+
+@app.get("/api/recherche/comparaison", response_model=M.ComparaisonSimulations, **_TEL_QUEL)
+def recherche_comparaison(a: int, b: int, par: str = Depends(chercheur)) -> dict[str, Any]:
+    """X10 : écarts de B à A, avec les mêmes règles que la page « Comparer » du tableau de bord."""
+    sa, sb = _simulation(a, par), _simulation(b, par)
+    if sa["resultat"] is None or sb["resultat"] is None:
+        raise HTTPException(409, "les deux simulations doivent être terminées")
+    return simulations.comparer(sa, sb)
+
+
+@app.get("/api/recherche/essais/analyse", response_model=M.AnalyseEssai, **_TEL_QUEL)
+def recherche_analyse(projet: str, variable: str, temoin: str, traite: str, j_debut: int, j_fin: int,
+                      request: Request) -> dict[str, Any]:
+    """X13 : moyenne par bassin sur la fenêtre, puis traité − témoin avec un intervalle de Welch."""
+    bt = [x for x in temoin.split(",") if x]
+    bx = [x for x in traite.split(",") if x]
+    if not bt or not bx or set(bt) & set(bx):
+        raise HTTPException(422, "il faut des bassins témoins et traités, tous différents")
+    if j_fin < j_debut:
+        raise HTTPException(422, "la fin de l'essai est avant son début")
+    if variable not in {v["variable"] for v in recherche.dictionnaire()}:
+        raise HTTPException(422, f"variable inconnue : {variable}")
+    d = recherche.donnees(_ouvrir(request, projet, "consulter", "les mesures (analyse d'un essai)"), projet)
+    moy = simulations.moyennes_bassins(d, variable, bt + bx, j_debut, j_fin)
+    res = simulations.analyse([moy[b] for b in bt if moy[b] is not None],
+                              [moy[b] for b in bx if moy[b] is not None])
+    return {"variable": variable, "j_debut": j_debut, "j_fin": j_fin, "bassins": moy, **res}
+
+
+@app.get("/api/recherche/strategie", response_model=M.Strategie, **_TEL_QUEL)
+def recherche_strategie(_par: str = Depends(chercheur)) -> dict[str, Any]:
+    """X17 : coût par kg de chaque système, comme l'onglet « Coûts détaillés » du tableau de bord."""
+    return simulations.strategie()
+
+
+@app.get("/api/recherche/references", response_model=list[M.Reference], **_TEL_QUEL)
+def recherche_references() -> list[dict[str, Any]]:
+    """X14 : bibliothèque des sources (REFERENCES.md). Rien de privé."""
+    return simulations.references()
 
 
 # --------------------------------------------------------------------------- app mobile

@@ -13,13 +13,15 @@ import { numeroLisible } from '@/lib/telephone';
 import { adresse as adresseServeur, Moi } from '@/api';
 import { useLecture } from '@/lecture';
 import { adresseDe, fx, usePositionAuto } from '@/position';
+import { compresser } from '@/photos';
 import { useSession } from '@/session';
+import { reglerSoleil, useSoleil } from '@/soleil';
 import {
   adressesPhotos, avecDelai, envoyerPhoto, FermeInfo, lireFerme, lireProfil, modifierFerme, modifierProfil,
   moiGoogle, photosDeFerme, Profil, Role, ROLES, supprimerPhoto,
 } from '@/supabase';
 import { texte } from '@/theme';
-import { Button, Card, Chargement, Choix, Confirmer, Discret, Field, Info, Section, StatusChip, T, Toast, Urgence, Vigilance } from '@/ui/composants';
+import { Button, Card, Chargement, Choix, Confirmer, Discret, Field, Info, Interrupteur, Section, StatusChip, T, Toast, Urgence, Vigilance } from '@/ui/composants';
 import { Carte, Point } from '@/ui/carte';
 import { Ecran } from '@/ui/ecran';
 import { CartePosition } from '@/ui/position';
@@ -39,6 +41,23 @@ async function choisirImage(source: 'camera' | 'galerie'): Promise<ImagePicker.I
   const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.7, allowsEditing: true };
   const r = source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
   return r.canceled ? null : (r.assets[0] ?? null);
+}
+
+/** U07, V05 : version, limites du plan, export des données, erreurs récentes. */
+function APropos() {
+  const c = useCouleurs();
+  return <Button testID="profil-apropos" genre="secondaire" titre="À propos, mes données" icone={<I.Livre couleur={c.onSurface} taille={18} />} onPress={() => router.push('/a-propos')} />;
+}
+
+/** P05 : contraste renforcé pour lire dehors en plein soleil. */
+function PleinSoleil() {
+  const soleil = useSoleil();
+  return (
+    <Card style={{ gap: 6 }}>
+      <Interrupteur libelle="Mode plein soleil" valeur={soleil} onChange={(v) => void reglerSoleil(v)} />
+      <Discret>Fond blanc, textes noirs et traits plus épais de couleur : plus lisible dehors, en pleine lumière.</Discret>
+    </Card>
+  );
 }
 
 export default function ProfilEcran() {
@@ -73,6 +92,11 @@ function ProfilCode() {
       <Info>Pour une photo, un téléphone vérifié et la ferme sur la carte, connectez-vous avec Google puis reliez ce code.</Info>
       <Section>Rappels</Section>
       <Button testID="profil-rappels" genre="secondaire" titre="Rappels et notifications" icone={<I.Cloche couleur={c.onSurface} taille={18} />} onPress={() => router.push('/rappels')} />
+      <Section>Recherche</Section>
+      <Button testID="profil-partage" genre="secondaire" titre="Partage avec la recherche" icone={<I.Dossier couleur={c.onSurface} taille={18} />} onPress={() => router.push('/partage')} />
+      <Section>Affichage</Section>
+      <PleinSoleil />
+      <APropos />
       <Section>Compte</Section>
       <Button testID="profil-sortie" genre="secondaire" titre="Changer de code d’accès" icone={<I.Sortie couleur={c.onSurface} taille={18} />} onPress={() => setSortie(true)} />
       <ConfirmerSortie
@@ -177,7 +201,8 @@ function ProfilGoogle() {
       const u = await moiGoogle();
       const img = await choisirImage(source);
       if (!u || !img) return;
-      const chemin = await envoyerPhoto('avatars', u.id, img.uri, img.mimeType ?? 'image/jpeg');
+      // S06 : compressée comme les photos du bilan (≤ 300 Ko) ; Storage refuse au-delà de 2 Mo.
+      const chemin = await envoyerPhoto('avatars', u.id, (await compresser(img.uri)).uri, 'image/jpeg');
       const ancienne = profil?.photo_chemin;
       await modifierProfil({ photo_chemin: chemin });
       if (ancienne) await supprimerPhoto('avatars', ancienne).catch(() => undefined);
@@ -213,7 +238,7 @@ function ProfilGoogle() {
       if (!ferme) return;
       const img = await choisirImage(source);
       if (!img) return;
-      const chemin = await envoyerPhoto('fermes', ferme.id, img.uri, img.mimeType ?? 'image/jpeg');
+      const chemin = await envoyerPhoto('fermes', ferme.id, (await compresser(img.uri)).uri, 'image/jpeg');
       if (!ferme.photo_chemin) await modifierFerme(ferme.id, { photo_chemin: chemin });
       await charger();
       return 'Photo ajoutée.';
@@ -356,8 +381,13 @@ function ProfilGoogle() {
             <>
               <Section>Rappels</Section>
               <Button testID="profil-rappels" genre="secondaire" titre="Rappels et notifications" icone={<I.Cloche couleur={c.onSurface} taille={18} />} onPress={() => router.push('/rappels')} />
+              <Section>Recherche</Section>
+              <Button testID="profil-partage" genre="secondaire" titre="Partage avec la recherche" icone={<I.Dossier couleur={c.onSurface} taille={18} />} onPress={() => router.push('/partage')} />
             </>
           ) : null}
+          <Section>Affichage</Section>
+          <PleinSoleil />
+          <APropos />
           <Section>Compte</Section>
           <Button
             testID="profil-sortie"

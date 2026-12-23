@@ -51,7 +51,7 @@ export function OngletPlan({ bassin, jour }: { bassin: string; jour: number }) {
       <View style={{ gap: 8 }}>
         <Section>Semaine par semaine</Section>
         <Card style={{ paddingHorizontal: 0 }}>
-          <ScrollView horizontal showsHorizontalScrollIndicator accessibilityLabel="Tableau du plan, à faire défiler de côté">
+          <ScrollView horizontal focusable showsHorizontalScrollIndicator accessibilityLabel="Tableau du plan, à faire défiler de côté">
             <View style={{ width: larg + 16, marginHorizontal: 8 }}>
               <View style={{ flexDirection: 'row', paddingBottom: 8, paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: c.surfaceContainerHigh }}>
                 {COLONNES.map(([t, w], i) => (

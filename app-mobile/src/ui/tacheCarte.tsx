@@ -58,6 +58,7 @@ export function TacheCarte({ tache, enRetard = false, onCocher, onOuvrir, onActi
           onPress={onCocher}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: tache.faite }}
+          aria-checked={tache.faite}
           accessibilityLabel={tache.faite ? `Défaire : ${tache.titre}, ${tache.nom}` : `Fait : ${tache.titre}, ${tache.nom}`}
           hitSlop={4}
           style={{ width: tapMin + 4, height: tapMin + 8, alignItems: 'center', justifyContent: 'center' }}>

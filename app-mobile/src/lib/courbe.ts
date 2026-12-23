@@ -1,4 +1,5 @@
 /* Échelles et fenêtre d'une courbe prévu / mesuré (I10, I11). Pur, sans React : testé à part. */
+import { avecUnite } from './format';
 
 export type Bande = { bas?: number | null; haut?: number | null };
 export type Periode = '7' | '30' | 'tout';
@@ -39,4 +40,38 @@ export function echelle(
     X: (j) => gauche + ((j - x0) / (x1 - x0)) * (W - gauche - droite),
     Y: (v) => H - bas - ((v - y0) / (y1 - y0)) * (H - bas - haut),
   };
+}
+
+/** P06 : ce que lit TalkBack en plus du titre : bornes et dernière mesure, et l'étendue du prévu. */
+export function resumeCourbe(prevu: readonly (number | null)[] | null, reel: readonly [number, number][], unite: string): string {
+  const morceaux: string[] = [];
+  if (reel.length) {
+    const v = reel.map(([, x]) => x);
+    const [jDer, vDer] = reel.reduce((a, b) => (b[0] >= a[0] ? b : a));
+    morceaux.push(`${reel.length} mesure${reel.length > 1 ? 's' : ''}, de ${avecUnite(Math.min(...v), unite, 2)} à ${avecUnite(Math.max(...v), unite, 2)} ; dernière : ${avecUnite(vDer, unite, 2)} le jour ${jDer}`);
+  } else morceaux.push('aucune mesure');
+  const p = (prevu ?? []).filter((x): x is number => x !== null && x !== undefined);
+  if (p.length) morceaux.push(`prévu de ${avecUnite(Math.min(...p), unite, 2)} à ${avecUnite(Math.max(...p), unite, 2)}`);
+  return morceaux.join(' ; ') + '.';
+}
+
+/** Q04 : au-delà de max points, garde par paquet le minimum et le maximum (le tracé garde ses pics).
+ * Rend des couples [jour, valeur] dans l'ordre des jours. */
+export function sousEchantillon(prevu: readonly (number | null)[], max = 300): [number, number][] {
+  const tous: [number, number][] = [];
+  prevu.forEach((v, j) => { if (v !== null && v !== undefined) tous.push([j, v]); });
+  if (tous.length <= max) return tous;
+  const paquet = Math.ceil(tous.length / Math.floor(max / 2));
+  const out: [number, number][] = [];
+  for (let i = 0; i < tous.length; i += paquet) {
+    const morceau = tous.slice(i, i + paquet);
+    let bas = morceau[0], haut = morceau[0];
+    for (const m of morceau) { if (m[1] < bas[1]) bas = m; if (m[1] > haut[1]) haut = m; }
+    if (bas === haut) out.push(bas);
+    else out.push(...(bas[0] < haut[0] ? [bas, haut] : [haut, bas]));
+  }
+  if (out[0] !== tous[0]) out.unshift(tous[0]);
+  const dernier = tous[tous.length - 1];
+  if (out[out.length - 1] !== dernier) out.push(dernier);
+  return out;
 }

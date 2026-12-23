@@ -1,0 +1,68 @@
+{
+ "id": "panne-air",
+ "numero": 5,
+ "titre": "Panne d'aération la nuit",
+ "resume": "Coupure de courant à 1 h du matin : les aérateurs s'arrêtent.",
+ "relu": false,
+ "depart": { "heure": 1, "o2": 4.5, "temp": 29, "stress": 2 },
+ "etapes": [
+  {
+   "id": "coupure",
+   "texte": "1 h du matin, le courant est coupé. Sans air, l'O₂ d'un biofloc peut chuter de 1 à 2 mg/L par heure. Premier geste ?",
+   "montrer": ["o2", "stress"],
+   "pilote": "secours",
+   "choix": [
+    { "id": "secours", "texte": "Démarrer le groupe électrogène ou l'aérateur de secours tout de suite", "effets": { "o2": -0.5 }, "duree_h": 0.5, "points": 2, "retour": "Chaque minute compte : le secours doit démarrer en moins de 15 minutes." },
+    { "id": "attendre", "texte": "Attendre le retour du courant", "effets": { "o2": -2.5, "stress": 4 }, "duree_h": 1.5, "points": 0, "retour": "En une heure et demie, l'O₂ est déjà sous 2 mg/L : mortalité possible." },
+    { "id": "eau", "texte": "Ouvrir l'arrivée d'eau du forage", "effets": { "o2": -1.5, "stress": 2 }, "duree_h": 1, "points": 1, "retour": "L'eau de forage est pauvre en oxygène ; mieux que rien si elle tombe en cascade, mais pas suffisant." }
+   ]
+  },
+  {
+   "id": "pendant",
+   "texte": "Le secours tourne. Que faire en plus ?",
+   "montrer": ["o2"],
+   "pilote": "ordre",
+   "choix": [
+    { "id": "ordre", "texte": "Mettre l'air en priorité sur les bassins les plus chargés et mesurer l'O₂ toutes les 30 minutes", "effets": { "o2": 1, "stress": -1 }, "duree_h": 1, "points": 2, "retour": "Le secours est souvent plus faible : on le place là où la biomasse est la plus grande." },
+    { "id": "dormir", "texte": "Retourner dormir", "effets": { "o2": -0.5, "stress": 1 }, "duree_h": 3, "points": 0, "retour": "Un secours peut caler ou manquer de carburant : il faut le surveiller." }
+   ]
+  },
+  {
+   "id": "matin",
+   "texte": "6 h, le courant est revenu. Les poissons sont fatigués. Repas et mélasse ?",
+   "montrer": ["o2", "stress"],
+   "pilote": "leger",
+   "choix": [
+    { "id": "leger", "texte": "Pas de repas avant que l'O₂ passe 4 mg/L, puis un demi-repas ; mélasse réduite à midi", "effets": { "o2": 1.2, "stress": -2 }, "duree_h": 3, "points": 2, "retour": "Après un manque d'air, on redémarre doucement." },
+    { "id": "normal", "texte": "Repas et mélasse normaux", "effets": { "o2": -1, "stress": 2 }, "duree_h": 3, "points": 0, "retour": "Les poissons stressés mangent mal ; l'aliment pourrit et prend l'oxygène." }
+   ]
+  },
+  {
+   "id": "apres",
+   "texte": "Comment se préparer à la prochaine panne ?",
+   "montrer": ["stress"],
+   "pilote": "plan",
+   "choix": [
+    { "id": "plan", "texte": "Tester le groupe chaque semaine, garder du carburant et une alarme de courant", "effets": { "stress": -1 }, "duree_h": 1, "points": 2, "retour": "Une alarme et un secours testé font la différence la nuit." },
+    { "id": "chance", "texte": "Compter sur la chance : les pannes sont rares", "effets": { "stress": 1 }, "duree_h": 1, "points": 0, "retour": "En biofloc, une seule panne non vue peut coûter tout le bassin." }
+   ]
+  }
+ ],
+ "debrief": {
+  "quoi": "Une coupure de courant a arrêté l'aération en pleine nuit.",
+  "pourquoi": "Un biofloc est très chargé : poissons et floc respirent. Sans air, l'O₂ chute en une à deux heures.",
+  "bonnes_pratiques": [
+   "Un secours (groupe ou aérateur à batterie) qui démarre en moins de 15 minutes.",
+   "Une alarme de coupure de courant la nuit.",
+   "Après une panne : pas de repas ni de mélasse avant le retour de l'O₂.",
+   "Tester le secours chaque semaine, garder du carburant."
+  ]
+ },
+ "quiz": [
+  { "question": "Sans aération, l'O₂ d'un biofloc chargé peut chuter de :", "reponses": ["0,1 mg/L par jour", "1 à 2 mg/L par heure", "Rien du tout"], "bonne": 1, "explication": "Le floc et les poissons consomment beaucoup d'oxygène." },
+  { "question": "En combien de temps le secours doit-il démarrer ?", "reponses": ["Moins de 15 minutes", "Dans la matinée", "Le lendemain"], "bonne": 0, "explication": "Au-delà, l'O₂ peut passer sous le seuil critique." },
+  { "question": "Avec un secours faible, on met l'air :", "reponses": ["Sur le bassin le plus vide", "Sur les bassins les plus chargés", "Nulle part"], "bonne": 1, "explication": "Là où la demande en oxygène est la plus forte." },
+  { "question": "Le matin après la panne, on nourrit :", "reponses": ["Double ration", "Un demi-repas quand l'O₂ passe 4 mg/L", "Comme d'habitude"], "bonne": 1, "explication": "On redémarre doucement des poissons stressés." },
+  { "question": "L'eau du forage :", "reponses": ["Est riche en oxygène", "Est souvent pauvre en oxygène", "Remplace l'aérateur"], "bonne": 1, "explication": "L'eau souterraine manque souvent d'oxygène." }
+ ]
+}

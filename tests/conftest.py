@@ -7,6 +7,7 @@ import pytest
 def _pas_de_travailleur(monkeypatch):
     """Les tests d'interface ne démarrent pas de travailleur de calculs en arrière-plan."""
     monkeypatch.setenv("BFTSIM_TRAVAILLEUR", "0")
+    monkeypatch.setenv("BFTSIM_LIMITE_MINUTE", "0")   # R13 : test_limite.py la règle lui-même
 
 
 @pytest.fixture()

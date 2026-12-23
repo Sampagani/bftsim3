@@ -231,13 +231,20 @@ def _plan(job: Mapping[str, Any], rapport: Rapport) -> dict[str, Any]:
     return calculer(job, rapport)
 
 
+def _simulation(job: Mapping[str, Any], rapport: Rapport) -> dict[str, Any]:
+    from bftsim3.simulations import executer    # import tardif, comme _caler
+    return executer(job, rapport)
+
+
 TYPES: dict[str, Callable[[Mapping[str, Any], Rapport], dict[str, Any]]] = {
     "sensibilite": sensibilite,
     "optimisation": optimisation,
     "calage": _caler,
     "validation": _valider,
     "plan": _plan,
+    "simulation": _simulation,
 }
 LIBELLE_TYPE = {"sensibilite": "Sensibilité", "optimisation": "Optimisation",
                 "calage": "Calage", "validation": "Validation d'une fiche",
-                "plan": "Plan du jour 0 (ferme)"}
+                "plan": "Plan du jour 0 (ferme)",
+                "simulation": "Simulation (app chercheur)"}

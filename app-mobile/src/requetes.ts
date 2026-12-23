@@ -5,14 +5,15 @@
  *   écran déjà ouvert affiche ses dernières données. */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
-import { defaultShouldDehydrateQuery, focusManager, onlineManager, Query, QueryClient } from '@tanstack/react-query';
+import { defaultShouldDehydrateQuery, focusManager, MutationCache, onlineManager, Query, QueryCache, QueryClient } from '@tanstack/react-query';
 import { AppState, Platform } from 'react-native';
 
 import { ouvrirPlans } from './depotJournal';
+import { noterErreur } from './journalErreurs';
 import { ecouterReseau } from './reseau';
 
 import { CLES, VERSION_STOCKAGE } from './lib/cles';
-import { HorsLigne } from './lib/erreurs';
+import { reessayer } from './lib/reessayer';
 
 const SEMAINE = 7 * 24 * 3600 * 1000;
 
@@ -27,6 +28,9 @@ if (Platform.OS !== 'web') {
 }
 
 export const clientRequetes = new QueryClient({
+  // B09 : chaque lecture ou envoi en échec est noté (chemin de l'API seulement, sans code d'accès).
+  queryCache: new QueryCache({ onError: (e, q) => noterErreur(String(q.queryKey.slice(2).join(' ') || q.queryKey[0]), e) }),
+  mutationCache: new MutationCache({ onError: (e, _v, _c, m) => noterErreur(`envoi ${String(m.options.mutationKey ?? '')}`.trim(), e) }),
   defaultOptions: {
     queries: {
       // Essaie toujours une fois, même si NetInfo se trompe (réseau d'entreprise, web).
@@ -34,7 +38,7 @@ export const clientRequetes = new QueryClient({
       staleTime: 30 * 1000,
       gcTime: SEMAINE, // au moins la durée de garde du cache, sinon il serait jeté avant d'être écrit
       // Une réponse du serveur (404, 422…) ne change pas en réessayant ; une coupure, si.
-      retry: (n, e) => e instanceof HorsLigne && n < 2,
+      retry: reessayer,
     },
   },
 });
@@ -64,10 +68,10 @@ export async function viderRequetes(): Promise<void> {
   await (await ouvrirPlans()).vider(); // plans gardés de l'ancienne ferme (F09)
 }
 
-/** Après une saisie acceptée : relire la liste, le bassin et ses jours. */
+/** Après une saisie acceptée (ou un archivage, R12) : relire la liste, la journée, le bassin et ses jours. */
 export function relireBassin(serveur: string, bassin: string): Promise<void> {
   const prefixe = `/bassins/${encodeURIComponent(bassin)}`;
   return clientRequetes.invalidateQueries({
-    predicate: (q) => q.queryKey[0] === 'api' && q.queryKey[1] === serveur && typeof q.queryKey[2] === 'string' && (q.queryKey[2] === '/bassins' || q.queryKey[2].startsWith(prefixe)),
+    predicate: (q) => q.queryKey[0] === 'api' && q.queryKey[1] === serveur && typeof q.queryKey[2] === 'string' && (q.queryKey[2] === '/bassins' || q.queryKey[2] === '/journee' || q.queryKey[2].startsWith(prefixe)),
   });
 }

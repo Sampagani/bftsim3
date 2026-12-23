@@ -28,6 +28,14 @@ export const CLES = {
   permissionDemandee: 'bftsim.rappels.permission',
   /** Rôle forcé en développement (voir session.tsx). */
   roleDev: 'bftsim.dev.role',
+  /** Mode plein soleil (P05) : '1' si choisi. */
+  soleil: 'bftsim.soleil',
+  /** Dernières erreurs (B09), Profil > À propos. */
+  erreurs: 'bftsim.erreurs',
+  /** Dernières valeurs des calculatrices (M06), suivi de la clé de l'outil. */
+  outils: 'bftsim.outils.',
+  /** Progression de l'académie (N08) : missions finies, scores, badges. */
+  academie: 'bftsim.academie',
   /** Anciennes clés, lues seulement par les migrations. */
   fileV1: 'bftsim.file',
   cacheV1: 'bftsim.cache.',

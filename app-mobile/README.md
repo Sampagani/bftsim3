@@ -113,46 +113,74 @@ Limites à connaître :
 ## Construire l'app pour les magasins (EAS)
 
 Il faut **votre** compte Expo (gratuit), plus un compte Google Play (25 $ une fois) et/ou
-Apple Developer (99 $ par an). Ne donnez jamais ces identifiants à personne.
+Apple Developer (99 $ par an). Ne donnez jamais ces identifiants à personne. Aucun build
+n'est lancé par l'équipe ou par Claude sans votre accord.
+
+`eas.json` est prêt (U01), avec trois profils :
+
+| Profil | Pour quoi | Fichier |
+|---|---|---|
+| `development` | version de développement (connexion Google fiable, débogage) ; demande `npx expo install expo-dev-client` avant le premier build | `.apk` interne |
+| `preview` | téléphones de test, installée sans Play Store | `.apk` interne |
+| `production` | Play Store / App Store ; numéro de version monté par EAS | `.aab` |
 
 1. Choisir l'identifiant définitif de l'app dans `app.json` (`ios.bundleIdentifier` et
    `android.package`). `fr.bftsim.eleveur` est provisoire : il ne pourra plus changer une
    fois l'app publiée.
-2. Lancer :
+2. Mettre les variables dans les environnements EAS (expo.dev → projet → Environment
+   variables, ou `npx eas-cli env:create`) : `EXPO_PUBLIC_SUPABASE_URL`,
+   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_BFTSIM_SERVEUR` (facultatif),
+   `EXPO_PUBLIC_INDICATIF`, et `GOOGLE_MAPS_API_KEY` en visibilité « secret ».
+3. Lancer :
 
    ```bash
    npx eas-cli login
    ```
 
    ```bash
-   npx eas-cli build:configure
-   ```
-
-   ```bash
    npx eas-cli build --platform android --profile preview
    ```
 
-   Le profil `preview` donne un fichier `.apk` à installer directement sur les téléphones
-   de test, sans passer par le Play Store.
-
-3. Pour le magasin : `npx eas-cli build --platform android` (ou `ios`), puis
-   `npx eas-cli submit`.
+4. Pour le magasin : `npx eas-cli build --platform android --profile production` (ou `ios`),
+   puis `npx eas-cli submit`.
 
 ## Développement
 
-- `src/app` : les écrans (expo-router) ;
+À lire d'abord : [`CLAUDE.md`](CLAUDE.md) (règles), [`PLAN.md`](PLAN.md) (étapes),
+[`TACHES_200.md`](TACHES_200.md) (tâches cochées), [`progress.txt`](progress.txt) (journal),
+[`POINT_D_ANCRAGE.md`](POINT_D_ANCRAGE.md) (décisions). Notes techniques dans `docs/` :
+hors ligne, navigation, comptes, API, contrastes, accessibilité, testID.
+
+Structure :
+
+- `src/app` : les écrans (expo-router, routes typées) ;
 - `src/ui` : les composants Marée ;
-- `src/theme.ts` : les jetons du référentiel de design (couleurs claires et sombres,
-  espacements, typographie) ;
-- `src/api.ts`, `src/session.tsx`, `src/stockage.ts` : l'accès au serveur, la session, le
-  cache et la file d'envoi.
+- `src/lib` : la logique pure, sans React, testée par jest (formats, validations, journal,
+  alertes, rappels, calculatrices) ;
+- `src/theme.ts` : les jetons du référentiel de design (clair, sombre, plein soleil) ;
+- `src/api.ts`, `src/lecture.ts`, `src/requetes.ts`, `src/session.tsx` : le serveur, les
+  lectures en cache (TanStack Query), la session et le journal des saisies ;
+- `src/types/api.gen.ts` : types générés depuis le schéma OpenAPI du serveur (ne pas éditer).
 
-Vérifications :
+Commandes (depuis ce dossier) :
 
 ```bash
-npx tsc --noEmit
+npm install
 ```
 
 ```bash
-npx expo lint
+npm run verifier
 ```
+
+`verifier` = `tsc --noEmit` + `expo lint` + `jest`. Autres :
+
+- ajouter un paquet : `EXPO_OFFLINE=1 npx expo install <paquet>` (sans `EXPO_OFFLINE`, la
+  commande attend les serveurs d'Expo) ;
+- après un changement de `bftsim3/modeles_api.py` : `npm run types` ;
+- captures web 360 × 800, clair et sombre (démarre le serveur et Expo web avec une ferme
+  d'exemple) : `CAPTURES_FILTRE=04-,05- npm run captures -- <dossier>` ; `CAPTURES_AXE=1`
+  ajoute l'audit d'accessibilité axe-core ;
+- tests du serveur, depuis la racine du dépôt : `python -m pytest tests -q`.
+
+Le crochet `pre-commit` (vérification des types et lint des fichiers modifiés) s'installe
+une fois par clone : `git config core.hooksPath app-mobile/outils/hooks`.

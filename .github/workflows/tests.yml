@@ -16,3 +16,28 @@ jobs:
       - run: pip install -r requirements.txt -c requirements.lock
       - run: python -m pytest -q tests
       - run: python bftsim3/dashboard_advanced.py --selftest
+
+  # U05 : app mobile (tsc, lint, jest), et contrôle que les types de l'API sont à jour (T07).
+  app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app-mobile
+    env:
+      EXPO_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app-mobile/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r ../requirements.txt -c ../requirements.lock
+      - run: npm ci
+      - run: npm run verifier
+      - name: Types de l'API à jour
+        run: npm run types && git diff --exit-code src/types/api.gen.ts

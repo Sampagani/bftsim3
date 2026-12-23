@@ -96,7 +96,7 @@ export default function Journee() {
             <View testID="journee-progression">
               <T style={texte.bodyLg}>{texteProgression(mj.faites, mj.total)}</T>
             </View>
-            <ProgressBar part={mj.faites / mj.total} />
+            <ProgressBar part={mj.faites / mj.total} libelle="Tâches du jour faites" />
           </>
         ) : null}
         {mj.majLe && !apercu ? <Discret>{misAJour(mj.majLe, maintenant.getTime())}</Discret> : null}

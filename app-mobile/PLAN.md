@@ -8,7 +8,7 @@ Fixé le 22/12/2026. C'est le fichier à suivre. Il s'appuie sur `CLAUDE.md`, `A
 Une seule app Expo (Android, iPhone, web) pour deux publics, branchée sur le moteur `bftsim3` :
 
 - **L'éleveur** : sa journée (tâches, mesures, alertes, bilan du soir), ses bassins, son plan,
-  hors ligne, en français simple puis en arabe et en darja.
+  hors ligne, en français simple (app en français seulement, décision du 23/12/2026).
 - **Le chercheur** : projets, données anonymisées des fermes qui l'acceptent, simulations et
   comparaisons de scénarios, calage du modèle sur le terrain, essais contrôlés, exports.
 
@@ -26,7 +26,7 @@ Ce qui marche et qui est déjà conforme est gardé.
 1. **Lire** : ce plan, `progress.txt`, le prompt et les tâches de l'étape, puis les fichiers touchés en entier.
 2. **Aperçu** : construire d'abord les écrans avec des données d'exemple (route `dev/`), les
    capturer en version web au format 360 × 800, en clair et en sombre (1280 × 800 pour les écrans chercheur).
-3. **Contrôle visuel** : regarder chaque capture (texte coupé, contraste, alignement, RTL quand il existe).
+3. **Contrôle visuel** : regarder chaque capture (texte coupé, contraste, alignement).
    On corrige avant d'aller plus loin.
 4. **Brancher** : vraies données (serveur `bftsim3` local avec une ferme d'exemple, Supabase).
 5. **Vérifier** : `npx tsc --noEmit`, `EXPO_OFFLINE=1 npx expo lint`, `npm test`, le pytest du
@@ -76,7 +76,7 @@ Chaque table a ses politiques RLS et un test SQL de lecture interdite.
 | 12 | Chercheur 1 : projets, consentements, données | — | X02–X07, X19 | projet créé, fermes consentantes, export CSV |
 | 13 | Chercheur 2 : simulations, calage, essais | — | X08–X18, X20 | scénario lancé, comparé, recalage, essai témoin/traité |
 | 14 | Outils et académie | 15 | M01–M06, N01–N08 | calculatrices = Python ; mission 1 jouable |
-| 15 | Langues, accessibilité, performance | — | O, P, Q | arabe en RTL lisible ; TalkBack ; démarrage mesuré |
+| 15 | Accessibilité, performance | — | P, Q (O abandonné : français seulement) | TalkBack ; démarrage mesuré |
 | 16 | Qualité, publication, terrain | — | T, U, V, W, R10–R14, S04–S06, A06–A08, A10, B07, B09, B10, D12, E07–E10 | CI verte ; premier essai sur téléphone ; ferme pilote |
 
 L'ordre suit les dépendances : le style et les types avant les écrans, le hors ligne avant les

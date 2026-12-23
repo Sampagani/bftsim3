@@ -14,7 +14,10 @@ export function ongletDeDepart(role: RoleNav): '/journee' | '/projets' {
 
 /** Retour d'un écran de pile : vers l'écran d'avant, ou vers l'onglet Bassins s'il a été ouvert
  * directement par un lien (bftsim://bassin/<id>) ou une notification, sans écran d'avant (G05). */
-export function retourOu(router: { canGoBack: () => boolean; back: () => void; replace: (h: '/bassins') => void }): void {
+export function retourOu<V extends '/bassins' | '/outils' = '/bassins'>(
+  router: { canGoBack: () => boolean; back: () => void; replace: (h: V) => void },
+  vers: V = '/bassins' as V,
+): void {
   if (router.canGoBack()) router.back();
-  else router.replace('/bassins');
+  else router.replace(vers);
 }

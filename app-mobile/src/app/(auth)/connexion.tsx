@@ -222,7 +222,7 @@ export default function Connexion() {
           <View style={{ flex: 1, minHeight: 16 }} />
           <View style={{ alignItems: 'center', gap: 4 }}>
             <Text style={[texte.labelMd, { color: c.onSurface }]}>BFTSim Farm &amp; Academy</Text>
-            <Text style={[texte.labelSm, { color: c.braise }]}>Aquaculture · Innovation · Réussite</Text>
+            <Text style={[texte.labelSm, { color: c.secondary }]}>Aquaculture · Innovation · Réussite</Text>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

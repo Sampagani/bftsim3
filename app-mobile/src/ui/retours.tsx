@@ -30,11 +30,11 @@ export function Toast({ children }: { children: ReactNode }) {
   );
 }
 
-export function ProgressBar({ part }: { part: number }) {
+export function ProgressBar({ part, libelle = 'Avancement' }: { part: number; libelle?: string }) {
   const c = useCouleurs();
   const p = Math.max(0.05, Math.min(1, part));
   return (
-    <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(p * 100) }} style={[s.rail, { backgroundColor: c.surfaceContainerHigh }]}>
+    <View accessibilityRole="progressbar" accessibilityLabel={libelle} accessibilityValue={{ min: 0, max: 100, now: Math.round(p * 100) }} style={[s.rail, { backgroundColor: c.surfaceContainerHigh }]}>
       <View style={{ width: `${p * 100}%`, height: '100%', borderRadius: rayon.radiusSm, backgroundColor: c.secondary }} />
     </View>
   );

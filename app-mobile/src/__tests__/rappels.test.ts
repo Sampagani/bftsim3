@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import type { Tache } from '@/lib/maJournee';
+import { creuxNocturne, type Tache } from '@/lib/maJournee';
 import { dansLaNuit, difference, empreinte, heureSaisie, hhmm, lireReglages, rappelsDuJour, REGLAGES_DEFAUT, Reglages } from '@/lib/rappels';
 
 function tache(p: Partial<Tache> & Pick<Tache, 'id' | 'bassin' | 'genre'>): Tache {
@@ -102,5 +102,24 @@ describe('heureSaisie', () => {
     expect(heureSaisie('6h')).toBe('06:00');
     expect(heureSaisie('24:00')).toBeNull();
     expect(heureSaisie('midi')).toBeNull();
+  });
+});
+
+describe('R11 : aération de nuit', () => {
+  it('creux sous 4 mg/L entre 0 h et 7 h', () => {
+    const o2 = Array.from({ length: 24 }, (_, h) => (h < 7 ? 5 - h * 0.3 : 6));
+    expect(creuxNocturne(o2)).toEqual({ heure: 6, valeur: 5 - 6 * 0.3 });
+    expect(creuxNocturne(o2.map(() => 5))).toBeNull();
+    expect(creuxNocturne(undefined)).toBeNull();
+  });
+  it('un rappel le soir, 30 min avant la nuit silencieuse', () => {
+    const matin = new Date(2026, 11, 23, 9, 0);
+    const r = rappelsDuJour({ taches: [], urgences: [], o2Nuit: [{ bassin: 'B1', nom: 'Nord', heure: 5, valeur: 3.4 }] }, REGLAGES_DEFAUT, matin);
+    expect(r).toHaveLength(1);
+    expect(r[0].type).toBe('aeration');
+    expect(hhmm(r[0].quand)).toBe('20:30');
+    expect(r[0].corps).toContain('Nord : 3,4 mg/L vers 05 h');
+    const coupe = { ...REGLAGES_DEFAUT, actifs: { ...REGLAGES_DEFAUT.actifs, aeration: false } };
+    expect(rappelsDuJour({ taches: [], urgences: [], o2Nuit: [{ bassin: 'B1', nom: 'Nord', heure: 5, valeur: 3.4 }] }, coupe, matin)).toHaveLength(0);
   });
 });

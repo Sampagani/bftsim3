@@ -86,6 +86,13 @@ CREATE TABLE IF NOT EXISTS plans (
     cree_par          TEXT NOT NULL DEFAULT '',
     pret_le           TEXT
 );
+CREATE TABLE IF NOT EXISTS demandes_recalage (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    bassin     TEXT NOT NULL REFERENCES bassins_ferme(bassin),
+    demande_le TEXT NOT NULL,
+    par        TEXT NOT NULL DEFAULT '',
+    traitee_le TEXT
+);
 CREATE TRIGGER IF NOT EXISTS plans_figes BEFORE UPDATE ON plans
 WHEN OLD.statut = 'pret'
 BEGIN
@@ -114,7 +121,8 @@ class _Db:
 
 
 # Colonnes ajoutées après coup : une base créée avant elles les reçoit à la première connexion.
-_COLONNES_AJOUTEES = (("fermes", "fiche_calage_id", "INTEGER"), ("plans", "fiche_calage", "TEXT"))
+_COLONNES_AJOUTEES = (("fermes", "fiche_calage_id", "INTEGER"), ("plans", "fiche_calage", "TEXT"),
+                      ("bassins_ferme", "archive_le", "TEXT"))
 
 
 def _ajouter_colonnes(con: Any) -> None:
@@ -183,6 +191,9 @@ def choisir_fiche_calage(ferme_id: int, fiche_id: int | None, *, path: Path | No
     with _Db(path) as con:
         con.execute("UPDATE fermes SET fiche_calage_id = ? WHERE id = ?",
                     (None if fiche_id is None else int(fiche_id), ferme_id))
+        if fiche_id is not None:          # R10 : les demandes de recalage de la ferme sont traitées
+            con.execute("UPDATE demandes_recalage SET traitee_le = ? WHERE traitee_le IS NULL AND bassin IN "
+                        "(SELECT bassin FROM bassins_ferme WHERE ferme_id = ?)", (_maintenant(), ferme_id))
 
 
 def fiche_calage_de(ferme_id: int, path: Path | None = None) -> dict[str, Any] | None:
@@ -486,10 +497,14 @@ def creer_bassin(ferme_id: int, entree: Mapping[str, Any], *, par: str = "",
         fiche["aliments"] = al
     bassin = f"F{ferme_id}-{_slug(fiche['nom'])}"
     with _Db(path) as con:
-        if con.execute("SELECT 1 FROM bassins_ferme WHERE bassin = ? OR (ferme_id = ? AND nom = ?)",
-                       (bassin, ferme_id, fiche["nom"])).fetchone():
+        if con.execute("SELECT 1 FROM bassins_ferme WHERE ferme_id = ? AND nom = ?",
+                       (ferme_id, fiche["nom"])).fetchone():
             raise ValueError(f"un bassin « {fiche['nom']} » existe déjà dans cette ferme")
-        con.execute("INSERT INTO bassins_ferme VALUES (?, ?, ?, ?, ?, ?)",
+        base, n = bassin, 2                    # un bassin archivé (R12) garde son identifiant
+        while con.execute("SELECT 1 FROM bassins_ferme WHERE bassin = ?", (bassin,)).fetchone():
+            bassin, n = f"{base}-{n}", n + 1
+        con.execute("INSERT INTO bassins_ferme (bassin, ferme_id, nom, fiche, cree_le, cree_par) "
+                    "VALUES (?, ?, ?, ?, ?, ?)",
                     (bassin, ferme_id, fiche["nom"], json.dumps(fiche), _maintenant(), par))
     terrain.regler_bassin(bassin, mise_en_eau=date.fromisoformat(fiche["mise_en_eau"]),
                           volume_m3=float(fiche["volume_m3"]),
@@ -503,10 +518,34 @@ def _ligne_bassin(r: Any) -> dict[str, Any]:
     return d
 
 
-def bassins_de(ferme_id: int, path: Path | None = None) -> list[dict[str, Any]]:
+def bassins_de(ferme_id: int, path: Path | None = None, *,
+               archives: bool = False) -> list[dict[str, Any]]:
+    """Bassins de la ferme ; ceux archivés (R12) seulement avec ``archives=True``."""
+    filtre = "" if archives else " AND archive_le IS NULL"
     with _Db(path) as con:
         return [_ligne_bassin(r) for r in con.execute(
-            "SELECT * FROM bassins_ferme WHERE ferme_id = ? ORDER BY nom", (ferme_id,))]
+            f"SELECT * FROM bassins_ferme WHERE ferme_id = ?{filtre} ORDER BY nom", (ferme_id,))]
+
+
+def archiver_bassin(bassin: str, par: str = "", path: Path | None = None) -> dict[str, Any]:
+    """R12 : le bassin sort des listes, ses données (plans, mesures, journal) restent. Son nom reçoit
+    « (archivé AAAA-MM-JJ) » pour qu'un nouveau bassin puisse reprendre le même nom au cycle suivant."""
+    with _Db(path) as con:
+        r = con.execute("SELECT * FROM bassins_ferme WHERE bassin = ?", (bassin,)).fetchone()
+        if r is None:
+            raise KeyError(bassin)
+        if r["archive_le"]:
+            return _ligne_bassin(r)
+        le = _maintenant()
+        nom = f"{r['nom']} (archivé {le[:10]})"
+        if con.execute("SELECT 1 FROM bassins_ferme WHERE ferme_id = ? AND nom = ?",
+                       (r["ferme_id"], nom)).fetchone():
+            nom = f"{nom} {bassin}"
+        con.execute("UPDATE bassins_ferme SET archive_le = ?, nom = ? WHERE bassin = ?", (le, nom, bassin))
+        r = con.execute("SELECT * FROM bassins_ferme WHERE bassin = ?", (bassin,)).fetchone()
+    from bftsim3 import store
+    store.journaliser(par, "bassin archivé", bassin)
+    return _ligne_bassin(r)
 
 
 def bassin_de_ferme(bassin: str, ferme_id: int | None,
@@ -524,6 +563,44 @@ def tous_les_bassins(path: Path | None = None) -> list[dict[str, Any]]:
         return [_ligne_bassin(r) for r in con.execute(
             "SELECT b.*, f.nom AS ferme FROM bassins_ferme b JOIN fermes f ON f.id = b.ferme_id "
             "ORDER BY f.nom, b.nom")]
+
+
+def recalage(bassin: str, path: Path | None = None) -> dict[str, Any]:
+    """R10 : proposition de recalage du bassin, et la demande en attente s'il y en a une."""
+    from bftsim3 import calage
+    try:
+        donnees = calage.donnees_bassin(bassin, path)
+    except ValueError:                                    # aucune mesure encore
+        donnees = None
+    with _Db(path) as con:
+        d = con.execute("SELECT demande_le FROM demandes_recalage WHERE bassin = ? AND traitee_le IS NULL "
+                        "ORDER BY id DESC LIMIT 1", (bassin,)).fetchone()
+    return {**calage.proposition(donnees), "demande_le": d["demande_le"] if d else None}
+
+
+def demander_recalage(bassin: str, par: str = "", path: Path | None = None) -> dict[str, Any]:
+    """R10 : le responsable accepte le recalage. La demande attend l'administrateur (page Calage),
+    qui cale, valide une fiche et l'applique : rien ne change dans le plan sans lui. Refusée si les
+    mesures ne suffisent pas ; une seule demande en attente par bassin."""
+    r = recalage(bassin, path)
+    if not r["pret"]:
+        raise ValueError(r["texte"])
+    if r["demande_le"] is None:
+        with _Db(path) as con:
+            con.execute("INSERT INTO demandes_recalage (bassin, demande_le, par) VALUES (?, ?, ?)",
+                        (bassin, _maintenant(), par))
+        from bftsim3 import store
+        store.journaliser(par, "recalage demandé", bassin)
+    return recalage(bassin, path)
+
+
+def demandes_recalage(path: Path | None = None) -> list[dict[str, Any]]:
+    """Demandes en attente, pour la page d'administration."""
+    with _Db(path) as con:
+        return [dict(r) for r in con.execute(
+            "SELECT d.*, b.nom, f.nom AS ferme FROM demandes_recalage d "
+            "JOIN bassins_ferme b ON b.bassin = d.bassin JOIN fermes f ON f.id = b.ferme_id "
+            "WHERE d.traitee_le IS NULL ORDER BY d.id")]
 
 
 def jour_du_cycle(b: Mapping[str, Any], aujourd_hui: date | None = None) -> int:
@@ -659,6 +736,12 @@ def construire_plan(data: Mapping[str, Any], duree: int, repas: tuple[float, ...
         else:
             series[cle] = [_num(v[i]) for i in idx]
     series["aliment_kg"] = [_num(feed[idx[j + 1]] - feed[idx[j]]) for j in range(duree)] + [None]
+    # R11 : oxygène prévu heure par heure (0 h … 23 h), pour les rappels de nuit (le creux est
+    # avant l'aube). Interpolé sur la grille du modèle ; 24 valeurs par jour du cycle.
+    o2 = np.asarray(fr["o2"], dtype=float)
+    heures = np.arange(duree * 24, dtype=float) / 24.0
+    o2_h = np.interp(heures, t, o2)
+    o2_horaire = [[_num(o2_h[j * 24 + h], 2) for h in range(24)] for j in range(duree)]
 
     par_jour: dict[int, dict[str, float]] = {}
     for a in data["actions"]:
@@ -712,7 +795,7 @@ def construire_plan(data: Mapping[str, Any], duree: int, repas: tuple[float, ...
     }
     return {"duree_d": duree, "series": series,
             "unites": {c: (lib, u) for c, _, lib, u in SERIES},
-            "consignes": consignes, "resume": resume}
+            "consignes": consignes, "resume": resume, "o2_horaire": o2_horaire}
 
 
 def demander_plan(bassin: str, *, par: str, precision: str = "Standard",
@@ -1066,6 +1149,7 @@ def journee(b: Mapping[str, Any], j: int, path: Path | None = None) -> dict[str,
             "consignes": consignes,
             "prelevements": prelevements(j, tous_les) if 0 <= j < duree else [],
             "taches": taches(j, consignes, tous_les) if 0 <= j < duree else [],
+            "o2_horaire": (contenu.get("o2_horaire") or [[]] * duree)[j] if contenu and 0 <= j < duree else [],
             "prevu": prevu, "saisi": saisi, "alertes": alertes,
             "actions_alerte": actions_alerte, "rappels": rappels}
 

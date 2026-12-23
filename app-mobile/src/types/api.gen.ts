@@ -50,7 +50,11 @@ export interface paths {
         get: operations["lire_bassin_api_bassins__bassin__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Archiver Bassin
+         * @description R12 : archive (n'efface pas) ; le bassin quitte la liste et la journée, ses données restent.
+         */
+        delete: operations["archiver_bassin_api_bassins__bassin__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -187,6 +191,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bassins/{bassin}/recalage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire Recalage */
+        get: operations["lire_recalage_api_bassins__bassin__recalage_get"];
+        put?: never;
+        /**
+         * Demander Recalage
+         * @description R10 : accord du responsable ; l'administrateur cale ensuite (page Calage).
+         */
+        post: operations["demander_recalage_api_bassins__bassin__recalage_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fiche": {
         parameters: {
             query?: never;
@@ -307,6 +332,248 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recherche/comparaison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recherche Comparaison
+         * @description X10 : écarts de B à A, avec les mêmes règles que la page « Comparer » du tableau de bord.
+         */
+        get: operations["recherche_comparaison_api_recherche_comparaison_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recherche/dictionnaire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recherche Dictionnaire
+         * @description X06 : variables exportées (unités, bornes, seuils et leurs sources). Rien de privé.
+         */
+        get: operations["recherche_dictionnaire_api_recherche_dictionnaire_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recherche/dictionnaire.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recherche Dictionnaire Csv */
+        get: operations["recherche_dictionnaire_csv_api_recherche_dictionnaire_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recherche/donnees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recherche Donnees
+         * @description X05 : mesures, journal et fiches des fermes consentantes du projet, anonymisés.
+         */
+        get: operations["recherche_donnees_api_recherche_donnees_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recherche/donnees.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recherche Csv
+         * @description X06 : les mêmes données en CSV (format long), à joindre au dictionnaire des variables.
+         */
+        get: operations["recherche_csv_api_recherche_donnees_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recherche/essais/analyse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recherche Analyse
+         * @description X13 : moyenne par bassin sur la fenêtre, puis traité − témoin avec un intervalle de Welch.
+         */
+        get: operations["recherche_analyse_api_recherche_essais_analyse_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recherche/references": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recherche References
+         * @description X14 : bibliothèque des sources (REFERENCES.md). Rien de privé.
+         */
+        get: operations["recherche_references_api_recherche_references_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recherche/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recherche Scenarios
+         * @description X08 : scénarios d'exemple, curseurs réglables, libellés des indicateurs et des séries.
+         */
+        get: operations["recherche_scenarios_api_recherche_scenarios_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recherche/simulations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recherche Simulations
+         * @description X09 : mes simulations, de la plus récente à la plus ancienne.
+         */
+        get: operations["recherche_simulations_api_recherche_simulations_get"];
+        put?: never;
+        /**
+         * Recherche Lancer
+         * @description X08 : lance un scénario dans la file des calculs (3 au plus en même temps).
+         */
+        post: operations["recherche_lancer_api_recherche_simulations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recherche/simulations/{sid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recherche Simulation
+         * @description X09, X18 : état, résultat et traçabilité (modèle, code, scénario, réglages).
+         */
+        get: operations["recherche_simulation_api_recherche_simulations__sid__get"];
+        put?: never;
+        post?: never;
+        /** Recherche Annuler */
+        delete: operations["recherche_annuler_api_recherche_simulations__sid__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recherche/simulations/{sid}/csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recherche Simulation Csv
+         * @description X18 : séries journalières avec l'empreinte du modèle et la version du code sur chaque ligne.
+         */
+        get: operations["recherche_simulation_csv_api_recherche_simulations__sid__csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recherche/strategie": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recherche Strategie
+         * @description X17 : coût par kg de chaque système, comme l'onglet « Coûts détaillés » du tableau de bord.
+         */
+        get: operations["recherche_strategie_api_recherche_strategie_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reperes": {
         parameters: {
             query?: never;
@@ -348,6 +615,54 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AnalyseEssai */
+        AnalyseEssai: {
+            /** Bassins */
+            bassins: {
+                [key: string]: number | null;
+            };
+            /** Ddl */
+            ddl: number | null;
+            /** Difference */
+            difference: number | null;
+            /** Difference Pct */
+            difference_pct: number | null;
+            /** Ic95 */
+            ic95: (number)[] | null;
+            /** J Debut */
+            j_debut: number;
+            /** J Fin */
+            j_fin: number;
+            /** P */
+            p: number | null;
+            temoin: components["schemas"]["GroupeEssai"];
+            traite: components["schemas"]["GroupeEssai"];
+            /** Variable */
+            variable: string;
+        };
+        /** BassinRecherche */
+        BassinRecherche: {
+            /** Alias */
+            alias: string;
+            /** Fiche */
+            fiche: {
+                [key: string]: number | string;
+            };
+            /** Jours */
+            jours: components["schemas"]["JourRecherche"][];
+            plan: components["schemas"]["PlanRecherche"] | null;
+        };
+        /** CatalogueSimulations */
+        CatalogueSimulations: {
+            /** Indicateurs */
+            indicateurs: components["schemas"]["LibelleIndicateur"][];
+            /** Reglages */
+            reglages: components["schemas"]["Reglage"][];
+            /** Scenarios */
+            scenarios: components["schemas"]["Scenario"][];
+            /** Series */
+            series: components["schemas"]["LibelleSerie"][];
+        };
         /** ChampFiche */
         ChampFiche: {
             /**
@@ -411,6 +726,21 @@ export interface components {
                 ];
             };
         };
+        /** ComparaisonSimulations */
+        ComparaisonSimulations: {
+            /** A */
+            a: number;
+            /** B */
+            b: number;
+            /** Lignes */
+            lignes: components["schemas"]["LigneComparaison"][];
+            /** Monnaie */
+            monnaie: string;
+            /** Titre A */
+            titre_a: string;
+            /** Titre B */
+            titre_b: string;
+        };
         /**
          * Consigne
          * @description Consigne d'un jour (``ferme.construire_plan``) ; quantités facultatives en plus
@@ -438,6 +768,11 @@ export interface components {
             consignes: components["schemas"]["Consigne"][];
             /** Duree D */
             duree_d: number;
+            /**
+             * O2 Horaire
+             * @default []
+             */
+            o2_horaire: (number | null)[][];
             protocole?: components["schemas"]["Protocole"] | null;
             resume: components["schemas"]["ResumePlan"];
             /** Series */
@@ -459,6 +794,17 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** CritereRecalage */
+        CritereRecalage: {
+            /** A */
+            a: number;
+            /** Cle */
+            cle: string;
+            /** Faut */
+            faut: number;
+            /** Libelle */
+            libelle: string;
+        };
         /** DateServeur */
         DateServeur: {
             /** Date */
@@ -468,6 +814,22 @@ export interface components {
         Deliaison: {
             /** Delie */
             delie: boolean;
+        };
+        /** DemandeSimulation */
+        DemandeSimulation: {
+            /** @default {} */
+            reglages: components["schemas"]["ReglagesSimulation"];
+            /** Scenario */
+            scenario: string;
+        };
+        /** DonneesRecherche */
+        DonneesRecherche: {
+            /** Fermes */
+            fermes: components["schemas"]["FermeRecherche"][];
+            /** Genere Le */
+            genere_le: string;
+            /** Projet */
+            projet: string;
         };
         /** EntreeJournal */
         EntreeJournal: {
@@ -516,6 +878,13 @@ export interface components {
             /** Uuid */
             uuid: string;
         };
+        /** FermeRecherche */
+        FermeRecherche: {
+            /** Alias */
+            alias: string;
+            /** Bassins */
+            bassins: components["schemas"]["BassinRecherche"][];
+        };
         /**
          * Fiche
          * @description Fiche du bassin (``ferme.FICHE``) ; seuls les champs lus par l'app sont nommés.
@@ -546,10 +915,34 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** GroupeEssai */
+        GroupeEssai: {
+            /** Ecart Type */
+            ecart_type: number | null;
+            /** Moyenne */
+            moyenne: number | null;
+            /** N */
+            n: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** JourRecherche */
+        JourRecherche: {
+            /** Date */
+            date: string;
+            /** J */
+            j: number;
+            /** Mesures */
+            mesures: {
+                [key: string]: number;
+            };
+            /** Taches */
+            taches?: {
+                [key: string]: number;
+            } | null;
         };
         /** Journee */
         Journee: {
@@ -571,6 +964,11 @@ export interface components {
              * @default []
              */
             messages: components["schemas"]["Message"][];
+            /**
+             * O2 Horaire
+             * @default []
+             */
+            o2_horaire: (number | null)[];
             plan?: components["schemas"]["PlanJour"] | null;
             /** Prelevements */
             prelevements: components["schemas"]["Prelevement"][];
@@ -620,6 +1018,11 @@ export interface components {
              * @default []
              */
             messages: components["schemas"]["Message"][];
+            /**
+             * O2 Horaire
+             * @default []
+             */
+            o2_horaire: (number | null)[];
             plan?: components["schemas"]["PlanJour"] | null;
             /** Prelevements */
             prelevements: components["schemas"]["Prelevement"][];
@@ -653,6 +1056,49 @@ export interface components {
         Liaison: {
             /** Code */
             code: string;
+        };
+        /** LibelleIndicateur */
+        LibelleIndicateur: {
+            /** Chiffres */
+            chiffres: number;
+            /** Cle */
+            cle: string;
+            /** Libelle */
+            libelle: string;
+            /** Sens */
+            sens: number;
+            /** Unite */
+            unite: string;
+        };
+        /** LibelleSerie */
+        LibelleSerie: {
+            /** Cle */
+            cle: string;
+            /** Libelle */
+            libelle: string;
+            /** Unite */
+            unite: string;
+        };
+        /** LigneComparaison */
+        LigneComparaison: {
+            /** A */
+            a: number | null;
+            /** B */
+            b: number | null;
+            /** Chiffres */
+            chiffres: number;
+            /** Cle */
+            cle: string;
+            /** Ecart Pct */
+            ecart_pct: number | null;
+            /** Libelle */
+            libelle: string;
+            /** Meilleur */
+            meilleur: ("a" | "b") | null;
+            /** Sens */
+            sens: number;
+            /** Unite */
+            unite: string;
         };
         /** LotJournal */
         LotJournal: {
@@ -789,6 +1235,18 @@ export interface components {
             /** Version */
             version?: number | null;
         };
+        /** PlanRecherche */
+        PlanRecherche: {
+            /** Duree J */
+            duree_j: number;
+            /**
+             * Statut
+             * @enum {string}
+             */
+            statut: "calcul" | "pret" | "echec";
+            /** Version */
+            version: number;
+        };
         /** PlanResume */
         PlanResume: {
             fiche_calage?: components["schemas"]["FicheCalageResume"] | null;
@@ -815,6 +1273,13 @@ export interface components {
              * @enum {string}
              */
             statut: "calcul" | "pret" | "echec";
+        };
+        /** PosteCout */
+        PosteCout: {
+            /** Montant */
+            montant: number;
+            /** Poste */
+            poste: string;
         };
         /** Prelevement */
         Prelevement: {
@@ -861,6 +1326,72 @@ export interface components {
             rappel: string;
         };
         /**
+         * Recalage
+         * @description R10 : assez de mesures pour caler le modèle ? et demande du responsable en attente.
+         */
+        Recalage: {
+            /** Criteres */
+            criteres: components["schemas"]["CritereRecalage"][];
+            /** Demande Le */
+            demande_le?: string | null;
+            /** Pret */
+            pret: boolean;
+            /** Texte */
+            texte: string;
+        };
+        /** Reference */
+        Reference: {
+            /** A Verifier */
+            a_verifier: boolean;
+            /** Apports */
+            apports: string[];
+            /** Id */
+            id: string;
+            /** Lien */
+            lien: string | null;
+            /** Precision */
+            precision: string;
+            /** Section */
+            section: string;
+            /** Sous Section */
+            sous_section: string;
+            /** Titre */
+            titre: string;
+        };
+        /** ReferenceStrategie */
+        ReferenceStrategie: {
+            /** Duree J */
+            duree_j: number;
+            /** Poids Initial G */
+            poids_initial_g: number;
+            /** Volume M3 */
+            volume_m3: number;
+        };
+        /** Reglage */
+        Reglage: {
+            /** Cle */
+            cle: string;
+            /** Libelle */
+            libelle: string;
+            /** Maxi */
+            maxi: number;
+            /** Mini */
+            mini: number;
+            /** Pas */
+            pas: number;
+            /** Unite */
+            unite: string;
+        };
+        /** ReglagesSimulation */
+        ReglagesSimulation: {
+            /** Densite */
+            densite?: number | null;
+            /** Duration */
+            duration?: number | null;
+            /** T C */
+            t_c?: number | null;
+        };
+        /**
          * Repere
          * @description Repère d'alerte d'une grandeur (``terrain.reperes``) : alerte sous ``bas`` ou au-dessus de ``haut``.
          */
@@ -890,8 +1421,25 @@ export interface components {
             /** Refusees */
             refusees: components["schemas"]["EntreeRefusee"][];
         };
+        /** ResultatSimulation */
+        ResultatSimulation: {
+            /** Duree Calcul S */
+            duree_calcul_s?: number | null;
+            /** Indicateurs */
+            indicateurs: {
+                [key: string]: number | null;
+            };
+            /** Monnaie */
+            monnaie: string;
+            /** Series */
+            series: {
+                [key: string]: (number)[][];
+            };
+        };
         /** ResumeBassin */
         ResumeBassin: {
+            /** Archive Le */
+            archive_le?: string | null;
             /** Bassin */
             bassin: string;
             fiche: components["schemas"]["Fiche"];
@@ -924,6 +1472,26 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** ResumeSimulation */
+        ResumeSimulation: {
+            /** Cree Le */
+            cree_le: string;
+            /** Fin */
+            fin?: string | null;
+            /** Id */
+            id: number;
+            /** Message */
+            message: string;
+            /** Progression */
+            progression: number;
+            /**
+             * Statut
+             * @enum {string}
+             */
+            statut: "en_attente" | "en_cours" | "termine" | "echec" | "annule";
+            /** Titre */
+            titre: string;
+        };
         /** Saisie */
         Saisie: {
             /**
@@ -938,8 +1506,28 @@ export interface components {
         };
         /** Sante */
         Sante: {
+            /** Api */
+            api: number;
+            /** App Min */
+            app_min: number;
             /** Etat */
             etat: string;
+        };
+        /** Scenario */
+        Scenario: {
+            /** Id */
+            id: string;
+            /** Nom */
+            nom: string;
+            /** Pourquoi */
+            pourquoi: string;
+            /** Quoi */
+            quoi: string;
+            /** Regarder */
+            regarder: string;
+            reglages: components["schemas"]["ReglagesSimulation"];
+            /** Role */
+            role: string;
         };
         /**
          * SeuilMesure
@@ -955,6 +1543,41 @@ export interface components {
             /** Texte */
             texte: string;
         };
+        /** Simulation */
+        Simulation: {
+            /** Cree Le */
+            cree_le: string;
+            /** Fin */
+            fin?: string | null;
+            /** Id */
+            id: number;
+            /** Message */
+            message: string;
+            /** Progression */
+            progression: number;
+            reglages: components["schemas"]["ReglagesSimulation"];
+            resultat: components["schemas"]["ResultatSimulation"] | null;
+            /** Scenario */
+            scenario: string;
+            /**
+             * Statut
+             * @enum {string}
+             */
+            statut: "en_attente" | "en_cours" | "termine" | "echec" | "annule";
+            /** Titre */
+            titre: string;
+            tracabilite: components["schemas"]["Tracabilite"];
+        };
+        /** Strategie */
+        Strategie: {
+            /** Mis A Jour */
+            mis_a_jour: string;
+            /** Monnaie */
+            monnaie: string;
+            reference: components["schemas"]["ReferenceStrategie"];
+            /** Systemes */
+            systemes: components["schemas"]["SystemeStrategie"][];
+        };
         /** Suite */
         Suite: {
             /**
@@ -964,6 +1587,25 @@ export interface components {
             reponse: string;
             /** Statut */
             statut: string;
+        };
+        /** SystemeStrategie */
+        SystemeStrategie: {
+            /** Fcr */
+            fcr: number | null;
+            /** Invest Kg An */
+            invest_kg_an: number;
+            /** Kg M3 Cycle */
+            kg_m3_cycle: number | null;
+            /** Nom */
+            nom: string;
+            /** Postes */
+            postes: components["schemas"]["PosteCout"][];
+            /** Survie */
+            survie: number | null;
+            /** Systeme */
+            systeme: string;
+            /** Total */
+            total: number;
         };
         /**
          * Tache
@@ -995,6 +1637,20 @@ export interface components {
             /** Unite */
             unite: string;
         };
+        /** Tracabilite */
+        Tracabilite: {
+            /** Calcule Le */
+            calcule_le: string;
+            /** Duree J */
+            duree_j: number;
+            /** Empreinte Modele */
+            empreinte_modele: string;
+            reglages: components["schemas"]["ReglagesSimulation"];
+            /** Scenario */
+            scenario: string;
+            /** Version Code */
+            version_code: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -1007,6 +1663,29 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** VariableRecherche */
+        VariableRecherche: {
+            /** Groupe */
+            groupe: string;
+            /** Libelle */
+            libelle: string;
+            /** Maxi */
+            maxi?: number | null;
+            /** Mini */
+            mini?: number | null;
+            /** Origine */
+            origine: string;
+            /** Seuil Bas */
+            seuil_bas?: number | null;
+            /** Seuil Haut */
+            seuil_haut?: number | null;
+            /** Source Seuil */
+            source_seuil?: string | null;
+            /** Unite */
+            unite: string;
+            /** Variable */
+            variable: string;
         };
     };
     responses: never;
@@ -1039,7 +1718,9 @@ export interface operations {
     };
     bassins_api_bassins_get: {
         parameters: {
-            query?: never;
+            query?: {
+                archives?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1053,6 +1734,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResumeBassin"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1093,6 +1783,37 @@ export interface operations {
         };
     };
     lire_bassin_api_bassins__bassin__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bassin: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeBassin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archiver_bassin_api_bassins__bassin__delete: {
         parameters: {
             query?: never;
             header?: never;
@@ -1425,6 +2146,68 @@ export interface operations {
             };
         };
     };
+    lire_recalage_api_bassins__bassin__recalage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bassin: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recalage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    demander_recalage_api_bassins__bassin__recalage_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bassin: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recalage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     fiche_schema_api_fiche_get: {
         parameters: {
             query?: never;
@@ -1587,6 +2370,382 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Moi"];
+                };
+            };
+        };
+    };
+    recherche_comparaison_api_recherche_comparaison_get: {
+        parameters: {
+            query: {
+                a: number;
+                b: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComparaisonSimulations"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recherche_dictionnaire_api_recherche_dictionnaire_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariableRecherche"][];
+                };
+            };
+        };
+    };
+    recherche_dictionnaire_csv_api_recherche_dictionnaire_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+        };
+    };
+    recherche_donnees_api_recherche_donnees_get: {
+        parameters: {
+            query: {
+                projet: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DonneesRecherche"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recherche_csv_api_recherche_donnees_csv_get: {
+        parameters: {
+            query: {
+                projet: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recherche_analyse_api_recherche_essais_analyse_get: {
+        parameters: {
+            query: {
+                projet: string;
+                variable: string;
+                temoin: string;
+                traite: string;
+                j_debut: number;
+                j_fin: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyseEssai"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recherche_references_api_recherche_references_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reference"][];
+                };
+            };
+        };
+    };
+    recherche_scenarios_api_recherche_scenarios_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueSimulations"];
+                };
+            };
+        };
+    };
+    recherche_simulations_api_recherche_simulations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeSimulation"][];
+                };
+            };
+        };
+    };
+    recherche_lancer_api_recherche_simulations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemandeSimulation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeSimulation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recherche_simulation_api_recherche_simulations__sid__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Simulation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recherche_annuler_api_recherche_simulations__sid__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeSimulation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recherche_simulation_csv_api_recherche_simulations__sid__csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recherche_strategie_api_recherche_strategie_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Strategie"];
                 };
             };
         };

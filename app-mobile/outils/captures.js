@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 
 const [, , sortie, code] = process.argv;
+const CODE = code;
 const BASE = 'http://localhost:8081';
 const SERVEUR = 'http://localhost:8000';
 // CAPTURES_FILTRE=20- npm run captures -- essai : seulement les écrans dont le nom contient ce texte.
@@ -13,6 +14,14 @@ const FILTRE = process.env.CAPTURES_FILTRE || '';
 // [fichier, route, connecté ?, hauteur (défaut 800), texte à toucher avant la capture, rôle forcé (dev)]
 // connecté : true (code d'accès), false, ou une adresse de serveur déjà réglée sans session.
 const ECRANS = [
+  ['115-a-propos', '/a-propos', true, 1400],
+  ['116-bassin-fin', '/bassin/F1-BASSIN-NORD', true, 1100, '#fin-de-page'],
+  ['117-bassin-archiver', '/bassin/F1-BASSIN-NORD', true, 800, 'Fin du cycle : archiver ce bassin'],
+  ['110-soleil-profil', '/profil', true, 1500, '#soleil'],
+  ['111-police-200-journee', '/', true, 1600, '#police-200'],
+  ['112-police-200-connexion', '/connexion', false, 1400, '#police-200'],
+  ['113-police-200-bassin', '/bassin/F1-BASSIN-NORD', true, 2000, '#police-200'],
+  ['114-police-200-historique', '/bassin/F1-BASSIN-NORD/historique', true, 1800, '#police-200'],
   ['01-bienvenue', '/bienvenue', false],
   ['02-connexion', '/connexion', false],
   ['03-journee', '/', true],
@@ -88,9 +97,136 @@ const ECRANS = [
   ['61-bandeau-voir', '/bassin/F1-BASSIN-NORD', true, 800, '#attente-bandeau'],
   ['62-donnees-attente', '/bassin/F1-BASSIN-NORD', true, 800, '#attente-ecran'],
   ['63-donnees-attente-vide', '/attente', true],
+  // Étape 12 : recherche (CAPTURES_SUPABASE=1, faux Supabase ci-dessous). « google » : session Google imitée.
+  ['70-projets', '/projets', true, 800, null, 'chercheur'],
+  ['71-projets-vide', '/projets', true, 800, '#projets-vide', 'chercheur'],
+  ['72-projet-nouveau', '/projet/nouveau', true, 800, '#projet-titre-court', 'chercheur'],
+  ['73-projet', '/projet/11111111-1111-4111-8111-111111111111', true, 2000, null, 'chercheur'],
+  ['74-projet-clore', '/projet/11111111-1111-4111-8111-111111111111', true, 800, '#projet-clore', 'chercheur'],
+  ['75-donnees-ouvrir', '/donnees', true, 800, null, 'chercheur'],
+  ['76-donnees', '/donnees', true, 2400, 'Ouvrir les données', 'chercheur'],
+  ['77-donnees-o2', '/donnees', true, 2400, '#donnees-o2', 'chercheur'],
+  ['78-partage', '/partage', 'google', 2600],
+  ['79-partage-code', '/partage', true, 1400],
+  // Étape 13 : simulations (vrai serveur de banc), stratégie, références, essais (faux Supabase).
+  // Un nom qui finit par « -large » est pris en 1280 × 800 (X20, tablette et web).
+  ['80-simulations-vide', '/simulations', true, 800, '#sim-vide', 'chercheur'],
+  ['81-sim-nouvelle', '/simulation/nouvelle', true, 1500, '#sim-regler', 'chercheur'],
+  ['82-sim-en-cours', '/simulation/nouvelle', true, 800, '#sim-lancer', 'chercheur'],
+  ['83-sim-resultat', '/simulation/nouvelle', true, 2100, '#sim-resultat', 'chercheur'],
+  ['84-simulations', '/simulations', true, 1300, null, 'chercheur'],
+  ['85-comparer', '/simulations', true, 2600, '#sim-comparer', 'chercheur'],
+  ['86-comparer-large', '/simulations', true, 1100, '#sim-comparer', 'chercheur'],
+  ['87-strategie', '/strategie', true, 2300, '#strategie-postes', 'chercheur'],
+  ['88-references', '/references', true, 2400, null, 'chercheur'],
+  ['89-essai-nouveau', '/essai/nouveau?projet=' + '11111111-1111-4111-8111-111111111111', true, 1900, '#essai-remplir', 'chercheur'],
+  ['90-essai', '/essai/eeeeeeee-0000-4000-8000-000000000001', true, 1700, '#essai-analyser', 'chercheur'],
+  ['91-projet-essais', '/projet/11111111-1111-4111-8111-111111111111', true, 2400, null, 'chercheur'],
+  // Étape 14 : calculatrices hors ligne et académie (rien du serveur).
+  ['92-outils', '/outils', true, 1200],
+  ['93-outil-nh3', '/outil/nh3', true, 900, '#outil-nh3'],
+  ['94-outil-ration', '/outil/ration', true, 900, '#outil-ration'],
+  ['95-outil-carbone', '/outil/carbone', true, 900, '#outil-carbone'],
+  ['96-outil-sel', '/outil/sel', true, 900, '#outil-sel'],
+  ['97-outil-mes', '/outil/mes', true, 900, '#outil-mes'],
+  ['98-mission', '/academie/o2-matin', true, 900, '#mission-etape'],
+  ['99-mission-retour', '/academie/o2-matin', true, 900, '#mission-retour'],
+  ['100-mission-debrief', '/academie/o2-matin', true, 900, '#mission-debrief'],
+  ['101-mission-quiz', '/academie/o2-matin', true, 900, '#mission-quiz'],
+  ['102-outils-progression', '/academie/o2-matin', true, 1200, '#outils-progression'],
 ];
 
+// Faux Supabase des captures de recherche (adresse réglée par banc.sh si CAPTURES_SUPABASE=1).
+const SB = 'http://localhost:54399';
+const P1 = '11111111-1111-4111-8111-111111111111';
+const FAUX = {
+  projets: [
+    { id: P1, titre: 'Ratio C/N et croissance, hiver 2027', objet: 'Comparer la croissance des tilapias selon le ratio C/N tenu en hiver, dans des fermes du Sahel tunisien et de l’Est algérien.', code: '3F2A9C1B', cree_le: '2026-12-02T09:12:00Z', clos_le: null },
+    { id: '22222222-2222-4222-8222-222222222222', titre: 'Probiotique et nitrites', objet: '', code: '7C0D4E2A', cree_le: '2026-10-11T14:30:00Z', clos_le: null },
+    { id: '33333333-3333-4333-8333-333333333333', titre: 'Essai aération 2026', objet: 'Débit d’air et oxygène de fin de nuit.', code: 'A1B2C3D4', cree_le: '2026-03-01T08:00:00Z', clos_le: '2026-09-30T18:00:00Z' },
+  ],
+  fermes_du_projet: [
+    { alias: 'F-3A2B', accorde: true, rejoint_le: '2026-12-03T10:00:00Z', decide_le: '2026-12-03T10:05:00Z' },
+    { alias: 'F-91C0', accorde: true, rejoint_le: '2026-12-05T16:20:00Z', decide_le: '2026-12-06T07:40:00Z' },
+    { alias: 'F-0E7D', accorde: false, rejoint_le: '2026-12-10T11:00:00Z', decide_le: null },
+    { alias: 'F-B55A', accorde: false, rejoint_le: '2026-12-04T09:00:00Z', decide_le: '2026-12-15T19:30:00Z' },
+  ],
+  membres_du_projet: [
+    { nom: 'Dr Amel K.', role: 'responsable', ajoute_le: '2026-12-02T09:12:00Z', moi: true },
+    { nom: 'Youssef B.', role: 'chercheur', ajoute_le: '2026-12-04T13:00:00Z', moi: false },
+  ],
+  acces_du_projet: [
+    { le: '2026-12-22T15:02:00Z', qui: 'Dr Amel K.', action: 'exporter', quoi: 'les mesures, tâches et fiches (CSV)', alias: 'F-3A2B' },
+    { le: '2026-12-22T15:01:00Z', qui: 'Dr Amel K.', action: 'consulter', quoi: 'les mesures, tâches et fiches', alias: 'F-91C0' },
+    { le: '2026-12-20T09:30:00Z', qui: 'Youssef B.', action: 'consulter', quoi: 'les mesures, tâches et fiches', alias: 'F-3A2B' },
+  ],
+  mes_participations: [
+    { projet_id: P1, titre: 'Ratio C/N et croissance, hiver 2027', objet: 'Comparer la croissance des tilapias selon le ratio C/N tenu en hiver.', responsable: 'Dr Amel K.', ferme_id: 'f1', ferme: 'Ferme Salah', accorde: true, rejoint_le: '2026-12-03T10:00:00Z', decide_le: '2026-12-03T10:05:00Z', clos: false },
+    { projet_id: '22222222-2222-4222-8222-222222222222', titre: 'Probiotique et nitrites', objet: '', responsable: 'Pr Karim H.', ferme_id: 'f1', ferme: 'Ferme Salah', accorde: false, rejoint_le: '2026-12-20T08:00:00Z', decide_le: null, clos: false },
+  ],
+  essais: [
+    { id: 'eeeeeeee-0000-4000-8000-000000000001', projet_id: P1, titre: 'Probiotique dans l’eau, lot de mars', traitement: 'Bacillus 2 g/m³ chaque semaine, dès le jour 0', variable: 'o2',
+      temoins: ['F-3A2B/B1', 'F-91C0/B1'], traites: ['F-3A2B/B2', 'F-91C0/B2'], j_debut: 0, j_fin: 30, mesures_prevues: 'O₂ matin et soir, TAN deux fois par semaine', cree_le: '2026-12-21T10:00:00Z' },
+  ],
+  journal_acces_donnees: [
+    { id: 3, projet_titre: 'Ratio C/N et croissance, hiver 2027', qui: 'Dr Amel K.', action: 'exporter', quoi: 'les mesures, tâches et fiches (CSV)', le: '2026-12-22T15:02:00Z' },
+    { id: 2, projet_titre: 'Ratio C/N et croissance, hiver 2027', qui: 'Youssef B.', action: 'consulter', quoi: 'les mesures, tâches et fiches', le: '2026-12-20T09:30:00Z' },
+  ],
+};
+const ANALYSE = {
+  variable: 'o2', j_debut: 0, j_fin: 30,
+  bassins: { 'F-3A2B/B1': 5.62, 'F-91C0/B1': 5.31, 'F-3A2B/B2': 6.08, 'F-91C0/B2': 6.21 },
+  temoin: { n: 2, moyenne: 5.465, ecart_type: 0.219 }, traite: { n: 2, moyenne: 6.145, ecart_type: 0.092 },
+  difference: 0.68, difference_pct: 12.44, ic95: [0.07, 1.29], p: 0.041, ddl: 1.35,
+};
+async function fauxSupabase(ctx, code, surcharge = {}) {
+  const donnees = { ...FAUX, ...surcharge };
+  await ctx.route(SB + '/**', (r) => {
+    const u = new URL(r.request().url());
+    const nom = u.pathname.split('/').pop();
+    const objet = (r.request().headers()['accept'] || '').includes('vnd.pgrst.object');
+    if (u.pathname.startsWith('/auth/')) return r.fulfill({ status: 401, json: { message: 'pas de session (banc)' } });
+    if (nom === 'profils') return r.fulfill({ json: objet ? { id: 'u1', nom: 'Salah B.', role: 'eleveur', telephone: null, avatar_chemin: null } : [] });
+    if (nom === 'fermes') return r.fulfill({ json: objet ? { id: 'f1', nom: 'Ferme Salah', lat: null, lng: null, adresse: null, photo_chemin: null } : [] });
+    if (nom in donnees) return r.fulfill({ json: objet ? (Array.isArray(donnees[nom]) ? donnees[nom][0] ?? null : donnees[nom]) : donnees[nom] });
+    return r.fulfill({ json: objet ? null : [] });
+  });
+  // Le serveur d'essai (BFTSIM_RECHERCHE_ESSAI=1) reconnaît le code d'accès, pas un jeton Google.
+  await ctx.route(SERVEUR + '/api/**', async (r) => {
+    const headers = { ...r.request().headers(), authorization: 'Bearer ' + code };
+    // Analyse d'essai : les bassins de l'essai factice sont des copies (ci-dessous) que le serveur
+    // ne connaît pas ; réponse figée au format du serveur (le calcul est testé par pytest).
+    if (r.request().url().includes('/api/recherche/essais/analyse')) return r.fulfill({ json: ANALYSE });
+    if (!r.request().url().includes('/api/recherche/donnees?')) return r.continue({ headers });
+    // La ferme d'exemple n'a qu'un bassin mesuré : pour la comparaison (X07), deux fermes de plus,
+    // copies décalées du bassin réel (données de banc, jamais montrées hors captures).
+    const rep = await r.fetch({ headers });
+    const d = await rep.json();
+    const modele = d.fermes.flatMap((f) => f.bassins).find((b) => b.jours.some((j) => Object.keys(j.mesures).length));
+    if (modele) {
+      const copie = (alias, k) => ({ ...modele, alias, jours: modele.jours.map((j) => ({ ...j, mesures: Object.fromEntries(Object.entries(j.mesures).map(([n, v]) => [n, Math.round(v * k * 100) / 100])) })) });
+      d.fermes.push({ alias: 'F-91C0', bassins: [copie('F-91C0/B1', 0.92), copie('F-91C0/B2', 1.06)] });
+    }
+    return r.fulfill({ response: rep, json: d });
+  });
+}
+
 const attendre = (page, ms) => page.waitForTimeout(ms);
+async function remplir(page, champs) {
+  for (const [k, v] of Object.entries(champs)) await page.getByTestId(`outil-${k}`).fill(v);
+  await attendre(page, 400);
+}
+// Joue la mission en prenant à chaque étape le premier choix non retenu par le pilote quand il existe.
+async function jouerMission(page) {
+  await page.getByTestId('mission-commencer').click(); await attendre(page, 300);
+  for (let i = 0; i < 6; i++) {
+    const choix = page.locator('[data-testid^="mission-choix-"]');
+    if (!(await choix.count())) break;
+    await choix.nth(i % 2 === 0 ? 1 : 0).click(); await attendre(page, 250);
+    await page.getByTestId('mission-suite').click(); await attendre(page, 300);
+  }
+  await attendre(page, 400);
+}
 async function saisir(page) {
   await page.locator('[data-testid^="mesure-"]').first().fill('6');
   await page.getByTestId('jour-enregistrer').click();
@@ -98,7 +234,97 @@ async function saisir(page) {
 }
 // « #nom » : scénario joué avant la capture (coupure réseau, refus du serveur…).
 let historiqueRempli = false;
+/** P03 : police système à 200 % (Android, « Taille de police » au maximum). En web, RN fixe les tailles
+ * en px : on double chaque taille et interligne calculés, ce que fait le téléphone avec fontScale = 2. */
+async function police200(page) {
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll('div[dir], span, input, textarea')) {
+      const st = getComputedStyle(el);
+      if (el.closest('[role="tablist"]')) continue; // barre d'onglets : allowFontScaling false
+      if (!el.childNodes.length || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+      el.style.fontSize = `${parseFloat(st.fontSize) * 2}px`;
+      if (st.lineHeight !== 'normal') el.style.lineHeight = `${parseFloat(st.lineHeight) * 2}px`;
+    }
+  });
+  await page.waitForTimeout(500);
+}
+
 const SCENARIOS = {
+  // Bas d'un écran long (carte de recalage, archivage) : défile jusqu'au dernier élément.
+  'fin-de-page': async (page) => {
+    await page.getByText('Fin du cycle : archiver ce bassin', { exact: true }).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(600);
+  },
+  'police-200': police200,
+  soleil: async (page) => { await page.getByText('Mode plein soleil', { exact: true }).click(); await page.waitForTimeout(600); await page.evaluate(() => window.scrollTo(0, 0)); },
+  'projets-vide': async (page, ctx) => { await ctx.unrouteAll(); await fauxSupabase(ctx, CODE, { projets: [] }); await page.reload({ waitUntil: 'networkidle' }); await attendre(page, 2500); },
+  'projet-titre-court': async (page) => { await page.getByTestId('projet-titre').fill('Ab'); await page.getByTestId('projet-creer').click(); await attendre(page, 500); },
+  'projet-clore': async (page) => { await page.getByTestId('projet-clore').click(); await attendre(page, 600); },
+  'donnees-o2': async (page) => { await page.getByText('Ouvrir les données', { exact: true }).click(); await attendre(page, 3000); await page.locator('[data-testid^="donnees-variable-o2"]').first().click(); await attendre(page, 800); },
+  // Étape 13.
+  'sim-vide': async (page) => {
+    await page.route(SERVEUR + '/api/recherche/simulations', (r) => r.request().method() === 'GET' ? r.fulfill({ json: [] }) : r.continue());
+    await page.reload({ waitUntil: 'networkidle' }); await attendre(page, 2000);
+  },
+  // Cycle de référence ramené à 60 j (calcul de quelques secondes), 29 °C.
+  'sim-regler': async (page) => {
+    await page.getByTestId('scenario-operateur-1').click(); await attendre(page, 300);
+    for (let i = 0; i < 12; i++) await page.getByTestId('reglage-duration-moins').click();
+    for (let i = 0; i < 2; i++) await page.getByTestId('reglage-t_c-plus').click();
+    await attendre(page, 300);
+  },
+  // Variante plus dense (× 1,5) : la comparaison montre de vrais écarts.
+  'sim-lancer': async (page) => {
+    await SCENARIOS['sim-regler'](page);
+    for (let i = 0; i < 5; i++) await page.getByTestId('reglage-densite-plus').click();
+    await page.getByTestId('simulation-lancer').click(); await attendre(page, 1200);
+  },
+  'sim-resultat': async (page) => {
+    await SCENARIOS['sim-regler'](page); await page.getByTestId('simulation-lancer').click();
+    await page.getByTestId('simulation-export').waitFor({ timeout: 90000 });
+    await page.getByTestId('serie-o2_min').click().catch(() => {});
+    await attendre(page, 800);
+  },
+  'sim-comparer': async (page) => {
+    await page.getByTestId('simulations-comparer').click(); await attendre(page, 300);
+    const choix = page.locator('[data-testid^="simulations-choix-"]');
+    await choix.nth(0).click(); await choix.nth(1).click();
+    await page.getByTestId('simulations-voir-comparaison').click();
+    await attendre(page, 3500);
+  },
+  'strategie-postes': async (page) => { await page.locator('[data-testid^="strategie-postes-"]').first().click(); await attendre(page, 500); },
+  'essai-remplir': async (page) => {
+    await page.getByTestId('essai-titre').fill('Probiotique dans l’eau, lot de mars');
+    await page.getByTestId('essai-ouvrir').click(); await attendre(page, 3500);
+    await page.getByTestId('essai-temoin-F-91C0/B1').click().catch(() => {});
+    await page.getByTestId('essai-traite-F-91C0/B2').click().catch(() => {});
+    await page.getByTestId('essai-fin').fill('30');
+    await attendre(page, 400);
+  },
+  'outil-nh3': async (page) => { await remplir(page, { tan: '2', ph: '8,2', temp: '30' }); },
+  'outil-ration': async (page) => { await remplir(page, { nombre: '2000', poids: '120' }); await page.getByTestId('outil-repas-4').click(); await attendre(page, 300); },
+  'outil-carbone': async (page) => { await remplir(page, { aliment: '6', o2: '4,5' }); },
+  'outil-sel': async (page) => { await remplir(page, { volume: '30', no2: '3' }); },
+  'outil-mes': async (page) => { await remplir(page, { volume: '30', mes: '800', imhoff: '55' }); },
+  'mission-etape': async (page) => { await page.getByTestId('mission-commencer').click(); await attendre(page, 400); },
+  'mission-retour': async (page) => {
+    await page.getByTestId('mission-commencer').click(); await attendre(page, 300);
+    await page.getByTestId('mission-choix-nourrir').click(); await attendre(page, 400);
+  },
+  'mission-debrief': async (page) => { await jouerMission(page); },
+  'mission-quiz': async (page) => {
+    await jouerMission(page);
+    await page.getByTestId('mission-quiz').click(); await attendre(page, 300);
+    for (let i = 0; i < 5; i++) await page.getByTestId(`quiz-${i}-${i % 2}`).click();
+    await page.getByTestId('quiz-valider').click(); await attendre(page, 500);
+  },
+  'outils-progression': async (page) => {
+    await SCENARIOS['mission-quiz'](page);
+    await page.getByTestId('quiz-fin').click(); await attendre(page, 800);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.getByTestId('academie-badges').scrollIntoViewIfNeeded(); await attendre(page, 300);
+  },
+  'essai-analyser': async (page) => { await page.getByTestId('essai-analyser').click(); await attendre(page, 1500); },
   // Mode avion : la saisie entre au journal, le bandeau compte 1 saisie en attente.
   'hors-ligne': async (page, ctx) => { await ctx.setOffline(true); await saisir(page); },
   // Puis le réseau revient : envoi tout seul, plus rien en attente.
@@ -336,26 +562,34 @@ const SCENARIOS = {
 (async () => {
   const navigateur = await chromium.launch();
   const erreurs = [];
+  // P01 : CAPTURES_AXE=1 passe axe-core (règles WCAG A et AA) sur chaque écran capturé, thème clair.
+  const AXE = process.env.CAPTURES_AXE === '1' ? fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8') : null;
+  const audit = [];
   for (const theme of ['clair', 'sombre']) {
     for (const [nom, route, connecte, hauteur = 800, toucher, role] of ECRANS.filter(([n]) => FILTRE.split(',').some((f) => n.includes(f)))) {
       const ctx = await navigateur.newContext({
-        viewport: { width: 360, height: hauteur }, deviceScaleFactor: 2,
+        viewport: { width: nom.endsWith('-large') ? 1280 : 360, height: hauteur }, deviceScaleFactor: nom.endsWith('-large') ? 1 : 2,
         colorScheme: theme === 'sombre' ? 'dark' : 'light', locale: 'fr-FR',
       });
-      await ctx.addInitScript(([connecte, serveur, code, role]) => {
+      await ctx.addInitScript(([connecte, serveur, code, role, police200]) => {
         // Une seule fois par onglet : un rechargement garde le cache et le journal (scénarios hors ligne).
         if (sessionStorage.getItem('banc')) return;
         sessionStorage.setItem('banc', '1');
         localStorage.clear();
         if (role) localStorage.setItem('bftsim.dev.role', role);
+        if (police200) localStorage.setItem('bftsim.dev.police', '2');
         localStorage.setItem('bftsim.accueil', '1');
-        if (typeof connecte === 'string') localStorage.setItem('bftsim.serveur', connecte);
+        if (connecte === 'google') {
+          localStorage.setItem('bftsim.serveur', serveur);
+          localStorage.setItem('bftsim.mode', 'google');
+        } else if (typeof connecte === 'string') localStorage.setItem('bftsim.serveur', connecte);
         else if (connecte) {
           localStorage.setItem('bftsim.serveur', serveur);
           localStorage.setItem('bftsim.code', code);
           localStorage.setItem('bftsim.mode', 'code');
         }
-      }, [connecte, SERVEUR, code, role]);
+      }, [connecte, SERVEUR, code, role, toucher === '#police-200']);
+      if (process.env.CAPTURES_SUPABASE === '1') await fauxSupabase(ctx, code);
       const page = await ctx.newPage();
       page.on('console', (m) => { if (m.type() === 'error' && !route.startsWith('/dev/erreur')) erreurs.push(`${theme}/${nom} : ${m.text().slice(0, 200)}`); });
       page.on('pageerror', (e) => route.startsWith('/dev/erreur') || erreurs.push(`${theme}/${nom} : ${e.message.slice(0, 200)}`));
@@ -370,11 +604,20 @@ const SCENARIOS = {
       }
       const fichier = path.join(sortie, `${nom}-${theme}.png`);
       await page.screenshot({ path: fichier, fullPage: true });
+      if (AXE && theme === 'clair') {
+        await page.addScriptTag({ content: AXE });
+        const r = await page.evaluate(async () => {
+          const res = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa'] } });
+          return res.violations.map((v) => `${v.id} (${v.impact}) ×${v.nodes.length} : ${v.help} — ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+        });
+        audit.push(`## ${nom} (${route})`, ...(r.length ? r.map((x) => `- ${x}`) : ['- aucune violation']), '');
+      }
       console.log(`${fichier}  (url finale ${new URL(page.url()).pathname})`);
       await ctx.close();
     }
   }
   await navigateur.close();
+  if (AXE) fs.writeFileSync(path.join(sortie, 'axe.md'), `# Audit axe-core (WCAG A/AA, version web)\n\n${audit.join('\n')}\n`);
   fs.writeFileSync(path.join(sortie, 'erreurs.txt'), erreurs.join('\n') + '\n');
   console.log(`${erreurs.length} erreur(s) console → erreurs.txt`);
 })();

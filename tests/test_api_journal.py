@@ -235,3 +235,83 @@ def test_historique_du_bassin_et_defait(db):
     # une autre ferme ne lit pas cet historique
     assert cl.get(f"/api/bassins/{b}/journal", headers=h2).status_code in (403, 404)
     assert cl.get(f"/api/bassins/{b2}/journal", headers=h2).json() == []
+
+
+# --------------------------------------------------------------------------- R12
+def test_archiver_garde_les_donnees(db):
+    cl = _client()
+    h, b = _ferme(cl, "Ferme R12", bassin="Nord", calculer=False)
+    assert [x["bassin"] for x in cl.get("/api/bassins", headers=h).json()] == [b]
+    r = cl.delete(f"/api/bassins/{b}", headers=h)
+    assert r.status_code == 200 and r.json()["archive_le"] and "archivé" in r.json()["nom"]
+    assert cl.get("/api/bassins", headers=h).json() == []
+    assert cl.get("/api/journee", headers=h).json()["bassins"] == []
+    # données gardées : lecture directe et liste des archives
+    assert cl.get(f"/api/bassins/{b}", headers=h).status_code == 200
+    assert [x["bassin"] for x in cl.get("/api/bassins?archives=true", headers=h).json()] == [b]
+    # le nom est libre pour le cycle suivant ; archiver deux fois ne change rien
+    fiche = {"nom": "Nord", "mise_en_eau": date.today().isoformat(), "duree_j": 30,
+             "n_poissons": 2000, "volume_m3": 50}
+    assert cl.post("/api/bassins", json=fiche, headers=h).status_code == 201
+    assert cl.delete(f"/api/bassins/{b}", headers=h).json()["nom"] == r.json()["nom"]
+    # une autre ferme ne peut pas archiver ce bassin
+    h2, _ = _ferme(cl, "Ferme R12 bis", calculer=False)
+    assert cl.delete(f"/api/bassins/{b}", headers=h2).status_code == 404
+
+
+# --------------------------------------------------------------------------- R11
+def test_o2_horaire(db):
+    cl = _client()
+    h, b = _ferme(cl, "Ferme R11")
+    c = cl.get(f"/api/bassins/{b}/plan", headers=h).json()["contenu"]
+    o2 = c["o2_horaire"]
+    assert len(o2) == c["duree_d"] and all(len(jour) == 24 for jour in o2)
+    assert all(v is not None and 0 < v < 20 for jour in o2 for v in jour)
+    # le minimum du jour du plan reste proche du minimum horaire (même série du modèle)
+    assert min(o2[5]) >= c["series"]["o2"][5] - 0.05
+    jr = cl.get(f"/api/bassins/{b}/jour/2", headers=h).json()
+    assert jr["o2_horaire"] == o2[2]
+
+
+# --------------------------------------------------------------------------- R10
+def test_seuil_du_recalage(db):
+    from bftsim3 import calage
+    s = calage.SEUILS_RECALAGE
+    assert calage.proposition(None)["pret"] is False
+
+    def donnees(pesees, azote, jours, aliment, duree=30):
+        obs = [{"t_d": 0.0, "w_mean_g": 5.0}]
+        obs += [{"t_d": float(i + 1), "w_mean_g": 10.0 + i} for i in range(pesees)]
+        obs += [{"t_d": float(i + 1), "tan": 0.5} for i in range(azote)]
+        obs.append({"t_d": float(jours), "no3": 1.0})
+        return {"observations": obs, "duree_d": duree, "jours_aliment": aliment}
+
+    juste = donnees(s["pesees"], s["azote"], s["jours"], 21)
+    assert calage.proposition(juste)["pret"] is True
+    for moins in (donnees(s["pesees"] - 1, s["azote"], s["jours"], 21),
+                  donnees(s["pesees"], s["azote"] - 1, s["jours"], 21),
+                  donnees(s["pesees"], s["azote"], s["jours"] - 1, 21),
+                  donnees(s["pesees"], s["azote"], s["jours"], 20)):
+        p = calage.proposition(moins)
+        assert p["pret"] is False and "sur" in p["texte"]
+
+    # par l'API : pas assez de mesures → proposition non prête, demande refusée (422)
+    cl = _client()
+    h, b = _ferme(cl, "Ferme R10", recul=40, calculer=False)
+    r = cl.get(f"/api/bassins/{b}/recalage", headers=h).json()
+    assert r["pret"] is False and r["demande_le"] is None and len(r["criteres"]) == 4
+    assert cl.post(f"/api/bassins/{b}/recalage", headers=h).status_code == 422
+    # assez de mesures : la demande est gardée une seule fois, visible pour l'administrateur
+    debut = date.today() - timedelta(days=40)
+    for j in range(31):
+        v = {"aliment": 2.0, "temp": 28.0}
+        if j % 3 == 0:
+            v["tan"] = 0.4
+        if j in (7, 14, 21, 28):
+            v["poids_moyen"] = 10.0 + j
+        terrain.enregistrer(b, debut + timedelta(days=j), v, par="t")
+    assert cl.get(f"/api/bassins/{b}/recalage", headers=h).json()["pret"] is True
+    d1 = cl.post(f"/api/bassins/{b}/recalage", headers=h).json()
+    d2 = cl.post(f"/api/bassins/{b}/recalage", headers=h).json()
+    assert d1["demande_le"] and d1["demande_le"] == d2["demande_le"]
+    assert [d["bassin"] for d in ferme.demandes_recalage()] == [b]

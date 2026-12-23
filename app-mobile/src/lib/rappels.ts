@@ -3,15 +3,16 @@
  * (type, jour, heure) : replanifier deux fois la même journée ne crée pas de doublon (K06).
  * Sans React : testé dans src/__tests__/rappels.test.ts. */
 import { nombre } from './format';
-import type { MaJournee, Tache } from './maJournee';
+import type { CreuxO2, MaJournee, Tache } from './maJournee';
 
-export type TypeRappel = 'repas' | 'mesures' | 'probiotique' | 'bilan' | 'plus_tard';
+export type TypeRappel = 'repas' | 'mesures' | 'probiotique' | 'bilan' | 'plus_tard' | 'aeration';
 export const TYPES_RAPPEL: { cle: TypeRappel; titre: string; aide: string }[] = [
   { cle: 'repas', titre: 'Repas', aide: 'À l’heure de chaque repas du plan' },
   { cle: 'mesures', titre: 'Mesures du matin', aide: 'Oxygène, température, pH' },
   { cle: 'probiotique', titre: 'Probiotique', aide: 'Les jours de rappel du plan' },
   { cle: 'bilan', titre: 'Bilan du soir', aide: 'Morts, comportement, couleur de l’eau' },
   { cle: 'plus_tard', titre: 'Tâches reportées', aide: 'Quand vous choisissez « Plus tard »' },
+  { cle: 'aeration', titre: 'Aération de nuit', aide: 'Le soir, si l’oxygène prévu avant l’aube est bas' },
 ];
 
 export type Reglages = {
@@ -25,7 +26,7 @@ export type Reglages = {
 };
 
 export const REGLAGES_DEFAUT: Reglages = {
-  actifs: { repas: true, mesures: true, probiotique: true, bilan: true, plus_tard: true },
+  actifs: { repas: true, mesures: true, probiotique: true, bilan: true, plus_tard: true, aeration: true },
   heureMesures: '07:00',
   heureProbiotique: '12:00',
   heureBilan: '18:30',
@@ -118,7 +119,7 @@ const URL_JOURNEE = '/journee';
  * Rappels encore à venir aujourd'hui (au moins une minute après `maintenant`), un par heure et par type :
  * deux bassins nourris à 08:00 donnent un seul rappel qui les cite tous les deux.
  */
-export function rappelsDuJour(mj: Pick<MaJournee, 'taches' | 'urgences'>, reglages: Reglages, maintenant: Date): Rappel[] {
+export function rappelsDuJour(mj: Pick<MaJournee, 'taches' | 'urgences' | 'o2Nuit'>, reglages: Reglages, maintenant: Date): Rappel[] {
   const t0 = maintenant.getTime() + 60_000;
   const groupes = new Map<string, { type: TypeRappel; quand: number; taches: Tache[] }>();
   const ajouter = (type: TypeRappel, quand: number, t: Tache) => {
@@ -178,6 +179,21 @@ export function rappelsDuJour(mj: Pick<MaJournee, 'taches' | 'urgences'>, reglag
         break;
     }
     out.push({ id, type: g.type, quand: g.quand, titre, corps, url, canal: 'rappels' });
+  }
+
+  // R11 : creux d'O₂ prévu avant l'aube → un rappel le soir, juste avant la nuit silencieuse (sinon 21:00),
+  // pour vérifier les aérateurs avant de dormir. Le plan d'aujourd'hui sert pour la nuit qui vient.
+  const creux: CreuxO2[] = mj.o2Nuit ?? [];
+  const soir = aLHeure(maintenant, reglages.nuit.active ? reglages.nuit.debut : '21:00') - 30 * 60_000;
+  if (reglages.actifs.aeration && creux.length && soir >= t0 && cleJour(soir) === cleJour(maintenant.getTime())) {
+    const pire = creux.reduce((a, b) => (b.valeur < a.valeur ? b : a));
+    out.push({
+      id: `${PREFIXE}aeration-${cleJour(soir)}-${cleHeure(soir)}`, type: 'aeration', quand: soir,
+      titre: 'Aération de nuit',
+      corps: creux.map((c) => `${c.nom} : ${nombre(c.valeur, 1)} mg/L vers ${String(c.heure).padStart(2, '0')} h`).join(' · ') +
+        '. Vérifiez les aérateurs et le courant avant de dormir.',
+      url: creux.length === 1 ? `/bassin/${encodeURIComponent(pire.bassin)}` : URL_JOURNEE, canal: 'rappels',
+    });
   }
 
   // Urgences du serveur (oxygène bas…) : tout de suite, canal « Urgences » (K09), une fois par jour et par bassin.

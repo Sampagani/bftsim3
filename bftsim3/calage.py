@@ -172,6 +172,35 @@ def donnees_bassin(bassin: str, path: Path | None = None) -> dict[str, Any]:
     }
 
 
+# R10 : seuils à partir desquels un recalage vaut la peine (un calage sur trop peu de points
+# ajuste le bruit). Pesées hors mise en eau, mesures d'azote (TAN ou NO2), durée couverte, part
+# des jours où l'aliment est noté (sans lui, le rejeu reprend la ration du modèle).
+SEUILS_RECALAGE = {"pesees": 3, "azote": 6, "jours": 21, "part_aliment": 0.7}
+
+
+def proposition(donnees: Mapping[str, Any] | None) -> dict[str, Any]:
+    """R10 : assez de mesures réelles pour proposer un recalage ? Critères chiffrés, texte simple."""
+    obs = list((donnees or {}).get("observations") or [])
+    duree = int((donnees or {}).get("duree_d") or 0)
+    aliment = int((donnees or {}).get("jours_aliment") or 0)
+    s = SEUILS_RECALAGE
+    jours = int(max((o["t_d"] for o in obs), default=0))
+    criteres = [
+        {"cle": "pesees", "libelle": "Pesées", "a": sum(1 for o in obs if "w_mean_g" in o and o["t_d"] > 0),
+         "faut": s["pesees"]},
+        {"cle": "azote", "libelle": "Mesures TAN ou nitrite", "a": sum(1 for o in obs if "tan" in o or "no2" in o),
+         "faut": s["azote"]},
+        {"cle": "jours", "libelle": "Jours suivis", "a": jours, "faut": s["jours"]},
+        {"cle": "aliment", "libelle": "Jours avec l'aliment noté", "a": aliment,
+         "faut": math.ceil(s["part_aliment"] * max(duree, 1))},
+    ]
+    pret = bool(donnees) and all(c["a"] >= c["faut"] for c in criteres)
+    manque = [f"{c['libelle'].lower()} : {c['a']} sur {c['faut']}" for c in criteres if c["a"] < c["faut"]]
+    texte = ("Assez de mesures pour caler le modèle sur ce bassin : le plan suivra mieux votre ferme."
+             if pret else "Pas encore assez de mesures pour caler le modèle (" + " ; ".join(manque) + ").")
+    return {"pret": pret, "criteres": criteres, "texte": texte}
+
+
 def empreinte(donnees: Mapping[str, Any]) -> str:
     """Empreinte courte des données (traçabilité d'un jeu de calage)."""
     brut = json.dumps(donnees, sort_keys=True, default=str, allow_nan=True)

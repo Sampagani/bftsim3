@@ -22,6 +22,14 @@ Noms utilisés par les flux Maestro (`maestro/`) et les tests. Les renommer cass
 | Bandeau du journal | `journal-attente`, `journal-envoyer`, `journal-details`, `journal-details-refus`, `journal-refus`, `journal-corriger`, `journal-abandonner` |
 | Données en attente | `attente-resume`, `attente-dernier-envoi`, `attente-envoyer`, `attente-<uuid>`, `attente-corriger-<uuid>`, `attente-abandonner-<uuid>` ; Ma journée : `journee-hors-ligne` |
 | Bassin, jour | `mesure-<clé>` (un champ par mesure), `jour-enregistrer` |
+| Projets (chercheur) | `projets-nouveau`, `projet-code-<id>` ; nouveau : `projet-titre`, `projet-objet`, `projet-creer` ; projet : `projet-code`, `projet-partager-code`, `projet-fermes-resume`, `projet-voir-donnees`, `projet-chercheur-adresse`, `projet-chercheur-ajouter`, `projet-clore`, `projet-clore-dialogue-confirmer`, `projet-clore-dialogue-annuler` |
+| Données (chercheur) | `donnees-projet-<id>`, `donnees-ouvrir`, `donnees-resume`, `donnees-variable-<variable>`, `donnees-bassin-<alias>`, `donnees-export`, `donnees-dictionnaire` |
+| Partage (éleveur) | `profil-partage`, `partage-code`, `partage-rejoindre`, `partage-etat-<projet>`, `partage-accepter-<projet>`, `partage-retirer-<projet>`, `partage-quitter-<projet>`, `partage-quitter-dialogue-confirmer`, `partage-acces-<id>` ; Relier : `lier-chercheur` |
+| Simulations (chercheur) | `simulations-nouvelle`, `simulations-comparer`, `simulations-choix-<id>`, `simulations-voir-comparaison`, `simulation-<id>` ; nouvelle : `scenario-<id>`, `reglage-<clé>`, `reglage-<clé>-moins`, `reglage-<clé>-plus`, `simulation-lancer` ; résultat : `simulation-progression`, `simulation-annuler`, `simulation-tous`, `serie-<clé>`, `simulation-export`, `simulation-comparer`, `simulation-references` ; comparaison : `comparer-ligne-<clé>`, `comparer-serie-<clé>` |
+| Stratégie, références | `strategie-postes-<système>` ; `references-cherche` |
+| Essais (chercheur) | projet : `projet-nouvel-essai` ; nouveau : `essai-ouvrir`, `essai-temoin-<alias>`, `essai-traite-<alias>`, `essai-variable-<variable>`, `essai-debut`, `essai-fin`, `essai-enregistrer` ; essai : `essai-analyser`, `essai-supprimer` |
+| Outils | onglet : `outils-<cle>` (nh3, ration, carbone, sel, mes), `academie-<id>`, `academie-badges` ; calculatrice : `outil-<champ>`, `outil-<choix>-<valeur>`, `outil-resultat`, `outil-chiffre`, `outil-effacer` |
+| Académie | `mission-commencer`, `mission-etat`, `mission-situation`, `mission-choix-<id>`, `mission-retour`, `mission-suite`, `mission-score`, `mission-quiz`, `mission-rejouer`, `quiz-<question>-<réponse>`, `quiz-valider`, `quiz-score`, `quiz-fin` |
 
 Règle : `Button`, `Choix` et `Confirmer` acceptent `testID` ; `Choix` et `Confirmer` le
 déclinent (`<testID>-<clé>`, `<testID>-confirmer`, `<testID>-annuler`).

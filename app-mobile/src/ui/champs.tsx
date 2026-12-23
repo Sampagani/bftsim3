@@ -43,15 +43,16 @@ export function Field({ libelle, aide, unite, nombreSaisi, erreur, ...props }: T
 export function Interrupteur({ libelle, valeur, onChange }: { libelle: string; valeur: boolean; onChange: (v: boolean) => void }) {
   const c = useCouleurs();
   return (
-    <Pressable onPress={() => onChange(!valeur)} accessibilityRole="switch" accessibilityState={{ checked: valeur }} style={s.interrupteur}>
+    // P01 : le libellé touche aussi l'interrupteur, mais c'est le Switch seul que TalkBack et le clavier
+    // trouvent (avant : un bouton « switch » contenant un second interrupteur sans nom).
+    <Pressable onPress={() => onChange(!valeur)} accessible={false} style={s.interrupteur}>
       <Text style={[texte.labelLg, { color: c.onSurface, flex: 1 }]}>{libelle}</Text>
       <Switch
         value={valeur}
         onValueChange={onChange}
         trackColor={{ false: c.surfaceContainerHigh, true: c.secondary }}
         thumbColor={valeur ? c.onAccent : c.outline}
-        accessibilityElementsHidden
-        importantForAccessibility="no"
+        accessibilityLabel={libelle}
       />
     </Pressable>
   );
@@ -74,6 +75,7 @@ export function Choix({ libelle, options, valeur, onChange, testID }: { libelle:
               onPress={() => onChange(k)}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
+              aria-checked={on}
               hitSlop={6}
               style={[s.filtre, { borderColor: on ? c.primary : c.outline, backgroundColor: on ? c.primary : 'transparent' }]}>
               <Text style={[texte.labelMd, { fontFamily: police.sansDemi, color: on ? c.onPrimary : c.onSurface }]}>{l}</Text>

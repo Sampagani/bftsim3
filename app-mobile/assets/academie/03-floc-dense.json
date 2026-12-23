@@ -1,0 +1,68 @@
+{
+ "id": "floc-dense",
+ "numero": 3,
+ "titre": "Floc trop dense",
+ "resume": "L'eau est épaisse comme une soupe et l'O₂ baisse plus vite chaque nuit.",
+ "relu": false,
+ "depart": { "heure": 9, "imhoff": 75, "mes": 950, "o2": 4, "stress": 3 },
+ "etapes": [
+  {
+   "id": "cone",
+   "texte": "Le cône Imhoff montre 75 mL/L après 15 minutes. Les MES sont à 950 mg/L. Que décidez-vous ?",
+   "montrer": ["imhoff", "mes", "o2"],
+   "pilote": "purger",
+   "choix": [
+    { "id": "purger", "texte": "Purger le décanteur (calculatrice « MES et purge ») et remettre de l'eau propre", "effets": { "imhoff": -25, "mes": -350, "o2": 0.8 }, "duree_h": 2, "points": 2, "retour": "La purge retire le floc en trop : moins de bactéries qui respirent, branchies dégagées." },
+    { "id": "melasse", "texte": "Ajouter plus de mélasse pour nourrir le floc", "effets": { "imhoff": 10, "mes": 120, "o2": -1 }, "duree_h": 2, "points": 0, "retour": "Le floc grossit encore : c'est l'inverse de ce qu'il faut." },
+    { "id": "attendre", "texte": "Attendre : le floc est bon pour les poissons", "effets": { "imhoff": 5, "o2": -0.5 }, "duree_h": 2, "points": 0, "retour": "Au-delà de 50 mL/L, le floc colmate les branchies et consomme l'oxygène." }
+   ]
+  },
+  {
+   "id": "carbone",
+   "texte": "Le floc a été purgé. Et la mélasse des jours suivants ?",
+   "montrer": ["imhoff", "mes"],
+   "pilote": "reduire",
+   "choix": [
+    { "id": "reduire", "texte": "La calculer sur l'aliment donné, sans « rattrapage »", "effets": { "imhoff": -5, "mes": -60 }, "duree_h": 24, "points": 2, "retour": "Le carbone en trop fabrique du floc en trop : la dose doit suivre l'azote de l'aliment." },
+    { "id": "pareil", "texte": "Garder la même dose qu'avant, sans calcul", "effets": { "imhoff": 8, "mes": 90 }, "duree_h": 24, "points": 0, "retour": "Le floc reviendra vite au même niveau." }
+   ]
+  },
+  {
+   "id": "air",
+   "texte": "Même purgé, ce floc respire beaucoup la nuit.",
+   "montrer": ["o2"],
+   "pilote": "aerer",
+   "choix": [
+    { "id": "aerer", "texte": "Aération au maximum la nuit et mesure d'O₂ avant l'aube", "effets": { "o2": 0.7, "stress": -1 }, "duree_h": 10, "points": 2, "retour": "Le floc et les poissons respirent toute la nuit : l'air doit suivre." },
+    { "id": "normal", "texte": "Aération normale", "effets": { "o2": -0.8 }, "duree_h": 10, "points": 1, "retour": "Possible si l'O₂ du matin reste au-dessus de 4 mg/L : il faut le vérifier." }
+   ]
+  },
+  {
+   "id": "suivi",
+   "texte": "Comment suivre le floc désormais ?",
+   "montrer": ["imhoff", "mes"],
+   "pilote": "quotidien",
+   "choix": [
+    { "id": "quotidien", "texte": "Cône Imhoff chaque jour à la même heure, purge dès 50 mL/L", "effets": { "imhoff": -10, "mes": -100 }, "duree_h": 48, "points": 2, "retour": "Un relevé quotidien permet de petites purges régulières plutôt qu'une grosse." },
+    { "id": "semaine", "texte": "Un cône par semaine", "effets": { "imhoff": 15 }, "duree_h": 48, "points": 0, "retour": "En une semaine, le floc a le temps de déborder." }
+   ]
+  }
+ ],
+ "debrief": {
+  "quoi": "Le floc avait dépassé 50 mL/L au cône Imhoff et les MES approchaient 1 000 mg/L.",
+  "pourquoi": "Trop de carbone et pas assez de purge font grossir le floc. Il consomme l'oxygène et colle aux branchies.",
+  "bonnes_pratiques": [
+   "Cône Imhoff chaque jour : viser 10 à 50 mL/L pour le tilapia.",
+   "Purger le décanteur dès que le cône dépasse 50 mL/L ou les MES 550 mg/L.",
+   "La mélasse suit l'aliment donné, sans rattrapage.",
+   "Plus de floc veut dire plus d'air la nuit."
+  ]
+ },
+ "quiz": [
+  { "question": "Au-dessus de combien de mL/L au cône Imhoff purge-t-on ?", "reponses": ["5 mL/L", "50 mL/L", "500 mL/L"], "bonne": 1, "explication": "Au-delà de 50 mL/L, le floc est trop chargé pour le tilapia." },
+  { "question": "Trop de mélasse fait :", "reponses": ["Un floc trop dense", "Un floc trop clair", "Baisser les MES"], "bonne": 0, "explication": "Le carbone nourrit les bactéries du floc." },
+  { "question": "Un floc dense consomme surtout :", "reponses": ["Du sel", "De l'oxygène", "Du nitrate"], "bonne": 1, "explication": "Les bactéries respirent jour et nuit." },
+  { "question": "Combien de temps laisse-t-on décanter le cône Imhoff ?", "reponses": ["1 minute", "15 minutes", "24 heures"], "bonne": 1, "explication": "On lit le volume déposé après 15 à 20 minutes." },
+  { "question": "Mieux vaut :", "reponses": ["Une grosse purge par mois", "De petites purges régulières", "Ne jamais purger"], "bonne": 1, "explication": "De petites purges gardent un floc stable." }
+ ]
+}

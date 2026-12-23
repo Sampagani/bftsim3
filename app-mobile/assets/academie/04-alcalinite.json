@@ -1,0 +1,68 @@
+{
+ "id": "alcalinite",
+ "numero": 4,
+ "titre": "L'alcalinité s'effondre",
+ "resume": "Le pH glisse vers 6,6 et le TAN commence à monter.",
+ "relu": false,
+ "depart": { "heure": 8, "alk": 55, "ph": 6.6, "tan": 2.2, "o2": 5, "stress": 3 },
+ "etapes": [
+  {
+   "id": "mesure",
+   "texte": "Le titrage donne 55 mg CaCO₃/L et le pH est à 6,6. Le TAN monte à 2,2 mg N/L. Que faites-vous ?",
+   "montrer": ["alk", "ph", "tan"],
+   "pilote": "bicarbonate",
+   "choix": [
+    { "id": "bicarbonate", "texte": "Ajouter du bicarbonate de sodium en deux fois dans la journée", "effets": { "alk": 40, "ph": 0.5, "tan": -0.5, "stress": -1 }, "duree_h": 6, "points": 2, "retour": "Le bicarbonate remonte l'alcalinité en douceur ; la nitrification repart." },
+    { "id": "chaux", "texte": "Tout corriger d'un coup avec de la chaux vive", "effets": { "alk": 30, "ph": 1.6, "stress": 4 }, "duree_h": 6, "points": 0, "retour": "Le pH bondit : à pH plus haut, le TAN devient de l'ammoniac toxique." },
+    { "id": "eau", "texte": "Remplacer 20 % de l'eau", "effets": { "alk": 10, "tan": -0.4 }, "duree_h": 3, "points": 1, "retour": "Aide un peu si l'eau neuve est alcaline, mais ne corrige pas la cause." }
+   ]
+  },
+  {
+   "id": "nh3",
+   "texte": "Le pH remonte. Que surveiller en même temps ?",
+   "montrer": ["ph", "tan"],
+   "pilote": "nh3",
+   "choix": [
+    { "id": "nh3", "texte": "Calculer l'ammoniac libre (calculatrice NH₃) avec le TAN, le pH et la température", "effets": { "stress": -1 }, "duree_h": 1, "points": 2, "retour": "La même quantité de TAN est bien plus toxique à pH 8 qu'à pH 7." },
+    { "id": "rien", "texte": "Rien : le pH est revenu, tout va bien", "effets": { "stress": 1 }, "duree_h": 1, "points": 0, "retour": "C'est en remontant le pH qu'on peut rendre le TAN dangereux." }
+   ]
+  },
+  {
+   "id": "cause",
+   "texte": "Pourquoi l'alcalinité baisse-t-elle dans un biofloc ?",
+   "montrer": ["alk"],
+   "pilote": "nitrif",
+   "choix": [
+    { "id": "nitrif", "texte": "La nitrification et la respiration en consomment chaque jour : il faut en remettre régulièrement", "effets": { "alk": 5 }, "duree_h": 1, "points": 2, "retour": "Environ 7 g de CaCO₃ par gramme d'azote nitrifié : c'est un apport de routine." },
+    { "id": "pluie", "texte": "C'est la pluie", "duree_h": 1, "points": 0, "retour": "La pluie peut diluer, mais la cause principale est biologique." }
+   ]
+  },
+  {
+   "id": "routine",
+   "texte": "Quelle routine adopter ?",
+   "montrer": ["alk", "ph"],
+   "pilote": "hebdo",
+   "choix": [
+    { "id": "hebdo", "texte": "Titrer l'alcalinité 2 fois par semaine et la tenir entre 100 et 150", "effets": { "alk": 20, "ph": 0.2 }, "duree_h": 48, "points": 2, "retour": "Un apport régulier évite les chutes brutales." },
+    { "id": "crise", "texte": "Attendre la prochaine chute du pH pour agir", "effets": { "alk": -15, "ph": -0.3 }, "duree_h": 48, "points": 0, "retour": "Quand le pH chute, la nitrification est déjà freinée." }
+   ]
+  }
+ ],
+ "debrief": {
+  "quoi": "L'alcalinité était tombée à 55 mg CaCO₃/L, le pH à 6,6, et le TAN montait.",
+  "pourquoi": "La nitrification consomme l'alcalinité. Sans réserve, le pH baisse et les bactéries nitrifiantes ralentissent : l'ammonium s'accumule.",
+  "bonnes_pratiques": [
+   "Tenir l'alcalinité entre 100 et 150 mg CaCO₃/L.",
+   "Corriger avec du bicarbonate de sodium, en plusieurs fois.",
+   "Pas de chaux vive en grande quantité : elle fait bondir le pH.",
+   "Recalculer l'ammoniac libre quand le pH remonte."
+  ]
+ },
+ "quiz": [
+  { "question": "Quelle plage d'alcalinité vise-t-on en biofloc ?", "reponses": ["20 à 40", "100 à 150", "400 à 500"], "bonne": 1, "explication": "En dessous de 100, la nitrification ralentit." },
+  { "question": "Qui consomme l'alcalinité ?", "reponses": ["La nitrification", "Le sel", "Le soleil"], "bonne": 0, "explication": "Environ 7 g CaCO₃ par gramme d'azote nitrifié." },
+  { "question": "Pourquoi éviter une grosse dose de chaux vive ?", "reponses": ["Elle est chère", "Elle fait bondir le pH et l'ammoniac toxique", "Elle colore l'eau"], "bonne": 1, "explication": "À pH haut, le TAN passe en NH₃." },
+  { "question": "À TAN égal, l'ammoniac libre est plus haut à :", "reponses": ["pH 7", "pH 8", "Pareil"], "bonne": 1, "explication": "La part libre est environ 10 fois plus grande à pH 8." },
+  { "question": "Le bicarbonate s'ajoute de préférence :", "reponses": ["En une fois énorme", "En plusieurs petites fois", "Jamais"], "bonne": 1, "explication": "Des apports fractionnés évitent les à-coups." }
+ ]
+}

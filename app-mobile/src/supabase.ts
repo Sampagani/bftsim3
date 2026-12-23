@@ -9,13 +9,14 @@ import { makeRedirectUri } from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
 import { AppState, Platform } from 'react-native';
 
+import { env } from './config';
 import { versErreurSupabase } from './lib/erreurs';
 import { stockageSession } from './stockageChiffre';
 
 WebBrowser.maybeCompleteAuthSession();
 
-const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
-const cle = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
+const url = env.EXPO_PUBLIC_SUPABASE_URL ?? '';
+const cle = env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
 
 export const supabase: SupabaseClient | null =
   url && cle

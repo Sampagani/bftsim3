@@ -4,29 +4,33 @@ import { useState } from 'react';
 import { LayoutChangeEvent, Pressable, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 
-import { Bande, echelle } from '../lib/courbe';
+import { Bande, echelle, resumeCourbe, sousEchantillon } from '../lib/courbe';
 import { avecUnite, nombre } from '../lib/format';
 import { police, texte } from '../theme';
 import { useCouleurs } from './theme';
 
-const H = 200, GAUCHE = 40, DROITE = 10, BAS = 22, HAUT = 10;
+const GAUCHE = 40, DROITE = 10, BAS = 22, HAUT = 10;
 
-export function Courbe({ prevu, reel, description, bande, unite = '' }: {
+/** bornes : même échelle pour plusieurs courbes empilées (comparaison de bassins, X07). */
+export function Courbe({ prevu, reel, description, bande, unite = '', bornes, hauteur = 200 }: {
   prevu: (number | null)[] | null; reel: [number, number][]; description: string; bande?: Bande | null; unite?: string;
+  bornes?: { jMin: number; jMax: number; min: number; max: number } | null; hauteur?: number;
 }) {
   const c = useCouleurs();
+  const H = hauteur;
   const [W, setW] = useState(320);
   const [choisi, setChoisi] = useState<number | null>(null);
-  const e = echelle(prevu, reel, bande ?? null, { W, H, gauche: GAUCHE, droite: DROITE, bas: BAS, haut: HAUT });
+  const pourEchelle: [number, number][] = bornes ? [...reel, [bornes.jMin, bornes.min], [bornes.jMax, bornes.max]] : reel;
+  const e = echelle(prevu, pourEchelle, bande ?? null, { W, H, gauche: GAUCHE, droite: DROITE, bas: BAS, haut: HAUT });
   if (!e) return null;
   const { X, Y, x0, x1, y0, y1 } = e;
-  const points = (prevu ?? []).map((v, j) => (v === null || v === undefined ? null : `${X(j).toFixed(1)},${Y(v).toFixed(1)}`)).filter(Boolean).join(' ');
+  const points = sousEchantillon(prevu ?? []).map(([j, v]) => `${X(j).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
   const bas = bande?.bas ?? null, haut = bande?.haut ?? null;
   const p = choisi !== null ? reel[choisi] ?? null : null;
   const pv = p && prevu ? prevu[p[0]] ?? null : null;
   return (
     <View style={{ gap: 6 }}>
-      <View onLayout={(ev: LayoutChangeEvent) => setW(Math.max(240, ev.nativeEvent.layout.width))} accessible accessibilityLabel={description}>
+      <View onLayout={(ev: LayoutChangeEvent) => setW(Math.max(240, ev.nativeEvent.layout.width))} accessible accessibilityLabel={`${description}. ${resumeCourbe(prevu, reel, unite)}`}>
         <Svg width={W} height={H}>
           {/* Zone d'alerte : sous le seuil bas, au-dessus du seuil haut. */}
           {bas !== null && bas > y0 ? (
@@ -46,7 +50,7 @@ export function Courbe({ prevu, reel, description, bande, unite = '' }: {
             return (
               <G key={'y' + k}>
                 <Line x1={GAUCHE} x2={W - DROITE} y1={y} y2={y} stroke={c.surfaceContainerHigh} />
-                <SvgText x={GAUCHE - 4} y={y + 4} fontSize={10} textAnchor="end" fill={c.onSurfaceVariant} fontFamily={police.mono}>{nombre(v, v < 10 ? 2 : 0)}</SvgText>
+                <SvgText x={GAUCHE - 4} y={y + 4} fontSize={10} textAnchor="end" fill={c.onSurfaceVariant} fontFamily={police.mono}>{nombre(v, v < 10 ? 2 : y1 - y0 < 10 ? 1 : 0)}</SvgText>
               </G>
             );
           })}
