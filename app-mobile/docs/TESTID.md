@@ -19,7 +19,8 @@ Noms utilisés par les flux Maestro (`maestro/`) et les tests. Les renommer cass
 | Rappels | `profil-rappels`, `rappels-prevus`, `rappels-type-<repas\|mesures\|probiotique\|bilan\|plus_tard>`, `rappels-heureMesures`, `rappels-heureProbiotique`, `rappels-heureBilan`, `rappels-nuit`, `rappels-nuit-debut`, `rappels-nuit-fin`, `rappels-autoriser`, `rappels-reglages-tel` ; détail du bassin : `jour-chute-floc` |
 | Profil | `profil-sortie` (code : changer de code), `profil-role-eleveur`, `profil-role-technicien`, `profil-role-chercheur`, `profil-sortie`, `profil-supprimer`, `suppression-confirmer`, `suppression-annuler` |
 | Déconnexion | `sortie-confirmer`, `sortie-annuler` |
-| Bandeau du journal | `journal-attente`, `journal-envoyer`, `journal-refus`, `journal-corriger`, `journal-abandonner` |
+| Bandeau du journal | `journal-attente`, `journal-envoyer`, `journal-details`, `journal-details-refus`, `journal-refus`, `journal-corriger`, `journal-abandonner` |
+| Données en attente | `attente-resume`, `attente-dernier-envoi`, `attente-envoyer`, `attente-<uuid>`, `attente-corriger-<uuid>`, `attente-abandonner-<uuid>` ; Ma journée : `journee-hors-ligne` |
 | Bassin, jour | `mesure-<clé>` (un champ par mesure), `jour-enregistrer` |
 
 Règle : `Button`, `Choix` et `Confirmer` acceptent `testID` ; `Choix` et `Confirmer` le

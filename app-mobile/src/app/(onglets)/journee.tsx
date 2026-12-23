@@ -109,7 +109,15 @@ export default function Journee() {
         </Pressable>
       ))}
 
-      {mj.ancien && !apercu ? <Vigilance titre="Données du téléphone">Pas de réseau : voici la dernière journée connue et vos saisies.</Vigilance> : null}
+      {mj.ancien && !apercu ? (
+        <View testID="journee-hors-ligne">
+          <Vigilance titre="Données du téléphone">
+            {mj.locales.length
+              ? 'Pas de réseau : la journée est construite sur le téléphone à partir du plan gardé, avec vos saisies.'
+              : 'Pas de réseau : voici la dernière journée connue et vos saisies.'}
+          </Vigilance>
+        </View>
+      ) : null}
       {soir ? bilan : null}
 
       {erreur && (apercu || mj.total === 0) ? (

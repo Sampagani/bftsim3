@@ -438,6 +438,7 @@ export interface components {
             consignes: components["schemas"]["Consigne"][];
             /** Duree D */
             duree_d: number;
+            protocole?: components["schemas"]["Protocole"] | null;
             resume: components["schemas"]["ResumePlan"];
             /** Series */
             series: {
@@ -840,6 +841,24 @@ export interface components {
             si_fait: boolean;
             /** Unite */
             unite: string;
+        };
+        /**
+         * Protocole
+         * @description Prélèvements du plan en forme compacte (F10) : voir ``ferme.protocole``.
+         */
+        Protocole: {
+            /** Cles */
+            cles: string[][];
+            /** Mesures */
+            mesures: {
+                [key: string]: components["schemas"]["Prelevement"];
+            };
+            /** Probiotique J */
+            probiotique_j: number;
+            /** Quand Rappel */
+            quand_rappel: string;
+            /** Rappel */
+            rappel: string;
         };
         /**
          * Repere

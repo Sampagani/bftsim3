@@ -416,3 +416,16 @@ def test_fiche_preremplie_par_le_responsable_et_plan_fige(db, monkeypatch):
     assert ferme.bassin_de_ferme(b, None)["fiche"]["prix_poisson"] == 750.0
     r2 = cl.post("/api/bassins", json=_fiche(nom="Bassin 2", duree=30), headers=h)
     assert ferme.bassin_de_ferme(r2.json()["bassin"], None)["fiche"]["prix_poisson"] == 800.0
+
+
+def test_protocole_redonne_les_prelevements(db):
+    """F10 : le protocole compact du plan suffit au téléphone pour retrouver chaque jour."""
+    for tous_les in (7, 15):
+        p = ferme.protocole(40, tous_les)
+        assert p["rappel"] == ferme.texte_rappel_probiotique(tous_les)
+        for j in range(40):
+            attendu = ferme.prelevements(j, tous_les)
+            rappel = j % tous_les == 0
+            refait = [dict(p["mesures"][k], quand=p["quand_rappel"], rappel=True)
+                      if k == "probiotique_g" and rappel else p["mesures"][k] for k in p["cles"][j]]
+            assert refait == attendu, j

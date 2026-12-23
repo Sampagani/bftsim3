@@ -270,6 +270,13 @@ export const MIGRATIONS: string[] = [
      refus TEXT
    );
    CREATE INDEX IF NOT EXISTS entrees_attente ON entrees (envoye_le, cree_le);`,
+  // F09 : dernier plan prêt de chaque bassin, pour construire la journée sans réseau.
+  `CREATE TABLE IF NOT EXISTS plans (
+     bassin TEXT PRIMARY KEY NOT NULL,
+     version INTEGER NOT NULL,
+     contenu TEXT NOT NULL,
+     garde_le INTEGER NOT NULL
+   );`,
 ];
 
 export async function migrer(base: BaseSql, migrations: string[] = MIGRATIONS): Promise<number> {
@@ -332,15 +339,48 @@ export function depotTexte(lire: () => Promise<string | null>, ecrire: (t: strin
 /** Résultat d'un envoi : accepté, refusé par le serveur (motif), ou à retenter plus tard. */
 export type Issue = { ok: true } | { refus: string } | { plusTard: true };
 
-/** Envoie les saisies en attente, une par une, dans l'ordre. S'arrête au premier « plus tard »
- * (réseau coupé, session à refaire) : les suivantes attendront le prochain essai. */
-export async function envoyerJournal(depot: Depot, envoyer: (e: Entree) => Promise<Issue>, maintenant: () => number): Promise<{ envoyees: Entree[]; refusees: number; reste: number }> {
+/** F11 : entrées envoyées ensemble (tâches, bilans, messages) ; le serveur en accepte 200 au plus. */
+export const TAILLE_LOT = 50;
+
+/** Envoi groupé : refus par uuid (les autres sont acceptées), ou « plus tard » pour tout le lot. */
+export type IssueLot = { refus: Record<string, string> } | { plusTard: true };
+
+/** Envoie les saisies en attente dans l'ordre. Les mesures partent une par une (PUT du jour) ; avec
+ * `envoyerLot`, les autres entrées partent par lots de TAILLE_LOT (F11). S'arrête au premier
+ * « plus tard » (réseau coupé, session à refaire) : ce qui est parti est marqué, la suite reprendra
+ * au prochain essai, sans renvoyer ce qui est déjà accepté. */
+export async function envoyerJournal(
+  depot: Depot,
+  envoyer: (e: Entree) => Promise<Issue>,
+  maintenant: () => number,
+  envoyerLot?: (lot: Entree[]) => Promise<IssueLot>,
+): Promise<{ envoyees: Entree[]; refusees: number; reste: number; lots: number }> {
   const file = aEnvoyer(await depot.toutes());
   const envoyees: Entree[] = [];
-  let refus = 0;
-  for (let i = 0; i < file.length; i++) {
+  let refus = 0, lots = 0;
+  let i = 0;
+  while (i < file.length) {
+    if (envoyerLot && file[i].type !== 'mesures') {
+      const lot: Entree[] = [];
+      while (i + lot.length < file.length && lot.length < TAILLE_LOT && file[i + lot.length].type !== 'mesures') lot.push(file[i + lot.length]);
+      const issue = await envoyerLot(lot);
+      if ('plusTard' in issue) return { envoyees, refusees: refus, reste: file.length - i, lots };
+      lots++;
+      for (const e of lot) {
+        const motif = issue.refus[e.uuid];
+        if (motif === undefined) {
+          await depot.marquer(e.uuid, { envoye_le: maintenant() });
+          envoyees.push(e);
+        } else {
+          await depot.marquer(e.uuid, { refus: motif });
+          refus++;
+        }
+      }
+      i += lot.length;
+      continue;
+    }
     const issue = await envoyer(file[i]);
-    if ('plusTard' in issue) return { envoyees, refusees: refus, reste: file.length - i };
+    if ('plusTard' in issue) return { envoyees, refusees: refus, reste: file.length - i, lots };
     if ('ok' in issue) {
       await depot.marquer(file[i].uuid, { envoye_le: maintenant() });
       envoyees.push(file[i]);
@@ -348,6 +388,7 @@ export async function envoyerJournal(depot: Depot, envoyer: (e: Entree) => Promi
       await depot.marquer(file[i].uuid, { refus: issue.refus });
       refus++;
     }
+    i++;
   }
-  return { envoyees, refusees: refus, reste: 0 };
+  return { envoyees, refusees: refus, reste: 0, lots };
 }

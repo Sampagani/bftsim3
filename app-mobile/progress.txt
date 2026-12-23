@@ -123,4 +123,12 @@ J01–J12, L01–L05 fait 23/12 : tâches du jour et bilan du soir. Fait / défa
             écran /rappels depuis le profil, rappels annulés à la déconnexion. Jest 21 suites / 210 verts ;
             captures docs/captures/etape-10 (55–59). Non vérifié (téléphone) : notifications réelles, canaux
             Android, permission Android 13, toucher d'une notification, app fermée.
-Prochaine étape : 11.
+Étape 11 fait 23/12 : F09–F12. Serveur : contenu du plan + protocole compact (ferme.protocole, modèle
+            Protocole), test pytest. App : plan prêt gardé en SQLite (table plans, migration 2 ; web AsyncStorage),
+            redemandé avec ?depuis_version (304 = rien téléchargé) ; journeeLocale = ferme.journee (10 jours
+            comparés à l'API, outils/cas_journee.py) utilisée par Ma journée sans journée du jour en cache ;
+            envoi par lots de 50 (POST /api/journal), reprise après coupure (120 → 3 lots testé) ; écran
+            /attente « Données en attente » ouvert par « Voir » du bandeau. Jest 22 suites / 230 verts ;
+            captures docs/captures/etape-11 (60–63, 20, 30). Non vérifié (téléphone) : SQLite natif (table plans),
+            vrai passage de minuit sans réseau, envoi par lots sur réseau mobile lent.
+Prochaine étape : 12.

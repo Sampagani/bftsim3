@@ -25,7 +25,7 @@ function Lien({ titre, onPress, couleur, testID }: { titre: string; onPress: () 
   );
 }
 
-export function BandeauJournal({ enLigne, attente, refus, envoiEnCours, onEnvoyer, onCorriger, onAbandonner }: {
+export function BandeauJournal({ enLigne, attente, refus, envoiEnCours, onEnvoyer, onCorriger, onAbandonner, onDetails }: {
   enLigne: boolean;
   attente: number;
   refus: RefusAffiche[];
@@ -33,6 +33,8 @@ export function BandeauJournal({ enLigne, attente, refus, envoiEnCours, onEnvoye
   onEnvoyer: () => void;
   onCorriger: (uuid: string) => void;
   onAbandonner: (uuid: string) => void;
+  /** F12 : ouvre « Données en attente » (liste détaillée). */
+  onDetails?: () => void;
 }) {
   const c = useCouleurs();
   const t = texteAttente(enLigne, attente);
@@ -50,14 +52,16 @@ export function BandeauJournal({ enLigne, attente, refus, envoiEnCours, onEnvoye
       ))}
       {refus.length > MAX_REFUS ? (
         <View style={[s.banner, { backgroundColor: c.urgence }]}>
-          <Text style={[texte.bodyMd, { color: c.onUrgence }]}>Et {refus.length - MAX_REFUS} autre{refus.length - MAX_REFUS > 1 ? 's' : ''} saisie{refus.length - MAX_REFUS > 1 ? 's' : ''} refusée{refus.length - MAX_REFUS > 1 ? 's' : ''}.</Text>
+          <Text style={[texte.bodyMd, { color: c.onUrgence, flex: 1 }]}>Et {refus.length - MAX_REFUS} autre{refus.length - MAX_REFUS > 1 ? 's' : ''} saisie{refus.length - MAX_REFUS > 1 ? 's' : ''} refusée{refus.length - MAX_REFUS > 1 ? 's' : ''}.</Text>
+          {onDetails ? <Lien titre="Voir" couleur={c.onUrgence} onPress={onDetails} testID="journal-details-refus" /> : null}
         </View>
       ) : null}
       {t ? (
-        <View accessibilityRole="alert" testID="journal-attente" style={[s.banner, { backgroundColor: c.vigilanceContainer, paddingVertical: attente ? 0 : 10 }]}>
+        <View accessibilityRole="alert" testID="journal-attente" style={[s.banner, { backgroundColor: c.vigilanceContainer, paddingVertical: 0, minHeight: tapMin }]}>
           <I.HorsReseau couleur={c.vigilance} taille={18} />
           <Text style={[texte.bodyMd, { color: c.onVigilanceContainer, flex: 1 }]}>{envoiEnCours ? 'Envoi en cours…' : t}</Text>
-          {attente && enLigne && !envoiEnCours ? <Lien titre="Envoyer maintenant" couleur={c.onVigilanceContainer} onPress={onEnvoyer} testID="journal-envoyer" /> : null}
+          {attente && onDetails ? <Lien titre="Voir" couleur={c.onVigilanceContainer} onPress={onDetails} testID="journal-details" /> : null}
+          {attente && enLigne && !envoiEnCours ? <Lien titre="Envoyer" couleur={c.onVigilanceContainer} onPress={onEnvoyer} testID="journal-envoyer" /> : null}
         </View>
       ) : null}
     </>

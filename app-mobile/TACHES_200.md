@@ -117,10 +117,10 @@
 - [x] **F06** · P1 · 08 — Envoi du journal : retour réseau, premier plan, bouton « Envoyer maintenant ». *Fini quand :* test : hors ligne → 3 entrées → en ligne → 0 en attente. — fait 22/12 : test 3 → 0 ; retour réseau vu en web (capture 21) ; essai chaque minute ; AppState non vérifié sur téléphone.
 - [x] **F07** · P1 · 08 — Refus du serveur affichés avec motif et action « corriger » / « abandonner ». *Fini quand :* un refus 422 apparaît dans le bandeau. — fait 22/12 : refus 422 dans le bandeau (test + captures 22, 23), Corriger / Abandonner.
 - [x] **F08** · P1 · 08 — Bandeau `Ecran` alimenté par le journal (en attente, refus). *Fini quand :* nombres justes dans les deux états. — fait 22/12 : `ui/bandeauJournal.tsx`, test des nombres hors ligne / en ligne.
-- [ ] **F09** · P1 · 15 — Plan complet gardé en SQLite avec sa version ; téléchargé seulement s'il change. *Fini quand :* deuxième ouverture sans téléchargement du plan.
-- [ ] **F10** · P1 · 15 — Journée construite localement (plan + journal) identique à `/aujourdhui`. *Fini quand :* test comparatif sur 3 jours d'un plan exemple.
-- [ ] **F11** · P2 · 15 — Envoi par lots de 50 avec reprise après coupure. *Fini quand :* 120 entrées envoyées en 3 lots, coupure au 2ᵉ reprise.
-- [ ] **F12** · P2 · — Écran « Données en attente » (liste du journal non envoyé, détail). *Fini quand :* accessible depuis le bandeau.
+- [x] **F09** · P1 · 15 — Plan complet gardé en SQLite avec sa version ; téléchargé seulement s'il change. *Fini quand :* deuxième ouverture sans téléchargement du plan.
+- [x] **F10** · P1 · 15 — Journée construite localement (plan + journal) identique à `/aujourdhui`. *Fini quand :* test comparatif sur 3 jours d'un plan exemple.
+- [x] **F11** · P2 · 15 — Envoi par lots de 50 avec reprise après coupure. *Fini quand :* 120 entrées envoyées en 3 lots, coupure au 2ᵉ reprise.
+- [x] **F12** · P2 · — Écran « Données en attente » (liste du journal non envoyé, détail). *Fini quand :* accessible depuis le bandeau.
 
 ## G. Navigation (6)
 

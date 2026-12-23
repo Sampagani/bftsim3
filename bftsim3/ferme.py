@@ -853,7 +853,32 @@ def contenu_plan(plan_id: int, path: Path | None = None, *,
         return contenu
     tous_les = rythme_probiotique(json.loads(r["fiche"]))
     contenu["taches"] = [taches(j, c, tous_les) for j, c in enumerate(contenu["consignes"])]
+    contenu["protocole"] = protocole(len(contenu["consignes"]), tous_les)
     return contenu
+
+
+def protocole(duree: int, tous_les: int) -> dict[str, Any]:
+    """Prélèvements du plan sous forme compacte, pour que le téléphone construise une journée
+    sans réseau (F10) : les clés de chaque jour, une fiche par mesure, et les deux textes qui
+    changent les jours de rappel du probiotique. Voir :func:`prelevements` et :func:`journee`."""
+    cles: list[list[str]] = []
+    mesures: dict[str, dict[str, Any]] = {}
+    quand_rappel = ""
+    for j in range(duree):
+        jour = prelevements(j, tous_les)
+        cles.append([p["cle"] for p in jour])
+        for p in jour:
+            if p["rappel"]:
+                quand_rappel = p["quand"]
+            else:
+                mesures.setdefault(p["cle"], p)
+    return {"probiotique_j": tous_les, "cles": cles, "mesures": mesures,
+            "quand_rappel": quand_rappel, "rappel": texte_rappel_probiotique(tous_les)}
+
+
+def texte_rappel_probiotique(tous_les: int) -> str:
+    return (f"Rappel : donnez le probiotique aujourd'hui pour entretenir et "
+            f"réensemencer le floc (tous les {tous_les} jours).")
 
 
 # --------------------------------------------------------------------------- jour et comparaison
@@ -1023,8 +1048,7 @@ def journee(b: Mapping[str, Any], j: int, path: Path | None = None) -> dict[str,
         actions_alerte.append(chute)
     rappels = []
     if not chute and 0 <= j < duree and rappel_probiotique(j, tous_les):
-        rappels.append(f"Rappel : donnez le probiotique aujourd'hui pour entretenir et "
-                              f"réensemencer le floc (tous les {tous_les} jours).")
+        rappels.append(texte_rappel_probiotique(tous_les))
     if any(a.startswith("Oxygène") for a in alertes):
         actions_alerte.append("Oxygène bas : renforcez l'aération tout de suite et réduisez ou "
                               "sautez le prochain repas, quoi que dise le plan.")

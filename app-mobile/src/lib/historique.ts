@@ -3,7 +3,7 @@
  * par type ; résumé des 7 derniers jours. Sans React : testé dans src/__tests__/historique.test.ts. */
 import type { EntreeRecue } from '../api';
 import { nombre } from './format';
-import { corpsMesures, Entree, etatDe, lireCorpsTache, observationsBilan, type CorpsBilan } from './journal';
+import { aEnvoyer, corpsMesures, Entree, etatDe, lireCorpsTache, observationsBilan, refusees, type CorpsBilan } from './journal';
 
 export type TypeLigne = 'mesure' | 'tache' | 'bilan' | 'message';
 export const FILTRES_TYPE: [TypeLigne | 'tout', string][] = [['tout', 'Tout'], ['tache', 'Tâches'], ['mesure', 'Mesures'], ['bilan', 'Bilans'], ['message', 'Messages']];
@@ -103,5 +103,32 @@ export function resumeSemaine(lignes: Ligne[], jourCourant: number): { faites: n
     morts: [...bilans.values()].reduce((s, l) => s + (l.morts ?? 0), 0),
     joursMesures: new Set(semaine.filter((l) => l.type === 'mesure').map((l) => l.jour)).size,
     bilans: bilans.size,
+  };
+}
+
+/** F12 : une saisie de ce téléphone pas encore acceptée par le serveur. */
+export type LigneAttente = Ligne & { bassin: string; motif: string | null };
+
+/** F12 : saisies en attente du réseau puis refusées, tous bassins, dans l'ordre où elles partiront ;
+ * et l'heure du dernier envoi accepté (null si aucun). */
+export function donneesEnAttente(journal: Entree[]): { lignes: LigneAttente[]; attente: number; refus: number; dernierEnvoi: number | null } {
+  const lignes: LigneAttente[] = [];
+  for (const [e, statut] of [...aEnvoyer(journal).map((x) => [x, 'attente'] as const), ...refusees(journal).map((x) => [x, 'refusee'] as const)]) {
+    if (e.type === 'annulation') continue;
+    let corps: Record<string, unknown>;
+    try {
+      corps = e.type === 'mesures' ? { ...corpsMesures(e) } : (JSON.parse(e.corps) as Record<string, unknown>);
+    } catch {
+      continue;
+    }
+    const type: TypeLigne = e.type === 'mesures' ? 'mesure' : e.type;
+    lignes.push({ ...versLigne(e.uuid, type, e.jour, e.cree_le, corps, '', statut), bassin: e.bassin, motif: e.refus });
+  }
+  const envois = journal.map((e) => e.envoye_le).filter((x): x is number => x !== null);
+  return {
+    lignes,
+    attente: lignes.filter((l) => l.statut === 'attente').length,
+    refus: lignes.filter((l) => l.statut === 'refusee').length,
+    dernierEnvoi: envois.length ? Math.max(...envois) : null,
   };
 }

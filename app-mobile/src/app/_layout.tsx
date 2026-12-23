@@ -55,6 +55,7 @@ function Pile() {
           <Stack.Screen name="bassin/[id]/resultat" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="nouveau" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="rappels" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="attente" options={{ animation: 'slide_from_right' }} />
         </Stack.Protected>
       </Stack>
     </>

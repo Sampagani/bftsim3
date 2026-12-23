@@ -20,6 +20,14 @@ describe('bandeau du journal (F08)', () => {
     await fireEvent.press(screen.getByTestId('journal-envoyer'));
     expect(envoyer).toHaveBeenCalledTimes(1);
   });
+
+  it('« Voir » ouvre les données en attente (F12)', async () => {
+    const details = jest.fn();
+    await render(<BandeauJournal enLigne={false} attente={3} refus={[]} onEnvoyer={rien} onCorriger={rien} onAbandonner={rien} onDetails={details} />);
+    expect(screen.queryByTestId('journal-envoyer')).toBeNull(); // hors ligne : pas d'envoi
+    await fireEvent.press(screen.getByTestId('journal-details'));
+    expect(details).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('refus du serveur (F07)', () => {

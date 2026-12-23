@@ -13,7 +13,7 @@ import { ouvrirJournal } from './depotJournal';
 import { toutAnnuler } from './notifications';
 import { etapesStockage } from './lib/cles';
 import {
-  aEnvoyer, annulation, compter, corpsServeur, marqueTache, CorpsBilan, CorpsMesures, CorpsTache, Depot, Entree, envoyerJournal as envoyerDepot, Issue, nouveauBilan, nouvelleSaisie, refusees, suiteMessage,
+  aEnvoyer, annulation, compter, corpsServeur, marqueTache, CorpsBilan, CorpsMesures, CorpsTache, Depot, Entree, envoyerJournal as envoyerDepot, Issue, IssueLot, nouveauBilan, nouvelleSaisie, refusees, suiteMessage,
 } from './lib/journal';
 import { migrerStockage } from './lib/versionStockage';
 import { ecouterReseau } from './reseau';
@@ -216,24 +216,33 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           });
           return { ok: true };
         }
-        // Tâche, bilan, message : POST /api/journal (R05), idempotent par uuid.
-        const r = await appel<ReponseJournal>(c, '/journal', {
-          method: 'POST',
-          body: JSON.stringify({ entrees: [{ uuid: e.uuid, type: e.type, bassin: e.bassin, jour: e.jour, corps: corpsServeur(e) }] }),
-        });
-        const refus = r.refusees.find((x) => x.uuid === e.uuid);
-        return refus ? { refus: refus.motif } : { ok: true };
+        return { refus: 'entrée envoyée hors lot' }; // les autres types partent par envoyerLot
       } catch (err) {
         // Coupure, session à refaire, serveur en panne : on réessaiera. Sinon : refus motivé.
         if (err instanceof HorsLigne || (err instanceof ErreurApi && (err.statut === 401 || err.statut === 403 || err.statut >= 500))) return { plusTard: true };
         return { refus: err instanceof ErreurApi ? err.message : String(err) };
       }
     };
+    // F11 : tâches, bilans, messages : POST /api/journal par lots de 50 (R05, idempotent par uuid).
+    const envoyerLot = async (lot: Entree[]): Promise<IssueLot> => {
+      try {
+        const r = await appel<ReponseJournal>(c, '/journal', {
+          method: 'POST',
+          body: JSON.stringify({ entrees: lot.map((e) => ({ uuid: e.uuid, type: e.type, bassin: e.bassin, jour: e.jour, corps: corpsServeur(e) })) }),
+        });
+        return { refus: Object.fromEntries(r.refusees.map((x) => [x.uuid, x.motif])) };
+      } catch (err) {
+        if (err instanceof HorsLigne || (err instanceof ErreurApi && (err.statut === 401 || err.statut === 403 || err.statut >= 500))) return { plusTard: true };
+        // Lot entier refusé (422 de forme) : chaque entrée porte le motif, l'éleveur corrige ou abandonne.
+        const motif = err instanceof ErreurApi ? err.message : String(err);
+        return { refus: Object.fromEntries(lot.map((e) => [e.uuid, motif])) };
+      }
+    };
     envoi.current = (async () => {
       try {
         do {
           encore.current = false;
-          const r = await envoyerDepot(d, envoyer, Date.now);
+          const r = await envoyerDepot(d, envoyer, Date.now, envoyerLot);
           // L03 : les photos du bilan suivent quand le réseau le permet (compte Google : Supabase).
           if (c.google) envoyerPhotos().catch(() => undefined);
           for (const b of new Set(r.envoyees.map((e) => e.bassin))) relireBassin(c.serveur, b).catch(() => undefined);

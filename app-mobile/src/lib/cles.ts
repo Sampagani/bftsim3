@@ -13,6 +13,8 @@ export const CLES = {
   requetes: 'bftsim.requetes',
   /** Journal des saisies en web seulement (le téléphone utilise SQLite). */
   journalWeb: 'bftsim.journal',
+  /** Préfixe des plans gardés en web (`bftsim.plan.<bassin>`), F09. */
+  planWeb: 'bftsim.plan',
   /** Brouillon du formulaire « Nouveau bassin » (I03), effacé après création. */
   brouillonBassin: 'bftsim.brouillon.bassin',
   /** Brouillon du bilan du soir (L04), suivi de « <bassin>.<jour> », effacé après l'envoi. */

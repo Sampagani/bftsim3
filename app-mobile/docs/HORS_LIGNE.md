@@ -30,7 +30,11 @@ Le réseau des fermes coupe souvent. Deux mécanismes, séparés :
 - Étape 9 : `agirTache` (fait, défait, plus tard, annulée avec motif, quantité réelle, nom de qui l'a faite),
   `ajouterBilan` (bilan du soir) et `repondreMessage` (réponse au conseiller) ajoutent une entrée `tache`,
   `bilan` ou `message`. Pour une tâche, la dernière action l'emporte (`suitesTaches`). Ces entrées partent par
-  `POST /api/journal` (une par appel, idempotent par uuid) ; les mesures gardent `PUT /bassins/{b}/jour/{j}`.
+  `POST /api/journal` (idempotent par uuid) ; les mesures gardent `PUT /bassins/{b}/jour/{j}`.
+- Lots (F11, étape 11) : les entrées `tache`, `bilan`, `message` qui se suivent partent ensemble, 50 au plus par
+  `POST /api/journal` (`TAILLE_LOT`, le serveur en accepte 200). Une mesure coupe le lot et part seule, pour garder
+  l'ordre. Un lot coupé (réseau, 401/403/5xx) n'est pas marqué : l'envoi suivant reprend à ce lot ; les lots déjà
+  acceptés ne repartent pas. Un refus par uuid ne bloque que son entrée ; un 422 du lot entier marque chaque entrée.
 - Dépôt web (AsyncStorage) : lire-tout / réécrire-tout, donc les opérations passent en file l'une après
   l'autre ; une entrée ajoutée pendant un envoi déclenche un tour de plus juste après.
 - Photos du bilan (L02, L03) : compressées sur le téléphone (≤ 300 ko), mises dans une file à part
@@ -50,9 +54,28 @@ Le réseau des fermes coupe souvent. Deux mécanismes, séparés :
 `src/ui/bandeauJournal.tsx`, affiché par `Ecran` dès qu'une session existe :
 
 - hors ligne : « Hors ligne : N saisie(s) attend(ent) le réseau. » ;
-- en ligne avec attente : « N saisie(s) pas encore envoyée(s). » et « Envoyer maintenant » ;
+- en ligne avec attente : « N saisie(s) pas encore envoyée(s). », « Voir » et « Envoyer » ;
+- « Voir » (F12) ouvre « Données en attente » (`src/app/attente.tsx`) : chaque saisie non acceptée, par bassin,
+  dans l'ordre d'envoi, les refusées avec motif, « Corriger » et « Abandonner », le bouton d'envoi et l'heure du
+  dernier envoi réussi. Absent sur cet écran lui-même ;
 - refus (3 au plus, puis un résumé) : « Saisie refusée · Bassin, jour J », le motif, « Corriger » (ouvre le bassin
   au bon jour) et « Abandonner » (annulation).
+
+## Plan gardé et journée sans réseau (F09, F10, étape 11)
+
+- `GET /bassins/{b}/plan` renvoie le plan figé avec `contenu.protocole` (`ferme.protocole`) : les clés à mesurer
+  chaque jour, une fiche par mesure, les deux textes des jours de rappel du probiotique. Quelques ko de plus.
+- `src/planGarde.ts` garde le dernier plan **prêt** de chaque bassin : table `plans` de `journal.db` (migration 2) ;
+  web : `bftsim.plan.<bassin>`. Il redemande avec `?depuis_version=v` à l'ouverture puis toutes les heures : le
+  serveur répond 304 tant que rien n'a changé (rien n'est téléchargé). Sans réseau, le plan gardé est rendu. Il ne
+  passe pas par le cache des requêtes (`meta.garder = false`). Changer de ferme vide les plans gardés.
+- `journeeLocale` (`src/lib/planLocal.ts`) construit la journée comme `ferme.journee` : consignes, prélèvements,
+  tâches, valeurs prévues, rappel du probiotique, alertes et conduite à tenir. `useMaJournee` s'en sert quand la
+  journée d'aujourd'hui n'est pas dans le cache (nouveau jour sans réseau) ; l'écran le dit (« construite sur le
+  téléphone à partir du plan gardé »). Saisies prises en compte : celles du journal de ce téléphone ; la chute du floc
+  n'y est vue que si les mesures des 7 jours sont sur le téléphone.
+- Test : `python app-mobile/outils/cas_journee.py` → `tests/cas_journee.json` (10 jours, dont alertes, chute du floc
+  et hors cycle, lus par l'API) ; `planLocal.test.ts` refait chaque journée et la compare.
 
 ## Migrations
 
@@ -76,6 +99,10 @@ Le réseau des fermes coupe souvent. Deux mécanismes, séparés :
   reprise de l'ancienne file, migration interrompue rejouée.
 - `src/__tests__/bandeauJournal.test.tsx` : nombres dans les deux états, refus avec ses actions.
 - Captures `docs/captures/etape-5/20…24` : saisie hors ligne, retour du réseau, refus, liste lue dans le cache sans serveur.
+- Étape 11 : `journal.test.ts` (120 entrées → 3 lots, coupure au 2ᵉ puis reprise ; une mesure coupe le lot),
+  `planLocal.test.ts` (journée locale = serveur, dépôt des plans en vrai SQLite et en texte), `historique.test.ts`
+  (données en attente), `tests/test_ferme.py::test_protocole_redonne_les_prelevements`. Captures
+  `docs/captures/etape-11` (60 journée construite sans réseau, 61 bandeau « Voir », 62–63 données en attente).
 - **Pas vérifié sur téléphone** : SQLite natif, mode avion réel, retour au premier plan (AppState), NetInfo Android.
 
 ## Rappels et alertes sans réseau (étape 10)

@@ -190,10 +190,33 @@ class Tache(_Ferme):
     cles: list[str]
 
 
+class Prelevement(_Ferme):
+    cle: str
+    libelle: str
+    unite: str
+    quand: str
+    si_fait: bool
+    rappel: bool
+    aide: str = ""
+    mini: Nombre
+    maxi: Nombre
+    pas: Nombre
+
+
+class Protocole(_Ferme):
+    """Prélèvements du plan en forme compacte (F10) : voir ``ferme.protocole``."""
+    probiotique_j: int
+    cles: list[list[str]]
+    mesures: dict[str, Prelevement]
+    quand_rappel: str
+    rappel: str
+
+
 class ContenuPlan(_Ouvert):
     duree_d: int
     consignes: list[Consigne]
     taches: list[list[Tache]] = []
+    protocole: Optional[Protocole] = None
     series: Series
     unites: Unites
     resume: ResumePlan
@@ -211,19 +234,6 @@ class PlanJour(_Ferme):
     statut: StatutPlan
     message: Optional[str] = None
     version: Optional[int] = None
-
-
-class Prelevement(_Ferme):
-    cle: str
-    libelle: str
-    unite: str
-    quand: str
-    si_fait: bool
-    rappel: bool
-    aide: str = ""
-    mini: Nombre
-    maxi: Nombre
-    pas: Nombre
 
 
 class Message(_Ouvert):

@@ -314,6 +314,16 @@
             "title": "Duree D",
             "type": "integer"
           },
+          "protocole": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Protocole"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "resume": {
             "$ref": "#/components/schemas/ResumePlan"
           },
@@ -1542,6 +1552,50 @@
           "pas"
         ],
         "title": "Prelevement",
+        "type": "object"
+      },
+      "Protocole": {
+        "additionalProperties": false,
+        "description": "Prélèvements du plan en forme compacte (F10) : voir ``ferme.protocole``.",
+        "properties": {
+          "cles": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Cles",
+            "type": "array"
+          },
+          "mesures": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Prelevement"
+            },
+            "title": "Mesures",
+            "type": "object"
+          },
+          "probiotique_j": {
+            "title": "Probiotique J",
+            "type": "integer"
+          },
+          "quand_rappel": {
+            "title": "Quand Rappel",
+            "type": "string"
+          },
+          "rappel": {
+            "title": "Rappel",
+            "type": "string"
+          }
+        },
+        "required": [
+          "probiotique_j",
+          "cles",
+          "mesures",
+          "quand_rappel",
+          "rappel"
+        ],
+        "title": "Protocole",
         "type": "object"
       },
       "Repere": {

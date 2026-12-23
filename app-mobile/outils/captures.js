@@ -83,6 +83,11 @@ const ECRANS = [
   ['57-plus-tard-rappel', '/', true, 800, '#plus-tard'],
   ['58-chute-floc', '/bassin/F1-BASSIN-NORD?j=24', true, 800, '#chute-floc'],
   ['59-profil-rappels', '/profil', true],
+  // Étape 11 : synchro (F09–F12).
+  ['60-journee-locale', '/', true, 800, '#journee-locale'],
+  ['61-bandeau-voir', '/bassin/F1-BASSIN-NORD', true, 800, '#attente-bandeau'],
+  ['62-donnees-attente', '/bassin/F1-BASSIN-NORD', true, 800, '#attente-ecran'],
+  ['63-donnees-attente-vide', '/attente', true],
 ];
 
 const attendre = (page, ms) => page.waitForTimeout(ms);
@@ -293,6 +298,32 @@ const SCENARIOS = {
     await attendre(page, 400);
     await page.getByTestId('jour-chute-floc').scrollIntoViewIfNeeded();
     await attendre(page, 400);
+  },
+  // F10 : le plan est gardé, la journée d'aujourd'hui n'est pas en cache, plus de réseau :
+  // la journée est construite sur le téléphone depuis le plan.
+  'journee-locale': async (page) => {
+    await attendre(page, 2000); // plan gardé + cache écrit
+    await page.evaluate(() => {
+      const cle = 'bftsim.requetes';
+      const c = JSON.parse(localStorage.getItem(cle) ?? '{}');
+      if (c.clientState) c.clientState.queries = c.clientState.queries.filter((q) => !JSON.stringify(q.queryKey).includes('/aujourdhui'));
+      localStorage.setItem(cle, JSON.stringify(c));
+    });
+    await page.route('http://localhost:8000/**', (r) => r.abort());
+    await page.reload({ waitUntil: 'networkidle' });
+    await attendre(page, 7000);
+  },
+  // F12 : hors ligne, une mesure et deux tâches attendent ; le bandeau propose « Voir ».
+  'attente-bandeau': async (page, ctx) => {
+    await ctx.setOffline(true);
+    await saisir(page);
+    await page.locator('[data-testid^="tache-"]').first().click().catch(() => {});
+    await attendre(page, 800);
+  },
+  'attente-ecran': async (page, ctx) => {
+    await SCENARIOS['attente-bandeau'](page, ctx);
+    await page.getByTestId('journal-details').click();
+    await attendre(page, 1200);
   },
   'cache': async (page) => {
     await attendre(page, 1500); // laisse le cache s'écrire (AsyncStorage, 1 s)

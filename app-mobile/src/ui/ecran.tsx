@@ -1,6 +1,6 @@
 /* Squelette d'un écran : barre du haut, bandeau du journal (réseau, attente, refus), contenu qui défile. */
 import { useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { ReactNode, useState } from 'react';
 import { KeyboardAvoidingView, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,6 +13,17 @@ import { espace } from '../theme';
 import { BandeauJournal } from './bandeauJournal';
 import { AppBar } from './composants';
 import { useCouleurs } from './theme';
+
+/** Nom d'un bassin d'après le cache des lectures, sans relire le serveur (bandeau, données en attente). */
+export function useNomBassin(): (id: string) => string {
+  const { cfg } = useSession();
+  const client = useQueryClient();
+  return (id: string) => {
+    const serveur = cfg?.serveur ?? '';
+    const liste = client.getQueryData<ResumeBassin[]>(cleLecture(serveur, '/bassins'));
+    return liste?.find((b) => b.bassin === id)?.nom ?? client.getQueryData<ResumeBassin>(cleLecture(serveur, `/bassins/${encodeURIComponent(id)}`))?.nom ?? id;
+  };
+}
 
 export function Ecran({ titre, retour, repere, droite, children, rafraichir, enRafraichissement }: {
   titre: string;
@@ -27,13 +38,8 @@ export function Ecran({ titre, retour, repere, droite, children, rafraichir, enR
   const bas = useSafeAreaInsets().bottom;
   const { cfg, enLigne, journal, compteJournal, envoyerJournal, abandonner } = useSession();
   const [envoi, setEnvoi] = useState(false);
-  // Noms des bassins : ceux du cache, sans relire le serveur pour le bandeau.
-  const client = useQueryClient();
-  const nom = (id: string) => {
-    const serveur = cfg?.serveur ?? '';
-    const liste = client.getQueryData<ResumeBassin[]>(cleLecture(serveur, '/bassins'));
-    return liste?.find((b) => b.bassin === id)?.nom ?? client.getQueryData<ResumeBassin>(cleLecture(serveur, `/bassins/${encodeURIComponent(id)}`))?.nom ?? id;
-  };
+  const nom = useNomBassin();
+  const surAttente = usePathname() === '/attente';
   const refus = refusees(journal).map((e) => ({
     uuid: e.uuid,
     titre: `${nom(e.bassin)}, jour ${e.jour}`,
@@ -57,6 +63,7 @@ export function Ecran({ titre, retour, repere, droite, children, rafraichir, enR
             if (e) router.push({ pathname: '/bassin/[id]', params: { id: e.bassin, j: String(e.jour) } });
           }}
           onAbandonner={abandonner}
+          onDetails={surAttente ? undefined : () => router.push('/attente')}
         />
       ) : null}
       {/* D04 : « padding » aussi sur Android : l'app est bord à bord, la fenêtre ne se redimensionne plus pour le clavier (guide Expo « Keyboard handling »). */}

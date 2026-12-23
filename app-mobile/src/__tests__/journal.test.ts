@@ -2,8 +2,8 @@ import { describe, expect, it } from '@jest/globals';
 
 import { CLES, etapesStockage, VERSION_STOCKAGE } from '../lib/cles';
 import {
-  aEnvoyer, annulation, BaseSql, compter, Depot, depotSql, depotTexte, Entree, envoyerJournal, Issue, MIGRATIONS, migrer,
-  nouvelleSaisie, refusees, saisieLocale,
+  aEnvoyer, annulation, BaseSql, compter, Depot, depotSql, depotTexte, Entree, envoyerJournal, Issue, IssueLot, MIGRATIONS, migrer,
+  marqueTache, nouvelleSaisie, refusees, saisieLocale,
 } from '../lib/journal';
 import { migrerStockage, OutilsStockage } from '../lib/versionStockage';
 
@@ -45,11 +45,11 @@ describe('migrations SQLite (F03)', () => {
   it('crée la table puis ne rejoue rien', async () => {
     const b = baseMemoire();
     expect(await migrer(b)).toBe(MIGRATIONS.length);
-    expect((await b.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(1);
+    expect((await b.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(MIGRATIONS.length);
     await depotSql(b).ajouter(nouvelleSaisie('a', 'B1', 3, corps(5), 1));
     // Une nouvelle migration ne joue qu'elle-même et garde les données.
     await migrer(b, [...MIGRATIONS, 'ALTER TABLE entrees ADD COLUMN essai TEXT;']);
-    expect((await b.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(2);
+    expect((await b.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(MIGRATIONS.length + 1);
     expect(await depotSql(b).toutes()).toHaveLength(1);
   });
 
@@ -179,5 +179,39 @@ describe('dépôt texte : opérations concurrentes', () => {
     const toutes = await d.toutes();
     expect(toutes.map((e) => e.uuid)).toEqual(['a', 'b']);
     expect(toutes[0].envoye_le).toBe(10);
+  });
+});
+
+describe('envoi par lots (F11)', () => {
+  it('120 entrées → 3 lots ; coupure au 2ᵉ lot, reprise sans renvoi', async () => {
+    const d = await depotSqlNeuf();
+    for (let k = 0; k < 120; k++) await d.ajouter(marqueTache(`t${k}`, 'B1', 3, { tache: `repas-${k}`, etat: 'fait' }, k));
+    const vus: number[] = [];
+    let coupe = true;
+    const lot = async (l: Entree[]): Promise<IssueLot> => {
+      if (vus.length === 1 && coupe) {
+        coupe = false;
+        return { plusTard: true };
+      }
+      vus.push(l.length);
+      return { refus: l[0].uuid === 't100' ? { t100: 'tâche inconnue' } : ({} as Record<string, string>) };
+    };
+    const une = async (): Promise<Issue> => ({ ok: true });
+    const r1 = await envoyerJournal(d, une, () => 1, lot);
+    expect(r1).toMatchObject({ reste: 70, lots: 1 });
+    expect(r1.envoyees).toHaveLength(50);
+    const r2 = await envoyerJournal(d, une, () => 2, lot);
+    expect(r2).toMatchObject({ reste: 0, lots: 2, refusees: 1 });
+    expect(vus).toEqual([50, 50, 20]);
+    expect(compter(await d.toutes())).toEqual({ attente: 0, refus: 1 });
+  });
+  it('une mesure coupe le lot et part seule, dans l’ordre', async () => {
+    const d = await depotSqlNeuf();
+    await d.ajouter(marqueTache('a', 'B1', 3, { tache: 'x', etat: 'fait' }, 1));
+    await d.ajouter(nouvelleSaisie('m', 'B1', 3, { valeurs: { o2: 5 }, remarque: '' }, 2));
+    await d.ajouter(marqueTache('b', 'B1', 3, { tache: 'y', etat: 'fait' }, 3));
+    const ordre: string[] = [];
+    await envoyerJournal(d, async (e) => (ordre.push(e.uuid), { ok: true }), () => 1, async (l) => (ordre.push(l.map((e) => e.uuid).join('+')), { refus: {} }));
+    expect(ordre).toEqual(['a', 'm', 'b']);
   });
 });

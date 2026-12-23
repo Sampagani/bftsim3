@@ -5,9 +5,10 @@
  *   écran déjà ouvert affiche ses dernières données. */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
-import { focusManager, onlineManager, QueryClient } from '@tanstack/react-query';
+import { defaultShouldDehydrateQuery, focusManager, onlineManager, Query, QueryClient } from '@tanstack/react-query';
 import { AppState, Platform } from 'react-native';
 
+import { ouvrirPlans } from './depotJournal';
 import { ecouterReseau } from './reseau';
 
 import { CLES, VERSION_STOCKAGE } from './lib/cles';
@@ -44,6 +45,10 @@ export const optionsPersistance = {
   persister: persisteur,
   maxAge: SEMAINE,
   buster: String(VERSION_STOCKAGE), // nouveau format de stockage : ancien cache ignoré
+  // Les plans gardés (F09) ont leur propre table : ne pas les recopier dans ce cache.
+  dehydrateOptions: {
+    shouldDehydrateQuery: (q: Query) => q.meta?.garder !== false && defaultShouldDehydrateQuery(q),
+  },
 };
 
 /** Clé d'une lecture : serveur + chemin de l'API (le code d'accès n'y figure pas : il resterait en
@@ -56,6 +61,7 @@ export function cleLecture(serveur: string, chemin: string): readonly string[] {
 export async function viderRequetes(): Promise<void> {
   clientRequetes.clear();
   await persisteur.removeClient();
+  await (await ouvrirPlans()).vider(); // plans gardés de l'ancienne ferme (F09)
 }
 
 /** Après une saisie acceptée : relire la liste, le bassin et ses jours. */
