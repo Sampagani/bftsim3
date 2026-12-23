@@ -740,7 +740,7 @@ def construire_plan(data: Mapping[str, Any], duree: int, repas: tuple[float, ...
         v = np.asarray(fr[col], dtype=float)
         if cle == "o2":
             series[cle] = [_num(np.min(v[idx[j]:max(idx[j] + 1, idx[min(j + 1, duree)])]))
-                           for j in range(duree)] + [_num(v[idx[duree]])]
+                           for j in range(duree)] + [None]   # jour de récolte : pas de journée simulée
         elif cle in SERIES_EAU:
             series[cle] = [_num(v[i]) for i in matin]
         else:

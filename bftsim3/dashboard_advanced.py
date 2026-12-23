@@ -3744,7 +3744,7 @@ def _calage_page() -> None:
                     "expérience jumelle dans l'onglet suivant.", icon=":material/info:")
         else:
             st.caption("Calage sur les mesures réelles d'un bassin, notées dans Saisie terrain.")
-            bassin = st.selectbox("Bassin", liste, key="cal_bassin",
+            bassin = st.selectbox("Bassin", liste, key="cal_bassin", format_func=_nom_bassin,
                                   help="Les bassins qui ont des données dans Saisie terrain.")
             try:
                 don = calage.donnees_bassin(bassin)
@@ -4237,12 +4237,18 @@ def _libelle(m: terrain.Mesure) -> str:
     return f"{m.libelle} ({m.unite})" if m.unite else m.libelle
 
 
+def _nom_bassin(bassin: str) -> str:
+    """« Ferme · Bassin » pour un bassin créé depuis l'app mobile, sinon l'identifiant."""
+    noms = {b["bassin"]: f"{b['ferme']} · {b['nom']}" for b in ferme.tous_les_bassins()}
+    return f"{noms[bassin]} ({bassin})" if bassin in noms else bassin
+
+
 def _choix_bassin(key: str, *, nouveau: bool) -> str:
     noms = [b["bassin"] for b in terrain.bassins()]
     options = noms + ([_NOUVEAU_BASSIN] if nouveau else [])
     if not options:
         return ""
-    choix = st.selectbox("Bassin", options, key=key)
+    choix = st.selectbox("Bassin", options, key=key, format_func=_nom_bassin)
     if choix == _NOUVEAU_BASSIN:
         return st.text_input("Nom du nouveau bassin", key=f"{key}::nom",
                              placeholder="ex. Bassin 1").strip()
@@ -5423,7 +5429,7 @@ def _spec_prevu_mesure(prevu: list[float | None] | None, reel: list[list[float]]
             "legend": {"top": 0}, "grid": {"left": 12, "right": 18, "top": 36, "bottom": 28,
                                             "containLabel": True},
             "xAxis": {"type": "value", "name": "jour", "min": 0},
-            "yAxis": {"type": "value", "name": titre, "scale": True}, "series": series}
+            "yAxis": {"type": "value", "scale": True}, "series": series}
 
 
 def _suivi_page() -> None:
@@ -5508,8 +5514,16 @@ def _suivi_page() -> None:
         if df.empty:
             st.caption("Aucune saisie.")
         else:
-            st.dataframe(df.drop(columns=["bassin"]).iloc[::-1].head(10), hide_index=True,
-                         width="stretch")
+            config: dict[str, Any] = {m.cle: st.column_config.NumberColumn(_libelle(m))
+                                      for m in terrain.MESURES}
+            config.update({"jour": st.column_config.DateColumn("Date", format="DD/MM/YYYY"),
+                           "nh3_libre": st.column_config.NumberColumn("NH₃ libre (mg N/L)",
+                                                                      format="%.3f"),
+                           "remarque": "Remarque", "bassin": None})
+            if "remarque" in df:
+                df["remarque"] = df["remarque"].fillna("")
+            st.dataframe(df.iloc[::-1].head(10), hide_index=True, width="stretch",
+                         column_config=config)
 
     st.subheader("Messages à l'éleveur", anchor=False)
     with st.form(f"msg_{sel}", clear_on_submit=True):
