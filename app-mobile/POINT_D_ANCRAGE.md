@@ -110,7 +110,7 @@ Google. L'URL du projet et la clé publishable sont publiques.
 ## 4. Ce qui n'est pas vérifié (honnêtement)
 
 - **Rien n'a tourné sur un vrai téléphone** : seulement des rendus web (Playwright, Pixel 7 et iPhone SE) avec Supabase simulé.
-- **La connexion Google n'a jamais été essayée pour de vrai** (premier essai à faire avec le projet de l'utilisateur).
+- Connexion Google : **faite et confirmée par l'utilisateur le 23/12/2026** avec son projet Supabase.
 - **Aucun vrai SMS** : il faut un fournisseur (Twilio, Vonage, MessageBird) ou un relais vers un fournisseur tunisien (« hook d'envoi de SMS » Supabase, environ ½ jour).
 - La proposition du numéro par le clavier ou par Google n'a pas été vérifiée sur un appareil.
 - iPhone : la carte est Plans d'Apple, pas Google Maps. Web : la carte est en lecture seule. Expo Go : l'adresse de retour Google est fragile, une version de développement est plus fiable.

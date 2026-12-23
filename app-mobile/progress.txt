@@ -197,3 +197,4 @@ Prochaine étape : 16.
 16 Pour l'utilisateur / le terrain : W (essais éleveurs), T04–T06, U02–U04, U06, U08, V01–V03, V06, S04, R14,
             D12, E09, A08, Q01 (téléphone, comptes boutique, SMS, vrais éleveurs).
 Plan terminé (étapes 0 à 16). Reste : appliquer les migrations, essais sur téléphone.
+23/12 : connexion Google faite et confirmée par l'utilisateur (POINT_D_ANCRAGE §4 mis à jour).
