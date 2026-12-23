@@ -81,7 +81,11 @@ export default function Connexion() {
       if (p && !p.telephone_verifie_le) router.replace({ pathname: '/completer', params: { suite } });
       else router.replace(suite);
     } catch (e) {
-      if (e instanceof Annule) return;
+      // Page Google fermée avant la fin (retour arrière, ou adresse de retour refusée par Supabase).
+      if (e instanceof Annule) {
+        setErreur('La connexion Google n’a pas abouti. Réessayez ; si cela recommence, vérifiez dans Supabase les adresses de retour (exp://** et bftsim://auth).');
+        return;
+      }
       setErreur(e instanceof ErreurApi && e.statut === 401 ? 'Le serveur n’a pas reconnu votre compte Google. Réessayez, ou utilisez votre code d’accès.' : messageErreur(e));
     } finally {
       setEnvoiG(false);
