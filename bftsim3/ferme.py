@@ -219,10 +219,20 @@ def creer_acces(ferme_id: int, nom: str, *, par: str = "", path: Path | None = N
     return code
 
 
+def forme_code(saisie: str) -> str:
+    """Forme d'un code d'accès tapé à la main : minuscules, espaces et tirets oubliés ou en
+    trop sont tolérés (« 1a2b3c 4d5e6f… » → « 1A2B3C-4D5E6F-… »). Un autre texte est gardé tel quel."""
+    brut = re.sub(r"[^0-9A-Za-z]", "", saisie).upper()
+    if re.fullmatch(r"[0-9A-F]{24}", brut):
+        return "-".join(brut[i:i + 6] for i in range(0, 24, 6))
+    return saisie.strip()
+
+
 def acces_par_code(code: str, path: Path | None = None) -> dict[str, Any] | None:
     """Accès actif correspondant à un code (et sa ferme), ou None. Note l'heure d'usage."""
     if not code or len(code) > 200:
         return None
+    code = forme_code(code)
     with _Db(path) as con:
         r = con.execute(
             "SELECT a.id, a.ferme_id, a.nom, f.nom AS ferme FROM acces_ferme a "

@@ -429,3 +429,15 @@ def test_protocole_redonne_les_prelevements(db):
             refait = [dict(p["mesures"][k], quand=p["quand_rappel"], rappel=True)
                       if k == "probiotique_g" and rappel else p["mesures"][k] for k in p["cles"][j]]
             assert refait == attendu, j
+
+
+def test_code_tape_a_la_main(db):
+    """Le code est reconnu en minuscules, sans tirets ou avec des espaces."""
+    f = ferme.creer_ferme("Oasis")
+    code = ferme.creer_acces(f, "Ali")
+    assert ferme.acces_par_code(code)["ferme_id"] == f
+    assert ferme.acces_par_code(code.lower())["ferme_id"] == f
+    assert ferme.acces_par_code(code.replace("-", ""))["ferme_id"] == f
+    assert ferme.acces_par_code(" " + code.replace("-", " ") + " ")["ferme_id"] == f
+    assert ferme.acces_par_code("ABCDEF-ABCDEF-ABCDEF-ABCDE0") is None
+    assert ferme.forme_code("autre jeton") == "autre jeton"
