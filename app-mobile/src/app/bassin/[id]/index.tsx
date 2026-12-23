@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 
 import { appel, ErreurApi, Recalage, ResumeBassin } from '@/api';
 import { useLecture } from '@/lecture';
+import { notifierMaintenant } from '@/notifications';
 import { relireBassin } from '@/requetes';
 import { retourOu } from '@/lib/navigation';
 import { useSession } from '@/session';
@@ -28,9 +29,9 @@ export default function Bassin() {
   const grandePolice = useGrandePolice(); // P03 : boutons l'un sous l'autre
   const { cfg, role } = useSession();
   const toast = useToast();
-  // B08 : tant que le plan est en calcul, relu toutes les 5 s (refetchInterval, plus de setTimeout).
+  // B08 : tant que le plan est en calcul, relu toutes les 2 s (avancement en direct) (refetchInterval, plus de setTimeout).
   const lecture = useLecture<ResumeBassin>(`/bassins/${encodeURIComponent(id)}`, {
-    refetchInterval: (d) => (d && (!d.plan || d.plan.statut === 'calcul') ? 5000 : false),
+    refetchInterval: (d) => (d && (!d.plan || d.plan.statut === 'calcul') ? 2000 : false),
   });
   const info = lecture.donnees ?? null;
   const [onglet, setOnglet] = useState<Onglet>('jour');
@@ -44,9 +45,15 @@ export default function Bassin() {
   const statut = p?.statut;
   const statutAvant = useRef(statut);
   useEffect(() => {
-    if (cfg && statutAvant.current === 'calcul' && statut && statut !== 'calcul') void relireBassin(cfg.serveur, id);
+    if (cfg && statutAvant.current === 'calcul' && statut && statut !== 'calcul') {
+      void relireBassin(cfg.serveur, id);
+      if (statut === 'pret') {
+        toast('Plan du cycle prêt.');
+        void notifierMaintenant('Plan prêt', `Le plan de ${info?.nom ?? 'votre bassin'} est calculé.`, `/bassin/${encodeURIComponent(id)}`).catch(() => undefined);
+      } else if (statut === 'echec') toast('Le calcul du plan a échoué.', { genre: 'erreur' });
+    }
     statutAvant.current = statut;
-  }, [statut, cfg, id]);
+  }, [statut, cfg, id, toast, info?.nom]);
   // I09 : relancer seulement un plan en échec (un plan prêt est figé : le serveur répond 409), après confirmation.
   const [aConfirmer, setAConfirmer] = useState(false);
   const [relance, setRelance] = useState(false);
@@ -111,8 +118,12 @@ export default function Bassin() {
       {info && (!p || p.statut === 'calcul') ? (
         <Card variante="info">
           <Text style={[texte.labelLg, { fontSize: 16, color: c.onSecondaryContainer }]}>Calcul du plan du cycle en cours</Text>
-          <Discret>Environ une minute. Cet écran se met à jour tout seul.</Discret>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+            <Text testID="plan-avancement" style={[texte.monoMd, { fontSize: 28, lineHeight: 34, color: c.onSecondaryContainer }]}>{`${Math.round((p?.progression ?? 0) * 100)} %`}</Text>
+            <Discret>{p?.message || 'Simulation du cycle, jour après jour.'}</Discret>
+          </View>
           <ProgressBar part={p?.progression ?? 0} libelle="Calcul du plan" />
+          <Discret>Un message s’affiche quand le plan est prêt.</Discret>
         </Card>
       ) : null}
       {p?.statut === 'echec' ? (

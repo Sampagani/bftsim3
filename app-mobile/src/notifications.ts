@@ -112,3 +112,13 @@ export function useOuvrirDepuisNotification(pret: boolean): void {
     return () => abo.remove();
   }, [pret]);
 }
+
+/** Message tout de suite dans la barre du téléphone (ex. plan prêt), si la permission est donnée. */
+export async function notifierMaintenant(titre: string, corps: string, url?: string): Promise<void> {
+  if ((await etatPermission()) !== 'accordee') return;
+  await creerCanaux();
+  await Notifications.scheduleNotificationAsync({
+    content: { title: titre, body: corps, data: url ? { url } : {}, sound: true },
+    trigger: { channelId: 'rappels' },
+  });
+}

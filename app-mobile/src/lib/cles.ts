@@ -34,8 +34,8 @@ export const CLES = {
   erreurs: 'bftsim.erreurs',
   /** Dernières valeurs des calculatrices (M06), suivi de la clé de l'outil. */
   outils: 'bftsim.outils.',
-  /** Progression de l'académie (N08) : missions finies, scores, badges. */
-  academie: 'bftsim.academie',
+  /** Fiche de la personne (Profil) : nom, prénom, naissance, qualification, petite photo. */
+  fichePerso: 'bftsim.fiche.perso',
   /** Anciennes clés, lues seulement par les migrations. */
   fileV1: 'bftsim.file',
   cacheV1: 'bftsim.cache.',

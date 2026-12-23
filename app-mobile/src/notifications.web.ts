@@ -19,3 +19,4 @@ export async function replanifier(_voulus: Rappel[]): Promise<void> {}
 export async function toutAnnuler(): Promise<void> {}
 
 export function useOuvrirDepuisNotification(_pret: boolean): void {}
+export async function notifierMaintenant(_titre: string, _corps: string, _url?: string): Promise<void> {}

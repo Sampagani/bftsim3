@@ -28,6 +28,8 @@ psql -d essai -v ON_ERROR_STOP=1 -f migrations/20261223150000_essais.sql
 psql -d essai -f tests/30_essais.sql
 psql -d essai -v ON_ERROR_STOP=1 -f migrations/20261223180000_limite_photos.sql
 psql -d essai -f tests/40_limite_photos.sql
+psql -d essai -v ON_ERROR_STOP=1 -f migrations/20261224090000_profil_eleveur.sql
+psql -d essai -f tests/50_profil_eleveur.sql
 ```
 
 Pour la recherche, le serveur BFTSim doit aussi connaître `SUPABASE_URL` et

@@ -1,22 +1,31 @@
 /* Calculatrices de l'onglet Outils (M01–M05) : champs, valeurs par défaut et mise en forme du
  * résultat. Sans React : les formules sont dans `calculatrices.ts` et `seuils.ts`. */
-import { carbone, IMHOFF_HAUT, MES_CIBLE, purge, ration, selNitrite, selSalinite, SOURCES_CARBONE, type SourceCarbone } from './calculatrices';
+import { carbone, purge, ration, selNitrite, selSalinite, SOURCES_CARBONE, type SourceCarbone } from './calculatrices';
 import { lireNombre, nombre } from './format';
 import { nh3Libre } from './seuils';
 
 export type CleOutil = 'nh3' | 'ration' | 'carbone' | 'sel' | 'mes';
-export type Champ = { cle: string; libelle: string; unite: string; defaut: string; aide?: string; facultatif?: boolean };
-export type Choix = { cle: string; libelle: string; options: { valeur: string; libelle: string }[]; defaut: string };
+export type Champ = {
+  cle: string; libelle: string; unite: string; defaut: string; facultatif?: boolean;
+  /** Plage plausible : en dehors, pas de calcul et le résultat passe au rouge. */
+  min: number; max: number;
+  /** Rempli par le volume du bassin choisi (modifiable). */
+  volumeBassin?: boolean;
+};
+export type Choix = { cle: string; libelle: string; options: { valeur: string; libelle: string }[]; defaut: string; enHaut?: boolean };
 export type Valeurs = Record<string, string>;
 export type Resultat = {
   chiffre: string;
   unite: string;
   phrase: string;
-  ton: 'ok' | 'attention' | 'neutre';
+  /** ok vert, attention orange, danger rouge, info bleu-vert. */
+  ton: 'ok' | 'attention' | 'danger' | 'info';
   lignes: [string, string][];
-  source: string;
 };
+/** Message à la place d'un chiffre : il manque une valeur (neutre) ou une valeur est impossible (danger). */
+export type Manque = { message: string; ton: 'neutre' | 'danger' };
 export type Outil = { cle: CleOutil; titre: string; resume: string; champs: Champ[]; choix?: Choix; calculer: (v: Valeurs) => Resultat | string };
+
 
 const n = (v: Valeurs, cle: string) => lireNombre(v[cle] ?? '');
 const heure = (h: number) => `${Math.floor(h)} h${h % 1 ? String(Math.round((h % 1) * 60)).padStart(2, '0') : ''}`;
@@ -24,28 +33,50 @@ const heure = (h: number) => `${Math.floor(h)} h${h % 1 ? String(Math.round((h %
 /** Seuil d'ammoniac libre du pilote (repères du serveur, valeur de secours). */
 export const NH3_HAUT = 0.08;
 
+/** Valeur hors de la plage plausible d'un champ : message rouge, pas de calcul. */
+export function horsPlage(o: Outil, v: Valeurs): string | null {
+  for (const c of o.champs) {
+    const x = n(v, c.cle);
+    if (x === null) continue;
+    if (x < c.min || x > c.max) return `${c.libelle} : ${nombre(x, 2)}${c.unite ? ` ${c.unite}` : ''} n’est pas possible (entre ${nombre(c.min, 2)} et ${nombre(c.max, 2)}).`;
+  }
+  return null;
+}
+
+/** Résultat ou message, avec sa couleur ; vérifie d'abord les plages. */
+export function evaluer(o: Outil, v: Valeurs): Resultat | Manque {
+  const faute = horsPlage(o, v);
+  if (faute) return { message: faute, ton: 'danger' };
+  const r = o.calculer(v);
+  return typeof r === 'string' ? { message: r, ton: 'neutre' } : r;
+}
+
+/** pH sous lequel le floc et les bactéries nitrifiantes souffrent. */
+export const PH_BAS = 6.5;
+
 export const OUTILS: Outil[] = [
   {
     cle: 'nh3',
     titre: 'Ammoniac libre (NH₃)',
     resume: 'La part toxique du TAN selon le pH et la température.',
     champs: [
-      { cle: 'tan', libelle: 'TAN mesuré', unite: 'mg N/L', defaut: '' },
-      { cle: 'ph', libelle: 'pH', unite: '', defaut: '' },
-      { cle: 'temp', libelle: 'Température', unite: '°C', defaut: '28' },
+      { cle: 'tan', libelle: 'TAN mesuré', unite: 'mg N/L', defaut: '', min: 0, max: 50 },
+      { cle: 'ph', libelle: 'pH', unite: '', defaut: '', min: 4, max: 11 },
+      { cle: 'temp', libelle: 'Température', unite: '°C', defaut: '28', min: 5, max: 40 },
     ],
     calculer(v) {
       const tan = n(v, 'tan'), ph = n(v, 'ph'), t = n(v, 'temp');
       if (tan === null || ph === null || t === null) return 'Entrez le TAN, le pH et la température.';
-      if (ph < 4 || ph > 11) return 'Le pH doit être entre 4 et 11.';
       const x = nh3Libre(tan, ph, t);
-      const haut = x > NH3_HAUT;
+      const danger = x > 2 * NH3_HAUT, haut = x > NH3_HAUT, acide = ph < PH_BAS;
       return {
         chiffre: nombre(x, 3), unite: 'mg N/L',
-        phrase: haut ? `Au-dessus du seuil de ${nombre(NH3_HAUT, 2)} : réduisez la ration et vérifiez le carbone.` : `Sous le seuil de ${nombre(NH3_HAUT, 2)} mg N/L.`,
-        ton: haut ? 'attention' : 'ok',
-        lignes: [['Part libre', `${nombre(tan > 0 ? (x / tan) * 100 : 0, 1)} % du TAN`]],
-        source: 'Équilibre NH₄⁺/NH₃ (Emerson et al., 1975), formule du serveur (terrain.nh3_libre).',
+        phrase: danger ? 'Danger : arrêtez le repas et changez une partie de l’eau.'
+          : haut ? 'Au-dessus du seuil : réduisez la ration et vérifiez le carbone.'
+          : acide ? 'Ammoniac faible, mais pH trop bas : ajoutez de la chaux ou du bicarbonate.'
+          : 'Sous le seuil : pas de danger.',
+        ton: danger ? 'danger' : haut || acide ? 'attention' : 'ok',
+        lignes: [['Seuil', `${nombre(NH3_HAUT, 2)} mg N/L`], ['Part libre', `${nombre(tan > 0 ? (x / tan) * 100 : 0, 1)} % du TAN`]],
       };
     },
   },
@@ -54,65 +85,61 @@ export const OUTILS: Outil[] = [
     titre: 'Ration du jour',
     resume: 'Aliment à donner selon le nombre et le poids des poissons.',
     champs: [
-      { cle: 'nombre', libelle: 'Poissons dans le bassin', unite: '', defaut: '' },
-      { cle: 'poids', libelle: 'Poids moyen', unite: 'g', defaut: '' },
-      { cle: 'part', libelle: 'Part de la table', unite: '%', defaut: '100', aide: 'Moins de 100 % par temps froid ou eau chargée.' },
+      { cle: 'nombre', libelle: 'Poissons dans le bassin', unite: '', defaut: '', min: 1, max: 1_000_000 },
+      { cle: 'poids', libelle: 'Poids moyen', unite: 'g', defaut: '', min: 0.1, max: 3000 },
+      { cle: 'part', libelle: 'Part de la table', unite: '%', defaut: '100', min: 0, max: 150 },
     ],
     choix: { cle: 'repas', libelle: 'Repas par jour', defaut: '3', options: ['2', '3', '4', '5'].map((r) => ({ valeur: r, libelle: r })) },
     calculer(v) {
       const nb = n(v, 'nombre'), w = n(v, 'poids'), part = n(v, 'part') ?? 100;
       if (nb === null || w === null) return 'Entrez le nombre de poissons et leur poids moyen.';
-      if (w <= 0 || nb <= 0) return 'Le nombre et le poids doivent être positifs.';
       const r = ration(nb, w, Number(v.repas ?? '3'), part / 100);
       return {
         chiffre: nombre(r.ration_kg, 2), unite: 'kg / jour',
-        phrase: `${r.heures.length} repas de ${nombre(r.par_repas_kg, 2)} kg, à ${r.heures.map(heure).join(', ')}.`,
-        ton: 'neutre',
-        lignes: [['Biomasse', `${nombre(r.biomasse_kg, 1)} kg`], ['Taux de la table', `${nombre(r.taux_pct, 2)} % par jour`]],
-        source: 'Table de ration du modèle BFTSim (fish._RATE_TABLE) ; le plan du bassin l’ajuste chaque jour.',
+        phrase: r.heures.map(heure).join(' · '),
+        ton: 'info',
+        lignes: [['Par repas', `${nombre(r.par_repas_kg, 2)} kg`], ['Biomasse', `${nombre(r.biomasse_kg, 1)} kg`], ['Taux', `${nombre(r.taux_pct, 2)} % par jour`]],
       };
     },
   },
   {
     cle: 'carbone',
-    titre: 'Carbone (mélasse…)',
-    resume: 'Dose du jour pour que le floc capte l’ammonium rejeté.',
+    titre: 'Carbone',
+    resume: 'Quantité de mélasse, farine ou son à verser aujourd’hui.',
     champs: [
-      { cle: 'aliment', libelle: 'Aliment donné aujourd’hui', unite: 'kg', defaut: '' },
-      { cle: 'proteine', libelle: 'Protéine de l’aliment', unite: '%', defaut: '30' },
-      { cle: 'o2', libelle: 'O₂ mesuré (facultatif)', unite: 'mg/L', defaut: '', facultatif: true, aide: 'Sous 3 mg/L, la dose baisse ; sous 2,5 mg/L, pas de carbone.' },
+      { cle: 'aliment', libelle: 'Aliment donné aujourd’hui', unite: 'kg', defaut: '', min: 0, max: 5000 },
+      { cle: 'proteine', libelle: 'Protéine de l’aliment', unite: '%', defaut: '30', min: 10, max: 60 },
+      { cle: 'o2', libelle: 'O₂ mesuré (facultatif)', unite: 'mg/L', defaut: '', facultatif: true, min: 0, max: 20 },
     ],
     choix: {
-      cle: 'source', libelle: 'Produit', defaut: 'molasses',
+      cle: 'source', libelle: 'Carbone', defaut: 'molasses', enHaut: true,
       options: (Object.keys(SOURCES_CARBONE) as SourceCarbone[]).map((k) => ({ valeur: k, libelle: SOURCES_CARBONE[k].libelle })),
     },
     calculer(v) {
       const a = n(v, 'aliment'), p = n(v, 'proteine'), o2 = n(v, 'o2');
       if (a === null || p === null) return 'Entrez l’aliment donné et sa protéine.';
-      if (p > 60) return 'La protéine dépasse rarement 60 %.';
       const source = (v.source in SOURCES_CARBONE ? v.source : 'molasses') as SourceCarbone;
       const r = carbone(a, p, source, o2);
       const reduit = r.part_o2 < 1;
       return {
         chiffre: nombre(r.produit_kg, 2), unite: 'kg',
         phrase: r.part_o2 === 0 ? 'Oxygène trop bas : pas de carbone aujourd’hui, aérez d’abord.'
-          : reduit ? `Dose réduite à ${nombre(r.part_o2 * 100, 0)} % à cause de l’oxygène bas.`
-          : `${SOURCES_CARBONE[source].libelle}, en une fois après le repas de midi.`,
-        ton: reduit ? 'attention' : 'neutre',
-        lignes: [['Azote rejeté (estimé)', `${nombre(r.n_rejete_kg, 3)} kg N`], ['DCO apportée par kg', `${nombre(r.dco_par_g, 2)} kg`]],
-        source: 'Avnimelech (1999) : moitié de l’azote rejetée ; ratio DCO/N et baisse avec l’O₂ du modèle BFTSim.',
+          : reduit ? `Dose réduite à ${nombre(r.part_o2 * 100, 0)} % : oxygène bas.`
+          : `${SOURCES_CARBONE[source].libelle}, après le repas de midi.`,
+        ton: r.part_o2 === 0 ? 'danger' : reduit ? 'attention' : 'info',
+        lignes: [],
       };
     },
   },
   {
     cle: 'sel',
     titre: 'Sel (NaCl)',
-    resume: 'Contre le nitrite, ou pour une salinité visée.',
+    resume: 'Sel à ajouter selon le nitrite ou la salinité visée.',
     champs: [
-      { cle: 'volume', libelle: 'Volume d’eau', unite: 'm³', defaut: '' },
-      { cle: 'no2', libelle: 'Nitrite mesuré', unite: 'mg N/L', defaut: '', facultatif: true },
-      { cle: 'salinite', libelle: 'Salinité actuelle', unite: 'g/L', defaut: '0' },
-      { cle: 'visee', libelle: 'Salinité visée (facultatif)', unite: 'g/L', defaut: '', facultatif: true },
+      { cle: 'volume', libelle: 'Volume d’eau', unite: 'm³', defaut: '', min: 0.1, max: 10000, volumeBassin: true },
+      { cle: 'no2', libelle: 'Nitrite mesuré', unite: 'mg N/L', defaut: '', facultatif: true, min: 0, max: 50 },
+      { cle: 'salinite', libelle: 'Salinité actuelle', unite: 'g/L', defaut: '0', min: 0, max: 40 },
+      { cle: 'visee', libelle: 'Salinité visée (facultatif)', unite: 'g/L', defaut: '', facultatif: true, min: 0, max: 40 },
     ],
     calculer(v) {
       const vol = n(v, 'volume'), no2 = n(v, 'no2'), sal = n(v, 'salinite') ?? 0, visee = n(v, 'visee');
@@ -120,31 +147,29 @@ export const OUTILS: Outil[] = [
       if (visee !== null) {
         const kg = selSalinite(vol, sal, visee);
         return {
-          chiffre: nombre(kg, 1), unite: 'kg', ton: 'neutre',
+          chiffre: nombre(kg, 1), unite: 'kg', ton: kg > 0 ? 'info' : 'ok',
           phrase: kg > 0 ? 'Dissoudre dans un seau d’eau du bassin, verser en plusieurs fois.' : 'La salinité est déjà au niveau visé.',
-          lignes: [['Écart', `${nombre(Math.max(0, visee - sal), 2)} g/L`]],
-          source: '1 g/L = 1 kg par m³.',
+          lignes: [],
         };
       }
       if (no2 === null) return 'Entrez le nitrite mesuré, ou une salinité visée.';
       const r = selNitrite(vol, no2, sal);
       return {
         chiffre: nombre(r.sel_kg, 1), unite: 'kg',
-        phrase: r.sel_kg > 0 ? `Pour tenir le chlorure à ${nombre(r.ratio, 0)} fois le nitrite.` : 'Le chlorure de l’eau protège déjà les poissons.',
+        phrase: r.sel_kg > 0 ? 'Dissoudre dans un seau d’eau du bassin, verser en plusieurs fois.' : 'Pas besoin de sel.',
         ton: r.sel_kg > 0 ? 'attention' : 'ok',
-        lignes: [['Chlorure visé', `${nombre(r.cl_vise_mg_l, 1)} mg/L`], ['Chlorure estimé', `${nombre(r.cl_mg_l, 0)} mg/L`]],
-        source: 'Salage du modèle BFTSim : Cl⁻/NO₂ ≥ 6 (pilote) ; chlorure ≈ 55 % de la salinité.',
+        lignes: [],
       };
     },
   },
   {
     cle: 'mes',
     titre: 'MES et purge',
-    resume: 'Cône Imhoff ou MES : faut-il purger, et combien ?',
+    resume: 'Faut-il purger, et combien ?',
     champs: [
-      { cle: 'volume', libelle: 'Volume d’eau', unite: 'm³', defaut: '' },
-      { cle: 'imhoff', libelle: 'Cône Imhoff (15 min)', unite: 'mL/L', defaut: '', facultatif: true },
-      { cle: 'mes', libelle: 'MES mesurées (facultatif)', unite: 'mg/L', defaut: '', facultatif: true },
+      { cle: 'volume', libelle: 'Volume d’eau', unite: 'm³', defaut: '', min: 0.1, max: 10000, volumeBassin: true },
+      { cle: 'imhoff', libelle: 'Cône Imhoff (15 min)', unite: 'mL/L', defaut: '', facultatif: true, min: 0, max: 1000 },
+      { cle: 'mes', libelle: 'MES mesurées (facultatif)', unite: 'mg/L', defaut: '', facultatif: true, min: 0, max: 5000 },
     ],
     calculer(v) {
       const vol = n(v, 'volume'), im = n(v, 'imhoff'), mes = n(v, 'mes');
@@ -153,12 +178,11 @@ export const OUTILS: Outil[] = [
       const r = purge(vol, mes, im);
       return {
         chiffre: r.purger ? (r.volume_m3 > 0 ? nombre(r.volume_m3, 1) : 'Oui') : 'Non', unite: r.purger && r.volume_m3 > 0 ? 'm³ à purger' : '',
-        phrase: !r.purger ? `Floc dans la plage : pas de purge (MES ≤ ${MES_CIBLE} mg/L, Imhoff ≤ ${IMHOFF_HAUT} mL/L).`
-          : r.raison === 'mes' ? 'Purger le décanteur aujourd’hui, puis refaire le cône demain.'
-          : `Cône au-dessus de ${IMHOFF_HAUT} mL/L : purger le décanteur un peu chaque jour ; mesurez les MES pour un volume.`,
+        phrase: !r.purger ? 'Pas de purge aujourd’hui.'
+          : r.raison === 'mes' ? 'Purger le décanteur aujourd’hui.'
+          : 'Purger le décanteur un peu chaque jour.',
         ton: r.purger ? 'attention' : 'ok',
-        lignes: mes !== null ? [['Cible de MES', `${MES_CIBLE} mg/L`]] : [],
-        source: 'Bilan de purge du modèle BFTSim (floc décanté ×4,5) ; seuils prudents de terrain.',
+        lignes: [],
       };
     },
   },

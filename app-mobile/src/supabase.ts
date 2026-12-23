@@ -102,6 +102,10 @@ export type Profil = {
   position_lat: number | null;
   position_lng: number | null;
   position_le: string | null;
+  /** Migration du 24/12 : absents tant qu'elle n'est pas appliquée. */
+  prenom?: string | null;
+  naissance?: string | null;
+  qualification?: string | null;
   /** Rôle (migration de l'étape 3) ; absent tant qu'elle n'est pas appliquée. */
   role?: Role;
 };
@@ -151,7 +155,7 @@ export async function lireProfil(): Promise<Profil | null> {
   return data as Profil | null;
 }
 
-export async function modifierProfil(champs: Partial<Pick<Profil, 'nom' | 'photo_chemin' | 'position_lat' | 'position_lng' | 'position_le'>>): Promise<void> {
+export async function modifierProfil(champs: Partial<Pick<Profil, 'nom' | 'prenom' | 'naissance' | 'qualification' | 'photo_chemin' | 'position_lat' | 'position_lng' | 'position_le'>>): Promise<void> {
   const u = await moiGoogle();
   if (!u) throw new Error('session expirée');
   const { error } = await sb().from('profils').update(champs).eq('id', u.id);

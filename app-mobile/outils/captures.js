@@ -17,7 +17,7 @@ const ECRANS = [
   ['115-a-propos', '/a-propos', true, 1400],
   ['116-bassin-fin', '/bassin/F1-BASSIN-NORD', true, 1100, '#fin-de-page'],
   ['117-bassin-archiver', '/bassin/F1-BASSIN-NORD', true, 800, 'Fin du cycle : archiver ce bassin'],
-  ['110-soleil-profil', '/profil', true, 1500, '#soleil'],
+  ['110-soleil-reglages', '/reglages', true, 1200, '#soleil'],
   ['111-police-200-journee', '/', true, 1600, '#police-200'],
   ['112-police-200-connexion', '/connexion', false, 1400, '#police-200'],
   ['113-police-200-bassin', '/bassin/F1-BASSIN-NORD', true, 2000, '#police-200'],
@@ -27,7 +27,7 @@ const ECRANS = [
   ['03-journee', '/', true],
   ['03b-bassins', '/bassins', true],
   ['03c-outils', '/outils', true],
-  ['03d-profil-code', '/profil', true],
+  ['03d-profil-code', '/profil', true, 1300],
   ['03e-projets', '/', true, 800, null, 'chercheur'],
   ['03f-donnees', '/donnees', true, 800, null, 'chercheur'],
   ['03g-simulations', '/simulations', true, 800, null, 'chercheur'],
@@ -91,7 +91,8 @@ const ECRANS = [
   ['56-rappels-repas-coupes', '/rappels', true, 2000, '#rappels-coupes'],
   ['57-plus-tard-rappel', '/', true, 800, '#plus-tard'],
   ['58-chute-floc', '/bassin/F1-BASSIN-NORD?j=24', true, 800, '#chute-floc'],
-  ['59-profil-rappels', '/profil', true],
+  ['59-reglages', '/reglages', true, 1200],
+  ['59b-notifications', '/notifications', true, 1200],
   // Étape 11 : synchro (F09–F12).
   ['60-journee-locale', '/', true, 800, '#journee-locale'],
   ['61-bandeau-voir', '/bassin/F1-BASSIN-NORD', true, 800, '#attente-bandeau'],
@@ -129,11 +130,6 @@ const ECRANS = [
   ['95-outil-carbone', '/outil/carbone', true, 900, '#outil-carbone'],
   ['96-outil-sel', '/outil/sel', true, 900, '#outil-sel'],
   ['97-outil-mes', '/outil/mes', true, 900, '#outil-mes'],
-  ['98-mission', '/academie/o2-matin', true, 900, '#mission-etape'],
-  ['99-mission-retour', '/academie/o2-matin', true, 900, '#mission-retour'],
-  ['100-mission-debrief', '/academie/o2-matin', true, 900, '#mission-debrief'],
-  ['101-mission-quiz', '/academie/o2-matin', true, 900, '#mission-quiz'],
-  ['102-outils-progression', '/academie/o2-matin', true, 1200, '#outils-progression'],
 ];
 
 // Faux Supabase des captures de recherche (adresse réglée par banc.sh si CAPTURES_SUPABASE=1).
@@ -216,17 +212,6 @@ async function remplir(page, champs) {
   for (const [k, v] of Object.entries(champs)) await page.getByTestId(`outil-${k}`).fill(v);
   await attendre(page, 400);
 }
-// Joue la mission en prenant à chaque étape le premier choix non retenu par le pilote quand il existe.
-async function jouerMission(page) {
-  await page.getByTestId('mission-commencer').click(); await attendre(page, 300);
-  for (let i = 0; i < 6; i++) {
-    const choix = page.locator('[data-testid^="mission-choix-"]');
-    if (!(await choix.count())) break;
-    await choix.nth(i % 2 === 0 ? 1 : 0).click(); await attendre(page, 250);
-    await page.getByTestId('mission-suite').click(); await attendre(page, 300);
-  }
-  await attendre(page, 400);
-}
 async function saisir(page) {
   await page.locator('[data-testid^="mesure-"]').first().fill('6');
   await page.getByTestId('jour-enregistrer').click();
@@ -306,24 +291,6 @@ const SCENARIOS = {
   'outil-carbone': async (page) => { await remplir(page, { aliment: '6', o2: '4,5' }); },
   'outil-sel': async (page) => { await remplir(page, { volume: '30', no2: '3' }); },
   'outil-mes': async (page) => { await remplir(page, { volume: '30', mes: '800', imhoff: '55' }); },
-  'mission-etape': async (page) => { await page.getByTestId('mission-commencer').click(); await attendre(page, 400); },
-  'mission-retour': async (page) => {
-    await page.getByTestId('mission-commencer').click(); await attendre(page, 300);
-    await page.getByTestId('mission-choix-nourrir').click(); await attendre(page, 400);
-  },
-  'mission-debrief': async (page) => { await jouerMission(page); },
-  'mission-quiz': async (page) => {
-    await jouerMission(page);
-    await page.getByTestId('mission-quiz').click(); await attendre(page, 300);
-    for (let i = 0; i < 5; i++) await page.getByTestId(`quiz-${i}-${i % 2}`).click();
-    await page.getByTestId('quiz-valider').click(); await attendre(page, 500);
-  },
-  'outils-progression': async (page) => {
-    await SCENARIOS['mission-quiz'](page);
-    await page.getByTestId('quiz-fin').click(); await attendre(page, 800);
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await page.getByTestId('academie-badges').scrollIntoViewIfNeeded(); await attendre(page, 300);
-  },
   'essai-analyser': async (page) => { await page.getByTestId('essai-analyser').click(); await attendre(page, 1500); },
   // Mode avion : la saisie entre au journal, le bandeau compte 1 saisie en attente.
   'hors-ligne': async (page, ctx) => { await ctx.setOffline(true); await saisir(page); },

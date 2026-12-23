@@ -30,7 +30,7 @@ export const HEURES_REPAS: Record<number, number[]> = {
 export type SourceCarbone = 'molasses' | 'wheat_flour' | 'wheat_bran' | 'rice_bran';
 /** DCO par gramme de produit (biology.CARBON_SOURCES). */
 export const SOURCES_CARBONE: Record<SourceCarbone, { libelle: string; dco: number }> = {
-  molasses: { libelle: 'Mélasse de canne', dco: 0.7 },
+  molasses: { libelle: 'Mélasse', dco: 0.7 },
   wheat_flour: { libelle: 'Farine de blé', dco: 1.05 },
   wheat_bran: { libelle: 'Son de blé', dco: 0.95 },
   rice_bran: { libelle: 'Son de riz', dco: 1.15 },

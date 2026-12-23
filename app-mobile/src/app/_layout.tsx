@@ -59,6 +59,8 @@ function Pile() {
           <Stack.Screen name="bassin/[id]/resultat" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="nouveau" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="rappels" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="reglages" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="notifications" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="attente" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="partage" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="projet/nouveau" options={{ animation: 'slide_from_bottom' }} />
@@ -69,7 +71,6 @@ function Pile() {
           <Stack.Screen name="strategie" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="references" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="outil/[cle]" options={{ animation: 'slide_from_right' }} />
-          <Stack.Screen name="academie/[id]" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="essai/nouveau" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="essai/[id]" options={{ animation: 'slide_from_right' }} />
         </Stack.Protected>

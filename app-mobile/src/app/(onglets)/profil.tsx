@@ -1,33 +1,36 @@
-/* Onglet Profil. Connexion par code : ferme, serveur et sortie. Compte Google : profil et ferme : nom, téléphone vérifié, photo, position détectée, emplacement de
- * la ferme sur la carte et photos de la ferme. Tout est gardé dans Supabase. */
+/* Onglet Profil : la fiche de la personne (nom, prénom, date de naissance, qualification, photo
+ * facultative). En haut, la cloche (notifications) et la roue dentée (réglages).
+ * Connexion par code : fiche gardée sur le téléphone. Compte Google : fiche dans Supabase, plus le
+ * téléphone vérifié, le rôle, la position et la ferme sur la carte. */
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 
+import { ecrireFichePerso, lireFichePerso, petitePhoto } from '@/fichePerso';
 import { messageErreur } from '@/lib/erreurs';
+import { initiale, lireNaissance, naissanceLisible, QUALIFICATIONS, type FichePerso } from '@/lib/fichePerso';
 import { lireNombre } from '@/lib/format';
 import { espaceDuRole } from '@/lib/navigation';
 import { numeroLisible } from '@/lib/telephone';
-import { adresse as adresseServeur, Moi } from '@/api';
-import { useLecture } from '@/lecture';
 import { adresseDe, fx, usePositionAuto } from '@/position';
 import { compresser } from '@/photos';
 import { useSession } from '@/session';
-import { reglerSoleil, useSoleil } from '@/soleil';
 import {
   adressesPhotos, avecDelai, envoyerPhoto, FermeInfo, lireFerme, lireProfil, modifierFerme, modifierProfil,
   moiGoogle, photosDeFerme, Profil, Role, ROLES, supprimerPhoto,
 } from '@/supabase';
 import { texte } from '@/theme';
-import { Button, Card, Chargement, Choix, Confirmer, Discret, Field, Info, Interrupteur, Section, StatusChip, T, Toast, Urgence, Vigilance } from '@/ui/composants';
+import { Button, Card, Chargement, Choix, Discret, Field, Section, StatusChip, T, Toast, Urgence, Vigilance } from '@/ui/composants';
 import { Carte, Point } from '@/ui/carte';
+import { BoutonReglages, Cloche } from '@/ui/cloche';
 import { Ecran } from '@/ui/ecran';
 import { CartePosition } from '@/ui/position';
-import { ConfirmerSortie } from '@/ui/sortie';
 import * as I from '@/ui/icones';
+import { Puce } from '@/ui/puce';
 import { useCouleurs } from '@/ui/theme';
+import { useToast } from '@/ui/toast';
 
 type Retour = { genre: 'ok' | 'erreur'; texte: string } | null;
 
@@ -43,20 +46,66 @@ async function choisirImage(source: 'camera' | 'galerie'): Promise<ImagePicker.I
   return r.canceled ? null : (r.assets[0] ?? null);
 }
 
-/** U07, V05 : version, limites du plan, export des données, erreurs récentes. */
-function APropos() {
+/** Fiche commune aux deux connexions : photo facultative et quatre champs (clé = fiche, pour repartir des valeurs enregistrées). */
+function FicheEditable({ fiche, photo, sousTitre, droite, occupe, onPhoto, onRetirerPhoto, onEnregistrer }: {
+  fiche: FichePerso; photo: string | null; sousTitre?: string; droite?: React.ReactNode; occupe: string | null;
+  onPhoto: (source: 'camera' | 'galerie') => void; onRetirerPhoto?: () => void; onEnregistrer: (f: FichePerso, naissanceIso: string | null) => void;
+}) {
   const c = useCouleurs();
-  return <Button testID="profil-apropos" genre="secondaire" titre="À propos, mes données" icone={<I.Livre couleur={c.onSurface} taille={18} />} onPress={() => router.push('/a-propos')} />;
+  const [f, setF] = useState(fiche);
+  const [faute, setFaute] = useState<string | null>(null);
+  const maj = (k: keyof FichePerso, v: string) => setF((x) => ({ ...x, [k]: v }));
+  const enregistrer = () => {
+    const n = lireNaissance(f.naissance);
+    if ('erreur' in n) { setFaute(n.erreur); return; }
+    setFaute(null);
+    onEnregistrer({ ...f, nom: f.nom.trim(), prenom: f.prenom.trim(), qualification: f.qualification.trim() }, n.iso);
+  };
+  const complet = [f.prenom, f.nom].filter(Boolean).join(' ');
+  return (
+    <>
+      <Card style={{ alignItems: 'center', gap: 12, paddingVertical: 20 }}>
+        <View style={{ width: 104, height: 104, borderRadius: 52, overflow: 'hidden', backgroundColor: c.secondaryContainer, alignItems: 'center', justifyContent: 'center' }}>
+          {photo ? (
+            <Image source={{ uri: photo }} style={{ width: 104, height: 104 }} contentFit="cover" accessibilityLabel="Votre photo de profil" />
+          ) : (
+            <Text style={[texte.headlineMd, { color: c.secondary, fontSize: 40, lineHeight: 48 }]}>{initiale(f)}</Text>
+          )}
+        </View>
+        <T style={[texte.titleMd, { textAlign: 'center' }]}>{complet || 'Votre nom'}</T>
+        {f.qualification || sousTitre ? <Discret>{[f.qualification, sousTitre].filter(Boolean).join(' · ')}</Discret> : null}
+        {droite}
+        <View style={{ flexDirection: 'row', gap: 8, alignSelf: 'stretch' }}>
+          <Button style={{ flex: 1 }} genre="secondaire" titre="Photo" icone={<I.Appareil couleur={c.onSurface} taille={18} />} onPress={() => onPhoto('camera')} chargement={occupe === 'avatar'} />
+          <Button style={{ flex: 1 }} genre="secondaire" titre="Galerie" onPress={() => onPhoto('galerie')} desactive={occupe === 'avatar'} />
+        </View>
+        {photo && onRetirerPhoto ? <Button genre="tertiaire" titre="Retirer la photo" onPress={onRetirerPhoto} /> : null}
+      </Card>
+
+      <Section>Mes informations</Section>
+      <Card style={{ gap: 16 }}>
+        <Field testID="profil-prenom" libelle="Prénom" value={f.prenom} onChangeText={(t) => maj('prenom', t)} maxLength={80} autoComplete="given-name" />
+        <Field testID="profil-nom" libelle="Nom" value={f.nom} onChangeText={(t) => maj('nom', t)} maxLength={80} autoComplete="family-name" />
+        <Field testID="profil-naissance" libelle="Date de naissance" aide="jour/mois/année, ex. 07/03/1990" value={f.naissance} onChangeText={(t) => maj('naissance', t)} maxLength={10} keyboardType="numbers-and-punctuation" erreur={faute ?? undefined} />
+        <View style={{ gap: 8 }}>
+          <Field testID="profil-qualification" libelle="Qualification" value={f.qualification} onChangeText={(t) => maj('qualification', t)} maxLength={120} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {QUALIFICATIONS.map((q) => <Puce key={q} titre={q} seule choisie={f.qualification === q} onPress={() => maj('qualification', q)} />)}
+          </View>
+        </View>
+      </Card>
+      <Button testID="profil-enregistrer" titre="Enregistrer" icone={<I.Coche couleur={c.onAccent} taille={18} />} onPress={enregistrer} chargement={occupe === 'profil'} />
+    </>
+  );
 }
 
-/** P05 : contraste renforcé pour lire dehors en plein soleil. */
-function PleinSoleil() {
-  const soleil = useSoleil();
+function EnTete() {
+  const { role } = useSession();
   return (
-    <Card style={{ gap: 6 }}>
-      <Interrupteur libelle="Mode plein soleil" valeur={soleil} onChange={(v) => void reglerSoleil(v)} />
-      <Discret>Fond blanc, textes noirs et traits plus épais de couleur : plus lisible dehors, en pleine lumière.</Discret>
-    </Card>
+    <View style={{ flexDirection: 'row', gap: 8 }}>
+      {espaceDuRole(role) !== 'chercheur' ? <Cloche /> : null}
+      <BoutonReglages />
+    </View>
   );
 }
 
@@ -65,66 +114,58 @@ export default function ProfilEcran() {
   return cfg?.google ? <ProfilGoogle /> : <ProfilCode />;
 }
 
-/** Connexion par code d'accès : pas de compte, donc pas de profil ; la ferme vient du serveur. */
+/** Connexion par code d'accès : pas de compte, la fiche reste sur ce téléphone. */
 function ProfilCode() {
-  const c = useCouleurs();
-  const { cfg, compteJournal, deconnecter } = useSession();
-  const moi = useLecture<Moi>('/moi').donnees;
-  const attente = compteJournal.attente + compteJournal.refus;
-  const [sortie, setSortie] = useState(false);
-  if (!cfg) return null;
+  const toast = useToast();
+  const [fiche, setFiche] = useState<FichePerso | null>(null);
+  const [occupe, setOccupe] = useState<string | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+  useEffect(() => { void lireFichePerso().then(setFiche); }, []);
+  const garder = async (f: FichePerso, message: string) => {
+    await ecrireFichePerso(f);
+    setFiche(f);
+    toast(message);
+  };
+  const photo = async (source: 'camera' | 'galerie') => {
+    if (!fiche) return;
+    setErreur(null);
+    setOccupe('avatar');
+    try {
+      const img = await choisirImage(source);
+      if (img) await garder({ ...fiche, photo: await petitePhoto(img.uri) }, 'Photo changée.');
+    } catch (e) {
+      setErreur(messageErreur(e));
+    } finally {
+      setOccupe(null);
+    }
+  };
   return (
-    <Ecran titre="Profil">
-      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.secondaryContainer, alignItems: 'center', justifyContent: 'center' }}>
-          <I.Cle couleur={c.secondary} taille={26} />
-        </View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <T style={texte.titleMd}>{moi?.ferme ?? 'Ma ferme'}</T>
-          <Discret>Connecté avec un code d’accès</Discret>
-        </View>
-        <StatusChip etat="stable">{ROLES.eleveur}</StatusChip>
-      </Card>
-      <Card style={{ gap: 6 }}>
-        <Discret>Serveur</Discret>
-        <Text style={[texte.monoMd, { color: c.onSurface }]} selectable>{adresseServeur(cfg.serveur)}</Text>
-      </Card>
-      <Info>Pour une photo, un téléphone vérifié et la ferme sur la carte, connectez-vous avec Google puis reliez ce code.</Info>
-      <Section>Rappels</Section>
-      <Button testID="profil-rappels" genre="secondaire" titre="Rappels et notifications" icone={<I.Cloche couleur={c.onSurface} taille={18} />} onPress={() => router.push('/rappels')} />
-      <Section>Recherche</Section>
-      <Button testID="profil-partage" genre="secondaire" titre="Partage avec la recherche" icone={<I.Dossier couleur={c.onSurface} taille={18} />} onPress={() => router.push('/partage')} />
-      <Section>Affichage</Section>
-      <PleinSoleil />
-      <APropos />
-      <Section>Compte</Section>
-      <Button testID="profil-sortie" genre="secondaire" titre="Changer de code d’accès" icone={<I.Sortie couleur={c.onSurface} taille={18} />} onPress={() => setSortie(true)} />
-      <ConfirmerSortie
-        visible={sortie}
-        attente={attente}
-        google={false}
-        onAnnuler={() => setSortie(false)}
-        onConfirmer={async () => {
-          setSortie(false);
-          await deconnecter();
-        }}
-      />
+    <Ecran titre="Profil" droite={<EnTete />}>
+      {erreur ? <Urgence titre="Pas enregistré">{erreur}</Urgence> : null}
+      {!fiche ? <Chargement /> : (
+        <FicheEditable
+          key={JSON.stringify(fiche)}
+          fiche={{ ...fiche, naissance: naissanceLisible(fiche.naissance) || fiche.naissance }}
+          photo={fiche.photo}
+          occupe={occupe}
+          onPhoto={(s) => void photo(s)}
+          onRetirerPhoto={() => void garder({ ...fiche, photo: null }, 'Photo retirée.')}
+          onEnregistrer={(f, iso) => void garder({ ...f, naissance: iso ?? '', photo: fiche.photo }, 'Profil enregistré.')}
+        />
+      )}
     </Ecran>
   );
 }
 
 function ProfilGoogle() {
   const c = useCouleurs();
-  const { cfg, deconnecter, compteJournal, role, choisirRole, supprimerCompte } = useSession();
-  const attente = compteJournal.attente + compteJournal.refus;
-  const [dialogue, setDialogue] = useState<'sortie' | 'suppression' | null>(null);
+  const { cfg, role, choisirRole } = useSession();
   const [email, setEmail] = useState('');
   const [profil, setProfil] = useState<Profil | null>(null);
   const [ferme, setFerme] = useState<FermeInfo | null>(null);
   const [photos, setPhotos] = useState<string[]>([]);
   const [liens, setLiens] = useState<Record<string, string>>({});
   const [avatar, setAvatar] = useState<string | null>(null);
-  const [nom, setNom] = useState('');
   const [point, setPoint] = useState<Point | null>(null);
   const [adresse, setAdresse] = useState('');
   const [latTxt, setLatTxt] = useState('');
@@ -156,7 +197,6 @@ function ProfilGoogle() {
       const [u, pr, f] = await avecDelai(Promise.all([moiGoogle(), lireProfil(), lireFerme()]));
       setEmail(u?.email ?? '');
       setProfil(pr);
-      setNom(pr?.nom ?? '');
       setFerme(f);
       if (f) {
         // Ferme pas encore placée : on garde le repère posé par la position détectée.
@@ -210,10 +250,20 @@ function ProfilGoogle() {
       return 'Photo de profil changée.';
     });
 
-  const enregistrerProfil = () =>
+  const enregistrerProfil = (f: FichePerso, naissance: string | null) =>
     faire('profil', async () => {
-      await modifierProfil({ nom: nom.trim() || null });
+      await modifierProfil({ nom: f.nom || null, prenom: f.prenom || null, naissance, qualification: f.qualification || null });
+      await charger();
       return 'Profil enregistré.';
+    });
+
+  const retirerAvatar = () =>
+    faire('avatar', async () => {
+      const ancienne = profil?.photo_chemin;
+      await modifierProfil({ photo_chemin: null });
+      if (ancienne) await supprimerPhoto('avatars', ancienne).catch(() => undefined);
+      await charger();
+      return 'Photo retirée.';
     });
 
 
@@ -253,54 +303,44 @@ function ProfilGoogle() {
       return 'Photo retirée.';
     });
 
-  const initiale = (nom || email || '?').trim().charAt(0).toUpperCase();
+  const fiche: FichePerso = {
+    nom: profil?.nom ?? '', prenom: profil?.prenom ?? '', naissance: naissanceLisible(profil?.naissance),
+    qualification: profil?.qualification ?? '', photo: null,
+  };
 
   return (
-    <Ecran titre="Profil et ferme">
+    <Ecran titre="Profil" droite={<EnTete />}>
       {erreur ? <Urgence titre="Chargement impossible">{erreur}</Urgence> : null}
       {retour ? retour.genre === 'ok' ? <Toast>{retour.texte}</Toast> : <Urgence titre="Pas enregistré">{retour.texte}</Urgence> : null}
       {!charge ? <Chargement /> : null}
 
       {charge && !erreur ? (
         <>
-          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-            <View style={{ width: 72, height: 72, borderRadius: 36, overflow: 'hidden', backgroundColor: c.secondaryContainer, alignItems: 'center', justifyContent: 'center' }}>
-              {avatar ? (
-                <Image source={{ uri: avatar }} style={{ width: 72, height: 72 }} contentFit="cover" accessibilityLabel="Votre photo de profil" />
-              ) : (
-                <Text style={[texte.headlineMd, { color: c.secondary }]}>{initiale}</Text>
-              )}
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <T style={texte.titleMd}>{nom || 'Sans nom'}</T>
-              <Discret>{email}</Discret>
-              <Discret>{ferme ? ferme.nom : 'Ferme non encore enregistrée dans Supabase'}</Discret>
-            </View>
-            <StatusChip etat="stable">{ROLES[role]}</StatusChip>
-          </Card>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button style={{ flex: 1 }} genre="secondaire" titre="Photographier" icone={<I.Appareil couleur={c.onSurface} taille={18} />} onPress={() => changerAvatar('camera')} chargement={occupe === 'avatar'} />
-            <Button style={{ flex: 1 }} genre="secondaire" titre="Galerie" onPress={() => changerAvatar('galerie')} desactive={occupe === 'avatar'} />
-          </View>
+          <FicheEditable
+            key={JSON.stringify(fiche)}
+            fiche={fiche}
+            photo={avatar}
+            sousTitre={email}
+            droite={<StatusChip etat="stable">{ROLES[role]}</StatusChip>}
+            occupe={occupe}
+            onPhoto={changerAvatar}
+            onRetirerPhoto={profil?.photo_chemin ? retirerAvatar : undefined}
+            onEnregistrer={enregistrerProfil}
+          />
 
-          <Section>Mes informations</Section>
-          <Card style={{ gap: 16 }}>
-            <Field libelle="Nom" value={nom} onChangeText={setNom} maxLength={80} autoComplete="name" />
-            <View style={{ gap: 6 }}>
-              <T style={texte.labelLg}>Téléphone</T>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Text style={[texte.monoInput, { color: c.onSurface, flex: 1 }]}>{numeroLisible(profil?.telephone)}</Text>
-                {profil?.telephone_verifie_le ? <StatusChip etat="stable">vérifié</StatusChip> : <StatusChip etat="vigilance">à vérifier</StatusChip>}
-              </View>
-              <Button
-                genre="tertiaire"
-                titre={profil?.telephone ? 'Changer de numéro' : 'Ajouter et vérifier mon numéro'}
-                onPress={() => router.push({ pathname: '/completer', params: { suite: 'retour' } })}
-                style={{ alignSelf: 'flex-start' }}
-              />
+          <Section>Téléphone</Section>
+          <Card style={{ gap: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Text style={[texte.monoInput, { color: c.onSurface, flex: 1 }]}>{numeroLisible(profil?.telephone)}</Text>
+              {profil?.telephone_verifie_le ? <StatusChip etat="stable">vérifié</StatusChip> : <StatusChip etat="vigilance">à vérifier</StatusChip>}
             </View>
+            <Button
+              genre="tertiaire"
+              titre={profil?.telephone ? 'Changer de numéro' : 'Ajouter et vérifier mon numéro'}
+              onPress={() => router.push({ pathname: '/completer', params: { suite: 'retour' } })}
+              style={{ alignSelf: 'flex-start' }}
+            />
           </Card>
-          <Button titre="Enregistrer le profil" onPress={enregistrerProfil} chargement={occupe === 'profil'} />
 
           <Section>Mon rôle</Section>
           <Card style={{ gap: 12 }}>
@@ -377,51 +417,8 @@ function ProfilGoogle() {
             </Vigilance>
           )}
 
-          {espaceDuRole(role) !== 'chercheur' ? (
-            <>
-              <Section>Rappels</Section>
-              <Button testID="profil-rappels" genre="secondaire" titre="Rappels et notifications" icone={<I.Cloche couleur={c.onSurface} taille={18} />} onPress={() => router.push('/rappels')} />
-              <Section>Recherche</Section>
-              <Button testID="profil-partage" genre="secondaire" titre="Partage avec la recherche" icone={<I.Dossier couleur={c.onSurface} taille={18} />} onPress={() => router.push('/partage')} />
-            </>
-          ) : null}
-          <Section>Affichage</Section>
-          <PleinSoleil />
-          <APropos />
-          <Section>Compte</Section>
-          <Button
-            testID="profil-sortie"
-            genre="secondaire"
-            titre="Se déconnecter"
-            icone={<I.Sortie couleur={c.onSurface} taille={18} />}
-            onPress={() => setDialogue('sortie')}
-          />
-          <Button testID="profil-supprimer" genre="tertiaire" titre="Supprimer mon compte" icone={<I.Poubelle couleur={c.secondary} taille={18} />} onPress={() => setDialogue('suppression')} />
         </>
       ) : null}
-      <ConfirmerSortie
-        visible={dialogue === 'sortie'}
-        attente={attente}
-        google
-        onAnnuler={() => setDialogue(null)}
-        onConfirmer={async () => {
-          setDialogue(null);
-          await deconnecter();
-        }}
-      />
-      <Confirmer
-        visible={dialogue === 'suppression'}
-        titre="Supprimer votre compte ?"
-        confirmer="Supprimer définitivement"
-        danger
-        chargement={occupe === 'suppression'}
-        testID="suppression"
-        onAnnuler={() => setDialogue(null)}
-        onConfirmer={() => faire('suppression', async () => {
-          await supprimerCompte();
-        }).finally(() => setDialogue(null))}>
-        {`Votre profil, votre téléphone, votre photo et votre lien avec la ferme seront effacés. Les bassins, les mesures et les photos de la ferme restent à la ferme.${attente ? ` ${attente} saisie(s) pas encore envoyée(s) seront perdues.` : ''} Cette action ne peut pas être annulée.`}
-      </Confirmer>
     </Ecran>
   );
 }

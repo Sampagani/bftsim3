@@ -198,3 +198,8 @@ Prochaine étape : 16.
             D12, E09, A08, Q01 (téléphone, comptes boutique, SMS, vrais éleveurs).
 Plan terminé (étapes 0 à 16). Reste : appliquer les migrations, essais sur téléphone.
 23/12 : connexion Google faite et confirmée par l'utilisateur (POINT_D_ANCRAGE §4 mis à jour).
+24/12 retours téléphone : plan suivi en direct (% + message + notification quand prêt) ; Profil = fiche
+            (nom, prénom, naissance, qualification, photo) + cloche (Notifications) + roue (Réglages) ;
+            cartes ferme/code et serveur retirées ; outils sans sources ni commentaires, limites de saisie,
+            couleurs selon le résultat, bouton « Effacer les valeurs », volume du bassin prérempli, boutons
+            de source de carbone ; Académie retirée. Migration 20261224090000_profil_eleveur à appliquer.
