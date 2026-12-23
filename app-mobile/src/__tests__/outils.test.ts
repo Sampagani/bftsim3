@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { evaluer, outil, OUTILS, valeursDeDepart, type Resultat } from '@/lib/outils';
+import { evaluer, NOTES_OUTILS, outil, OUTILS, valeursDeDepart, type Resultat } from '@/lib/outils';
 
 const calc = (cle: Parameters<typeof outil>[0], v: Record<string, string>) => {
   const o = outil(cle)!;
@@ -46,7 +46,6 @@ describe('calculatrices de l’onglet Outils', () => {
 
 describe('notes des outils (Références)', () => {
   it('chaque outil a une explication et une source', () => {
-    const { NOTES_OUTILS, OUTILS } = jest.requireActual<typeof import('@/lib/outils')>('@/lib/outils');
     for (const o of OUTILS) {
       expect(NOTES_OUTILS[o.cle].explications.length).toBeGreaterThan(0);
       expect(NOTES_OUTILS[o.cle].sources.length).toBeGreaterThan(0);
