@@ -1,8 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 
 import type { Journee } from '@/api';
-import { marqueTache, nouvelleSaisie } from '@/lib/journal';
-import { bilanMisEnAvant, construireMaJournee, misAJour, momentDeLHeure, texteProgression } from '@/lib/maJournee';
+import { aEnvoyer, corpsServeur, marqueTache, nouveauBilan, nouvelleSaisie, observationsBilan } from '@/lib/journal';
+import { bilanMisEnAvant, choixPlusTard, construireMaJournee, enRetard, heurePlusTard, libelleSuite, misAJour, momentDeLHeure, texteProgression } from '@/lib/maJournee';
 
 import j14 from './donnees/journee-j14.json';
 
@@ -102,5 +102,74 @@ describe('aides d’affichage (H03, H05, H08)', () => {
   it('progression complète', () => {
     expect(texteProgression(12, 12)).toBe('Les 12 tâches sont faites');
     expect(texteProgression(7, 12)).toBe('7 sur 12 faites');
+  });
+});
+
+describe('réponses aux tâches (J01–J05, J07, J10)', () => {
+  const at = (h: number, m = 0) => { const d = new Date(2026, 11, 22, h, m); return d; };
+
+  it('fait avec la quantité réelle, puis défait : rien n’est effacé, la dernière entrée décide', () => {
+    const journal = [
+      marqueTache('a', 'F1-NORD', 14, { tache: 'repas-08:00', etat: 'fait', quantite: 1.5, unite: 'kg', par: 'Karim' }, 1),
+    ];
+    let t = construireMaJournee([nord], journal).taches.find((x) => x.id === 'repas-08:00')!;
+    expect(t.etat).toBe('fait');
+    expect(t.quantite).toBe(1.2); // prévu par le plan
+    expect(libelleSuite(t)).toBe('Fait · 1,5 kg · Karim');
+    journal.push(marqueTache('b', 'F1-NORD', 14, { tache: 'repas-08:00', etat: 'defait' }, 2));
+    t = construireMaJournee([nord], journal).taches.find((x) => x.id === 'repas-08:00')!;
+    expect(t.etat).toBe('a_faire');
+    expect(t.faite).toBe(false);
+    expect(journal).toHaveLength(2);
+  });
+
+  it('annulée avec motif : sort du compte de la journée', () => {
+    const avant = construireMaJournee([nord], []);
+    const journal = [marqueTache('a', 'F1-NORD', 14, { tache: 'repas-08:00', etat: 'annule', motif: 'Pas d’aliment' }, 1)];
+    const r = construireMaJournee([nord], journal);
+    expect(r.total).toBe(avant.total - 1);
+    expect(libelleSuite(r.taches.find((x) => x.id === 'repas-08:00')!)).toBe('Annulée : Pas d’aliment');
+  });
+
+  it('plus tard : heure du rappel, retard une fois l’heure passée', () => {
+    expect(heurePlusTard('1h', at(9)) - at(9).getTime()).toBe(3600_000);
+    expect(new Date(heurePlusTard('soir', at(9))).getHours()).toBe(18);
+    expect(choixPlusTard(at(9)).map((c) => c.cle)).toEqual(['1h', '3h', 'soir']);
+    expect(choixPlusTard(at(17)).map((c) => c.cle)).toEqual(['1h', '3h']);
+    const journal = [marqueTache('a', 'F1-NORD', 14, { tache: 'repas-08:00', etat: 'plus_tard', jusqu_a: at(10).getTime() }, 1)];
+    const t = construireMaJournee([nord], journal).taches.find((x) => x.id === 'repas-08:00')!;
+    expect(t.etat).toBe('plus_tard');
+    expect(libelleSuite(t)).toBe('Plus tard, vers 10:00');
+    expect(enRetard(t, at(9, 30))).toBe(false);
+    expect(enRetard(t, at(10, 5))).toBe(true);
+  });
+
+  it('retard : plus d’une heure après l’heure du repas', () => {
+    const t = construireMaJournee([nord], []).taches.find((x) => x.id === 'repas-08:00')!;
+    expect(enRetard(t, at(8, 59))).toBe(false);
+    expect(enRetard(t, at(9, 1))).toBe(true);
+    expect(enRetard(construireMaJournee([nord], []).taches.find((x) => x.id === 'pesee')!, at(23))).toBe(false);
+  });
+
+  it('pourquoi : repris de la tâche du serveur (J07)', () => {
+    const avecPourquoi = { ...nord, journee: { ...jour, taches: [{ id: 'repas-08:00', moment: 'matin', heure: '08:00', type: 'repas', titre: 'Repas', quantite: 1.2, unite: 'kg', pourquoi: 'Ration du plan.', cles: [] }] } } as typeof nord;
+    const t = construireMaJournee([avecPourquoi], []).taches.find((x) => x.id === 'repas-08:00')!;
+    expect(t.pourquoi).toBe('Ration du plan.');
+  });
+});
+
+describe('journal : tâches, bilans et messages partent au serveur', () => {
+  it('chaque action de tâche est à envoyer, la forme de l’étape 6 devient un état', () => {
+    const ancien = marqueTache('a', 'F1-NORD', 14, { tache: 'repas-08:00', fait: true }, 1);
+    const nouveau = marqueTache('b', 'F1-NORD', 14, { tache: 'repas-08:00', etat: 'defait' }, 2);
+    expect(aEnvoyer([ancien, nouveau]).map((e) => e.uuid)).toEqual(['a', 'b']);
+    expect(corpsServeur(ancien)).toEqual({ tache: 'repas-08:00', etat: 'fait' });
+  });
+
+  it('bilan : observations en une phrase', () => {
+    const corps = { morts: 2, comportement: ['calmes', 'mangent bien'], eau: 'marron', note: 'RAS' };
+    expect(observationsBilan(corps)).toBe('Comportement : calmes, mangent bien. Eau : marron. RAS');
+    const e = nouveauBilan('c', 'F1-NORD', 14, corps, 3);
+    expect(corpsServeur(e)).toMatchObject({ morts: 2, observations: 'Comportement : calmes, mangent bien. Eau : marron. RAS' });
   });
 });

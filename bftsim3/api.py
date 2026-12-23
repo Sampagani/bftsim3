@@ -320,6 +320,18 @@ def envoyer_journal(lot: LotJournal, a: dict[str, Any] = Depends(acces)) -> dict
     return res
 
 
+@app.get("/api/bassins/{bassin}/journal", response_model=list[M.EntreeRecue], **_TEL_QUEL)
+def historique(bassin: str, type: str | None = None, jour: int | None = None,
+               a: dict[str, Any] = Depends(acces)) -> list[dict[str, Any]]:
+    """Historique du bassin (J08) : entrées reçues des téléphones, les plus récentes d'abord."""
+    _bassin(bassin, a)
+    if type is not None and type not in journal_mobile.TYPES:
+        raise HTTPException(422, "type : mesure, tache, bilan ou message")
+    es = journal_mobile.entrees(bassin, type_=type, ferme_id=int(a["ferme_id"]), jour=jour)
+    return [{k: e[k] for k in ("uuid", "type", "bassin", "jour", "corps", "par", "recu_le")}
+            for e in reversed(es)][:500]
+
+
 @app.get("/api/aujourdhui", response_model=M.DateServeur, **_TEL_QUEL)
 def date_serveur() -> dict[str, str]:
     return {"date": date.today().isoformat()}

@@ -4,7 +4,7 @@
  * rappel du plan. Il ne fait que les ranger (moment, bassin) et dire lesquelles sont faites.
  * Sans React : testé dans src/__tests__/maJournee.test.ts. */
 import type { Consigne, ConsigneQuantite, Journee } from '../api';
-import { Entree, saisieLocale, tachesFaites } from './journal';
+import { Entree, saisieLocale, SuiteTache, suitesTaches } from './journal';
 
 export type Moment = 'matin' | 'midi' | 'soir';
 export const MOMENTS: { cle: Moment; titre: string }[] = [
@@ -28,6 +28,15 @@ export type Tache = {
   titre: string;
   detail: string;
   faite: boolean;
+  /** J01–J05 : à faire, faite, reportée (« Plus tard ») ou annulée avec un motif. */
+  etat: 'a_faire' | 'fait' | 'plus_tard' | 'annule';
+  /** Dernière action notée au journal (quantité réelle, motif, heure de rappel, qui). */
+  suite: SuiteTache | null;
+  /** J03 : quantité prévue par le plan et son unité (null pour une mesure). */
+  quantite: number | null;
+  unite: string;
+  /** J07 : pourquoi cette tâche, tel que le serveur l'explique (vide si le serveur ne l'envoie pas). */
+  pourquoi: string;
   /** Se coche au doigt (repas, apport) ; sinon elle est faite quand les valeurs sont saisies. */
   cochable: boolean;
   /** Mesures qui la rendent faite (vide pour un repas). */
@@ -85,10 +94,11 @@ export function tachesDuBassin(b: BassinDuJour, journal: Entree[]): Tache[] {
   const d = b.journee;
   if (d.hors_cycle) return [];
   const saisi = valeursDuJour(b, journal);
-  const coche = tachesFaites(journal, b.bassin, d.j);
+  const suites = suitesTaches(journal, b.bassin, d.j);
+  const coche = new Set([...suites].filter(([, v]) => v.etat === 'fait').map(([k]) => k));
   const vu = (cle: string) => saisi[cle] !== null && saisi[cle] !== undefined;
   const base = { bassin: b.bassin, nom: b.nom, jour: d.j };
-  const out: Tache[] = [];
+  const out: Brute[] = [];
 
   // Mesures : regroupées par moment (« le matin… », « le soir »…), faites quand tout est saisi.
   const PESEE = ['poids_moyen', 'n_peses'];
@@ -121,7 +131,7 @@ export function tachesDuBassin(b: BassinDuJour, journal: Entree[]): Tache[] {
     for (const h of c.heures_repas) {
       const id = `repas-${h}`;
       out.push({
-        ...base, id, moment: momentDeLHeure(h), heure: h, genre: 'repas', cochable: true, cles: [],
+        ...base, id, moment: momentDeLHeure(h), heure: h, genre: 'repas', cochable: true, cles: [], quantite: c.aliment_par_repas_kg, unite: 'kg',
         titre: `Repas de ${h}`, detail: `${nombre(c.aliment_par_repas_kg)} kg d’aliment`, faite: coche.has(id),
       });
     }
@@ -135,7 +145,7 @@ export function tachesDuBassin(b: BassinDuJour, journal: Entree[]): Tache[] {
       const id = `apport-${a.cle}`;
       const quoi = a.cle === 'carbone_kg' && c.carbone_source ? ` (${c.carbone_source})` : '';
       out.push({
-        ...base, id, moment: 'midi', heure: null, genre: 'apport', cochable: true, cles: [a.mesure],
+        ...base, id, moment: 'midi', heure: null, genre: 'apport', cochable: true, cles: [a.mesure], quantite: q, unite: a.unite,
         titre: a.titre, detail: `${nombre(q)} ${a.unite}${quoi}`, faite: coche.has(id) || vu(a.mesure),
       });
     }
@@ -157,7 +167,48 @@ export function tachesDuBassin(b: BassinDuJour, journal: Entree[]): Tache[] {
       cles: parMoment.soir.map((p) => p.cle), faite: parMoment.soir.every((p) => vu(p.cle)),
     });
   }
-  return out;
+  // Suite notée au journal et explication du serveur (J07), tâche par tâche.
+  const serveur = new Map((d.taches ?? []).map((t) => [t.id, t]));
+  return out.map((t) => completer(t, suites.get(t.id) ?? null, serveur.get(t.id)));
+}
+
+type Brute = Omit<Tache, 'etat' | 'suite' | 'quantite' | 'unite' | 'pourquoi'> & Partial<Pick<Tache, 'quantite' | 'unite'>>;
+
+function completer(t: Brute, suite: SuiteTache | null, srv: { pourquoi: string; quantite?: number | null; unite?: string } | undefined): Tache {
+  // Une tâche faite par la mesure reste faite ; sinon la dernière action du journal décide.
+  const etat: Tache['etat'] = t.faite ? 'fait' : suite && suite.etat !== 'defait' && suite.etat !== 'fait' ? suite.etat : 'a_faire';
+  return {
+    ...t, etat, suite,
+    quantite: t.quantite ?? srv?.quantite ?? null,
+    unite: t.unite ?? srv?.unite ?? '',
+    pourquoi: srv?.pourquoi ?? '',
+  };
+}
+
+/** J10 : une tâche à heure fixe non faite plus d'une heure après son heure, ou un « Plus tard » dépassé. */
+export function enRetard(t: Tache, maintenant: Date): boolean {
+  if (t.etat === 'fait' || t.etat === 'annule') return false;
+  if (t.etat === 'plus_tard') return t.suite?.jusqu_a != null && t.suite.jusqu_a < maintenant.getTime();
+  if (!t.heure) return false;
+  const [h, m] = t.heure.split(':').map(Number);
+  return maintenant.getHours() * 60 + maintenant.getMinutes() > h * 60 + (m || 0) + 60;
+}
+
+/** Libellé court de l'état, pour la carte : « Fait · 4,5 kg · Karim », « Annulé : panne ». */
+export function libelleSuite(t: Tache): string | null {
+  const s = t.suite;
+  if (t.etat === 'annule' && s) return `Annulée : ${s.motif || 'sans motif'}`;
+  if (t.etat === 'plus_tard' && s?.jusqu_a) {
+    const d = new Date(s.jusqu_a);
+    return `Plus tard, vers ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+  if (t.etat === 'fait' && s && s.etat === 'fait') {
+    const morceaux = ['Fait'];
+    if (s.quantite != null) morceaux.push(`${nombre(s.quantite)} ${s.unite || t.unite}`.trim());
+    if (s.par) morceaux.push(s.par);
+    return morceaux.join(' · ');
+  }
+  return null;
 }
 
 const RANG_MOMENT: Record<Moment, number> = { matin: 0, midi: 1, soir: 2 };
@@ -186,8 +237,10 @@ export function construireMaJournee(bassins: BassinDuJour[], journal: Entree[]):
     .flatMap((ts, ib) => ts.map((t, it) => ({ t, ib, it })))
     .sort((x, y) => RANG_MOMENT[x.t.moment] - RANG_MOMENT[y.t.moment] || x.ib - y.ib || heureTri(x.t).localeCompare(heureTri(y.t)) || x.it - y.it)
     .map((x) => x.t);
-  const faites = taches.filter((t) => t.faite).length;
-  return { urgences, taches, faites, total: taches.length, rappels };
+  // Une tâche annulée (avec son motif) sort du compte : elle n'est plus à faire.
+  const comptees = taches.filter((t) => t.etat !== 'annule');
+  const faites = comptees.filter((t) => t.faite).length;
+  return { urgences, taches, faites, total: comptees.length, rappels };
 }
 
 /** H04 : « 7 sur 12 faites ». */
@@ -212,3 +265,21 @@ export function misAJour(quand: number, maintenant: number): string {
   const j = Math.floor(h / 24);
   return j === 1 ? 'mis à jour hier' : `mis à jour il y a ${j} jours`;
 }
+
+/** J04 : choix « Plus tard » → heure du rappel. « Ce soir » = 18 h, proposé seulement avant 17 h. */
+export type PlusTard = '1h' | '3h' | 'soir';
+export function heurePlusTard(choix: PlusTard, maintenant: Date): number {
+  if (choix === '1h') return maintenant.getTime() + 3600_000;
+  if (choix === '3h') return maintenant.getTime() + 3 * 3600_000;
+  const soir = new Date(maintenant);
+  soir.setHours(18, 0, 0, 0);
+  return soir.getTime();
+}
+export function choixPlusTard(maintenant: Date): { cle: PlusTard; titre: string }[] {
+  const out: { cle: PlusTard; titre: string }[] = [{ cle: '1h', titre: 'Dans 1 h' }, { cle: '3h', titre: 'Dans 3 h' }];
+  if (maintenant.getHours() < 17) out.push({ cle: 'soir', titre: 'Ce soir' });
+  return out;
+}
+
+/** J05 : motifs d'annulation proposés (« Autre » demande un mot). */
+export const MOTIFS_ANNULATION = ['Pas d’aliment', 'Panne', 'Pluie', 'Autre'] as const;

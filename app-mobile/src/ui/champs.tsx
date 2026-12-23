@@ -1,10 +1,14 @@
 /* Composants Marée : champs. */
 import { useState } from 'react';
-import { Pressable, Switch, Text, TextInput, TextInputProps, View } from 'react-native';
+import { Platform, Pressable, Switch, Text, TextInput, TextInputProps, TextStyle, View } from 'react-native';
 
 import { police, texte } from '../theme';
 import { s } from './styles';
 import { useCouleurs } from './theme';
+
+/* Web : Chrome dessine son anneau de focus (« outline-style: auto », qui ignore outline-width) sur
+ * une zone de texte multiligne ; le cadre du champ montre déjà le focus. RN ne type pas « none ». */
+const SANS_ANNEAU = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
 
 /** `erreur` : faute affichée sous le champ (contrôle local ou refus 422 du serveur, I04). */
 export function Field({ libelle, aide, unite, nombreSaisi, erreur, ...props }: TextInputProps & { libelle: string; aide?: string; unite?: string; nombreSaisi?: boolean; erreur?: string | null }) {
@@ -23,7 +27,7 @@ export function Field({ libelle, aide, unite, nombreSaisi, erreur, ...props }: T
           placeholderTextColor={c.outline}
           onFocus={(e) => { setFocus(true); props.onFocus?.(e); }}
           onBlur={(e) => { setFocus(false); props.onBlur?.(e); }}
-          style={[nombreSaisi ? texte.monoInput : texte.bodyLg, { flex: 1, minWidth: 0, color: c.onSurface, paddingVertical: 10 }, { outlineWidth: 0 }]}
+          style={[nombreSaisi ? texte.monoInput : texte.bodyLg, { flex: 1, minWidth: 0, color: c.onSurface, paddingVertical: 10 }, props.multiline && { minHeight: 88, textAlignVertical: 'top' }, { outlineWidth: 0, borderWidth: 0 }, SANS_ANNEAU]}
         />
         {unite ? <Text style={[texte.monoMd, { color: c.onSurfaceVariant, flexShrink: 0, marginStart: 8 }]}>{unite}</Text> : null}
       </View>

@@ -15,6 +15,10 @@ export const CLES = {
   journalWeb: 'bftsim.journal',
   /** Brouillon du formulaire « Nouveau bassin » (I03), effacé après création. */
   brouillonBassin: 'bftsim.brouillon.bassin',
+  /** Brouillon du bilan du soir (L04), suivi de « <bassin>.<jour> », effacé après l'envoi. */
+  brouillonBilan: 'bftsim.brouillon.bilan.',
+  /** Photos du bilan en attente d'envoi vers Supabase Storage (L03). */
+  photos: 'bftsim.photos',
   /** Rôle forcé en développement (voir session.tsx). */
   roleDev: 'bftsim.dev.role',
   /** Anciennes clés, lues seulement par les migrations. */

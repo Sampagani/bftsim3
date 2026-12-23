@@ -117,6 +117,7 @@ export type TacheServeur = S['Tache'];
 export type JourneeFerme = S['JourneeFerme'];
 export type ReponseJournal = S['ReponseJournal'];
 export type EntreeJournal = S['EntreeJournal'];
+export type EntreeRecue = S['EntreeRecue'];
 
 /** Quantités facultatives d'une consigne du jour (`ferme.construire_plan`). */
 export type ConsigneQuantite =

@@ -159,18 +159,18 @@
 
 ## J. Tâches du jour et journal (12)
 
-- [ ] **J01** · P1 · 12 — `TacheCarte` branchée au journal (Fait). *Fini quand :* « Fait » visible tout de suite et en attente d'envoi.
-- [ ] **J02** · P1 · 12 — Défaire une tâche faite (nouvelle entrée). *Fini quand :* fait → défait → fait testé.
-- [ ] **J03** · P1 · 12 — Quantité réelle saisissable (aliment donné ≠ prévu) avec l'unité du plan. *Fini quand :* quantité envoyée au serveur.
+- [x] **J01** · P1 · 12 — `TacheCarte` branchée au journal (Fait). *Fini quand :* « Fait » visible tout de suite et en attente d'envoi.
+- [x] **J02** · P1 · 12 — Défaire une tâche faite (nouvelle entrée). *Fini quand :* fait → défait → fait testé.
+- [x] **J03** · P1 · 12 — Quantité réelle saisissable (aliment donné ≠ prévu) avec l'unité du plan. *Fini quand :* quantité envoyée au serveur.
 - [ ] **J04** · P1 · 12 — « Plus tard » : dans 1 h, 3 h, ce soir → rappel local. *Fini quand :* notification planifiée (après K05).
-- [ ] **J05** · P1 · 12 — « Annuler » avec motif (pas d'aliment, panne, pluie, autre + texte). *Fini quand :* motif dans le journal.
-- [ ] **J06** · P2 · 12 — Retour haptique (expo-haptics) et Toast sur chaque action. *Fini quand :* ressenti sur téléphone ou dit non essayé.
-- [ ] **J07** · P1 · 12 — « Pourquoi » de chaque tâche (texte du plan enrichi). *Fini quand :* affiché pour les tâches qui l'ont.
-- [ ] **J08** · P2 · 12 — Historique du journal par bassin, filtre par jour et type. *Fini quand :* 30 jours de journal défilent sans à-coup.
-- [ ] **J09** · P2 · 12 — Tâches de plusieurs ouvriers : nom de qui a fait quoi. *Fini quand :* nom (profil) dans chaque entrée.
-- [ ] **J10** · P2 · 12 — Tâche en retard (heure passée) signalée. *Fini quand :* puce « en retard ».
-- [ ] **J11** · P1 · 12 — Réponse aux messages du conseiller passée par le journal (hors ligne). *Fini quand :* « Lu » / « Fait » marchent en mode avion.
-- [ ] **J12** · P3 · 12 — Résumé de fin de semaine (tâches faites, reportées, annulées). *Fini quand :* écran depuis l'historique.
+- [x] **J05** · P1 · 12 — « Annuler » avec motif (pas d'aliment, panne, pluie, autre + texte). *Fini quand :* motif dans le journal.
+- [x] **J06** · P2 · 12 — Retour haptique (expo-haptics) et Toast sur chaque action. *Fini quand :* ressenti sur téléphone ou dit non essayé.
+- [x] **J07** · P1 · 12 — « Pourquoi » de chaque tâche (texte du plan enrichi). *Fini quand :* affiché pour les tâches qui l'ont.
+- [x] **J08** · P2 · 12 — Historique du journal par bassin, filtre par jour et type. *Fini quand :* 30 jours de journal défilent sans à-coup.
+- [x] **J09** · P2 · 12 — Tâches de plusieurs ouvriers : nom de qui a fait quoi. *Fini quand :* nom (profil) dans chaque entrée.
+- [x] **J10** · P2 · 12 — Tâche en retard (heure passée) signalée. *Fini quand :* puce « en retard ».
+- [x] **J11** · P1 · 12 — Réponse aux messages du conseiller passée par le journal (hors ligne). *Fini quand :* « Lu » / « Fait » marchent en mode avion.
+- [x] **J12** · P3 · 12 — Résumé de fin de semaine (tâches faites, reportées, annulées). *Fini quand :* écran depuis l'historique.
 
 ## K. Alertes et notifications (10)
 
@@ -187,11 +187,11 @@
 
 ## L. Bilan du soir (6)
 
-- [ ] **L01** · P1 · 12 — Écran `bilan.tsx` : morts (nombre), comportement (puces), couleur de l'eau, note. *Fini quand :* enregistré dans le journal.
-- [ ] **L02** · P1 · 12 — Photo facultative (appareil ou galerie), compressée ≤ 300 ko. *Fini quand :* test de compression.
-- [ ] **L03** · P1 · 12 — Photo envoyée vers Supabase Storage seulement avec réseau, reprise sinon. *Fini quand :* mode avion → envoyée plus tard.
-- [ ] **L04** · P2 · 12 — Brouillon du bilan gardé si l'app est fermée. *Fini quand :* rouvrir garde la saisie.
-- [ ] **L05** · P1 · 12 — Morts du bilan envoyés au serveur (mortalité du bassin). *Fini quand :* le serveur les enregistre (R09).
+- [x] **L01** · P1 · 12 — Écran `bilan.tsx` : morts (nombre), comportement (puces), couleur de l'eau, note. *Fini quand :* enregistré dans le journal.
+- [x] **L02** · P1 · 12 — Photo facultative (appareil ou galerie), compressée ≤ 300 ko. *Fini quand :* test de compression.
+- [x] **L03** · P1 · 12 — Photo envoyée vers Supabase Storage seulement avec réseau, reprise sinon. *Fini quand :* mode avion → envoyée plus tard.
+- [x] **L04** · P2 · 12 — Brouillon du bilan gardé si l'app est fermée. *Fini quand :* rouvrir garde la saisie.
+- [x] **L05** · P1 · 12 — Morts du bilan envoyés au serveur (mortalité du bassin). *Fini quand :* le serveur les enregistre (R09).
 - [ ] **L06** · P2 · 12 — Rappel du bilan à l'heure choisie. *Fini quand :* notification à l'heure.
 
 ## M. Calculatrices hors ligne (6)

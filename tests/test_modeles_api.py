@@ -74,6 +74,8 @@ def test_json_identique_avec_et_sans_modeles(db, monkeypatch):
                                                     corps={"morts": 2})])
     api.envoyer_journal(lot, a)                       # reçu une fois : les deux suivants = doublon
     meme(cl.post("/api/journal", json=lot.model_dump(), headers=h), api.envoyer_journal(lot, a))
+    hist = meme(cl.get(f"/api/bassins/{b}/journal", headers=h), api.historique(b, None, None, a))
+    assert hist[0]["uuid"] == "u1"
     m = cl.post(f"/api/bassins/{b}/messages/{mid}", json={"statut": "fait", "reponse": "fait"},
                 headers=h)
     assert m.status_code == 200 and m.json()["statut"] == "fait"

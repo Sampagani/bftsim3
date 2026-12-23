@@ -103,4 +103,14 @@ R01–R09 fait 22/12 : serveur, plan enrichi et API. Version du plan, tâches st
             modèles, suivi, comptes verts ; types TS régénérés ; doc docs/API_SERVEUR.md.
             App : « Relancer le calcul » seulement sur un plan en échec (un plan prêt est figé, 409) ;
             captures docs/captures/etape-8 (42–44). Non fait : R10 (recalage auto, étape 16).
-Prochaine étape : 9 (J01–J12, L01–L06).
+J01–J12, L01–L05 fait 23/12 : tâches du jour et bilan du soir. Fait / défait d'un toucher, feuille
+            « Autres actions » (pourquoi, quantité réelle avec l'unité du plan, plus tard 1 h / 3 h / ce soir,
+            annuler avec motif), puce « En retard », nom de qui a fait, haptique + Toast ; réponses au
+            conseiller par le journal ; tâche, bilan, message envoyés par POST /api/journal. Écran bilan
+            (morts, comportement, eau, photo compressée ≤ 300 ko vers Supabase, note, brouillon), historique
+            du bassin (GET /api/bassins/{b}/journal + journal local, filtres, résumé 7 jours). Correction : le
+            dépôt web passe ses opérations en file (une entrée ajoutée pendant un envoi pouvait se perdre).
+            Jest 19 suites / 128 verts, pytest journal + modèles verts ; captures docs/captures/etape-9 (48–54).
+            Non vérifié : téléphone (haptique, appareil photo, compression, envoi réel vers Supabase Storage).
+            Reporté à l'étape 10 (prompt 13) : J04 et L06 (rappels en notification).
+Prochaine étape : 10.

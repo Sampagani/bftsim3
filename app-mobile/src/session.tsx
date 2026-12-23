@@ -7,11 +7,12 @@ import { randomUUID } from 'expo-crypto';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { appel, COMPTE_NON_RELIE, Config, ErreurApi, HorsLigne, surRefus } from './api';
+import { envoyerPhotos } from './photos';
+import { appel, COMPTE_NON_RELIE, Config, ErreurApi, HorsLigne, ReponseJournal, surRefus } from './api';
 import { ouvrirJournal } from './depotJournal';
 import { etapesStockage } from './lib/cles';
 import {
-  aEnvoyer, annulation, compter, marqueTache, CorpsMesures, Depot, Entree, envoyerJournal as envoyerDepot, Issue, nouvelleSaisie, refusees,
+  aEnvoyer, annulation, compter, corpsServeur, marqueTache, CorpsBilan, CorpsMesures, CorpsTache, Depot, Entree, envoyerJournal as envoyerDepot, Issue, nouveauBilan, nouvelleSaisie, refusees, suiteMessage,
 } from './lib/journal';
 import { migrerStockage } from './lib/versionStockage';
 import { ecouterReseau } from './reseau';
@@ -61,7 +62,11 @@ type Session = {
   /** F06 : bouton « Envoyer maintenant », retour du réseau, premier plan. */
   envoyerJournal: () => Promise<void>;
   /** H04 : cocher ou décocher une tâche du plan (nouvelle entrée du journal, visible tout de suite). */
-  cocherTache: (bassin: string, j: number, tache: string, fait: boolean) => Promise<void>;
+  agirTache: (bassin: string, j: number, corps: CorpsTache) => Promise<void>;
+  /** L01 : bilan du soir (journal, puis POST /api/journal). */
+  ajouterBilan: (bassin: string, j: number, corps: CorpsBilan) => Promise<SortSaisie>;
+  /** J11 : suite donnée à un message du conseiller, par le journal (marche hors ligne). */
+  repondreMessage: (bassin: string, j: number, corps: { message: number; statut: 'lu' | 'fait'; reponse: string }) => Promise<void>;
 };
 
 const Ctx = createContext<Session | null>(null);
@@ -92,6 +97,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [journal, setJournal] = useState<Entree[]>([]);
   const depot = useRef<Depot | null>(null);
   const envoi = useRef<Promise<void> | null>(null);
+  const encore = useRef(false);
   const cfgRef = useRef<Config | null>(null);
   useEffect(() => {
     cfgRef.current = cfg;
@@ -194,15 +200,28 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const envoyerJournal = useCallback((): Promise<void> => {
     const c = cfgRef.current, d = depot.current;
     if (!c || !d) return Promise.resolve();
-    if (envoi.current) return envoi.current;
+    // Une entrée ajoutée pendant un envoi n'en fait pas partie : on refait un tour juste après.
+    if (envoi.current) {
+      encore.current = true;
+      return envoi.current;
+    }
     const envoyer = async (e: Entree): Promise<Issue> => {
       try {
-        await appel(c, `/bassins/${encodeURIComponent(e.bassin)}/jour/${e.jour}`, {
-          method: 'PUT',
-          body: e.corps,
-          headers: { 'Idempotency-Key': e.uuid }, // R05 : le serveur pourra écarter un doublon
+        if (e.type === 'mesures') {
+          await appel(c, `/bassins/${encodeURIComponent(e.bassin)}/jour/${e.jour}`, {
+            method: 'PUT',
+            body: e.corps,
+            headers: { 'Idempotency-Key': e.uuid }, // R05 : le serveur pourra écarter un doublon
+          });
+          return { ok: true };
+        }
+        // Tâche, bilan, message : POST /api/journal (R05), idempotent par uuid.
+        const r = await appel<ReponseJournal>(c, '/journal', {
+          method: 'POST',
+          body: JSON.stringify({ entrees: [{ uuid: e.uuid, type: e.type, bassin: e.bassin, jour: e.jour, corps: corpsServeur(e) }] }),
         });
-        return { ok: true };
+        const refus = r.refusees.find((x) => x.uuid === e.uuid);
+        return refus ? { refus: refus.motif } : { ok: true };
       } catch (err) {
         // Coupure, session à refaire, serveur en panne : on réessaiera. Sinon : refus motivé.
         if (err instanceof HorsLigne || (err instanceof ErreurApi && (err.statut === 401 || err.statut === 403 || err.statut >= 500))) return { plusTard: true };
@@ -211,8 +230,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
     envoi.current = (async () => {
       try {
-        const r = await envoyerDepot(d, envoyer, Date.now);
-        for (const b of new Set(r.envoyees.map((e) => e.bassin))) relireBassin(c.serveur, b).catch(() => undefined);
+        do {
+          encore.current = false;
+          const r = await envoyerDepot(d, envoyer, Date.now);
+          // L03 : les photos du bilan suivent quand le réseau le permet (compte Google : Supabase).
+          if (c.google) envoyerPhotos().catch(() => undefined);
+          for (const b of new Set(r.envoyees.map((e) => e.bassin))) relireBassin(c.serveur, b).catch(() => undefined);
+          if (r.reste) break; // « plus tard » : le prochain essai viendra du réseau ou de la minuterie
+        } while (encore.current);
       } finally {
         envoi.current = null;
         await relireJournal();
@@ -348,12 +373,35 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await relireJournal();
       },
       envoyerJournal,
-      async cocherTache(bassin, j, tache, fait) {
+      async agirTache(bassin, j, corps) {
         const d = depot.current;
         if (!d) return;
-        const e = marqueTache(randomUUID(), bassin, j, { tache, fait }, Date.now());
+        const par = profil?.nom ?? '';
+        const e = marqueTache(randomUUID(), bassin, j, { ...corps, ...(par ? { par } : {}) }, Date.now());
         await d.ajouter(e);
         setJournal((t) => [...t, e]);
+        envoyerJournal();
+      },
+      async ajouterBilan(bassin, j, corps) {
+        const d = depot.current;
+        if (!d) throw new Error('Le journal du téléphone ne s’ouvre pas : redémarrez l’application.');
+        const par = profil?.nom ?? '';
+        const e = nouveauBilan(randomUUID(), bassin, j, { ...corps, ...(par ? { par } : {}) }, Date.now());
+        await d.ajouter(e);
+        await relireJournal();
+        await envoyerJournal();
+        const apres = (await d.toutes()).find((x) => x.uuid === e.uuid);
+        if (apres?.envoye_le) return 'envoyee';
+        if (apres?.refus) return { refus: apres.refus };
+        return 'attente';
+      },
+      async repondreMessage(bassin, j, corps) {
+        const d = depot.current;
+        if (!d) return;
+        const e = suiteMessage(randomUUID(), bassin, j, corps, Date.now());
+        await d.ajouter(e);
+        await relireJournal();
+        await envoyerJournal();
       },
     }),
     [pret, cfg, relie, profil, roleDev, rafraichirProfil, motifSortie, accueilVu, enLigne, journal, relireJournal, envoyerJournal, effacerLocal],

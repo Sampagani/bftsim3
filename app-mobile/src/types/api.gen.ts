@@ -108,6 +108,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bassins/{bassin}/journal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Historique
+         * @description Historique du bassin (J08) : entrées reçues des téléphones, les plus récentes d'abord.
+         */
+        get: operations["historique_api_bassins__bassin__journal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bassins/{bassin}/messages": {
         parameters: {
             query?: never;
@@ -461,6 +481,28 @@ export interface components {
             };
             /** Jour */
             jour?: number | null;
+            /** Type */
+            type: string;
+            /** Uuid */
+            uuid: string;
+        };
+        /**
+         * EntreeRecue
+         * @description Entrée du journal reçue d'un téléphone (``journal_mobile.entrees``).
+         */
+        EntreeRecue: {
+            /** Bassin */
+            bassin: string;
+            /** Corps */
+            corps: {
+                [key: string]: unknown;
+            };
+            /** Jour */
+            jour: number;
+            /** Par */
+            par: string;
+            /** Recu Le */
+            recu_le: string;
             /** Type */
             type: string;
             /** Uuid */
@@ -1179,6 +1221,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JourneeEnregistree"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    historique_api_bassins__bassin__journal_get: {
+        parameters: {
+            query?: {
+                type?: string | null;
+                jour?: number | null;
+            };
+            header?: never;
+            path: {
+                bassin: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntreeRecue"][];
                 };
             };
             /** @description Validation Error */

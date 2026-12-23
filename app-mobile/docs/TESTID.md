@@ -7,10 +7,13 @@ Noms utilisés par les flux Maestro (`maestro/`) et les tests. Les renommer cass
 | Connexion | `connexion-serveur`, `connexion-serveur-modifier`, `connexion-google`, `connexion-code-ouvrir`, `connexion-code`, `connexion-valider`, `connexion-lien-confirmer`, `connexion-lien-annuler` |
 | Compléter le profil | `completer-pays-DZ`, `completer-pays-TN`, `completer-pays-autre`, `completer-numero`, `completer-envoyer`, `code-sms`, `completer-verifier`, `completer-renvoyer`, `completer-continuer`, `completer-plus-tard` |
 | Relier la ferme | `lier-code`, `lier-valider`, `lier-autre-compte` |
-| Ma journée | `journee-progression`, `journee-urgence`, `journee-bilan`, `tache-<bassin>-<id>`, `fait-<bassin>-<id>` (rond « Fait ») |
+| Ma journée | `journee-progression`, `journee-urgence`, `journee-bilan`, `tache-<bassin>-<id>`, `fait-<bassin>-<id>` (rond « Fait »), `actions-<bassin>-<id>` (autres actions), `suite-<bassin>-<id>` |
+| Feuille d'une tâche | `feuille-pourquoi`, `feuille-quantite`, `feuille-fait`, `feuille-defaire`, `feuille-saisir`, `feuille-plus-tard-<1h\|3h\|soir>`, `feuille-annuler`, `motif-<motif>`, `motif-autre`, `feuille-annuler-confirmer` |
+| Bilan du soir | `bilan-morts`, `bilan-comportement-<puce>`, `bilan-eau-<couleur>`, `bilan-photo-camera`, `bilan-photo-galerie`, `bilan-note`, `bilan-envoyer`, `bilan-deja` |
+| Historique | `historique-resume`, `historique-type-<tout\|tache\|mesure\|bilan\|message>`, `historique-jour-<tous\|j>`, `historique-<uuid>` |
 | Bassins | `calage-<bassin>` (badge), `bassins-premier` (état vide) |
 | Nouveau bassin | `nouveau-etape`, `nouveau-suivant`, `nouveau-precedent`, `nouveau-creer`, `fiche-<cle>` |
-| Détail du bassin | `detail-calage`, `mesure-<cle>`, `jour-nh3`, `jour-alerte-seuil`, `jour-enregistrer`, `plan-resultat`, `plan-relancer` (plan en échec), `relancer-confirmer`, `relancer-annuler`, `plan-semaine-en-cours`, `courbes-periode-<7\|30\|tout>`, `courbe-point-<i>`, `courbe-valeur` |
+| Détail du bassin | `detail-calage`, `detail-bilan`, `detail-historique`, `mesure-<cle>`, `jour-nh3`, `jour-alerte-seuil`, `jour-enregistrer`, `plan-resultat`, `plan-relancer` (plan en échec), `relancer-confirmer`, `relancer-annuler`, `plan-semaine-en-cours`, `courbes-periode-<7\|30\|tout>`, `courbe-point-<i>`, `courbe-valeur` |
 | Résultat prévu | `resultat-recolte`, `resultat-survie`, `resultat-fcr` |
 | Onglets | `onglet-journee`, `onglet-bassins`, `onglet-outils`, `onglet-profil` ; chercheur : `onglet-projets`, `onglet-donnees`, `onglet-simulations` |
 | Profil | `profil-sortie` (code : changer de code), `profil-role-eleveur`, `profil-role-technicien`, `profil-role-chercheur`, `profil-sortie`, `profil-supprimer`, `suppression-confirmer`, `suppression-annuler` |

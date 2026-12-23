@@ -29,7 +29,7 @@ from bftsim3 import ferme, suivi, terrain
 from bftsim3.store import connexion
 
 TYPES = ("mesure", "tache", "bilan", "message")
-ETATS_TACHE = ("fait", "plus_tard", "annule")
+ETATS_TACHE = ("fait", "defait", "plus_tard", "annule")
 LOT_MAX = 200                      # entrées par lot au plus
 JOURS_APRES_CYCLE = 30             # comme ferme.enregistrer_journee
 
@@ -130,7 +130,7 @@ def _appliquer(e: Mapping[str, Any], b: Mapping[str, Any], par: str, path: Path 
         if not str(corps.get("tache") or "").strip():
             raise Refus("tâche : identifiant manquant")
         if corps.get("etat") not in ETATS_TACHE:
-            raise Refus("tâche : état « fait », « plus_tard » ou « annule »")
+            raise Refus("tâche : état « fait », « defait », « plus_tard » ou « annule »")
         return
     if t == "mesure":
         valeurs = corps.get("valeurs")
@@ -201,14 +201,20 @@ def recevoir(ferme_id: int, entrees: list[Mapping[str, Any]], *, par: str,
     return {"acceptees": acceptees, "doublons": doublons, "refusees": refusees}
 
 
-def entrees(bassin: str, *, type_: str | None = None,
-            path: Path | None = None) -> list[dict[str, Any]]:
-    """Entrées reçues d'un bassin (les plus anciennes d'abord)."""
+def entrees(bassin: str, *, type_: str | None = None, ferme_id: int | None = None,
+            jour: int | None = None, path: Path | None = None) -> list[dict[str, Any]]:
+    """Entrées reçues d'un bassin (les plus anciennes d'abord), filtrables par type, ferme et jour."""
     q = "SELECT * FROM journal_mobile WHERE bassin = ?"
     args: tuple[Any, ...] = (bassin,)
     if type_:
         q += " AND type = ?"
         args += (type_,)
+    if ferme_id is not None:
+        q += " AND ferme_id = ?"
+        args += (ferme_id,)
+    if jour is not None:
+        q += " AND jour = ?"
+        args += (jour,)
     with _Db(path) as con:
         rows = con.execute(q + " ORDER BY recu_le, rowid", args).fetchall()
     return [{**dict(r), "corps": json.loads(r["corps"])} for r in rows]

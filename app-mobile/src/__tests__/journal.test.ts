@@ -167,3 +167,17 @@ describe('version du stockage (B06, F05)', () => {
     expect(vu).toEqual(['2→3']);
   });
 });
+
+describe('dépôt texte : opérations concurrentes', () => {
+  it('un marquage lancé pendant un ajout ne perd pas l’entrée ajoutée', async () => {
+    let t: string | null = null;
+    // Lecture et écriture lentes, comme AsyncStorage : sans file, « marquer » réécrirait l'ancienne liste.
+    const lent = () => new Promise((r) => setTimeout(r, 5));
+    const d = depotTexte(async () => (await lent(), t), async (v) => { await lent(); t = v; });
+    await d.ajouter(nouvelleSaisie('a', 'B1', 3, corps(5), 1));
+    await Promise.all([d.marquer('a', { envoye_le: 10 }), d.ajouter(nouvelleSaisie('b', 'B1', 4, corps(6), 2))]);
+    const toutes = await d.toutes();
+    expect(toutes.map((e) => e.uuid)).toEqual(['a', 'b']);
+    expect(toutes[0].envoye_le).toBe(10);
+  });
+});

@@ -2,9 +2,9 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { appel, ConsigneQuantite, ErreurApi, Journee, MesureSchema, RepereSeuil, ResumeBassin } from '@/api';
+import { ConsigneQuantite, ErreurApi, Journee, MesureSchema, RepereSeuil, ResumeBassin } from '@/api';
 import { useLecture } from '@/lecture';
-import { saisieLocale } from '@/lib/journal';
+import { reponsesLocales, saisieLocale } from '@/lib/journal';
 import { avecUnite, dateLongue, nombre, quand } from '@/lib/format';
 import { depassements, nh3Libre } from '@/lib/seuils';
 import { lireMesures } from '@/lib/validation';
@@ -25,7 +25,7 @@ const PREVUS: [string, string, string, number][] = [
 
 export function OngletJour({ info, j, setJ }: { info: ResumeBassin; j: number; setJ: (j: number) => void }) {
   const c = useCouleurs();
-  const { cfg, ajouterSaisie, journal } = useSession();
+  const { cfg, ajouterSaisie, journal, repondreMessage } = useSession();
   const bassin = info.bassin;
   const lecture = useLecture<Journee>(`/bassins/${encodeURIComponent(bassin)}/jour/${j}`);
   // Groupes des grandeurs et repères d'alerte : du serveur, gardés en cache (pas de seuil en dur).
@@ -75,15 +75,16 @@ export function OngletJour({ info, j, setJ }: { info: ResumeBassin; j: number; s
     }
   };
 
+  // J11 : la réponse au conseiller passe par le journal (marche hors ligne, part avec le réseau).
   const suiteMessage = async (mid: number, statut: 'lu' | 'fait', reponse: string) => {
-    if (!cfg) return;
     try {
-      await appel(cfg, `/bassins/${encodeURIComponent(bassin)}/messages/${mid}`, { method: 'POST', body: JSON.stringify({ statut, reponse }) });
-      await lecture.rafraichir();
+      await repondreMessage(bassin, j, { message: mid, statut, reponse });
+      await lecture.rafraichir().catch(() => undefined);
     } catch (e) {
-      setRetour({ genre: 'attente', texte: e instanceof ErreurApi ? e.message : 'Pas de réseau : réessayez quand le réseau revient.' });
+      setRetour({ genre: 'erreur', texte: e instanceof Error ? e.message : String(e) });
     }
   };
+  const repondus = reponsesLocales(journal, bassin);
 
   const ch = d.consignes;
   const autres = ch ? CONSIGNES.filter(([k]) => ch[k]) : [];
@@ -120,7 +121,7 @@ export function OngletJour({ info, j, setJ }: { info: ResumeBassin; j: number; s
       {d.actions_alerte.map((a, i) => <Urgence key={'a' + i} titre="Urgence">{a}</Urgence>)}
       {(d.rappels ?? []).map((a, i) => <Vigilance key={'r' + i} titre="Rappel">{a}</Vigilance>)}
       {(d.messages ?? []).map((m) => (
-        <MessageCard key={m.id} quand={quand(m.cree_le)} texteMessage={m.texte} lu={m.statut === 'lu'} reponseDeja={m.reponse} onSuite={(st, rep) => suiteMessage(m.id, st, rep)} />
+        <MessageCard key={m.id} quand={quand(m.cree_le)} texteMessage={m.texte} lu={m.statut === 'lu' || repondus.has(m.id)} reponseDeja={m.reponse ?? repondus.get(m.id) ?? null} onSuite={(st, rep) => suiteMessage(m.id, st, rep)} />
       ))}
       {d.alertes.length ? <Vigilance titre="Vigilance">{d.alertes.join('\n')}</Vigilance> : null}
 

@@ -41,7 +41,7 @@ Les types TS viennent de `openapi.json` (`npm run types`). Leurs alias sont dans
 | type | corps | effet |
 |------|-------|-------|
 | `mesure` | `{valeurs: {cle: nombre\|null}, remarque?}` | tables terrain (tableau de bord, calage) |
-| `tache` | `{tache: id, etat: fait\|plus_tard\|annule}` | gardée au journal |
+| `tache` | `{tache: id, etat: fait\|defait\|plus_tard\|annule, quantite?, unite?, motif?, jusqu_a?, par?}` | gardée au journal (« defait » : retour à « à faire », J02) |
 | `bilan` | `{morts?, observations?}` | mesure `morts` + remarque « Bilan du soir : … » (ajoutée, sans écraser) |
 | `message` | `{message: id, statut: lu\|fait, reponse?}` | suite au message du conseiller (`jour` facultatif) |
 
@@ -57,6 +57,13 @@ La réponse est `{acceptees: [uuid], doublons: n, refusees: [{uuid, motif}]}` :
   - type ou état inconnu ;
   - bilan vide ;
   - jour manquant.
+
+## Historique d'un bassin
+
+`GET /bassins/{bassin}/journal?type=&jour=` : entrées reçues par le serveur pour ce bassin (tous les téléphones
+de la ferme), les plus récentes d'abord, 500 au plus. Chaque entrée : `{uuid, type, bassin, jour, corps, par, recu_le}`
+(modèle `EntreeRecue`). Type inconnu → 422 ; bassin d'une autre ferme → 404. L'app y ajoute les entrées de ce
+téléphone pas encore envoyées (`src/lib/historique.ts`).
 
 ## Seuils
 

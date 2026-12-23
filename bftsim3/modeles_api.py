@@ -13,7 +13,7 @@ Test : ``tests/test_modeles_api.py`` compare le JSON avec et sans modèles.
 
 from __future__ import annotations
 
-from typing import Literal, Optional, Union
+from typing import Any, Literal, Optional, Union
 
 from pydantic import BaseModel, ConfigDict
 
@@ -292,6 +292,17 @@ class JourneeFerme(_Ferme):
 class EntreeRefusee(_Ferme):
     uuid: str
     motif: str
+
+
+class EntreeRecue(_Ferme):
+    """Entrée du journal reçue d'un téléphone (``journal_mobile.entrees``)."""
+    uuid: str
+    type: str
+    bassin: str
+    jour: int
+    corps: dict[str, Any]
+    par: str
+    recu_le: str
 
 
 class ReponseJournal(_Ferme):

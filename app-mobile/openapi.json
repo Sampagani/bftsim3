@@ -447,6 +447,52 @@
         "title": "EntreeJournal",
         "type": "object"
       },
+      "EntreeRecue": {
+        "additionalProperties": false,
+        "description": "Entrée du journal reçue d'un téléphone (``journal_mobile.entrees``).",
+        "properties": {
+          "bassin": {
+            "title": "Bassin",
+            "type": "string"
+          },
+          "corps": {
+            "additionalProperties": true,
+            "title": "Corps",
+            "type": "object"
+          },
+          "jour": {
+            "title": "Jour",
+            "type": "integer"
+          },
+          "par": {
+            "title": "Par",
+            "type": "string"
+          },
+          "recu_le": {
+            "title": "Recu Le",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "uuid": {
+            "title": "Uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uuid",
+          "type",
+          "bassin",
+          "jour",
+          "corps",
+          "par",
+          "recu_le"
+        ],
+        "title": "EntreeRecue",
+        "type": "object"
+      },
       "EntreeRefusee": {
         "additionalProperties": false,
         "properties": {
@@ -2280,6 +2326,82 @@
           }
         },
         "summary": "Saisir"
+      }
+    },
+    "/api/bassins/{bassin}/journal": {
+      "get": {
+        "description": "Historique du bassin (J08) : entrées reçues des téléphones, les plus récentes d'abord.",
+        "operationId": "historique_api_bassins__bassin__journal_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bassin",
+            "required": true,
+            "schema": {
+              "title": "Bassin",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "jour",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Jour"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EntreeRecue"
+                  },
+                  "title": "Response Historique Api Bassins  Bassin  Journal Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Historique"
       }
     },
     "/api/bassins/{bassin}/messages": {

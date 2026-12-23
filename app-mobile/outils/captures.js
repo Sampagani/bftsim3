@@ -69,6 +69,14 @@ const ECRANS = [
   ['45-resultat', '/bassin/F1-BASSIN-NORD/resultat', true, 1500],
   ['46-courbes-point', '/bassin/F1-BASSIN-NORD', true, 1000, '#courbes-o2'],
   ['47-courbes-7j', '/bassin/F1-BASSIN-NORD', true, 1000, '#courbes-7j'],
+  // Étape 9 : réponses aux tâches, bilan du soir, historique.
+  ['48-tache-feuille', '/', true, 800, '#tache-feuille'],
+  ['49-tache-annuler-motif', '/', true, 800, '#tache-motif'],
+  ['50-taches-suites', '/', true, 1600, '#taches-suites'],
+  ['51-bilan', '/bassin/F1-BASSIN-NORD/bilan', true, 1100, '#bilan-rempli'],
+  ['52-bilan-deja', '/bassin/F1-BASSIN-NORD/bilan', true, 800, '#bilan-envoye'],
+  ['53-historique', '/bassin/F1-BASSIN-NORD/historique', true, 1400, '#historique'],
+  ['54-bassin-jour-boutons', '/bassin/F1-BASSIN-NORD', true, 2200],
 ];
 
 const attendre = (page, ms) => page.waitForTimeout(ms);
@@ -78,6 +86,7 @@ async function saisir(page) {
   await attendre(page, 2500);
 }
 // « #nom » : scénario joué avant la capture (coupure réseau, refus du serveur…).
+let historiqueRempli = false;
 const SCENARIOS = {
   // Mode avion : la saisie entre au journal, le bandeau compte 1 saisie en attente.
   'hors-ligne': async (page, ctx) => { await ctx.setOffline(true); await saisir(page); },
@@ -126,6 +135,68 @@ const SCENARIOS = {
     await attendre(page, 2500);
     await page.getByTestId('plan-relancer').click();
     await attendre(page, 600);
+  },
+  // J03–J07 : la feuille « Autres actions » d'un repas (pourquoi, quantité réelle, plus tard, annuler).
+  'tache-feuille': async (page) => {
+    await page.locator('[data-testid^="actions-"][data-testid*="-repas-"]').first().click();
+    await attendre(page, 800);
+  },
+  'tache-motif': async (page) => {
+    await SCENARIOS['tache-feuille'](page);
+    await page.getByTestId('feuille-annuler').click();
+    await page.getByTestId('motif-Panne').click();
+    await attendre(page, 400);
+  },
+  // Fait avec une quantité réelle, un repas annulé (panne), un apport reporté : chaque carte montre sa suite.
+  'taches-suites': async (page) => {
+    const N = 'F1-BASSIN-NORD';
+    await page.getByTestId(`actions-${N}-repas-08:00`).click();
+    await attendre(page, 600);
+    await page.getByTestId('feuille-quantite').fill('1,5');
+    await page.getByTestId('feuille-fait').click();
+    await attendre(page, 1200);
+    await page.getByTestId(`actions-${N}-repas-12:30`).click();
+    await attendre(page, 600);
+    await page.getByTestId('feuille-annuler').click();
+    await page.getByTestId('motif-Panne').click();
+    await page.getByTestId('feuille-annuler-confirmer').click();
+    await attendre(page, 1200);
+    await page.getByTestId(`actions-${N}-repas-17:00`).click();
+    await attendre(page, 600);
+    await page.getByTestId('feuille-plus-tard-1h').click();
+    await attendre(page, 3500);
+  },
+  'bilan-rempli': async (page) => {
+    await page.getByTestId('bilan-morts').fill('2');
+    await page.getByTestId('bilan-comportement-Calmes').click();
+    await page.getByTestId('bilan-comportement-Mangent peu').click();
+    await page.getByTestId('bilan-eau-Marron').click();
+    await page.getByTestId('bilan-note').fill('Mousse en surface le soir.');
+    await attendre(page, 500);
+  },
+  // L05 : envoyé (POST /api/journal), puis l'écran rouvert dit qu'un bilan est déjà noté.
+  'bilan-envoye': async (page) => {
+    await SCENARIOS['bilan-rempli'](page);
+    await page.getByTestId('bilan-envoyer').click();
+    await attendre(page, 2500);
+    await page.goto(BASE + '/bassin/F1-BASSIN-NORD/bilan', { waitUntil: 'networkidle' });
+    await attendre(page, 2000);
+  },
+  // J08 : après des réponses aux tâches et un bilan, l'historique du bassin (serveur + téléphone).
+  'historique': async (page) => {
+    // Le serveur garde les entrées entre le passage clair et le passage sombre : une seule série d'actions.
+    if (historiqueRempli) return;
+    historiqueRempli = true;
+    await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+    await attendre(page, 2500);
+    await SCENARIOS['taches-suites'](page);
+    await page.goto(BASE + '/bassin/F1-BASSIN-NORD/bilan', { waitUntil: 'networkidle' });
+    await attendre(page, 2000);
+    await SCENARIOS['bilan-rempli'](page);
+    await page.getByTestId('bilan-envoyer').click();
+    await attendre(page, 2500);
+    await page.goto(BASE + '/bassin/F1-BASSIN-NORD/historique', { waitUntil: 'networkidle' });
+    await attendre(page, 3000);
   },
   // I09 : « Annuler » ne lance aucun calcul (aucun POST …/plan).
   'relancer-annule': async (page) => {

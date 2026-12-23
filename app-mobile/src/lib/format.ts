@@ -45,3 +45,9 @@ export function quand(iso: string): string {
   const mn = String(d.getMinutes()).padStart(2, '0');
   return `${d.getDate()} ${MOIS_COURT[d.getMonth()]}, ${h}:${mn}`;
 }
+
+/** Millisecondes → « 19:05 » (heure du téléphone). */
+export function quandHeure(ms: number): string {
+  const d = new Date(ms);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}

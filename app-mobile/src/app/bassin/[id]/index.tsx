@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { appel, ErreurApi, ResumeBassin } from '@/api';
 import { useLecture } from '@/lecture';
@@ -8,11 +8,12 @@ import { retourOu } from '@/lib/navigation';
 import { useSession } from '@/session';
 import { police, texte } from '@/theme';
 import { BadgeCalage } from '@/ui/badgeCalage';
-import { Card, Chargement, Confirmer, Discret, ProgressBar, Tabs, Urgence, Vigilance } from '@/ui/composants';
+import { Button, Card, Chargement, Confirmer, Discret, ProgressBar, Tabs, Urgence, Vigilance } from '@/ui/composants';
 import { OngletCourbes } from '@/ui/bassin/OngletCourbes';
 import { OngletJour } from '@/ui/bassin/OngletJour';
 import { OngletPlan } from '@/ui/bassin/OngletPlan';
 import { Ecran } from '@/ui/ecran';
+import * as I from '@/ui/icones';
 import { useCouleurs } from '@/ui/theme';
 
 type Onglet = 'jour' | 'plan' | 'courbes';
@@ -72,6 +73,14 @@ export default function Bassin() {
       {info ? <BadgeCalage plan={info.plan} testID="detail-calage" /> : null}
       {info ? (
         <Tabs<Onglet> onglets={[['jour', 'Aujourd’hui'], ['plan', 'Plan'], ['courbes', 'Courbes']]} actif={onglet} onChange={setOnglet} />
+      ) : null}
+      {info && j !== null && onglet === 'jour' ? (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button testID="detail-bilan" genre="secondaire" titre="Bilan" icone={<I.Livre couleur={c.secondary} taille={18} />} style={{ flex: 1 }}
+            onPress={() => router.push({ pathname: '/bassin/[id]/bilan', params: { id: info.bassin, j: String(j) } })} />
+          <Button testID="detail-historique" genre="secondaire" titre="Historique" icone={<I.Horloge couleur={c.secondary} taille={18} />} style={{ flex: 1 }}
+            onPress={() => router.push({ pathname: '/bassin/[id]/historique', params: { id: info.bassin } })} />
+        </View>
       ) : null}
       {info && j !== null && onglet === 'jour' ? <OngletJour key={`${j}-${info.plan?.statut ?? 'aucun'}`} info={info} j={j} setJ={setJ} /> : null}
       {info && onglet === 'plan' ? <OngletPlan bassin={info.bassin} jour={info.jour} /> : null}

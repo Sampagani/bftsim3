@@ -221,6 +221,17 @@ export async function envoyerPhoto(espace: Espace, dossier: string, uri: string,
   return chemin;
 }
 
+/** L03 : envoi à un chemin fixé d'avance. Un nouvel essai après coupure ne crée pas de doublon :
+ * le fichier déjà présent est signalé « deja ». */
+export async function envoyerPhotoA(espace: Espace, chemin: string, uri: string): Promise<'ok' | 'deja'> {
+  const corps = await (await fetch(uri)).arrayBuffer();
+  const { error } = await sb().storage.from(espace).upload(chemin, corps, { contentType: 'image/jpeg', upsert: false });
+  if (!error) return 'ok';
+  const statut = (error as { statusCode?: string | number }).statusCode;
+  if (String(statut) === '409' || /exist/i.test(error.message)) return 'deja';
+  throw versErreurSupabase(error);
+}
+
 export async function supprimerPhoto(espace: Espace, chemin: string): Promise<void> {
   const { error } = await sb().storage.from(espace).remove([chemin]);
   if (error) throw versErreurSupabase(error);

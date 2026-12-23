@@ -209,3 +209,29 @@ def test_mesures_avec_seuils_et_source(db):
     assert m["imhoff"]["seuil"]["source"] == "audit terrain"
     assert "seuil" not in m["temp"]                             # pas de repère : pas de clé
     assert set(terrain.SOURCES_REPERES) == set(terrain.REPERES) | {"ph"}
+
+
+# --------------------------------------------------------------------------- étape 9 (J02, J08)
+def test_historique_du_bassin_et_defait(db):
+    cl = _client()
+    h, b = _ferme(cl, "Ferme H", calculer=False)
+    h2, b2 = _ferme(cl, "Ferme I", calculer=False)
+    lot = {"entrees": [
+        {"uuid": "t1", "type": "tache", "bassin": b, "jour": 2,
+         "corps": {"tache": "repas-08:00", "etat": "fait", "quantite": 1.5, "unite": "kg", "par": "Karim"}},
+        {"uuid": "t2", "type": "tache", "bassin": b, "jour": 2,
+         "corps": {"tache": "repas-08:00", "etat": "defait"}},
+        {"uuid": "b1", "type": "bilan", "bassin": b, "jour": 3,
+         "corps": {"morts": 1, "observations": "Eau : marron."}},
+    ]}
+    r = cl.post("/api/journal", json=lot, headers=h).json()
+    assert r["acceptees"] == ["t1", "t2", "b1"] and not r["refusees"]
+    tout = cl.get(f"/api/bassins/{b}/journal", headers=h).json()
+    assert [e["uuid"] for e in tout] == ["b1", "t2", "t1"]  # les plus récentes d'abord
+    assert tout[2]["corps"]["par"] == "Karim" and tout[2]["par"].startswith("ferme")
+    assert [e["uuid"] for e in cl.get(f"/api/bassins/{b}/journal?type=tache", headers=h).json()] == ["t2", "t1"]
+    assert [e["uuid"] for e in cl.get(f"/api/bassins/{b}/journal?jour=3", headers=h).json()] == ["b1"]
+    assert cl.get(f"/api/bassins/{b}/journal?type=autre", headers=h).status_code == 422
+    # une autre ferme ne lit pas cet historique
+    assert cl.get(f"/api/bassins/{b}/journal", headers=h2).status_code in (403, 404)
+    assert cl.get(f"/api/bassins/{b2}/journal", headers=h2).json() == []

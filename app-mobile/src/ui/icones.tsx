@@ -36,6 +36,7 @@ export const Cle = (p: P) => (
   </Base>
 );
 export const Plus = (p: P) => <Base {...p}><Path d="M12 6v12M6 12h12" /></Base>;
+export const Points = (p: P) => <Base {...p}><Circle cx="6" cy="12" r="1.3" /><Circle cx="12" cy="12" r="1.3" /><Circle cx="18" cy="12" r="1.3" /></Base>;
 export const Bas = (p: P) => <Base {...p}><Path d="M6 9l6 6 6-6" /></Base>;
 export const Sortie = (p: P) => (
   <Base {...p}>

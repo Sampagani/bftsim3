@@ -22,11 +22,21 @@ Le réseau des fermes coupe souvent. Deux mécanismes, séparés :
 
 ## Journal des saisies
 
-- Une entrée = `{ uuid, type: 'mesures' | 'annulation', bassin, jour, corps, cree_le, envoye_le, refus }`.
+- Une entrée = `{ uuid, type: 'mesures' | 'annulation' | 'tache' | 'bilan' | 'message', bassin, jour, corps, cree_le, envoye_le, refus }`.
   L'uuid est créé sur le téléphone (`expo-crypto`).
 - **Ajout seul** (F04) : rien n'est modifié ni effacé, sauf `envoye_le` / `refus` (marquage). Annuler = ajouter
   une entrée `annulation` qui vise l'uuid. Par (bassin, jour), seule la dernière saisie non annulée compte.
 - Saisir : `ajouterSaisie(bassin, jour, corps)` → `'envoyee' | 'attente' | { refus }`.
+- Étape 9 : `agirTache` (fait, défait, plus tard, annulée avec motif, quantité réelle, nom de qui l'a faite),
+  `ajouterBilan` (bilan du soir) et `repondreMessage` (réponse au conseiller) ajoutent une entrée `tache`,
+  `bilan` ou `message`. Pour une tâche, la dernière action l'emporte (`suitesTaches`). Ces entrées partent par
+  `POST /api/journal` (une par appel, idempotent par uuid) ; les mesures gardent `PUT /bassins/{b}/jour/{j}`.
+- Dépôt web (AsyncStorage) : lire-tout / réécrire-tout, donc les opérations passent en file l'une après
+  l'autre ; une entrée ajoutée pendant un envoi déclenche un tour de plus juste après.
+- Photos du bilan (L02, L03) : compressées sur le téléphone (≤ 300 ko), mises dans une file à part
+  (`bftsim.photos`) et envoyées vers Supabase Storage (`fermes/<ferme_id>/bilans/…`) après chaque envoi du
+  journal, compte Google seulement. Un échec reste dans la file (essais + 1) ; un doublon compte comme envoyé.
+- Brouillon du bilan (L04) : `bftsim.brouillon.bilan.<bassin>.<jour>`, effacé après l'envoi.
 - Envoi (F06) : au retour du réseau, au retour au premier plan, à l'ouverture de la session, avec le bouton
   « Envoyer maintenant », et chaque minute tant qu'une saisie attend. Dans l'ordre, arrêt à la première coupure.
   - Coupure, 401, 403, 5xx → on réessaiera ;

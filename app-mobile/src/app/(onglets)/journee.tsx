@@ -1,19 +1,23 @@
 /* Ma journée (étape 6, prompt 10) : urgences de tous les bassins en tête, puis les tâches du jour
  * rangées par moment et par bassin, avec la progression. Hors ligne : dernière journée connue + journal. */
 import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { ErreurApi } from '@/api';
 import { messageErreur } from '@/lib/erreurs';
 import { dateLongue } from '@/lib/format';
-import { bilanMisEnAvant, MOMENTS, misAJour, Tache, texteProgression } from '@/lib/maJournee';
+import { bilanMisEnAvant, enRetard, heurePlusTard, MOMENTS, misAJour, Tache, texteProgression } from '@/lib/maJournee';
 import { useMaJournee } from '@/maJournee';
 import { useEnRetard } from '@/retard';
 import { useSession } from '@/session';
 import { texte } from '@/theme';
 import { Button, Card, Discret, ErreurEcran, ProgressBar, Section, Squelette, T, Urgence, Vide, Vigilance } from '@/ui/composants';
 import { Ecran } from '@/ui/ecran';
+import { FeuilleTache, Reponse } from '@/ui/feuilleTache';
 import { TacheCarte } from '@/ui/tacheCarte';
+import { useToast } from '@/ui/toast';
+import { vibrer } from '@/vibrer';
 import { useCouleurs } from '@/ui/theme';
 
 /** Date du téléphone « AAAA-MM-JJ » (pas l'UTC : juste après minuit, ce serait la veille). */
@@ -27,7 +31,9 @@ function ouvrir(bassin: string, j?: number) {
 
 export default function Journee() {
   const c = useCouleurs();
-  const { cfg, cocherTache } = useSession();
+  const { cfg, agirTache } = useSession();
+  const toast = useToast();
+  const [feuille, setFeuille] = useState<Tache | null>(null);
   const mj = useMaJournee();
   const retard = useEnRetard(true);
   // Aperçus en dev seulement (H07, H05) : ?apercu=vide|erreur, ?heure=18.
@@ -42,17 +48,39 @@ export default function Journee() {
   const vide = apercu === 'vide' || (!mj.chargement && !erreur && mj.total === 0 && mj.urgences.length === 0);
   const taches = apercu ? [] : mj.taches;
   const soir = bilanMisEnAvant(maintenant);
-  // Le bilan du soir (écran complet à l'étape 9) : le relevé du soir du premier bassin pas encore fait.
+  // Bilan du soir (L01) : celui du premier bassin dont le relevé du soir n'est pas encore fait.
   const releve = taches.find((t) => t.id === 'releve-soir' && !t.faite) ?? taches.find((t) => t.id === 'releve-soir');
   const bilan = releve ? (
     <Button
       testID="journee-bilan"
       genre={soir ? 'principal' : 'secondaire'}
       titre={releve.faite ? 'Bilan du soir fait' : 'Bilan du soir'}
-      onPress={() => ouvrir(releve.bassin, releve.jour)}
+      onPress={() => router.push({ pathname: '/bassin/[id]/bilan', params: { id: releve.bassin, j: String(releve.jour) } })}
     />
   ) : null;
-  const action = (t: Tache) => (t.cochable ? () => cocherTache(t.bassin, t.jour, t.id, !t.faite) : () => ouvrir(t.bassin, t.jour));
+  // J01–J06 : chaque réponse est une nouvelle entrée du journal, suivie d'un retour au toucher et d'un toast.
+  const repondre = async (t: Tache, r: Reponse) => {
+    setFeuille(null);
+    const base = { tache: t.id };
+    if (r.etat === 'fait') {
+      await agirTache(t.bassin, t.jour, { ...base, etat: 'fait', quantite: r.quantite ?? t.quantite, unite: t.unite });
+      vibrer();
+      toast(`${t.titre} : fait`);
+    } else if (r.etat === 'defait') {
+      await agirTache(t.bassin, t.jour, { ...base, etat: 'defait' });
+      vibrer('leger');
+      toast(`${t.titre} : à faire`, { genre: 'info' });
+    } else if (r.etat === 'plus_tard') {
+      await agirTache(t.bassin, t.jour, { ...base, etat: 'plus_tard', jusqu_a: heurePlusTard(r.choix, new Date()) });
+      vibrer('leger');
+      toast(`${t.titre} : reportée`, { genre: 'info' });
+    } else {
+      await agirTache(t.bassin, t.jour, { ...base, etat: 'annule', motif: r.motif });
+      vibrer('leger');
+      toast(`${t.titre} : annulée (${r.motif})`, { genre: 'info' });
+    }
+  };
+  const action = (t: Tache) => (t.cochable ? () => repondre(t, t.faite ? { etat: 'defait' } : { etat: 'fait', quantite: null }) : () => ouvrir(t.bassin, t.jour));
 
   return (
     <Ecran titre="Ma journée" rafraichir={mj.rafraichir} enRafraichissement={mj.enRafraichissement}>
@@ -108,7 +136,10 @@ export default function Journee() {
               <Discret>{faites} / {ts.length}</Discret>
             </View>
             {ts.map((t) => (
-              <TacheCarte key={`${t.bassin}-${t.id}`} tache={t} onCocher={action(t)} onOuvrir={() => ouvrir(t.bassin, t.jour)} />
+              <TacheCarte
+                key={`${t.bassin}-${t.id}`} tache={t} enRetard={enRetard(t, maintenant)}
+                onCocher={action(t)} onOuvrir={() => ouvrir(t.bassin, t.jour)} onActions={() => setFeuille(t)}
+              />
             ))}
           </View>
         );
@@ -122,6 +153,10 @@ export default function Journee() {
         </Card>
       ) : null}
       {!soir ? bilan : null}
+      <FeuilleTache
+        tache={feuille} maintenant={maintenant} onRepondre={repondre} onFermer={() => setFeuille(null)}
+        onSaisir={(t) => { setFeuille(null); ouvrir(t.bassin, t.jour); }}
+      />
     </Ecran>
   );
 }
