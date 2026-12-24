@@ -7,7 +7,7 @@ aucun test lancés sans l'accord de l'utilisateur.** Aucun chiffre du modèle ne
 | N° | Correction | Remarque de la revue | Gravité | État |
 |---|---|---|---|---|
 | 1 | Empreinte du cache : inclure le code de `_simulate` et de ses aides | B | Haute | fait, à tester |
-| 2 | Comparaison : une variante retirée n'est plus enregistrée comme scénario | C | Moyenne | à faire |
+| 2 | Comparaison : une variante retirée n’est plus enregistrée comme scénario | C | Moyenne | fait, à tester |
 | 3 | `--selftest` : titres français du CSV | A | Moyenne | à faire |
 | 4 | Nettoyage : message mort `modified`, imports en double, liste de l'onglet Import | D, 3D | Faible | à faire |
 | 5 | `GUIDE.md` : fonctions manquantes, seuil de colmatage, unité du CO₂ | 4 | Faible | à faire |

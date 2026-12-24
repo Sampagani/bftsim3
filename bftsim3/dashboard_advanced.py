@@ -3164,6 +3164,9 @@ def _comparer_page() -> None:
         st.session_state["cmp_demande"] = _params_compares(
             choix, variantes, duree if meme_duree else None, precision if meme_prec else None,
             email)
+        # Variantes figées au clic : une variante retirée ensuite reste une variante (sinon
+        # elle serait prise pour un scénario et enregistrée dans les résultats).
+        st.session_state["cmp_variantes"] = [v["nom"] for v in variantes]
         _journaliser(email, "comparaison",
                      " | ".join(n for n, _ in st.session_state["cmp_demande"]))
     demande: list[tuple[str, dict[str, Any]]] | None = st.session_state.get("cmp_demande")
@@ -3172,7 +3175,7 @@ def _comparer_page() -> None:
 
     resultats: list[tuple[str, dict[str, Any], dict[str, Any]]] = []
     origines: list[str] = []
-    variantes_ = {v["nom"] for v in st.session_state.get("variantes", [])}
+    variantes_ = set(st.session_state.get("cmp_variantes", []))
     with st.status("Simulations…", expanded=False) as statut:
         for i, (nom, params) in enumerate(demande, 1):
             statut.update(label=f"Simulation {i}/{len(demande)} : {nom}")
