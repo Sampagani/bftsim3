@@ -110,6 +110,11 @@ export const modeExemple = (): boolean =>
 
 type Envoi = { methode: 'POST' | 'PUT' | 'DELETE'; corps?: unknown };
 
+/**
+ * `signal` : l'écran n'attend plus la réponse, elle est ignorée (erreur que l'appelant écarte).
+ * Il n'est pas donné à fetch : le serveur finirait son travail quand même, et une extension du
+ * navigateur qui copie les réponses ferait apparaître une AbortError que personne ne reçoit.
+ */
 async function lire<T>(chemin: string, signal?: AbortSignal, envoi?: Envoi): Promise<T> {
   if (process.env.NODE_ENV === 'development' && modeExemple()) {
     const { reponseExemple } = await import('./exemple');
@@ -123,10 +128,8 @@ async function lire<T>(chemin: string, signal?: AbortSignal, envoi?: Envoi): Pro
       method: envoi?.methode ?? 'GET',
       headers: { Authorization: `Bearer ${jeton}`, ...(envoi?.corps ? { 'Content-Type': 'application/json' } : {}) },
       body: envoi?.corps ? JSON.stringify(envoi.corps) : undefined,
-      signal,
     });
-  } catch (e) {
-    if (signal?.aborted) throw e;
+  } catch {
     throw new ErreurApi(0, 'Le serveur BFTSim ne répond pas. Vérifiez qu’il est démarré, puis réessayez.');
   }
   if (!r.ok) {
@@ -134,7 +137,9 @@ async function lire<T>(chemin: string, signal?: AbortSignal, envoi?: Envoi): Pro
     const texte = typeof corps?.detail === 'string' ? corps.detail : (corps?.detail as { message?: string } | undefined)?.message;
     throw new ErreurApi(r.status, texte ?? `Erreur du serveur (${r.status}).`);
   }
-  return (r.status === 204 ? undefined : await r.json()) as T;
+  const recu = (r.status === 204 ? undefined : await r.json()) as T;
+  if (signal?.aborted) throw new ErreurApi(0, 'Réponse ignorée : l’écran a changé.');
+  return recu;
 }
 
 export const lireMoi = (s?: AbortSignal) => lire<Moi>('/moi', s);
