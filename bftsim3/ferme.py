@@ -1012,6 +1012,14 @@ def plan_reference(bassin: str, path: Path | None = None) -> dict[str, Any] | No
     return (vivants or plans or [None])[0]
 
 
+def bassin_du_calcul(calcul_id: int, path: Path | None = None) -> str | None:
+    """Bassin du plan calculé par ce calcul (page Calculs → « Voir le résultat »)."""
+    with _Db(path) as con:
+        r = con.execute("SELECT bassin FROM plans WHERE calcul_id = ? ORDER BY id DESC LIMIT 1",
+                        (int(calcul_id),)).fetchone()
+        return str(r[0]) if r else None
+
+
 def plans_du_bassin(bassin: str, path: Path | None = None) -> list[dict[str, Any]]:
     with _Db(path) as con:
         rows = con.execute("SELECT id, bassin, reference, statut, calcul_id, duree_d, "

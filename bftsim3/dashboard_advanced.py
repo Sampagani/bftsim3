@@ -2776,7 +2776,8 @@ def main() -> None:
                     icon=":material/compare:"),
             st.Page(_strategie_page, title="Stratégie nationale", icon=":material/flag:"),
         ]
-        _PAGES["plan"] = pages["Administration"][2]
+        if pages["Fermes"]:                 # le détail d'un plan est dans Suivi des bassins
+            _PAGES["plan"] = pages["Fermes"][0]
         _PAGES["systemes"] = pages["Administration"][4]
         _PAGES["strategie"] = pages["Administration"][5]
     for p in pages.get("Recherche", []):
@@ -4209,10 +4210,13 @@ def _calculs_page() -> None:
                             st.rerun()
                     if j["statut"] == "termine":
                         page = {"sensibilite": "sens", "optimisation": "opt", "calage": "cal",
-                                "validation": "fic", "plan": "fer"}.get(j["type"], "")
+                                "validation": "fic"}.get(j["type"], "")
                         if j["type"] in _PAGES and st.button("Voir le résultat", key=f"voir::{j['id']}",
                                      icon=":material/visibility:", type="tertiary"):
-                            st.session_state[f"{page}_voir"] = j["id"]
+                            if j["type"] == "plan":         # Suivi des bassins, bassin ouvert
+                                st.session_state["suivi_bassin"] = ferme.bassin_du_calcul(j["id"])
+                            else:
+                                st.session_state[f"{page}_voir"] = j["id"]
                             st.switch_page(_PAGES[j["type"]])
                 if j["statut"] == "en_cours":
                     st.progress(j["progression"], text=j["message"])
