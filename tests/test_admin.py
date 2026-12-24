@@ -162,7 +162,8 @@ def test_suivi_des_sauvegardes_de_nuit(inst, monkeypatch):
     dossier.mkdir()
     assert "Aucune sauvegarde de nuit" in messages()             # installée mais en échec
     a = admin.sauvegarder(dossier)
-    assert oct(a.stat().st_mode & 0o777) == "0o640"               # pas lisible par tous
+    if os.name != "nt":                                           # Windows ignore ces droits
+        assert oct(a.stat().st_mode & 0o777) == "0o640"           # pas lisible par tous
     d = admin.derniere_sauvegarde()
     assert d["fichier"] == a.name and d["age_h"] < 1 and d["nombre"] == 1
     assert "Dernière sauvegarde de nuit : il y a" in messages()

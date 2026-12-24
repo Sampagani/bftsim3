@@ -170,6 +170,10 @@ def test_page_suivi(db):
     at.run()
     assert not at.exception, at.exception
     assert any("Vu" in i.value for i in at.info)
+    assert suivi.tableau()[0]["messages"]["reponses"] == 1          # pas lue tant qu'on ne clique pas
+    next(x for x in at.button if x.label == "Marquer les réponses comme lues").click()
+    at.run()
+    assert not at.exception, at.exception
     assert suivi.tableau()[0]["messages"]["reponses"] == 0          # réponse lue
     at.text_area[0].set_value("Ajoutez un aérateur la nuit.")
     next(x for x in at.button if x.label == "Envoyer").click()

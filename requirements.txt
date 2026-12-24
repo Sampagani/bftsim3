@@ -2,6 +2,7 @@
 numpy>=1.26
 pyyaml>=6.0
 pandas>=2.0
+scipy>=1.11      # intervalle de Welch des essais (simulations.analyse)
 openpyxl>=3.1   # import Excel des mesures
 streamlit[auth]>=1.68,<2   # version exacte dans requirements.lock ; [auth] installe Authlib pour st.login
 fastapi>=0.115   # API de l'app mobile
