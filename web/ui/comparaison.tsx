@@ -102,8 +102,8 @@ export function VueComparaison({ data, places, courbes, journalier, changer }: P
                 <table>
                   <thead><tr><th scope="col">Réglage</th>{entetes}</tr></thead>
                   <tbody>
-                    {data.entrees.map((e) => (
-                      <tr key={e.libelle}><th scope="row">{e.libelle}</th>{e.valeurs.map((v, i) => <td key={data.resultats[i].id}>{v}</td>)}</tr>
+                    {data.entrees.map((e, k) => (
+                      <tr key={`${k} ${e.libelle}`}><th scope="row">{e.libelle}</th>{e.valeurs.map((v, i) => <td key={data.resultats[i].id}>{v}</td>)}</tr>
                     ))}
                   </tbody>
                 </table>

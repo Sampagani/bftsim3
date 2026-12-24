@@ -142,6 +142,18 @@ def test_entrees_modifiees_libelles_lisibles():
                       "Pilote adaptatif activé": ("oui", "non")}
 
 
+def test_entrees_modifiees_un_reglage_compte_une_fois():
+    """Ration et O₂ visé sont écrits à deux endroits : une ligne, sauf si les valeurs diffèrent."""
+    from bftsim3 import comparaison as cmp
+
+    def p(ration, o2, ration_pilote=None):
+        return {"sections": {"fish": {"feed_frac": ration}, "bio": {"DO_cible": o2},
+                             "pilot": {"feed_frac_base": ration_pilote or ration, "target_do": o2}}}
+    df = cmp.entrees_modifiees([("A", p(0.8, 5.0)), ("B", p(0.9, 5.5))])
+    assert sorted(df["entrée"]) == ["O₂ visé par l'aération (mg/L)", "Ration (part de la table)"]
+    assert len(cmp.entrees_modifiees([("A", p(0.8, 5.0)), ("B", p(0.9, 5.0, 0.7))])) == 2
+
+
 def test_cache_simulation_suit_le_code():
     """Le cache des simulations change de clé quand le code du moteur change."""
     from bftsim3 import dashboard_advanced as dash

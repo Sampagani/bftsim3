@@ -233,6 +233,9 @@ LIBELLES_ENTREES: dict[str, str] = {
     "monnaie": "Monnaie",
 }
 _ENTREES_IGNOREES = ("yaml",)
+# Un seul réglage du formulaire, écrit à deux endroits du modèle : copie -> original.
+_COPIES = {"sections.pilot.feed_frac_base": "sections.fish.feed_frac",
+           "sections.pilot.target_do": "sections.bio.DO_cible"}
 
 
 def _valeur_lisible(v: Any) -> str:
@@ -327,14 +330,18 @@ def libelle_entree(cle: str) -> str:
 
 def entrees_modifiees(params: Sequence[tuple[str, Mapping[str, Any]]]) -> pd.DataFrame:
     """Entrées qui changent d'un scénario à l'autre, avec un nom lisible et des valeurs en
-    texte : une ligne par entrée, une colonne par scénario."""
+    texte : une ligne par entrée, une colonne par scénario. Un réglage que le modèle garde à
+    deux endroits n'est compté qu'une fois, tant que ses deux valeurs sont égales."""
     noms = [n for n, _ in params]
     lignes = _lignes_aliments(params)
     df = ecarts_reglages([(n, {k: v for k, v in p.items() if k != "aliments"})
                           for n, p in params])
     df = df[~df["réglage"].isin(_ENTREES_IGNOREES)]
+    textes = {str(r["réglage"]): [_valeur_lisible(r[n]) for n in noms] for _, r in df.iterrows()}
     for _, ligne in df.iterrows():
         cle = str(ligne["réglage"])
+        if cle in _COPIES and textes[cle] == textes.get(_COPIES[cle]):
+            continue
         lib = libelle_entree(cle)
         trad = _VALEURS_LISIBLES.get(cle, {})
         lignes.append({"entrée": lib, **{n: trad.get(ligne[n], _valeur_lisible(ligne[n]))
