@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import html as _h
 import inspect
 import json
 import math
@@ -1187,13 +1188,6 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                               "bicarbonate, sel, électricité, eau, charges fixes)"):
                 _dialogue_mes_prix(email, dv, bool(mes_prix))
 
-        last = st.session_state.get("params_origin")
-        if last and last["choice"] == choice and last["modified"]:
-            st.info(f"Réglages modifiés par rapport à « {choice} », **non enregistrés**. "
-                    + ("Donne-leur un nom en bas puis « Enregistrer et lancer »."
-                       if peut_enregistrer else
-                       "Seul un chercheur ou un administrateur peut les enregistrer."),
-                    icon=":material/edit_note:")
 
         v: dict[str, Any] = {}
         with st.form(f"scenario::{choice}", border=False):
@@ -1623,8 +1617,6 @@ def _executer_lancement(p: dict[str, Any]) -> None:
     params = _build_params(v, yaml_path, base)
     st.session_state["params"] = params
     st.session_state["_lancement_n"] = st.session_state.get("_lancement_n", 0) + 1
-    st.session_state["params_origin"] = {
-        "choice": choice, "modified": (params != reference) and not save_clicked}
     _journaliser(email, "simulation",
                  f"scénario « {choice} », {v['duration']} j, {v['n_fish']:.0f} poissons, "
                  f"ration {v['ration']:.2f}"
@@ -1635,7 +1627,6 @@ def _executer_lancement(p: dict[str, Any]) -> None:
         _journaliser(email, "scénario mis à jour" if existed else "scénario enregistré",
                      path.stem)
         st.session_state["_toast"] = f"Scénario {'mis à jour' if existed else 'enregistré'} : {path.stem}"
-        st.session_state["params_origin"] = {"choice": path.stem, "modified": False}
         if path.stem != choice:
             st.session_state["_pending_choice"] = path.stem
         # La barre latérale change (scénario choisi, nom, bannière) : le calcul attend que la
@@ -2206,8 +2197,7 @@ def _audit(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
         costs.pop("feed", None)
         costs = {**par_aliment, **costs}
     if costs:
-        from bftsim3.journal_eco import POSTES
-        table = pd.DataFrame({"Poste": [POSTES.get(k, k) for k in costs], "Coût": list(costs.values())})
+        table = pd.DataFrame({"Poste": [journal_eco.POSTES.get(k, k) for k in costs], "Coût": list(costs.values())})
         _bar_chart(table, "Poste", "Coût", f"Postes de coût ({libelle_monnaie(d['meta'].get('monnaie'))})",
                    horizontal=True,
                    height=60 + 30 * len(costs), fmt="%,.0f",
@@ -4353,7 +4343,8 @@ def _saisie_page() -> None:
                          hide_index=True, width="stretch")
         noms = [b["bassin"] for b in terrain.bassins()]
         defaut = st.selectbox("Bassin si le fichier n'a pas de colonne « bassin »",
-                              [""] + noms, key="import_bassin") or st.text_input(
+                              [""] + noms, key="import_bassin",
+                              format_func=lambda b: _nom_bassin(b) if b else "") or st.text_input(
             "… ou nom d'un nouveau bassin", key="import_bassin_nouveau")
         fichier = st.file_uploader("Fichier de mesures", type=["csv", "xlsx", "xls"])
         if fichier is not None:
@@ -4826,7 +4817,6 @@ def _fr(x: float, n: int = 0) -> str:
 
 def _sn_cartes(cartes: Sequence[tuple[str, str, str, float]]) -> None:
     """Cartes chiffrées animées : (libellé, valeur, détail, part 0-1 pour la jauge)."""
-    import html as _h
     morceaux = []
     for i, (lib, val, det, part) in enumerate(cartes):
         jauge = (f'<div class="sn-jauge"><i style="width:{max(2, min(100, part * 100)):.0f}%"></i></div>'
@@ -4853,7 +4843,6 @@ def _sn_reference(reg_ref: str) -> tuple[Any, str]:
 
 def _strategie_page() -> None:
     """Stratégie nationale de pisciculture (Algérie) : calculs, chiffres et références modifiables."""
-    import html as _h
     email, droits = _acces()
     if "administrer" not in droits:
         st.error("Page réservée aux administrateurs.", icon=":material/lock:")
