@@ -5949,7 +5949,9 @@ def _selftest() -> int:
     yaml_b = yaml.safe_dump(cfgp, allow_unicode=True, sort_keys=False).encode()
     md_b = _md_bytes(data, cfgp).encode()
     assert all(len(b) > 200 for b in (csv_b, json_b, yaml_b, md_b)), "export vide"
-    assert b"tss_gMS_m3" in csv_b and b"xsed_ms_m2" in csv_b and b"h2s_free_mgS_L" in csv_b
+    entetes = csv_b.decode("utf-8-sig").splitlines()[0].split(";")
+    assert {"MES (g MS/m³)", "Boue au fond (g MS/m²)", "H2S libre (mg S/L)"} <= set(entetes), \
+        "colonnes du CSV"
     print(f"selftest OK : {len(t)} points, {len(frame.columns)} colonnes, "
           f"drains={data['meta']['drains']}, elapsed={data['meta']['elapsed_s']:.3f}s, "
           f"CSV {len(csv_b) / 1024:.1f} Ko")
