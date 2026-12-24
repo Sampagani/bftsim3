@@ -5107,6 +5107,12 @@ def _strategie_page() -> None:
                                  column_config={"phase": "Phase", "quand": "Quand", "actions": "Actions",
                                                 "indicateur": "Indicateur à suivre"})
 
+    def _texte(x: Any) -> str:
+        """Case de texte : vide pour None ou NaN (ligne ajoutée puis laissée vide), sinon le texte."""
+        if x is None or (isinstance(x, float) and not math.isfinite(x)):
+            return ""
+        return str(x).strip()
+
     def _nombre(x: Any, defaut: float = 0.0) -> float:
         try:
             f = float(x)
@@ -5120,40 +5126,40 @@ def _strategie_page() -> None:
         "parametres": {r["cle"]: _nombre(r["Valeur"], strategie.PARAMETRES[r["cle"]][1])
                        for r in dfp.to_dict("records")},
         "cycles": {r["cle"]: _nombre(r["Cycles par an"], 1.0) for r in dfc.to_dict("records")},
-        "mixes": {str(r["Stratégie"]).strip(): {inv[c]: _nombre(r.get(c)) for c in inv}
-                  for r in dfm.to_dict("records") if str(r.get("Stratégie") or "").strip()},
+        "mixes": {_texte(r.get("Stratégie")): {inv[c]: _nombre(r.get(c)) for c in inv}
+                  for r in dfm.to_dict("records") if _texte(r.get("Stratégie"))},
         "indices": indices,
-        "sources": [{k: str(r.get(k) or "") for k in ("sujet", "info", "lien")}
-                    for r in dfs.to_dict("records") if any(r.get(k) for k in ("sujet", "info", "lien"))],
-        "feuille": [{k: str(r.get(k) or "") for k in ("phase", "quand", "actions", "indicateur")}
-                    for r in dff.to_dict("records") if any(r.get(k) for k in ("phase", "actions"))],
+        "sources": [{k: _texte(r.get(k)) for k in ("sujet", "info", "lien")}
+                    for r in dfs.to_dict("records") if any(_texte(r.get(k)) for k in ("sujet", "info", "lien"))],
+        "feuille": [{k: _texte(r.get(k)) for k in ("phase", "quand", "actions", "indicateur")}
+                    for r in dff.to_dict("records") if any(_texte(r.get(k)) for k in ("phase", "actions"))],
     })
     inv_base = {n: c for c, n in strategie.BASES.items()}
     inv_ui = {n: c for c, n in strategie.UNITES_INVEST.items()}
     reg = strategie.completer({
         **reg,
         "prix_calcules": {r["cle"]: {"prix": {x: _nombre(r.get(strategie.NOMS[x])) for x in strategie.SYSTEMES},
-                                     "statut": r.get("Statut") or "hypothèse", "source": str(r.get("Source") or "")}
+                                     "statut": _texte(r.get("Statut")) or "hypothèse", "source": _texte(r.get("Source"))}
                           for r in dpc.to_dict("records")},
-        "intrants": [{"nom": str(r.get("Intrant") or "").strip(), "unite": str(r.get("Unité") or ""),
+        "intrants": [{"nom": _texte(r.get("Intrant")), "unite": _texte(r.get("Unité")),
                       "prix": _nombre(r.get("Prix (DA par unité)")),
                       "base": inv_base.get(r.get("Quantité donnée"), "par_kg_poisson"),
                       "q": {x: _nombre(r.get(strategie.NOMS[x])) for x in strategie.SYSTEMES},
-                      "statut": r.get("Statut") or "hypothèse", "source": str(r.get("Source") or ""),
-                      "auto": r.get("auto") or ""}
-                     for r in dfi.to_dict("records") if str(r.get("Intrant") or "").strip()],
+                      "statut": _texte(r.get("Statut")) or "hypothèse", "source": _texte(r.get("Source")),
+                      "auto": _texte(r.get("auto"))}
+                     for r in dfi.to_dict("records") if _texte(r.get("Intrant"))],
         "fixes": {r["cle"]: {"invest": _nombre(r.get("Investissement (DA)")),
                              "unite": inv_ui.get(r.get("Par"), "kg_an"),
                              "duree_ans": max(1.0, _nombre(r.get("Durée (ans)"), 10.0)),
                              "t_par_ouvrier": max(0.1, _nombre(r.get("t par ouvrier et par an"), 10.0)),
-                             "statut": r.get("Statut") or "hypothèse", "source": str(r.get("Source") or "")}
+                             "statut": _texte(r.get("Statut")) or "hypothèse", "source": _texte(r.get("Source"))}
                   for r in dfx.to_dict("records")},
-        "autres_invest": [{"nom": str(r.get("Investissement") or "").strip(),
+        "autres_invest": [{"nom": _texte(r.get("Investissement")),
                            "unite": inv_ui.get(r.get("Par"), "kg_an"),
                            "duree_ans": max(0.0, _nombre(r.get("Durée (ans)"))),
                            "montant": {x: _nombre(r.get(strategie.NOMS[x])) for x in strategie.SYSTEMES},
-                           "statut": r.get("Statut") or "hypothèse", "source": str(r.get("Source") or "")}
-                          for r in dfa.to_dict("records") if str(r.get("Investissement") or "").strip()],
+                           "statut": _texte(r.get("Statut")) or "hypothèse", "source": _texte(r.get("Source"))}
+                          for r in dfa.to_dict("records") if _texte(r.get("Investissement"))],
     })
     reg["reference"] = ref_id
     modifie = json.dumps(reg, sort_keys=True, default=str) != json.dumps(
