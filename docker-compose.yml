@@ -18,6 +18,8 @@ services:
       # 1 = refuser tout accès tant que la connexion Google/Microsoft n'est pas configurée.
       # 0 seulement pour un essai sur un poste isolé (tout le monde est alors administrateur).
       BFTSIM_EXIGER_CONNEXION: ${BFTSIM_EXIGER_CONNEXION:-1}
+      # Fuseau des fermes : date du jour, jour du cycle (le conteneur tourne en UTC)
+      BFTSIM_FUSEAU: ${BFTSIM_FUSEAU:-Africa/Algiers}
     volumes:
       - bftsim-data:/data                 # base SQLite et scénarios enregistrés
       - ./sauvegardes:/sauvegardes        # archives de sauvegarde, lisibles depuis l'hôte
@@ -34,6 +36,8 @@ services:
     environment:
       # Travailleur de calculs (plans, sensibilité, optimisation, calage) : ici, un seul par base
       BFTSIM_TRAVAILLEUR_API: "1"
+      # Fuseau des fermes : date du jour, jour du cycle (le conteneur tourne en UTC)
+      BFTSIM_FUSEAU: ${BFTSIM_FUSEAU:-Africa/Algiers}
       # Calculs longs menés en même temps
       BFTSIM_PARALLELES: ${BFTSIM_PARALLELES:-1}
       # Connexion Google de l'app mobile (Supabase) ; vide = codes d'accès seulement
