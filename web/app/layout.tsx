@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 
+import { Cadre } from '@/ui/cadre';
 import './maree.css';
 
 const serif = localFont({
@@ -35,7 +36,7 @@ export const viewport: Viewport = {
 export default function Racine({ children }: { children: ReactNode }) {
   return (
     <html lang="fr" className={`${serif.variable} ${sans.variable} ${mono.variable}`}>
-      <body>{children}</body>
+      <body><Cadre>{children}</Cadre></body>
     </html>
   );
 }

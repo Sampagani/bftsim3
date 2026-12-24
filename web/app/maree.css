@@ -78,6 +78,16 @@ h3, .titre-lg { font: 600 18px/24px var(--sans); }
 .qui { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bandeau { padding: 10px 24px; background: var(--ambre); color: var(--sur-ambre); font-size: 14px; line-height: 21px; }
 
+/* Écrans : contrôle segmenté */
+.onglets { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--haut); }
+.onglets a { display: grid; place-items: center; min-height: 40px; padding: 0 18px; border-radius: 999px; color: inherit; font: 600 15px/20px var(--sans); text-decoration: none; transition: background-color var(--etat); }
+.onglets a[aria-current='page'] { background: var(--primaire); color: var(--sur-primaire); }
+@media (max-width: 699px) {
+  .haut { flex-wrap: wrap; gap: 4px 12px; padding: 8px 24px; }
+  .onglets { order: 1; width: 100%; }
+  .onglets a { flex: 1; }
+}
+
 /* Connexion */
 .accueil { min-height: 100dvh; display: grid; place-content: center; justify-items: center; padding: 24px; }
 .accueil > .carte { width: min(100%, 400px); display: grid; gap: 16px; }
@@ -96,6 +106,10 @@ h3, .titre-lg { font: 600 18px/24px var(--sans); }
   .choix { position: sticky; top: 24px; max-height: calc(100dvh - 48px); grid-template-rows: auto auto; }
   .choix .liste { overflow-y: auto; max-height: calc(100dvh - 300px); }
   .titre-page { font-size: 26px; line-height: 40px; }
+}
+
+@media (min-width: 960px) {
+  .choix.libre { position: static; max-height: none; grid-template-rows: none; }
 }
 
 /* Cartes galet */
@@ -127,6 +141,33 @@ p.carte.vigilance { display: block; }
 .ligne .texte { display: grid; gap: 2px; justify-items: start; min-width: 0; }
 .ligne b { font-weight: 600; font-size: 15px; line-height: 22px; overflow-wrap: anywhere; }
 .action { display: grid; gap: 8px; }
+
+/* Lancer et suivre un calcul */
+.champ { display: grid; gap: 6px; }
+.champ label { font: 600 15px/20px var(--sans); }
+.champ small { font-size: 15px; font-weight: 400; color: var(--encre-2); }
+.champ div { position: relative; }
+.champ div::after { content: ''; position: absolute; right: 19px; top: 18px; width: 8px; height: 8px; border: solid var(--encre); border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
+.champ select { appearance: none; width: 100%; min-height: 48px; padding: 11px 44px 11px 14px; text-overflow: ellipsis; border: 1px solid var(--bord); border-radius: 16px; background: var(--champ); color: var(--encre); font: 400 16px/24px var(--sans); }
+.note { margin: 10px 0; padding: 10px 14px; border-radius: 16px; background: var(--ambre); color: var(--sur-ambre); font-size: 14px; line-height: 21px; }
+.carte table + .discret { margin-top: 12px; }
+.tranche .unite { display: block; }
+td .exemple { font-family: var(--sans); }
+.toast { padding: 12px 18px; border-radius: 24px; background: var(--lagon-clair); color: var(--sur-lagon-clair); font-size: 15px; line-height: 21px; font-weight: 600; }
+.toast a { color: inherit; }
+.calcul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; justify-items: start; padding: 16px 14px; }
+.tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; width: 100%; }
+.tete b { font-weight: 600; overflow-wrap: anywhere; }
+.calcul .btn { margin-top: 6px; text-decoration: none; }
+.calcul .btn.tertiaire { margin: 0 0 -8px -8px; }
+.puce.stable { background: var(--lagon-clair); color: var(--sur-lagon-clair); }
+.puce.neutre { background: var(--haut); }
+.tete .puce { margin: 0; }
+.barre { width: 100%; height: 6px; margin-top: 6px; border-radius: 6px; overflow: hidden; background: var(--haut); }
+.barre span { display: block; height: 100%; border-radius: 6px; background: var(--lagon); transition: width 280ms; }
+details { width: 100%; font-size: 14px; }
+summary { min-height: 32px; cursor: pointer; }
+pre { max-height: 240px; margin: 0; padding: 12px; overflow: auto; border-radius: 16px; background: var(--champ); font: 400 12px/18px var(--mono); }
 
 /* Lettre d'une série */
 .lettre { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font: 500 13px/1 var(--mono); }
@@ -165,8 +206,8 @@ td small { display: block; font-size: 12px; font-weight: 400; line-height: 16px;
 @media (max-width: 599px) {
   .defile th:first-child:not([colspan]) { position: sticky; left: 0; z-index: 1; min-width: 124px; max-width: 124px; padding-left: 20px; background: var(--carte); }
   .defile { padding-left: 0; }
-  .groupe th { padding-left: 20px; }
-  .groupe span { position: sticky; left: 20px; }
+  .defile .groupe th { padding-left: 20px; }
+  .defile .groupe span { position: sticky; left: 20px; }
 }
 
 /* Courbes */

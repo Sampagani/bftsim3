@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { comparer, ErreurApi, lireResultats, type Comparaison, type Moi, type Resume } from '@/lib/api';
+import { comparer, lireResultats, type Comparaison, type Resume } from '@/lib/api';
 import { date } from '@/lib/format';
+import { useSession } from './cadre';
 import { VueComparaison } from './comparaison';
 
 export const LETTRES = ['A', 'B', 'C', 'D'] as const;
@@ -11,10 +12,11 @@ export const LETTRES = ['A', 'B', 'C', 'D'] as const;
 export type Places = (number | null)[];
 type Demande = { places: Places; courbes: string[]; journalier: boolean };
 
-const message = (e: unknown) => (e instanceof ErreurApi ? e.message : 'Erreur inattendue. Réessayez.');
+const COURBES = ['w', 'o2', 'no2', 'tss'];
 const choisis = (p: Places) => p.filter((x): x is number => x !== null);
 
-export function Resultats({ moi, finDeSession }: { moi: Moi; finDeSession: () => void }) {
+export function Resultats() {
+  const { moi, expliquer } = useSession();
   const [liste, setListe] = useState<Resume[] | null>(null);
   const [erreurListe, setErreurListe] = useState('');
   const [cherche, setCherche] = useState('');
@@ -30,17 +32,11 @@ export function Resultats({ moi, finDeSession }: { moi: Moi; finDeSession: () =>
     try {
       setListe(await lireResultats());
     } catch (e) {
-      if (e instanceof ErreurApi && e.statut === 401) finDeSession();
-      else setErreurListe(message(e));
+      setErreurListe(expliquer(e) ?? '');
     }
-  }, [finDeSession]);
+  }, [expliquer]);
 
-  useEffect(() => {
-    void chargerListe();
-    return () => enCours.current?.abort();
-  }, [chargerListe]);
-
-  async function afficher(demande: Demande, montrer = false) {
+  const afficher = useCallback(async (demande: Demande, montrer = false) => {
     enCours.current?.abort();
     const ici = new AbortController();
     enCours.current = ici;
@@ -56,12 +52,23 @@ export function Resultats({ moi, finDeSession }: { moi: Moi; finDeSession: () =>
       }
     } catch (e) {
       if (ici.signal.aborted) return;
-      if (e instanceof ErreurApi && e.statut === 401) finDeSession();
-      else setErreurVue(message(e));
+      setErreurVue(expliquer(e) ?? '');
     } finally {
       if (enCours.current === ici) setCharge(false);
     }
-  }
+  }, [expliquer]);
+
+  useEffect(() => {
+    void chargerListe();
+    // Lien « Ouvrir le résultat » de l'écran Calculs.
+    const id = Number(new URLSearchParams(window.location.search).get('ouvrir'));
+    if (Number.isInteger(id) && id > 0) {
+      const p: Places = [id, null, null, null];
+      setPlaces(p);
+      void afficher({ places: p, courbes: COURBES, journalier: true }, true);
+    }
+    return () => enCours.current?.abort();
+  }, [chargerListe, afficher]);
 
   function basculer(id: number) {
     setPlaces((p) => {
@@ -92,7 +99,7 @@ export function Resultats({ moi, finDeSession }: { moi: Moi; finDeSession: () =>
         {liste?.length === 0 && (
           <div className="carte info">
             <h2 className="titre-lg">Aucun résultat enregistré</h2>
-            <p>Lancez un scénario dans le tableau de bord : son résultat apparaîtra ici.</p>
+            <p>Lancez un scénario dans l’écran Calculs : son résultat apparaîtra ici.</p>
           </div>
         )}
 
@@ -123,7 +130,7 @@ export function Resultats({ moi, finDeSession }: { moi: Moi; finDeSession: () =>
             </ul>
             <div className="action">
               <button className="btn principal" disabled={n === 0 || charge || dejaVu}
-                onClick={() => void afficher({ places, courbes: vue?.demande.courbes ?? ['w', 'o2', 'no2', 'tss'], journalier: vue?.demande.journalier ?? true }, true)}>
+                onClick={() => void afficher({ places, courbes: vue?.demande.courbes ?? COURBES, journalier: vue?.demande.journalier ?? true }, true)}>
                 {n > 1 ? `Comparer ${n} résultats` : 'Ouvrir le résultat'}
               </button>
               {n === 4 && <p className="discret">Quatre au maximum : décochez-en un pour changer.</p>}
