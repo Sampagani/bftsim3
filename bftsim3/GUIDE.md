@@ -45,6 +45,22 @@ floc, boues, coûts et marge. Il sert à **tester une conduite avant de la faire
   automatiquement.
 - **Bon réflexe** : enregistrer le scénario modifié avant de le lancer (un scénario modifié
   mais non enregistré ne se lance pas), et ne changer qu'une chose à la fois.
+- **Vos aliments** : dans la barre latérale, **Mes aliments** donne vos aliments (composition
+  de l'étiquette du fournisseur, prix par kg) ; **Tranches** choisit l'aliment de chaque
+  tranche de poids moyen des poissons.
+- **Vos prix** : **Prix et monnaie** donne votre monnaie et vos prix (poisson, aliment,
+  alevin, carbone, bicarbonate, sel, électricité, eau, charges fixes). Changer de monnaie ne
+  convertit pas les prix. Décochez « Garder ces prix comme les miens » pour des **prix pour
+  voir** : ils servent aux calculs mais ne sont pas gardés. Tant que vous n'avez pas saisi
+  vos prix, ce sont des **prix d'exemple**.
+- **Avant chaque calcul**, une fenêtre montre la monnaie, les prix et l'aliment de chaque
+  tranche, avec leur origine (« les vôtres » ou « exemple ») : **Lancer avec ces prix** ou
+  **Modifier**.
+- **Calé ou non calé** : en haut de la page, **Jeu de paramètres calé** choisit une fiche de
+  calage. Sans fiche, le bandeau **Non calé** rappelle de se fier aux écarts entre scénarios
+  plutôt qu'aux valeurs ; avec une fiche, le bandeau **Calé** la nomme.
+- **Avec ou sans pilote** : dans l'onglet Actions, **Calculer sans le pilote** relance le
+  même scénario pilote coupé, pour voir ce que le pilote a apporté.
 
 ### Saisie terrain (menu Bassin)
 
@@ -52,6 +68,8 @@ floc, boues, coûts et marge. Il sert à **tester une conduite avant de la faire
 - **Comment** : choisir le bassin et le jour, remplir **seulement** ce qui a été mesuré. Une
   case vide n'est pas enregistrée ; ressaisir une valeur le même jour remplace l'ancienne.
   On peut aussi importer un fichier CSV ou Excel, ou des relevés de sonde.
+- **Rappels du jour** : pour un bassin suivi avec l'app mobile, les urgences (en rouge) et
+  les rappels (en bleu) du plan de ce jour s'affichent au-dessus des cases.
 - **Bon réflexe** : noter l'aliment distribué **tous les jours** ; c'est la donnée la plus
   importante pour le calage.
 
@@ -63,6 +81,9 @@ floc, boues, coûts et marge. Il sert à **tester une conduite avant de la faire
   comparer, sans recalcul.
 - **Qui voit quoi** : l'opérateur voit ses propres résultats ; chercheur et administrateur
   les voient tous.
+- **Colonne Modèle** : « actuel » si le résultat a été calculé avec le modèle d'aujourd'hui,
+  « ancien » s'il date d'avant une mise à jour du modèle (relancez-le pour le comparer à un
+  résultat récent).
 
 ### Journal économique (menu Bassin)
 
@@ -227,11 +248,11 @@ Les seuils d'alerte de l'application :
 | Oxygène (O2) | pas sous 3 mg/L | Renforcer l'aération, réduire l'aliment |
 | Nitrite (NO2) | pas au-dessus de 2 mg N/L | Réduire l'aliment, saler |
 | Ammoniac libre (NH3) | pas au-dessus de 0,08 mg N/L | Couper la ration, ajouter du carbone, surveiller le pH |
-| MES | pas au-dessus de 550 mg/L | Purger |
+| MES | pas au-dessus de 550 mg/L (colmatage des branchies vers 600, ligne de la courbe MES) | Purger |
 | Cône Imhoff | pas au-dessus de 50 mL/L | Purger |
 | Alcalinité | pas sous 80 mg CaCO3/L | Ajouter du bicarbonate |
 | Phosphate (PO4) | pas sous 0,05 mg P/L | Ajouter du phosphore |
-| CO2 | pas au-dessus de 20 mg/L | Renforcer l'aération ou le dégazage |
+| CO2 | pas au-dessus de 20 mg CO2/L, soit environ 5,5 g C/m³ (unité de la courbe « CO₂ dissous ») | Renforcer l'aération ou le dégazage |
 
 **Au quotidien**
 

@@ -10,7 +10,7 @@ aucun test lancés sans l'accord de l'utilisateur.** Aucun chiffre du modèle ne
 | 2 | Comparaison : une variante retirée n’est plus enregistrée comme scénario | C | Moyenne | fait, à tester |
 | 3 | `--selftest` : titres français du CSV | A | Moyenne | fait, à tester |
 | 4 | Nettoyage : message mort `modified`, imports en double, liste de l'onglet Import | D, 3D | Faible | fait, à tester |
-| 5 | `GUIDE.md` : fonctions manquantes, seuil de colmatage, unité du CO₂ | 4 | Faible | à faire |
+| 5 | `GUIDE.md` : fonctions manquantes, seuil de colmatage, unité du CO₂ | 4 | Faible | fait |
 | 6 | Opérateur : voir seulement les bassins de sa ferme ? | 3C | À décider | **attend une décision** |
 | — | Réponses lues à l'ouverture (E), `return` de l'onglet Import (F), `left = right` (3B) | E, F, 3B | Très faible | laissés tels quels (voir plus bas) |
 
