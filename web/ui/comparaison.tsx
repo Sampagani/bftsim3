@@ -12,6 +12,9 @@ const GROUPES: [string, string[]][] = [
   ['Apports et rejets', ['carbone', 'bicarbonate', 'eau', 'purges']],
 ];
 
+/** Familles de courbes, d'après le début de leur clé. */
+const FAMILLES = [['Élevage et eau', ''], ['Décisions du pilote', 'pilot.'], ['Flux de gaz', 'gas.']] as const;
+
 function grouper(lignes: Indicateur[]): [string, Indicateur[]][] {
   const connus = new Set(GROUPES.flatMap(([, c]) => c));
   return [
@@ -110,6 +113,26 @@ export function VueComparaison({ data, places, courbes, journalier, changer }: P
         </section>
       )}
 
+      {data.bilans.length > 0 && (
+        <section className="carte" aria-labelledby="t-bil">
+          <h3 id="t-bil">Bilans du cycle</h3>
+          <p className="discret">Aliment, floc, boues, eau et énergie, du premier au dernier jour.</p>
+          <div className="defile" tabIndex={0} role="region" aria-labelledby="t-bil">
+            <table>
+              <thead><tr><th scope="col">Bilan</th>{plusieurs ? entetes : <th scope="col">Valeur</th>}</tr></thead>
+              <tbody>
+                {data.bilans.map((b) => (
+                  <tr key={`${b.libelle} ${b.unite}`}>
+                    <th scope="row">{b.libelle}<span className="unite"> {b.unite}</span></th>
+                    {b.valeurs.map((v, i) => <td key={data.resultats[i].id}>{nombre(v, b.unite === 'nombre' ? 0 : 1)}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
       <div className="reglages">
         <h2 className="titre-md">Courbes</h2>
         <label className="bascule">
@@ -117,17 +140,23 @@ export function VueComparaison({ data, places, courbes, journalier, changer }: P
           <input type="checkbox" role="switch" checked={journalier} onChange={(e) => changer({ journalier: e.target.checked })} />
         </label>
       </div>
-      <div className="puces" role="group" aria-label="Courbes affichées">
-        {Object.entries(data.courbes_disponibles).map(([cle, lib]) => {
-          const actif = courbes.includes(cle);
-          return (
-            <button key={cle} className="puce filtre" aria-pressed={actif}
-              onClick={() => changer({ courbes: actif ? courbes.filter((c) => c !== cle) : [...courbes, cle] })}>
-              {lib.replace(/ \(.*\)$/, '')}
-            </button>
-          );
-        })}
-      </div>
+      {FAMILLES.map(([famille, debut]) => {
+        const siennes = Object.entries(data.courbes_disponibles).filter(([cle]) => (debut ? cle.startsWith(debut) : !cle.includes('.')));
+        return siennes.length > 0 && (
+          <div key={famille} className="puces" role="group" aria-label={`Courbes : ${famille}`}>
+            <span className="famille">{famille}</span>
+            {siennes.map(([cle, lib]) => {
+              const actif = courbes.includes(cle);
+              return (
+                <button key={cle} className="puce filtre" aria-pressed={actif}
+                  onClick={() => changer({ courbes: actif ? courbes.filter((c) => c !== cle) : [...courbes, cle] })}>
+                  {lib.replace(/ \(.*\)$/, '')}
+                </button>
+              );
+            })}
+          </div>
+        );
+      })}
       {!journalier && <p className="discret">Tous les points : on voit le cycle jour et nuit, donc les minimums d’oxygène.</p>}
       {data.courbes.map((c) => <GraphiqueCourbe key={c.cle} courbe={c} places={places} noms={Object.fromEntries(data.resultats.map((r) => [r.id, r.nom]))} />)}
     </>

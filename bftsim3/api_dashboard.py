@@ -38,6 +38,20 @@ MAX_SERIES = 12            # séries par demande
 # Parties d'un résultat renvoyées telles quelles ; les séries ont leur propre route.
 _DETAIL = ("stats", "eco", "inputs", "diag", "drift", "closure", "solver", "actions",
            "outages", "meta", "warnings")
+# Séries gardées hors du tableau principal, aux mêmes instants : (groupe, clé) -> (libellé,
+# facteur). Unités et facteurs de Streamlit (onglets Oxygène et Actions).
+_COURBES_PLUS: dict[tuple[str, str], tuple[str, float]] = {
+    ("pilot", "feed_frac"): ("Ration appliquée (part de la table)", 1.0),
+    ("pilot", "do_cible"): ("O₂ visé (mg/L)", 1.0),
+    ("pilot", "carbon_scale"): ("Carbone autorisé (%)", 100.0),
+    ("gas", "o2_prod"): ("O₂ produit (g O₂/m³/j)", 1.0),
+    ("gas", "o2_cons"): ("O₂ consommé (g O₂/m³/j)", 1.0),
+    ("gas", "o2_aer"): ("O₂ apporté (g O₂/m³/j)", 1.0),
+    ("gas", "dic_prod"): ("Carbone inorganique produit (g C/m³/j)", 1.0),
+    ("gas", "dic_cons"): ("Carbone inorganique consommé (g C/m³/j)", 1.0),
+    ("gas", "dic_gas"): ("Carbone inorganique dégazé (g C/m³/j)", 1.0),
+}
+_LIBELLES_PLUS = {f"{g}.{c}": lib for (g, c), (lib, _) in _COURBES_PLUS.items()}
 
 app = FastAPI(title="BFTSim — tableau de bord", version="1",
               docs_url="/docs", openapi_url="/openapi.json", redoc_url=None)
@@ -238,11 +252,18 @@ class Courbe(_Strict):
     traces: list[Trace]
 
 
+class LigneBilan(_Strict):
+    libelle: str
+    unite: str
+    valeurs: list[Optional[float]]
+
+
 class Comparaison(_Strict):
     resultats: list[ResultatCompare]
     monnaie: Optional[str]             # null : monnaies différentes, marges non comparables
     indicateurs: list[LigneIndicateur]
     entrees: list[LigneEntree]         # réglages qui changent d'un résultat à l'autre
+    bilans: list[LigneBilan]           # matière et intrants du cycle, valeurs par résultat
     courbes_disponibles: dict[str, str]
     courbes: list[Courbe]
 
@@ -635,6 +656,33 @@ def resultats(u: dict[str, Any] = Depends(compte)) -> list[dict[str, Any]]:
             for r in sims.lister(par=None if _voit_tout(u) else u["email"])]
 
 
+def _tableau(data: Mapping[str, Any]) -> pd.DataFrame:
+    """Toutes les séries d'un résultat : le tableau principal, puis les décisions du pilote
+    (« pilot.… ») et les flux de gaz (« gas.… »), s'ils ont été gardés."""
+    frame = data["frame"]
+    plus = {}
+    for (g, c), (_, facteur) in _COURBES_PLUS.items():
+        y = (data.get(g) or {}).get(c)
+        if y is not None and len(y) == len(frame):
+            plus[f"{g}.{c}"] = facteur * np.asarray(y, dtype=float)
+    return frame.assign(**plus)
+
+
+def _bilans(data: Mapping[str, Any], cfgp: Mapping[str, Any]) -> dict[str, Any]:
+    """Bilans matière et intrants de Streamlit ; vide si le résultat ne garde pas les états."""
+    return _dash()._bilans(data, cfgp) if data.get("states") else {}
+
+
+def _lignes_bilans(bilans: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """« Floc purgé (kg MS) » → libellé et unité, une valeur par résultat."""
+    lignes = []
+    for cle in dict.fromkeys(c for b in bilans for c in b):
+        libelle, _, unite = cle.rpartition(" (")
+        lignes.append({"libelle": libelle, "unite": unite.rstrip(")"),
+                       "valeurs": [_propre(b.get(cle)) for b in bilans]})
+    return lignes
+
+
 def _liste(texte: str) -> list[str]:
     return list(dict.fromkeys(c.strip() for c in texte.split(",") if c.strip()))
 
@@ -655,7 +703,8 @@ def comparer(ids: str = Query(description="1 à 4 numéros ; le premier sert de 
     if not 1 <= len(sids) <= MAX_COMPARES:
         raise HTTPException(422, f"choisissez de 1 à {MAX_COMPARES} résultats")
     voulues = _liste(courbes)
-    inconnues = [c for c in voulues if c not in cmp.COURBES]
+    libelles = {**cmp.COURBES, **_LIBELLES_PLUS}
+    inconnues = [c for c in voulues if c not in libelles]
     if inconnues:
         raise HTTPException(422, "courbes inconnues : " + ", ".join(inconnues))
 
@@ -671,8 +720,8 @@ def comparer(ids: str = Query(description="1 à 4 numéros ; le premier sert de 
                "meilleur": int(best[cle]) if cle in best else None}
               for (cle, lab, brute, ch, _), (_, r) in zip(cmp.INDICATEURS, tableau.iterrows())]
     entrees = cmp.entrees_modifiees([(n, f["params"]) for n, (_, _, f) in zip(noms, charges)])
-    dispo = {c: lab for c, lab in cmp.COURBES.items()
-             if all(c in data["frame"] for data, _, _ in charges)}
+    tableaux = [_tableau(data) for data, _, _ in charges]
+    dispo = {c: lab for c, lab in libelles.items() if all(c in t for t in tableaux)}
 
     def trace(sid: int, frame: pd.DataFrame, col: str) -> dict[str, Any]:
         t, y = frame["t"].to_numpy(), frame[col].to_numpy()
@@ -689,20 +738,21 @@ def comparer(ids: str = Query(description="1 à 4 numéros ; le premier sert de 
         "monnaie": monnaie, "indicateurs": lignes,
         "entrees": [{"libelle": str(r["entrée"]), "valeurs": [str(r[n]) for n in noms]}
                     for _, r in entrees.iterrows()],
+        "bilans": _lignes_bilans([_bilans(data, cfgp) for data, cfgp, _ in charges]),
         "courbes_disponibles": dispo,
         "courbes": [{"cle": c, "libelle": dispo[c],
-                     "traces": [trace(sid, data["frame"], c)
-                                for sid, (data, _, _) in zip(sids, charges)]}
+                     "traces": [trace(sid, t, c) for sid, t in zip(sids, tableaux)]}
                     for c in voulues if c in dispo]}
 
 
 @app.get("/resultats/{sid}", response_model=Resultat)
 def resultat(sid: int, u: dict[str, Any] = Depends(compte)) -> dict[str, Any]:
     """Résultat complet, sauf les séries : ``series`` donne leurs noms."""
-    data, _, fiche = _ouvrir(sid, u)
+    data, cfgp, fiche = _ouvrir(sid, u)
     return {**_resume(fiche, fiches.empreinte_modele()), "params": _propre(fiche["params"]),
-            "donnees": {k: _propre(data.get(k)) for k in _DETAIL},
-            "series": [c for c in data["frame"].columns if c != "t"]}
+            "donnees": {**{k: _propre(data.get(k)) for k in _DETAIL},
+                        "bilans": _propre(_bilans(data, cfgp))},
+            "series": [c for c in _tableau(data).columns if c != "t"]}
 
 
 @app.get("/resultats/{sid}/series", response_model=Series)
@@ -712,7 +762,7 @@ def series(sid: int, cles: str = Query(description="noms séparés par des virgu
     demandees = _liste(cles)
     if not demandees or len(demandees) > MAX_SERIES:
         raise HTTPException(422, f"demandez de 1 à {MAX_SERIES} séries")
-    frame = _ouvrir(sid, u)[0]["frame"]
+    frame = _tableau(_ouvrir(sid, u)[0])
     inconnues = [c for c in demandees if c not in frame.columns]
     if inconnues:
         raise HTTPException(422, "séries inconnues : " + ", ".join(inconnues))

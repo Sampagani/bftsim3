@@ -6,7 +6,8 @@ Style « Marée » (mêmes jetons que `app-mobile/src/theme.ts`), en français.
 
 Écrans : **Calculs** (choisir un scénario, modifier ses réglages, ses aliments et ses prix, lancer, suivre,
 annuler) et
-**Résultats** (ouvrir un résultat, en comparer jusqu'à 4).
+**Résultats** (ouvrir un résultat, en comparer jusqu'à 4 : indicateurs, bilans, courbes, décisions du
+pilote, flux de gaz).
 
 ## Voir l'écran avec des données inventées (sans serveur ni compte)
 

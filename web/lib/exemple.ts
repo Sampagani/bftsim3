@@ -20,6 +20,13 @@ const COURBES: Record<string, [string, (c: Cas, j: number) => number]> = {
   biomass: ['Biomasse (kg)', (c, j) => (c.densite * (15 + 385 * c.pousse / (1 + Math.exp(-(j - 70) / 22)))) / 1100],
   o2: ['O₂ (mg/L)', (c, j) => c.o2 + 1.2 * Math.exp(-j / 40) + 0.12 * Math.sin(j / 4)],
   no2: ['Nitrite (mg N/L)', (c, j) => 0.15 + c.no2 * Math.exp(-(((j - 24) / 11) ** 2)) + 0.05 * Math.sin(j / 5)],
+  'pilot.feed_frac': ['Ration appliquée (part de la table)', (c, j) => (j > 18 && j < 30 ? 0.82 - 0.08 * c.no2 : 0.82)],
+  'pilot.do_cible': ['O₂ visé (mg/L)', (_, j) => 5 + j / 150],
+  'pilot.carbon_scale': ['Carbone autorisé (%)', (c, j) => Math.max(20, 100 - Math.max(0, j - 60) * c.tss / 500)],
+  'gas.o2_prod': ['O₂ produit (g O₂/m³/j)', (_, j) => 12 + 3 * Math.sin(j / 9)],
+  'gas.o2_cons': ['O₂ consommé (g O₂/m³/j)', (c, j) => 60 + j * 1.6 * c.pousse],
+  'gas.o2_aer': ['O₂ apporté (g O₂/m³/j)', (c, j) => 48 + j * 1.6 * c.pousse],
+  'gas.dic_gas': ['Carbone inorganique dégazé (g C/m³/j)', (c, j) => 15 + j * 0.45 * c.pousse],
   tss: ['MES (mg/L)', (c, j) => Math.min(c.tss, 80 + j * 9 * c.pousse) - ((j % 6) * c.tss) / 45],
 };
 
@@ -53,6 +60,15 @@ function comparaison(q: URLSearchParams): Comparaison {
       { libelle: 'Nombre de poissons', valeurs: cas.map((c) => c.densite.toLocaleString('fr-FR')) },
       { libelle: 'Puissance d’aération, kLa à 20 °C (1/h)', valeurs: cas.map((c) => (c.id === 11 ? '9' : '6')) },
     ],
+    bilans: ([
+      ['Aliment distribué', 'kg', (c) => fin(c) * c.densite * 0.0014],
+      ['Aliment ingéré', 'kg', (c) => fin(c) * c.densite * 0.00135],
+      ['Floc purgé', 'kg MS', (c) => c.tss * 0.9],
+      ['Boues curées', 'kg MS', (c) => c.tss * 0.5],
+      ['Purges', 'nombre', (c) => Math.round(c.tss / 9)],
+      ["Énergie d'aération", 'kWh', (c) => c.densite * 0.8],
+      ["Eau claire ajoutée au total", 'm³', (c) => c.tss / 9],
+    ] as [string, string, (c: Cas) => number][]).map(([libelle, unite, f]) => ({ libelle, unite, valeurs: cas.map(f) })),
     courbes_disponibles: Object.fromEntries(Object.entries(COURBES).map(([k, [l]]) => [k, l])),
     courbes: (q.get('courbes') ?? '').split(',').filter((k) => k in COURBES).map((k) => ({
       cle: k,

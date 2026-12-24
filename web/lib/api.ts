@@ -32,6 +32,7 @@ export type Comparaison = {
   monnaie: string | null;
   indicateurs: Indicateur[];
   entrees: { libelle: string; valeurs: string[] }[];
+  bilans: { libelle: string; unite: string; valeurs: (number | null)[] }[];
   courbes_disponibles: Record<string, string>;
   courbes: Courbe[];
 };

@@ -5,6 +5,7 @@ from __future__ import annotations
 import functools
 import json
 
+import numpy as np
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
@@ -325,6 +326,33 @@ def test_comparer_deux_a_quatre_resultats(cl):
     assert next(y for y in m["indicateurs"] if y["cle"] == "marge")["meilleur"] is None
 
 
+def test_gaz_et_pilote_avec_les_autres_courbes(cl):
+    def garder(**plus):
+        data = {"frame": pd.DataFrame({"t": [0.0, 0.5], "o2": [6.0, 5.0]}), "stats": {},
+                "inputs": {}, "eco": {}, "meta": {"duration_d": 1.0, "nan": 0}, **plus}
+        return sims.enregistrer(data, {}, {"yaml": "", "n": len(plus)}, nom="S", par="ch@x.org")[0]
+
+    a = garder(gas={"o2_prod": np.array([1.0, 3.0])},
+               pilot={"carbon_scale": np.array([1.0, 0.5]), "feed_frac": np.array([0.8])})
+    d = cl.get(f"{R}/resultats/{a}", headers=_h(CHERCHEUR)).json()
+    assert d["series"] == ["o2", "pilot.carbon_scale", "gas.o2_prod"]    # feed_frac : tronquée
+    assert d["donnees"]["bilans"] == {}                                  # états non gardés
+    s = cl.get(f"{R}/resultats/{a}/series", params={"cles": "gas.o2_prod,pilot.carbon_scale"},
+               headers=_h(CHERCHEUR)).json()["series"]
+    assert s == {"gas.o2_prod": [1.0, 3.0], "pilot.carbon_scale": [100.0, 50.0]}
+
+    def comparer(*ids):
+        return cl.get(f"{R}/resultats/comparaison", headers=_h(CHERCHEUR),
+                      params={"ids": ",".join(map(str, ids)), "courbes": "gas.o2_prod"}).json()
+    assert comparer(a)["courbes"][0]["traces"][0]["y"] == [2.0]          # moyenne du jour
+    assert comparer(a, garder())["courbes"] == []                        # absente de l'un des deux
+
+
+def test_bilans_avec_libelle_et_unite():
+    lignes = api_dashboard._lignes_bilans([{"Floc produit (kg MS, approx.)": 2.0}, {}])
+    assert lignes == [{"libelle": "Floc produit", "unite": "kg MS, approx.", "valeurs": [2.0, None]}]
+
+
 # --------------------------------------------------------------------------- bout en bout
 def test_calcul_reel_puis_repris_sans_recalcul(cl, court):
     jid = _lancer(cl, CHERCHEUR, court, prix_confirmes=True).json()["calcul"]["id"]
@@ -333,6 +361,11 @@ def test_calcul_reel_puis_repris_sans_recalcul(cl, court):
     j = cl.get(f"{R}/calculs/{jid}", headers=_h(CHERCHEUR)).json()
     assert j["statut"] == "termine", j
     d = cl.get(f"{R}/resultats/{j['resultat_id']}", headers=_h(CHERCHEUR)).json()
+    assert d["donnees"]["bilans"]["Aliment ingéré (kg)"] > 0
+    assert {"gas.o2_prod", "gas.dic_gas", "pilot.feed_frac"} <= set(d["series"])
+    x = cl.get(f"{R}/resultats/comparaison", headers=_h(CHERCHEUR),
+               params={"ids": j["resultat_id"], "courbes": "pilot.feed_frac"}).json()
+    assert len(x["bilans"]) == len(d["donnees"]["bilans"]) and len(x["courbes"]) == 1
     assert d["duree_d"] == 10 and d["indicateurs"]["w_final"] > 10 and "o2" in d["series"]
     # Même clé qu'un calcul fait par Streamlit : le second lancement reprend le résultat.
     r = _lancer(cl, CHERCHEUR, court, prix_confirmes=True)
