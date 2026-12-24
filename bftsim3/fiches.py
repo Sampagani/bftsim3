@@ -16,6 +16,8 @@ s'est dégradée.
 
 from __future__ import annotations
 
+import ast
+import functools
 import hashlib
 import json
 import math
@@ -75,6 +77,8 @@ CREATE TABLE IF NOT EXISTS fiches_validations (
 # Fichiers dont le contenu définit le comportement du modèle.
 _FICHIERS_MODELE = ("engine.py", "fish.py", "biology.py", "chemistry.py", "env.py", "states.py",
                     "solver.py", "scenario.py", "advisor.py", "calib.py")
+# Fonctions de dashboard_advanced.py qui font partie du calcul (_simulate et ses aides).
+_FONCTIONS_TABLEAU = ("_simulate", "_apply", "_base_config", "_plain", "_clamp")
 
 
 class _Db:
@@ -113,7 +117,20 @@ def empreinte_modele() -> str:
     for nom in _FICHIERS_MODELE:
         h.update(nom.encode())
         h.update((racine / nom).read_bytes())
+    # Séries dérivées (MES, boue au fond, H2S, alcalinité…) calculées dans le tableau de bord :
+    # seules ces fonctions entrent, pas l'affichage (lu sans importer Streamlit).
+    tableau = racine / "dashboard_advanced.py"
+    h.update(_code_calcul_tableau(str(tableau), tableau.stat().st_mtime_ns))
     return h.hexdigest()[:12]
+
+
+@functools.lru_cache(maxsize=4)
+def _code_calcul_tableau(chemin: str, _mtime_ns: int) -> bytes:
+    """Code source des fonctions de calcul du tableau de bord (relu si le fichier change)."""
+    source = Path(chemin).read_text(encoding="utf-8")
+    return b"".join((ast.get_source_segment(source, n) or "").encode()
+                    for n in ast.parse(source).body
+                    if isinstance(n, ast.FunctionDef) and n.name in _FONCTIONS_TABLEAU)
 
 
 def _ligne(r: Any) -> dict[str, Any]:

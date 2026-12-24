@@ -7,11 +7,12 @@ aucun test lancés sans l'accord de l'utilisateur.** Aucun chiffre du modèle ne
 | N° | Correction | Remarque de la revue | Gravité | État |
 |---|---|---|---|---|
 | 1 | Empreinte du cache : inclure le code de `_simulate` et de ses aides | B | Haute | fait, à tester |
+| 1 bis | Statut « actuel / ancien » des résultats : même angle mort que le cache | B | Moyenne | fait, à tester |
 | 2 | Comparaison : une variante retirée n’est plus enregistrée comme scénario | C | Moyenne | fait, à tester |
 | 3 | `--selftest` : titres français du CSV | A | Moyenne | fait, à tester |
 | 4 | Nettoyage : message mort `modified`, imports en double, liste de l'onglet Import | D, 3D | Faible | fait, à tester |
 | 5 | `GUIDE.md` : fonctions manquantes, seuil de colmatage, unité du CO₂ | 4 | Faible | fait |
-| 6 | Opérateur : voir seulement les bassins de sa ferme ? | 3C | À décider | **attend une décision** |
+| 6 | Opérateur : voir seulement les bassins de sa ferme | 3C | Haute (plusieurs fermes sur un serveur) | en cours |
 | — | Réponses lues à l'ouverture (E), `return` de l'onglet Import (F), `left = right` (3B) | E, F, 3B | Très faible | laissés tels quels (voir plus bas) |
 
 ## 1. Empreinte du cache (B)
@@ -27,7 +28,7 @@ l'empreinte : modifier une page ne vide pas le cache.
 
 **À savoir.** L'empreinte des résultats enregistrés (`fiches.empreinte_modele`, statut
 « actuel / ancien ») ne couvre que le moteur. Elle a le même angle mort ; à traiter dans le
-point 1 bis si l'utilisateur le souhaite (cela marquerait « ancien » tous les résultats existants).
+point 1 bis : fait (accord du 24/12/2026). Effet voulu : tous les résultats déjà enregistrés passent à « ancien ».
 
 ## 2. Variante retirée enregistrée (C)
 
