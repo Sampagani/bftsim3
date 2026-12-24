@@ -6,21 +6,21 @@ aucun test lancés sans l'accord de l'utilisateur.** Aucun chiffre du modèle ne
 
 | N° | Correction | Remarque de la revue | Gravité | État |
 |---|---|---|---|---|
-| 1 | Empreinte du cache : inclure le code de `_simulate` et de ses aides | B | Haute | fait, à tester |
-| 1 bis | Statut « actuel / ancien » des résultats : même angle mort que le cache | B | Moyenne | fait, à tester |
-| 2 | Comparaison : une variante retirée n’est plus enregistrée comme scénario | C | Moyenne | fait, à tester |
-| 3 | `--selftest` : titres français du CSV | A | Moyenne | fait, à tester |
-| 4 | Nettoyage : message mort `modified`, imports en double, liste de l'onglet Import | D, 3D | Faible | fait, à tester |
+| 1 | Empreinte du cache : inclure le code de `_simulate` et de ses aides | B | Haute | fait, testé (PC Windows, 196 tests passés, 24 déc. 2026) |
+| 1 bis | Statut « actuel / ancien » des résultats : même angle mort que le cache | B | Moyenne | fait, testé (PC Windows, 196 tests passés, 24 déc. 2026) |
+| 2 | Comparaison : une variante retirée n’est plus enregistrée comme scénario | C | Moyenne | fait, testé (PC Windows, 196 tests passés, 24 déc. 2026) |
+| 3 | `--selftest` : titres français du CSV | A | Moyenne | fait, testé (PC Windows, 196 tests passés, 24 déc. 2026) |
+| 4 | Nettoyage : message mort `modified`, imports en double, liste de l'onglet Import | D, 3D | Faible | fait, testé (PC Windows, 196 tests passés, 24 déc. 2026) |
 | 5 | `GUIDE.md` : fonctions manquantes, seuil de colmatage, unité du CO₂ | 4 | Faible | fait |
-| 6 | Cloisonnement : l'administrateur voit tout ; chercheur et opérateur, leurs fermes et leur travail | 3C | Haute (plusieurs fermes sur un serveur) | fait, à tester |
-| R1 | Expérience jumelle bloquée pour un compte sans ferme | 2e revue B | Moyenne | fait, à tester |
-| R2 | Stratégie nationale (admin) : une case vide n'écrit plus « nan » | 2e revue C | Faible | fait, à tester |
-| R3 | Comparer, Sensibilité, Optimisation, Calage : prix d'aliment du scénario, plus 1,15 en dur | 2e revue D | Faible | fait, à tester |
-| R4 | « Voir le résultat » d'un plan : ouvre Suivi des bassins sur le bon bassin | 2e revue E (`fer_voir`) | Faible | fait, à tester |
-| R5 | Réponses de l'éleveur : bouton « Marquer les réponses comme lues » | E | Très faible | fait, à tester |
-| R6 | Onglet Import dans sa propre fonction `_import_fichier` | F | Très faible | fait, à tester |
-| R7 | `left = right` et `c1 = c2` remplacés par un seul nom `zone` | 3B | Très faible | fait, à tester |
-| R8 | Repères CO₂ et PO₄ tracés sur les courbes Eau & azote | 2e revue, guide | Faible | fait, à tester |
+| 6 | Cloisonnement : l'administrateur voit tout ; chercheur et opérateur, leurs fermes et leur travail | 3C | Haute (plusieurs fermes sur un serveur) | fait, testé (PC Windows, 196 tests passés, 24 déc. 2026) |
+| R1 | Expérience jumelle bloquée pour un compte sans ferme | 2e revue B | Moyenne | fait, testé (PC Windows, 196 tests passés, 24 déc. 2026) |
+| R2 | Stratégie nationale (admin) : une case vide n'écrit plus « nan » | 2e revue C | Faible | fait, testé (PC Windows, 196 tests passés, 24 déc. 2026) |
+| R3 | Comparer, Sensibilité, Optimisation, Calage : prix d'aliment du scénario, plus 1,15 en dur | 2e revue D | Faible | fait, testé (PC Windows, 196 tests passés, 24 déc. 2026) |
+| R4 | « Voir le résultat » d'un plan : ouvre Suivi des bassins sur le bon bassin | 2e revue E (`fer_voir`) | Faible | fait, testé (PC Windows, 196 tests passés, 24 déc. 2026) |
+| R5 | Réponses de l'éleveur : bouton « Marquer les réponses comme lues » | E | Très faible | fait, testé (PC Windows, 196 tests passés, 24 déc. 2026) |
+| R6 | Onglet Import dans sa propre fonction `_import_fichier` | F | Très faible | fait, testé (PC Windows, 196 tests passés, 24 déc. 2026) |
+| R7 | `left = right` et `c1 = c2` remplacés par un seul nom `zone` | 3B | Très faible | fait, testé (PC Windows, 196 tests passés, 24 déc. 2026) |
+| R8 | Repères CO₂ et PO₄ tracés sur les courbes Eau & azote | 2e revue, guide | Faible | fait, testé (PC Windows, 196 tests passés, 24 déc. 2026) |
 
 ## 1. Empreinte du cache (B)
 
