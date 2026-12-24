@@ -15,6 +15,7 @@ Trois rôles, du plus limité au plus large :
 from __future__ import annotations
 
 import json
+import re
 import os
 import sqlite3
 import zlib
@@ -109,6 +110,14 @@ def _norm(email: str) -> str:
     return email.strip().lower()
 
 
+def _cle(email: str) -> str:
+    """Clé des prix et aliments : un compte sans adresse (mode local) écrit et lit sous « local »."""
+    return _norm(email) or "local"
+
+
+_ADRESSE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+
+
 # Empreinte du schéma, gardée dans ``PRAGMA user_version`` de la base : le schéma n'est rejoué
 # que si la base ne l'a pas encore (base neuve, schéma modifié, ancienne sauvegarde restaurée).
 _EMPREINTE_SCHEMA = zlib.crc32(_SCHEMA.encode()) & 0x7FFFFFFF
@@ -168,7 +177,7 @@ def enregistrer_utilisateur(email: str, role: str, *, nom: str = "", actif: bool
                             par: str = "", path: Path | None = None) -> None:
     """Crée le compte ou met à jour son rôle, son nom et son état."""
     e = _norm(email)
-    if "@" not in e:
+    if not _ADRESSE.fullmatch(e):
         raise ValueError(f"adresse invalide : {email!r}")
     if role not in ROLES:
         raise ValueError(f"rôle inconnu : {role!r} (attendu : {', '.join(ROLES)})")
@@ -197,7 +206,7 @@ def monnaie_de(email: str, path: Path | None = None) -> str:
     """Monnaie choisie par ce compte ("" s'il n'en a pas encore choisi)."""
     with connexion(path) as con:
         r = con.execute("SELECT monnaie FROM prix_utilisateur WHERE email = ?",
-                        (_norm(email),)).fetchone()
+                        (_cle(email),)).fetchone()
     return str(r["monnaie"]) if r else ""
 
 
@@ -205,7 +214,7 @@ def prix_de(email: str, path: Path | None = None) -> dict[str, float]:
     """Prix des intrants que ce compte a saisis (vide s'il n'en a jamais saisi)."""
     with connexion(path) as con:
         r = con.execute("SELECT prix FROM prix_utilisateur WHERE email = ?",
-                        (_norm(email),)).fetchone()
+                        (_cle(email),)).fetchone()
     if r is None:
         return {}
     try:
@@ -222,7 +231,7 @@ def enregistrer_prix(email: str, prix: dict[str, float], monnaie: str = "",
         con.execute("INSERT INTO prix_utilisateur (email, prix, maj_le, monnaie) "
                     "VALUES (?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET prix = excluded.prix, "
                     "maj_le = excluded.maj_le, monnaie = excluded.monnaie",
-                    (_norm(email) or "local", json.dumps(propres, sort_keys=True),
+                    (_cle(email), json.dumps(propres, sort_keys=True),
                      _maintenant(), str(monnaie or "")))
 
 
@@ -230,26 +239,40 @@ def aliments_de(email: str, path: Path | None = None) -> dict[str, list[dict[str
     """Aliments (« Mes aliments ») et dernier programme d'un compte ; listes vides sinon."""
     with connexion(path) as con:
         r = con.execute("SELECT aliments, programme FROM aliments_utilisateur WHERE email = ?",
-                        (_norm(email),)).fetchone()
+                        (_cle(email),)).fetchone()
     if r is None:
         return {"aliments": [], "programme": []}
-    return {"aliments": list(json.loads(r["aliments"])),
-            "programme": list(json.loads(r["programme"]))}
+    return {"aliments": _liste_json(r["aliments"]), "programme": _liste_json(r["programme"])}
+
+
+def _liste_json(texte: Any) -> list[dict[str, Any]]:
+    """Liste lue en JSON ; vide si le texte est abîmé (la page reste utilisable)."""
+    try:
+        v = json.loads(texte)
+    except (TypeError, ValueError):
+        return []
+    return list(v) if isinstance(v, list) else []
 
 
 def enregistrer_aliments(email: str, *, aliments: list[dict[str, Any]] | None = None,
                          programme: list[dict[str, Any]] | None = None,
                          path: Path | None = None) -> None:
-    """Garde les aliments et/ou le programme d'un compte (None : inchangé)."""
-    actuel = aliments_de(email, path)
-    a = actuel["aliments"] if aliments is None else aliments
-    pr = actuel["programme"] if programme is None else programme
+    """Garde les aliments et/ou le programme d'un compte (None : inchangé).
+
+    Une seule instruction, qui ne réécrit que la colonne fournie : deux enregistrements
+    simultanés (aliments d'un côté, programme de l'autre) ne s'écrasent plus.
+    """
+    if aliments is None and programme is None:
+        return
+    a = "[]" if aliments is None else json.dumps(aliments)
+    pr = "[]" if programme is None else json.dumps(programme)
+    maj = ", ".join([*(["aliments = excluded.aliments"] if aliments is not None else []),
+                     *(["programme = excluded.programme"] if programme is not None else []),
+                     "maj_le = excluded.maj_le"])
     with connexion(path) as con:
         con.execute("INSERT INTO aliments_utilisateur (email, aliments, programme, maj_le) "
-                    "VALUES (?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET "
-                    "aliments = excluded.aliments, programme = excluded.programme, "
-                    "maj_le = excluded.maj_le",
-                    (_norm(email) or "local", json.dumps(a), json.dumps(pr), _maintenant()))
+                    f"VALUES (?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET {maj}",
+                    (_cle(email), a, pr, _maintenant()))
 
 
 def journaliser(email: str, action: str, detail: str = "", path: Path | None = None) -> None:
