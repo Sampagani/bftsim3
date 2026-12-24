@@ -22,6 +22,7 @@ aucun test lancés sans l'accord de l'utilisateur.** Aucun chiffre du modèle ne
 | R7 | `left = right` et `c1 = c2` remplacés par un seul nom `zone` | 3B | Très faible | fait, testé (PC Windows, 196 tests passés, 24 déc. 2026) |
 | R8 | Repères CO₂ et PO₄ tracés sur les courbes Eau & azote | 2e revue, guide | Faible | fait, testé (PC Windows, 196 tests passés, 24 déc. 2026) |
 | J1 | File de calculs : un calcul fini pendant l'annulation reste « Terminé » | revue `jobs.py` 1.3 | Faible | fait, tests écrits, pas encore lancés |
+| J2 | File de calculs : la sortie d'erreur d'un processus mort est gardée (4 000 derniers octets) | revue `jobs.py` 1.5 | Moyenne | fait, tests écrits, pas encore lancés |
 
 ## 1. Empreinte du cache (B)
 

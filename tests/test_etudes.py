@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
 import threading
 import time
 
@@ -125,6 +127,16 @@ def test_calcul_fini_pendant_l_annulation_reste_termine(db, monkeypatch):
     monkeypatch.setattr(jobs.subprocess, "Popen", Proc)
     j = _tourner(jid)
     assert j["statut"] == "termine" and j["resultat"] == {"x": 1}
+
+
+def test_processus_mort_garde_sa_sortie_d_erreur(db, monkeypatch):
+    vrai = subprocess.Popen
+    code = "import sys; sys.stderr.write('ImportError: boum'); sys.exit(3)"
+    monkeypatch.setattr(jobs.subprocess, "Popen",
+                        lambda cmd, **k: vrai([sys.executable, "-c", code], **k))
+    j = _tourner(jobs.soumettre("sensibilite", "a", {}, par="x@y.org"))
+    assert j["statut"] == "echec" and "code 3" in j["message"]
+    assert "boum" in j["resultat"]["trace"]
 
 
 def test_optimisation_courte(params):

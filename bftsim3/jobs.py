@@ -19,12 +19,13 @@ import math
 import os
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import traceback
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 from bftsim3.store import chemin_db, connexion
 
@@ -195,15 +196,22 @@ def _annule_en_cours(id_: int, path: Path | None = None) -> None:
                     "WHERE id = ? AND statut = 'en_cours'", (_maintenant(), id_))
 
 
+def _fin_erreurs(sortie: IO[bytes], n: int = 4000) -> str:
+    """Derniers octets écrits par le processus dans sa sortie d'erreur."""
+    sortie.seek(0, os.SEEK_END)
+    sortie.seek(max(0, sortie.tell() - n))
+    return sortie.read().decode("utf-8", errors="replace").strip()
+
+
 def travailleur(arret: threading.Event, *, paralleles: int = 1, pause_s: float = 1.0,
                 path: Path | None = None) -> None:
     """Boucle : lance les calculs en attente (``paralleles`` à la fois), applique les
     annulations, détecte les processus morts."""
     db = str(path or chemin_db())
     _orphelins(path)
-    actifs: dict[int, subprocess.Popen] = {}
+    actifs: dict[int, tuple[subprocess.Popen, IO[bytes]]] = {}
     while not arret.is_set():
-        for id_, proc in list(actifs.items()):
+        for id_, (proc, erreurs) in list(actifs.items()):
             job = lire(id_, path)
             if job and job["annuler"] and proc.poll() is None:
                 proc.terminate()
@@ -216,20 +224,24 @@ def travailleur(arret: threading.Event, *, paralleles: int = 1, pause_s: float =
                 del actifs[id_]
                 job = lire(id_, path)
                 if job and job["statut"] == "en_cours":   # mort sans rien écrire
+                    trace = _fin_erreurs(erreurs)
                     _maj(id_, path, statut="echec", fin=_maintenant(),
-                         message=f"Le processus de calcul s'est arrêté (code {proc.returncode}).")
+                         message=f"Le processus de calcul s'est arrêté (code {proc.returncode}).",
+                         resultat=_json({"trace": trace}) if trace else None)
+                erreurs.close()
         while len(actifs) < paralleles:
             id_ = _reserver(path)
             if id_ is None:
                 break
             env = dict(os.environ, BFTSIM_DB=db)
+            erreurs = tempfile.TemporaryFile()
             proc = subprocess.Popen([sys.executable, "-m", "bftsim3.jobs", "executer", str(id_)],
                                     env=env, cwd=str(Path(__file__).resolve().parents[1]),
-                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                                    stdout=subprocess.DEVNULL, stderr=erreurs)
             _maj(id_, path, pid=proc.pid)
-            actifs[id_] = proc
+            actifs[id_] = (proc, erreurs)
         arret.wait(pause_s)
-    for proc in actifs.values():
+    for proc, _ in actifs.values():
         proc.terminate()
 
 
