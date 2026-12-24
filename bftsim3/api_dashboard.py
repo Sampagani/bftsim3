@@ -25,11 +25,13 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from bftsim3 import comparaison as cmp
 from bftsim3 import comptes, fiches, jobs, journal_eco, store
 from bftsim3 import resultats as sims
 
 TYPE = "simulation_dashboard"
-MAX_ACTIVES = 3            # calculs en file ou en cours par personne
+MAX_COMPARES = 4
+MAX_ACTIVES = MAX_COMPARES   # calculs en file ou en cours par personne : de quoi comparer
 MAX_SERIES = 12            # séries par demande
 # Parties d'un résultat renvoyées telles quelles ; les séries ont leur propre route.
 _DETAIL = ("stats", "eco", "inputs", "diag", "drift", "closure", "solver", "actions",
@@ -138,6 +140,52 @@ class Resultat(ResumeResultat):
 class Series(_Strict):
     t: list[Optional[float]]
     series: dict[str, list[Optional[float]]]
+
+
+class ResultatCompare(_Strict):
+    id: int
+    nom: str
+    duree_d: float
+    monnaie: str
+    modele_actuel: bool
+
+
+class LigneIndicateur(_Strict):
+    """``valeurs`` et ``ecarts_pct`` suivent l'ordre des résultats ; l'écart est calculé par
+    rapport au premier (null pour lui)."""
+    cle: str
+    libelle: str
+    unite: str
+    chiffres: int
+    valeurs: list[Optional[float]]
+    ecarts_pct: list[Optional[float]]
+    meilleur: Optional[int]            # n° du résultat ; null : égalité ou sans objet
+
+
+class LigneEntree(_Strict):
+    libelle: str
+    valeurs: list[str]
+
+
+class Trace(_Strict):
+    id: int
+    t: list[Optional[float]]
+    y: list[Optional[float]]
+
+
+class Courbe(_Strict):
+    cle: str
+    libelle: str
+    traces: list[Trace]
+
+
+class Comparaison(_Strict):
+    resultats: list[ResultatCompare]
+    monnaie: Optional[str]             # null : monnaies différentes, marges non comparables
+    indicateurs: list[LigneIndicateur]
+    entrees: list[LigneEntree]         # réglages qui changent d'un résultat à l'autre
+    courbes_disponibles: dict[str, str]
+    courbes: list[Courbe]
 
 
 class Renommage(_Strict):
@@ -410,6 +458,66 @@ def resultats(u: dict[str, Any] = Depends(compte)) -> list[dict[str, Any]]:
             for r in sims.lister(par=None if _voit_tout(u) else u["email"])]
 
 
+def _liste(texte: str) -> list[str]:
+    return list(dict.fromkeys(c.strip() for c in texte.split(",") if c.strip()))
+
+
+# Avant « /resultats/{sid} », sinon « comparaison » serait lu comme un numéro.
+@app.get("/resultats/comparaison", response_model=Comparaison)
+def comparer(ids: str = Query(description="2 à 4 numéros ; le premier sert de référence"),
+             courbes: str = Query("w,o2,no2,tss", description="noms séparés par des virgules"),
+             journalier: bool = Query(True, description="moyenne par jour ; false : tous les "
+                                                        "points, pour voir les minima"),
+             u: dict[str, Any] = Depends(compte)) -> dict[str, Any]:
+    """Compare 2 à 4 résultats : mêmes chiffres que la page « Résultats enregistrés »."""
+    try:
+        sids = list(dict.fromkeys(int(x) for x in _liste(ids)))
+    except ValueError as e:
+        raise HTTPException(422, "ids : numéros séparés par des virgules") from e
+    if not 2 <= len(sids) <= MAX_COMPARES:
+        raise HTTPException(422, f"choisissez de 2 à {MAX_COMPARES} résultats différents")
+    voulues = _liste(courbes)
+    inconnues = [c for c in voulues if c not in cmp.COURBES]
+    if inconnues:
+        raise HTTPException(422, "courbes inconnues : " + ", ".join(inconnues))
+
+    charges = [_ouvrir(sid, u) for sid in sids]
+    noms = [str(sid) for sid in sids]                  # étiquettes uniques, retraduites en n°
+    inds = [(n, cmp.indicateurs(data, cfgp)) for n, (data, cfgp, _) in zip(noms, charges)]
+    monnaie = cmp.monnaie_commune([cmp.monnaie_de(data) for data, _, _ in charges])
+    tableau = cmp.tableau_indicateurs(inds, monnaie)
+    best = cmp.meilleur(inds, ignorer=() if monnaie else cmp.MONETAIRES)
+    lignes = [{"cle": cle, "libelle": lab, "unite": cmp.unite(brute, monnaie), "chiffres": ch,
+               "valeurs": [_propre(r[n]) for n in noms],
+               "ecarts_pct": [None] + [_propre(r[f"écart {n} (%)"]) for n in noms[1:]],
+               "meilleur": int(best[cle]) if cle in best else None}
+              for (cle, lab, brute, ch, _), (_, r) in zip(cmp.INDICATEURS, tableau.iterrows())]
+    entrees = cmp.entrees_modifiees([(n, f["params"]) for n, (_, _, f) in zip(noms, charges)])
+    dispo = {c: lab for c, lab in cmp.COURBES.items()
+             if all(c in data["frame"] for data, _, _ in charges)}
+
+    def trace(sid: int, frame: pd.DataFrame, col: str) -> dict[str, Any]:
+        t, y = frame["t"].to_numpy(), frame[col].to_numpy()
+        if journalier:
+            t, y = cmp.moyenne_journaliere(t, y)
+        return {"id": sid, "t": _propre(t), "y": _propre(y)}
+
+    actuelle = fiches.empreinte_modele()
+    return {
+        "resultats": [{"id": sid, "nom": f["nom"], "duree_d": f["duree_d"],
+                       "monnaie": f["monnaie"] or "",
+                       "modele_actuel": f["empreinte_modele"] == actuelle}
+                      for sid, (_, _, f) in zip(sids, charges)],
+        "monnaie": monnaie, "indicateurs": lignes,
+        "entrees": [{"libelle": str(r["entrée"]), "valeurs": [str(r[n]) for n in noms]}
+                    for _, r in entrees.iterrows()],
+        "courbes_disponibles": dispo,
+        "courbes": [{"cle": c, "libelle": dispo[c],
+                     "traces": [trace(sid, data["frame"], c)
+                                for sid, (data, _, _) in zip(sids, charges)]}
+                    for c in voulues if c in dispo]}
+
+
 @app.get("/resultats/{sid}", response_model=Resultat)
 def resultat(sid: int, u: dict[str, Any] = Depends(compte)) -> dict[str, Any]:
     """Résultat complet, sauf les séries : ``series`` donne leurs noms."""
@@ -423,7 +531,7 @@ def resultat(sid: int, u: dict[str, Any] = Depends(compte)) -> dict[str, Any]:
 def series(sid: int, cles: str = Query(description="noms séparés par des virgules"),
            u: dict[str, Any] = Depends(compte)) -> dict[str, Any]:
     """Séries demandées, tous les points (aucun minimum ni maximum perdu) ; t en jours."""
-    demandees = list(dict.fromkeys(c.strip() for c in cles.split(",") if c.strip()))
+    demandees = _liste(cles)
     if not demandees or len(demandees) > MAX_SERIES:
         raise HTTPException(422, f"demandez de 1 à {MAX_SERIES} séries")
     frame = _ouvrir(sid, u)[0]["frame"]

@@ -113,13 +113,13 @@ def test_le_navigateur_n_envoie_pas_de_parametres(cl, court, sans_simuler):
 
 def test_calculs_cloisonnes_limites_et_annules(cl, court, sans_simuler):
     ids = [_lancer(cl, CHERCHEUR, court, prix_confirmes=True).json()["calcul"]["id"]
-           for _ in range(3)]
+           for _ in range(4)]           # de quoi comparer 4 scénarios
     assert _lancer(cl, CHERCHEUR, court, prix_confirmes=True).status_code == 429
     url = f"{R}/calculs/{ids[0]}"
     assert cl.get(url, headers=_h(OPERATEUR)).status_code == 404
     assert cl.delete(url, headers=_h(OPERATEUR)).status_code == 404
     assert cl.get(f"{R}/calculs", headers=_h(OPERATEUR)).json() == []
-    assert len(cl.get(f"{R}/calculs", headers=_h(ADMIN)).json()) == 3
+    assert len(cl.get(f"{R}/calculs", headers=_h(ADMIN)).json()) == 4
     assert cl.delete(url, headers=_h(CHERCHEUR)).json()["statut"] == "annule"
     assert _lancer(cl, CHERCHEUR, court, prix_confirmes=True).status_code == 202
 
@@ -168,6 +168,51 @@ def test_resultats_cloisonnes_renommes_supprimes(cl, enregistre):
     assert cl.patch(url, headers=_h(CHERCHEUR), json={"nom": " "}).status_code == 422
     assert cl.delete(url, headers=_h(CHERCHEUR)).status_code == 204
     assert cl.get(url, headers=_h(CHERCHEUR)).status_code == 404
+
+
+def test_comparer_deux_a_quatre_resultats(cl):
+    from bftsim3 import comparaison as cmp
+
+    def garder(n, monnaie="DZD", par="ch@x.org"):
+        t = [i / 4 for i in range(8)]                                # 2 jours, 4 points par jour
+        data = {"frame": pd.DataFrame({"t": t, "w": [10.0 * n] * 8, "o2": [6.0, 2.0] * 4}),
+                "stats": {"w_mean_g": 100.0 * n, "fcr_eaten": 1.5}, "inputs": {},
+                "eco": {"net_margin": 50.0 * n},
+                "meta": {"duration_d": 2.0, "nan": 0, "monnaie": monnaie}}
+        params = {"yaml": "", "monnaie": monnaie, "top": {"n_fish": 1000.0 * n}}
+        return sims.enregistrer(data, {}, params, nom=f"S{n}", par=par)[0]
+
+    def comparer(*ids, jeton=CHERCHEUR, **k):
+        return cl.get(f"{R}/resultats/comparaison", headers=_h(jeton),
+                      params={"ids": ",".join(map(str, ids)), **k})
+
+    a, b, c, d, e = (garder(n) for n in range(1, 6))
+    r = comparer(a, b, c, d)
+    assert r.status_code == 200, r.text
+    x = r.json()
+    assert [y["id"] for y in x["resultats"]] == [a, b, c, d] and x["monnaie"] == "DZD"
+    lignes = {y["cle"]: y for y in x["indicateurs"]}
+    assert list(lignes) == [k for k, *_ in cmp.INDICATEURS]
+    assert lignes["w_final"]["valeurs"] == [100.0, 200.0, 300.0, 400.0]
+    assert lignes["w_final"]["ecarts_pct"] == [None, 100.0, 200.0, 300.0]
+    assert lignes["w_final"]["meilleur"] == d and lignes["marge"]["meilleur"] == d
+    assert lignes["fcr"]["meilleur"] is None and lignes["survie"]["valeurs"] == [None] * 4
+    assert len(x["entrees"]) == 1 and len(x["entrees"][0]["valeurs"]) == 4
+    assert [y["cle"] for y in x["courbes"]] == ["w", "o2"]           # no2, tss absents ici
+    assert x["courbes"][1]["traces"][0] == {"id": a, "t": [0.5, 1.5], "y": [4.0, 4.0]}
+    brut = comparer(b, a, courbes="o2", journalier=False).json()
+    assert brut["resultats"][0]["id"] == b                           # l'ordre demandé est gardé
+    assert min(brut["courbes"][0]["traces"][0]["y"]) == 2.0
+
+    for mauvais in ((a,), (a, a), (a, b, c, d, e), ("x", a)):
+        assert comparer(*mauvais).status_code == 422
+    assert comparer(a, b, courbes="faux").status_code == 422
+    assert comparer(a, b, jeton=OPERATEUR).status_code == 404        # résultats d'un autre
+    assert comparer(a, garder(6, par="op@x.org")).status_code == 404
+    assert comparer(a, garder(7, par="op@x.org"), jeton=ADMIN).status_code == 200
+    m = comparer(a, garder(8, monnaie="TND")).json()
+    assert m["monnaie"] is None
+    assert next(y for y in m["indicateurs"] if y["cle"] == "marge")["meilleur"] is None
 
 
 # --------------------------------------------------------------------------- bout en bout

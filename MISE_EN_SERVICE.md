@@ -235,6 +235,7 @@ L'API d'un tableau de bord web (Next.js) est sous `/api/dashboard`, dans le mêm
 - **Connexion Google seulement**, par Supabase (`SUPABASE_URL` et `SUPABASE_PUBLISHABLE_KEY`). Dans Supabase, laissez Google activé et désactivez Email.
 - Le compte doit être inscrit dans Administration → Comptes et rôles, avec son adresse Google.
 - `BFTSIM_CORS` doit contenir l'adresse du site web.
+- Elle rouvre les résultats enregistrés et en compare de 2 à 4 (`/resultats/comparaison?ids=1,2,3,4`).
 - Elle lance les scénarios enregistrés tels quels ; pour en créer ou en modifier un, passez par le tableau de bord.
 
 ## 12. Limites connues
