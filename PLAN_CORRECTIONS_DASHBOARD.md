@@ -114,6 +114,11 @@ manquantes) portaient sur une ancienne version : déjà corrigées par les point
 - **R6.** Le contenu de l'onglet Import est dans `_import_fichier` : ses `return` ne quittent que
   cette fonction, un bloc ajouté après l'onglet ne sera plus sauté.
 - **R7.** Renommage seulement, rien ne change à l'écran.
+- **R4 bis (3e relecture).** Les pages cibles de « Voir le résultat » étaient dans un dict global
+  au module, partagé par toutes les sessions du serveur, et la cible « plan » n'était remplie que
+  pour l'administrateur. Elles sont maintenant refaites à chaque passage, selon les droits du
+  compte, et gardées dans la session (`_pages_cibles()`). Au passage : `cat` (qui masquait le
+  module `catalogue as cat`) renommé `cat_al`, variable inutilisée `catalogue` retirée (ruff propre).
 - **R8.** CO₂ : 20 mg CO₂/L × 12/44 ≈ 5,5 g C/m³. PO₄ : 0,05 mg P/L (= g P/m³). Les deux valeurs
   viennent de `PilotConfig` (mêmes seuils que les alertes).
 

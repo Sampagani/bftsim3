@@ -792,10 +792,10 @@ def _params_aliments(v: dict[str, Any], base: ScenarioConfig) -> dict[str, Any]:
     prog = v.get("programme")
     if prog is None or (aliments.est_defaut(prog) and not base.fish.feeds):
         return {}
-    cat = v.get("catalogue") or {}
+    cat_al = v.get("catalogue") or {}
     utilises = {t["aliment"] for t in prog if t["aliment"] != aliments.DEFAUT}
     return {"aliments": {"programme": [dict(t) for t in prog],
-                         "catalogue": {n: dict(cat[n]) for n in sorted(utilises) if n in cat}}}
+                         "catalogue": {n: dict(cat_al[n]) for n in sorted(utilises) if n in cat_al}}}
 
 
 # Réglages réservés aux rôles « chercheur » et « admin » (sections Système, Eau, Expert).
@@ -1598,7 +1598,7 @@ def _dialogue_prix(p: dict[str, Any]) -> None:
 
 def _executer_lancement(p: dict[str, Any]) -> None:
     """Garde programme et prix, puis lance (et enregistre) le calcul vérifié dans la fenêtre."""
-    email, v, dv, catalogue = p["email"], p["v"], p["dv"], p["catalogue"]
+    email, v, dv = p["email"], p["v"], p["dv"]
     yaml_path, base, reference, choice = p["yaml_path"], p["base"], p["reference"], p["choice"]
     save_clicked, save_name = p["save_clicked"], p["save_name"]
     try:
@@ -2723,7 +2723,10 @@ def _bloc_utilisateur(email: str, role: str) -> str:
     return role
 
 
-_PAGES: dict[str, Any] = {}   # pages cibles de « Voir le résultat »
+def _pages_cibles() -> dict[str, Any]:
+    """Pages cibles de « Voir le résultat », propres à la session (refaites à chaque passage de
+    main() selon les droits du compte : un dict global serait partagé entre les comptes)."""
+    return st.session_state.get("_pages_cibles", {})
 
 
 @st.cache_resource
@@ -2748,6 +2751,7 @@ def main() -> None:
     st.session_state["_acces"] = (email, role)
     droits = store.DROITS[role]
 
+    cibles: dict[str, Any] = {}
     pages: dict[str, list[Any]] = {
         "Bassin": [
             st.Page(_simulation_page, title="Simulation", icon=":material/water_drop:",
@@ -2784,18 +2788,19 @@ def main() -> None:
                     icon=":material/compare:"),
             st.Page(_strategie_page, title="Stratégie nationale", icon=":material/flag:"),
         ]
-        if pages["Fermes"]:                 # le détail d'un plan est dans Suivi des bassins
-            _PAGES["plan"] = pages["Fermes"][0]
-        _PAGES["systemes"] = pages["Administration"][4]
-        _PAGES["strategie"] = pages["Administration"][5]
+        cibles["systemes"] = pages["Administration"][4]
+        cibles["strategie"] = pages["Administration"][5]
+    if pages["Fermes"]:                     # le détail d'un plan est dans Suivi des bassins
+        cibles["plan"] = pages["Fermes"][0]
     for p in pages.get("Recherche", []):
         if p.title == "Sensibilité":
-            _PAGES["sensibilite"] = p
+            cibles["sensibilite"] = p
         elif p.title == "Optimisation":
-            _PAGES["optimisation"] = p
+            cibles["optimisation"] = p
         elif p.title == "Calage":
-            _PAGES["calage"] = p
-            _PAGES["validation"] = p
+            cibles["calage"] = p
+            cibles["validation"] = p
+    st.session_state["_pages_cibles"] = cibles
     st.navigation({k: v for k, v in pages.items() if v}, expanded=True).run()
 
 
@@ -2880,14 +2885,14 @@ def _resultat_enregistre(data: dict[str, Any], cfgp: dict[str, Any], params: dic
             st.warning(f"Journal économique non complété : {exc}", icon=":material/warning:")
     if nouvelle:
         _journaliser(email, "résultat enregistré", f"n° {sid}")
-    if "administrer" in _acces()[1] and "systemes" in _PAGES:
+    if "administrer" in _acces()[1] and "systemes" in _pages_cibles():
         with st.sidebar:
             if st.button("Comparer avec RAS et étang", icon=":material/compare:",
                          width="stretch", key="vers_systemes",
                          help="Réservé à l'administrateur : ce résultat biofloc à côté d'un RAS "
                               "et d'un étang, aérés ou non, chacun à sa densité permise."):
                 st.session_state["sys_sid"] = sid
-                st.switch_page(_PAGES["systemes"])
+                st.switch_page(_pages_cibles()["systemes"])
     info = sims.lire(sid) or {}
     with st.container(horizontal=True, vertical_alignment="center"):
         st.caption(f":material/save: Résultat enregistré : **n° {sid} · {info.get('nom', '')}** "
@@ -4219,13 +4224,13 @@ def _calculs_page() -> None:
                     if j["statut"] == "termine":
                         page = {"sensibilite": "sens", "optimisation": "opt", "calage": "cal",
                                 "validation": "fic"}.get(j["type"], "")
-                        if j["type"] in _PAGES and st.button("Voir le résultat", key=f"voir::{j['id']}",
+                        if j["type"] in _pages_cibles() and st.button("Voir le résultat", key=f"voir::{j['id']}",
                                      icon=":material/visibility:", type="tertiary"):
                             if j["type"] == "plan":         # Suivi des bassins, bassin ouvert
                                 st.session_state["suivi_bassin"] = ferme.bassin_du_calcul(j["id"])
                             else:
                                 st.session_state[f"{page}_voir"] = j["id"]
-                            st.switch_page(_PAGES[j["type"]])
+                            st.switch_page(_pages_cibles()[j["type"]])
                 if j["statut"] == "en_cours":
                     st.progress(j["progression"], text=j["message"])
                 debut = (j["debut"] or j["cree_le"])[:19].replace("T", " ")
