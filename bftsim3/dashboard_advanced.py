@@ -4417,55 +4417,60 @@ def _saisie_page() -> None:
                     st.error(str(exc), icon=":material/error:")
 
     with import_tab:
-        st.write("Une ligne par jour et par bassin, une colonne par grandeur. Les noms de "
-                 "colonnes du modèle ci-dessous sont reconnus, ainsi que les libellés usuels "
-                 "(oxygène, nitrite, alcalinité, MES…). Séparateur `;` ou `,`, dates "
-                 "`2027-03-01` ou `01/03/2027`.")
-        st.download_button("Télécharger le modèle (CSV)", terrain.modele_import(),
-                           "modele_mesures_bftsim.csv", "text/csv",
-                           icon=":material/download:")
-        with st.expander("Colonnes et unités attendues", icon=":material/table_view:"):
-            st.dataframe(pd.DataFrame([{"colonne": m.cle, "grandeur": m.libelle,
-                                        "unité": m.unite, "minimum": m.mini, "maximum": m.maxi}
-                                       for m in terrain.MESURES]),
-                         hide_index=True, width="stretch")
-        if _bassins_permis(email, droits) is not None and not ferme.fermes_utilisateur(email):
-            st.warning(_SANS_FERME, icon=":material/lock:")
+        _import_fichier(email, droits)
+
+
+def _import_fichier(email: str, droits: frozenset[str]) -> None:
+    """Onglet « Import CSV / Excel » de la Saisie terrain."""
+    st.write("Une ligne par jour et par bassin, une colonne par grandeur. Les noms de "
+             "colonnes du modèle ci-dessous sont reconnus, ainsi que les libellés usuels "
+             "(oxygène, nitrite, alcalinité, MES…). Séparateur `;` ou `,`, dates "
+             "`2027-03-01` ou `01/03/2027`.")
+    st.download_button("Télécharger le modèle (CSV)", terrain.modele_import(),
+                       "modele_mesures_bftsim.csv", "text/csv",
+                       icon=":material/download:")
+    with st.expander("Colonnes et unités attendues", icon=":material/table_view:"):
+        st.dataframe(pd.DataFrame([{"colonne": m.cle, "grandeur": m.libelle,
+                                    "unité": m.unite, "minimum": m.mini, "maximum": m.maxi}
+                                   for m in terrain.MESURES]),
+                     hide_index=True, width="stretch")
+    if _bassins_permis(email, droits) is not None and not ferme.fermes_utilisateur(email):
+        st.warning(_SANS_FERME, icon=":material/lock:")
+        return
+    noms = _bassins_visibles()
+    ferme_import = _ferme_nouveaux("import_ferme", "Ferme des nouveaux bassins du fichier")
+    defaut = st.selectbox("Bassin si le fichier n'a pas de colonne « bassin »",
+                          [""] + noms, key="import_bassin",
+                          format_func=lambda b: _nom_bassin(b) if b else "") or st.text_input(
+        "… ou nom d'un nouveau bassin", key="import_bassin_nouveau")
+    fichier = st.file_uploader("Fichier de mesures", type=["csv", "xlsx", "xls"])
+    if fichier is not None:
+        try:
+            df, ignorees = terrain.lire_fichier(fichier.name, fichier.getvalue(),
+                                                str(defaut))
+        except Exception as exc:
+            st.error(f"Lecture impossible : {exc}", icon=":material/error:")
             return
-        noms = _bassins_visibles()
-        ferme_import = _ferme_nouveaux("import_ferme", "Ferme des nouveaux bassins du fichier")
-        defaut = st.selectbox("Bassin si le fichier n'a pas de colonne « bassin »",
-                              [""] + noms, key="import_bassin",
-                              format_func=lambda b: _nom_bassin(b) if b else "") or st.text_input(
-            "… ou nom d'un nouveau bassin", key="import_bassin_nouveau")
-        fichier = st.file_uploader("Fichier de mesures", type=["csv", "xlsx", "xls"])
-        if fichier is not None:
-            try:
-                df, ignorees = terrain.lire_fichier(fichier.name, fichier.getvalue(),
-                                                    str(defaut))
-            except Exception as exc:
-                st.error(f"Lecture impossible : {exc}", icon=":material/error:")
-                return
-            if ignorees:
-                st.warning("Colonnes ignorées (non reconnues) : " + ", ".join(ignorees),
-                           icon=":material/warning:")
-            st.dataframe(df, hide_index=True, width="stretch")
-            st.caption(f"{len(df)} ligne(s), bassins : {', '.join(sorted(df['bassin'].unique()))}.")
-            refus, nouveaux = _controle_ecriture({str(b) for b in df["bassin"].unique()},
-                                                 ferme_import)
-            if refus:
-                st.error(refus, icon=":material/lock:")
-            elif st.button("Importer ces mesures", type="primary", icon=":material/upload:"):
-                n, erreurs = terrain.importer(df, par=email)
-                if not erreurs:
-                    _rattacher_nouveaux(nouveaux, ferme_import, email)
-                if erreurs:
-                    st.error("Rien n'a été importé. Corrigez le fichier :\n\n- "
-                             + "\n- ".join(erreurs), icon=":material/error:")
-                else:
-                    _journaliser(email, "mesures importées",
-                                 f"{fichier.name} : {n} valeur(s), {len(df)} ligne(s)")
-                    st.success(f"{n} valeur(s) importée(s).", icon=":material/check:")
+        if ignorees:
+            st.warning("Colonnes ignorées (non reconnues) : " + ", ".join(ignorees),
+                       icon=":material/warning:")
+        st.dataframe(df, hide_index=True, width="stretch")
+        st.caption(f"{len(df)} ligne(s), bassins : {', '.join(sorted(df['bassin'].unique()))}.")
+        refus, nouveaux = _controle_ecriture({str(b) for b in df["bassin"].unique()},
+                                             ferme_import)
+        if refus:
+            st.error(refus, icon=":material/lock:")
+        elif st.button("Importer ces mesures", type="primary", icon=":material/upload:"):
+            n, erreurs = terrain.importer(df, par=email)
+            if not erreurs:
+                _rattacher_nouveaux(nouveaux, ferme_import, email)
+            if erreurs:
+                st.error("Rien n'a été importé. Corrigez le fichier :\n\n- "
+                         + "\n- ".join(erreurs), icon=":material/error:")
+            else:
+                _journaliser(email, "mesures importées",
+                             f"{fichier.name} : {n} valeur(s), {len(df)} ligne(s)")
+                st.success(f"{n} valeur(s) importée(s).", icon=":material/check:")
 
 
 def _import_sonde(email: str) -> None:
