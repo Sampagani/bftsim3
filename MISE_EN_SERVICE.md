@@ -236,7 +236,8 @@ L'API du tableau de bord web (dossier `web/`, voir son README) est sous `/api/da
 - Le compte doit être inscrit dans Administration → Comptes et rôles, avec son adresse Google.
 - `BFTSIM_CORS` doit contenir l'adresse du site web.
 - Elle rouvre les résultats enregistrés et en compare de 2 à 4 (`/resultats/comparaison?ids=1,2,3,4`).
-- Elle lance les scénarios enregistrés tels quels ; pour en créer ou en modifier un, passez par le tableau de bord.
+- Elle lance les scénarios enregistrés. Un chercheur ou un administrateur peut en modifier les réglages : ils sont enregistrés sous un nom avant le calcul. Un opérateur lance les scénarios tels quels.
+- Chacun y modifie ses prix, sa monnaie, ses aliments et ses tranches de poids (les mêmes que dans Streamlit).
 
 ## 12. Limites connues
 

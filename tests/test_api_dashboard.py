@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from bftsim3 import api, api_dashboard, comptes, etudes, jobs, journal_eco, store
+from bftsim3 import api, api_dashboard, comptes, etudes, jobs, journal_eco, reglages_web, store
 from bftsim3 import resultats as sims
 
 ADMIN, CHERCHEUR, OPERATEUR, INCONNU, SANS_GOOGLE = (c * 20 + "." + c * 20 + ".x" for c in "acoiz")
@@ -43,7 +43,7 @@ def court(tmp_path, monkeypatch):
     dossier = tmp_path / "sc"
     params = d._params_compares([d.DEFAULT_SCENARIO], [], 10, "Rapide")[0][1]
     d.save_scenario("Essai court", params, folder=dossier)
-    for f in ("list_scenarios", "load_scenario", "scenario_description"):
+    for f in ("list_scenarios", "load_scenario", "scenario_description", "save_scenario"):
         monkeypatch.setattr(d, f, functools.partial(getattr(d, f), folder=dossier))
     return "Essai court"
 
@@ -109,6 +109,110 @@ def test_le_navigateur_n_envoie_pas_de_parametres(cl, court, sans_simuler):
     assert _lancer(cl, CHERCHEUR, "../secret", prix_confirmes=True).status_code == 404
     assert _lancer(cl, CHERCHEUR, court, prix_confirmes=True, fiche=99).status_code == 404
     assert jobs.lister() == []
+
+
+def _reglages(cl, jeton, nom):
+    r = cl.get(f"{R}/scenarios/{nom}/reglages", headers=_h(jeton))
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_formulaire_web_comme_la_barre_laterale():
+    """Mêmes réglages et mêmes bornes que Streamlit, lus dans son code."""
+    import ast
+    import inspect
+
+    import bftsim3.dashboard_advanced as d
+    prix = {*d.CLES_PRIX, "monnaie", "_garder_prix", "programme", "catalogue"}
+    vus = {}
+    for n in ast.walk(ast.parse(inspect.getsource(d._sidebar))):
+        if (isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Subscript)
+                and ast.unparse(n.targets[0].value) == "v"
+                and isinstance(n.targets[0].slice, ast.Constant)):
+            vus.setdefault(n.targets[0].slice.value, n.value)
+    assert set(vus) - prix == set(reglages_web.CHAMPS)
+    for cle, c in reglages_web.CHAMPS.items():
+        if c.genre in ("nombre", "entier"):
+            mini, maxi = (ast.literal_eval(a) for a in vus[cle].args[1:3])
+            assert (c.mini, c.maxi) == (mini, maxi), cle
+    assert [v for v, _ in reglages_web.CHAMPS["drain_mode"].choix] == d.DRAIN_MODES
+    assert [v for v, _ in reglages_web.CHAMPS["precision"].choix] == list(d.PRECISIONS)
+    assert [v for v, _ in reglages_web.CHAMPS["carbon_mode"].choix] == list(d.MODES_CARBONE)
+
+
+def test_reglages_renvoyes_tels_quels_ne_changent_rien(cl, court, sans_simuler):
+    x = _reglages(cl, OPERATEUR, court)
+    assert x["modifiable"] is False and _reglages(cl, CHERCHEUR, court)["modifiable"] is True
+    assert x["valeurs"]["duration"] == 10 and len(x["prix"]) == 13
+    r = _lancer(cl, OPERATEUR, court, prix_confirmes=True, valeurs=x["valeurs"],
+                programme=x["programme"], monnaie=x["monnaie"],
+                prix={p["cle"]: p["prix"] for p in x["prix"]})
+    assert r.status_code == 202, r.text
+
+
+def test_reglages_modifies_enregistres_avant_le_calcul(cl, court, sans_simuler):
+    neufs = {"carbon": "rice_bran", "pilot_on": False, "outages": [[2, 3, 0]]}
+    r = _lancer(cl, CHERCHEUR, court, prix_confirmes=True, valeurs=neufs)
+    assert r.status_code == 422 and "nom" in r.json()["detail"]
+    r = _lancer(cl, OPERATEUR, court, prix_confirmes=True, valeurs=neufs, enregistrer_sous="A")
+    assert r.status_code == 403
+    for nom, code in ((court.upper(), 409), ("Défaut", 422), (" ", 422)):
+        r = _lancer(cl, CHERCHEUR, court, prix_confirmes=True, valeurs=neufs, enregistrer_sous=nom)
+        assert r.status_code == code, nom
+    assert jobs.lister() == []
+    r = _lancer(cl, CHERCHEUR, court, prix_confirmes=True, valeurs=neufs, enregistrer_sous="Son de riz")
+    assert r.status_code == 202, r.text
+    assert r.json()["calcul"]["titre"] == "Son de riz · 10 j"
+    v = _reglages(cl, CHERCHEUR, "Son de riz")["valeurs"]
+    assert (v["carbon"], v["pilot_on"], v["outages"]) == ("rice_bran", False, [[2.0, 3.0, 0.0]])
+    assert _reglages(cl, CHERCHEUR, court)["valeurs"]["pilot_on"] is True
+
+
+@pytest.mark.parametrize("valeurs", [
+    {"yaml": "/etc/passwd"}, {"volume": 1e9}, {"volume": "8"}, {"volume": True}, {"carbon": "x"},
+    {"pilot_on": 1}, {"tss": 450.5}, {"outages": [[3, 2, 0]]}, {"outages": "abc"}])
+def test_reglages_refuses(cl, court, sans_simuler, valeurs):
+    r = _lancer(cl, CHERCHEUR, court, prix_confirmes=True, valeurs=valeurs, enregistrer_sous="B")
+    assert r.status_code == 422 and jobs.lister() == []
+
+
+def test_prix_modifies_gardes_ou_pour_voir(cl, court, sans_simuler):
+    r = _lancer(cl, OPERATEUR, court, prix_confirmes=True, prix={"molasses_price": 60.0},
+                monnaie="DZD", garder_prix=False)
+    assert r.status_code == 202 and store.prix_de("op@x.org") == {}
+    params = jobs.lire(r.json()["calcul"]["id"])["params"]["params"]
+    assert params["sections"]["eco"]["molasses_per_kg"] == 60.0 and params["monnaie"] == "DZD"
+
+    prix = {p["cle"]: p["prix"] for p in _reglages(cl, OPERATEUR, court)["prix"]}
+    def garder(**k):
+        return cl.put(f"{R}/prix", headers=_h(OPERATEUR), json={"monnaie": "DZD", **k}).status_code
+    assert garder(prix={"f_price": 1.0}) == 422
+    assert garder(prix={**prix, "f_price": -1.0}) == 422
+    assert garder(prix=prix, monnaie="XXX") == 422
+    assert garder(prix={**prix, "f_price": 650.0}) == 204
+    x = _reglages(cl, OPERATEUR, court)
+    assert x["monnaie"] == "DZD" and x["prix"][0]["prix"] == 650.0 and not x["prix"][0]["exemple"]
+
+
+def test_aliments_et_tranches(cl, court, sans_simuler):
+    mien = {"nom": "Mon  aliment", "cp": 0.32, "fat": 0.06, "ash": 0.09, "fiber": 0.05,
+            "moisture": 0.10, "P": 0.01, "DE": None, "prix": 190.0}
+    def garder(*a):
+        return cl.put(f"{R}/aliments", headers=_h(OPERATEUR), json=list(a))
+    assert garder().status_code == 422
+    assert garder(mien, mien).status_code == 422
+    assert garder({**mien, "cp": 0.9}).status_code == 422
+    r = garder(mien)
+    assert r.status_code == 200, r.text
+    assert r.json()[0]["nom"] == "Mon aliment" and r.json()[0]["energie"] > 5
+    tranches = [{"jusqu_a_g": None, "aliment": "Mon aliment"}]
+    r = _lancer(cl, OPERATEUR, court, prix_confirmes=True, programme=tranches)
+    assert r.status_code == 202, r.text
+    params = jobs.lire(r.json()["calcul"]["id"])["params"]["params"]
+    assert params["aliments"]["programme"] == tranches
+    r = _lancer(cl, OPERATEUR, court, prix_confirmes=True,
+                programme=[{"jusqu_a_g": 10.0, "aliment": "Inconnu"}])
+    assert r.status_code == 422
 
 
 def test_calculs_cloisonnes_limites_et_annules(cl, court, sans_simuler):
@@ -230,6 +334,6 @@ def test_calcul_reel_puis_repris_sans_recalcul(cl, court):
     assert d["duree_d"] == 10 and d["indicateurs"]["w_final"] > 10 and "o2" in d["series"]
     # Même clé qu'un calcul fait par Streamlit : le second lancement reprend le résultat.
     r = _lancer(cl, CHERCHEUR, court, prix_confirmes=True)
-    assert r.status_code == 200 and r.json() == {"resultat_id": j["resultat_id"]}
+    assert r.status_code == 200 and r.json() == {"scenario": court, "resultat_id": j["resultat_id"]}
     assert len(jobs.lister()) == 1
     assert len(journal_eco.lire("ch@x.org")) == 2            # une ligne par lancement

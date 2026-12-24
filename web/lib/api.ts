@@ -38,11 +38,50 @@ export type Comparaison = {
 
 export type Scenario = { nom: string; description: string };
 export type Fiche = { id: number; resume: string; statut: string };
-export type Prix = {
+/** [début (jour), fin (jour), part de l'air restante] ; null : case vide. */
+export type Panne = [number | null, number | null, number | null];
+export type Valeur = string | number | boolean | null | Panne[];
+export type Valeurs = Record<string, Valeur>;
+/** Description d'un réglage (bftsim3/reglages_web.py). */
+export type ChampReglage = {
+  cle: string;
+  libelle: string;
+  unite: string;
+  genre: 'nombre' | 'entier' | 'choix' | 'oui_non' | 'pannes';
+  aide: string;
+  mini: number;
+  maxi: number;
+  choix: [string | number, string][];
+  si: [string, ...(string | boolean)[]][];
+};
+export type Section = { cle: string; titre: string; resume: string[]; champs: ChampReglage[] };
+export type Tranche = { jusqu_a_g: number | null; aliment: string };
+export type AlimentSaisi = {
+  nom: string; cp: number; fat: number; ash: number; fiber: number; moisture: number; P: number; DE: number | null; prix: number;
+};
+export type Aliment = AlimentSaisi & { energie: number | null; a_moi: boolean; exemple: boolean };
+export type Reglages = {
+  sections: Section[];
+  valeurs: Valeurs;
+  modifiable: boolean;
+  prix: { cle: string; libelle: string; unite: string; prix: number; maxi: number; exemple: boolean }[];
   monnaie: string;
-  prix: { libelle: string; prix: number; unite: string; exemple: boolean }[];
-  tranches: { tranche: string; aliment: string; prix_kg: number; exemple: boolean }[];
-  exemples: string[];
+  monnaies: Record<string, string>;
+  aliments: Aliment[];
+  programme: Tranche[];
+  secondes_par_jour: Record<string, number>;
+};
+export type Demande = {
+  scenario: string;
+  fiche: number | null;
+  prix_confirmes: true;
+  prix: Record<string, number>;
+  monnaie: string;
+  garder_prix: boolean;
+  programme: Tranche[];
+  valeurs?: Valeurs;
+  enregistrer_sous?: string;
+  remplacer?: boolean;
 };
 export type Calcul = {
   id: number;
@@ -68,7 +107,7 @@ const BASE = (process.env.NEXT_PUBLIC_BFTSIM_API ?? 'http://localhost:8000').rep
 export const modeExemple = (): boolean =>
   process.env.NODE_ENV === 'development' && new URLSearchParams(window.location.search).has('exemple');
 
-type Envoi = { methode: 'POST' | 'DELETE'; corps?: unknown };
+type Envoi = { methode: 'POST' | 'PUT' | 'DELETE'; corps?: unknown };
 
 async function lire<T>(chemin: string, signal?: AbortSignal, envoi?: Envoi): Promise<T> {
   if (process.env.NODE_ENV === 'development' && modeExemple()) {
@@ -91,9 +130,10 @@ async function lire<T>(chemin: string, signal?: AbortSignal, envoi?: Envoi): Pro
   }
   if (!r.ok) {
     const corps = (await r.json().catch(() => null)) as { detail?: unknown } | null;
-    throw new ErreurApi(r.status, typeof corps?.detail === 'string' ? corps.detail : `Erreur du serveur (${r.status}).`);
+    const texte = typeof corps?.detail === 'string' ? corps.detail : (corps?.detail as { message?: string } | undefined)?.message;
+    throw new ErreurApi(r.status, texte ?? `Erreur du serveur (${r.status}).`);
   }
-  return (await r.json()) as T;
+  return (r.status === 204 ? undefined : await r.json()) as T;
 }
 
 export const lireMoi = (s?: AbortSignal) => lire<Moi>('/moi', s);
@@ -101,16 +141,16 @@ export const lireResultats = (s?: AbortSignal) => lire<Resume[]>('/resultats', s
 
 export const lireScenarios = (s?: AbortSignal) => lire<Scenario[]>('/scenarios', s);
 export const lireFiches = (s?: AbortSignal) => lire<Fiche[]>('/fiches', s);
-export const lirePrix = (nom: string, s?: AbortSignal) => lire<Prix>(`/scenarios/${encodeURIComponent(nom)}/prix`, s);
+export const lireReglages = (nom: string, s?: AbortSignal) => lire<Reglages>(`/scenarios/${encodeURIComponent(nom)}/reglages`, s);
+export const garderPrix = (prix: Record<string, number>, monnaie: string) =>
+  lire<void>('/prix', undefined, { methode: 'PUT', corps: { prix, monnaie } });
+export const garderAliments = (liste: AlimentSaisi[]) => lire<Aliment[]>('/aliments', undefined, { methode: 'PUT', corps: liste });
 export const lireCalculs = (s?: AbortSignal) => lire<Calcul[]>('/calculs', s);
 export const annulerCalcul = (id: number) => lire<Calcul>(`/calculs/${id}`, undefined, { methode: 'DELETE' });
 
-/** Lance un scénario dont la personne vient de vérifier les prix ; `resultat_id` : déjà calculé. */
-export const lancer = (scenario: string, fiche: number | null) =>
-  lire<{ calcul?: Calcul; resultat_id?: number }>('/simulations', undefined, {
-    methode: 'POST',
-    corps: { scenario, fiche, prix_confirmes: true },
-  });
+/** Lance un scénario avec les prix affichés ; `resultat_id` : déjà calculé ; `scenario` : nom retenu. */
+export const lancer = (corps: Demande) =>
+  lire<{ calcul?: Calcul; resultat_id?: number; scenario?: string }>('/simulations', undefined, { methode: 'POST', corps });
 
 /** 1 résultat : on l'ouvre ; 2 à 4 : on les compare au premier. */
 export const comparer = (ids: number[], courbes: string[], journalier: boolean, s?: AbortSignal) =>

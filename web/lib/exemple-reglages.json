@@ -1,0 +1,1297 @@
+{
+ "sections": [
+  {
+   "cle": "bassin",
+   "titre": "Bassin et poissons",
+   "resume": [
+    "duration",
+    "n_fish",
+    "volume",
+    "t_c"
+   ],
+   "champs": [
+    {
+     "cle": "duration",
+     "libelle": "Durée",
+     "unite": "jours",
+     "genre": "choix",
+     "aide": "Nombre de jours d'élevage simulés, de la mise en charge à la récolte.",
+     "mini": 0.0,
+     "maxi": 0.0,
+     "pas": 0.0,
+     "choix": [
+      [
+       10,
+       "10"
+      ],
+      [
+       30,
+       "30"
+      ],
+      [
+       60,
+       "60"
+      ],
+      [
+       90,
+       "90"
+      ],
+      [
+       120,
+       "120"
+      ],
+      [
+       150,
+       "150"
+      ],
+      [
+       180,
+       "180"
+      ]
+     ],
+     "si": []
+    },
+    {
+     "cle": "n_fish",
+     "libelle": "Poissons",
+     "unite": "alevins",
+     "genre": "nombre",
+     "aide": "Nombre d'alevins mis dans le bassin au départ.",
+     "mini": 100.0,
+     "maxi": 20000.0,
+     "pas": 100.0,
+     "choix": [],
+     "si": []
+    },
+    {
+     "cle": "w0",
+     "libelle": "Poids initial",
+     "unite": "g",
+     "genre": "nombre",
+     "aide": "Poids moyen d'un alevin le jour de la mise en charge.",
+     "mini": 1.0,
+     "maxi": 200.0,
+     "pas": 1.0,
+     "choix": [],
+     "si": []
+    },
+    {
+     "cle": "volume",
+     "libelle": "Volume",
+     "unite": "m³",
+     "genre": "nombre",
+     "aide": "Volume d'eau du bassin.",
+     "mini": 1.0,
+     "maxi": 2000.0,
+     "pas": 1.0,
+     "choix": [],
+     "si": []
+    },
+    {
+     "cle": "depth",
+     "libelle": "Profondeur",
+     "unite": "m",
+     "genre": "nombre",
+     "aide": "Hauteur d'eau. Elle sert à calculer la surface du fond, où la boue se dépose.",
+     "mini": 0.3,
+     "maxi": 4.0,
+     "pas": 0.1,
+     "choix": [],
+     "si": []
+    },
+    {
+     "cle": "t_c",
+     "libelle": "Température",
+     "unite": "°C",
+     "genre": "nombre",
+     "aide": "Température moyenne de l'eau. Le tilapia grandit le mieux vers 28-30 °C.",
+     "mini": 23.0,
+     "maxi": 32.0,
+     "pas": 0.5,
+     "choix": [],
+     "si": []
+    },
+    {
+     "cle": "temp_amp",
+     "libelle": "Écart jour-nuit",
+     "unite": "°C",
+     "genre": "nombre",
+     "aide": "Écart de température entre le jour et la nuit. 0 = eau à température fixe (bassin chauffé ou couvert) ; 2 à 4 °C = serre ou plein air.",
+     "mini": 0.0,
+     "maxi": 6.0,
+     "pas": 0.5,
+     "choix": [],
+     "si": []
+    }
+   ]
+  },
+  {
+   "cle": "pilote",
+   "titre": "Pilotage automatique",
+   "resume": [
+    "pilot_on",
+    "ration",
+    "do"
+   ],
+   "champs": [
+    {
+     "cle": "pilot_on",
+     "libelle": "Pilote automatique",
+     "unite": "",
+     "genre": "oui_non",
+     "aide": "Un « éleveur automatique » qui surveille l'eau pendant le cycle : il baisse la ration quand l'O₂, l'ammoniac, le nitrite, le H₂S ou les MES (au-delà de 700) deviennent dangereux, freine le carbone quand la purge ne suffit plus à tenir la MES visée et augmente l'O₂ visé quand la biomasse grossit. Décoché : ration fixe, carbone sans frein.",
+     "mini": 0.0,
+     "maxi": 0.0,
+     "pas": 0.0,
+     "choix": [],
+     "si": []
+    },
+    {
+     "cle": "ration",
+     "libelle": "Ration",
+     "unite": "de la table",
+     "genre": "nombre",
+     "aide": "Quantité d'aliment donnée, en part de la table d'alimentation (1,00 = toute la table, 0,82 = 82 %). Le pilote ne donne jamais plus ; il donne moins seulement quand l'eau devient dangereuse ou que le floc nourrit déjà les poissons.",
+     "mini": 0.6,
+     "maxi": 1.0,
+     "pas": 0.01,
+     "choix": [],
+     "si": []
+    },
+    {
+     "cle": "do",
+     "libelle": "Oxygène visé",
+     "unite": "mg/L",
+     "genre": "nombre",
+     "aide": "Oxygène que l'aération cherche à garder dans l'eau. Plus haut = poissons plus à l'aise mais plus d'électricité. 5 mg/L est un bon repère.",
+     "mini": 3.0,
+     "maxi": 7.0,
+     "pas": 0.25,
+     "choix": [],
+     "si": []
+    },
+    {
+     "cle": "ff_min",
+     "libelle": "Ration plancher",
+     "unite": "",
+     "genre": "nombre",
+     "aide": "Ration de base la plus basse que le pilote accepte : si votre ration est plus basse, il la remonte à ce niveau. En cas de danger (O₂ très bas, ammoniac…), il peut couper en dessous.",
+     "mini": 0.4,
+     "maxi": 0.8,
+     "pas": 0.01,
+     "choix": [],
+     "si": [
+      [
+       "pilot_on",
+       true
+      ]
+     ]
+    },
+    {
+     "cle": "hypoxia",
+     "libelle": "Seuil d'oxygène bas",
+     "unite": "mg/L",
+     "genre": "nombre",
+     "aide": "Oxygène en dessous duquel le pilote réduit la ration : un poisson qui manque d'air digère mal et l'aliment pollue l'eau.",
+     "mini": 1.5,
+     "maxi": 5.0,
+     "pas": 0.1,
+     "choix": [],
+     "si": [
+      [
+       "pilot_on",
+       true
+      ]
+     ]
+    },
+    {
+     "cle": "uia_alert",
+     "libelle": "Seuil d'ammoniac toxique (NH₃)",
+     "unite": "mg N/L",
+     "genre": "nombre",
+     "aide": "Ammoniac toxique (NH₃) au-dessus duquel le pilote réduit la ration.",
+     "mini": 0.02,
+     "maxi": 0.3,
+     "pas": 0.01,
+     "choix": [],
+     "si": [
+      [
+       "pilot_on",
+       true
+      ]
+     ]
+    },
+    {
+     "cle": "fcr_max",
+     "libelle": "FCR à ne pas dépasser",
+     "unite": "",
+     "genre": "nombre",
+     "aide": "Indice de consommation à ne pas dépasser (kg d'aliment pour 1 kg de poisson gagné). Il ne change pas le calcul : s'il est dépassé à la fin, une recommandation « revoir la ration » s'affiche.",
+     "mini": 1.1,
+     "maxi": 1.6,
+     "pas": 0.01,
+     "choix": [],
+     "si": []
+    }
+   ]
+  },
+  {
+   "cle": "carbone",
+   "titre": "Source de carbone",
+   "resume": [
+    "carbon",
+    "ratio_cn",
+    "carbon_mode"
+   ],
+   "champs": [
+    {
+     "cle": "carbon",
+     "libelle": "Produit",
+     "unite": "",
+     "genre": "choix",
+     "aide": "Produit sucré ou amylacé ajouté pour nourrir les bactéries du floc, qui transforment l'ammoniac en floc (mélasse, farine, son…).",
+     "mini": 0.0,
+     "maxi": 0.0,
+     "pas": 0.0,
+     "choix": [
+      [
+       "molasses",
+       "Mélasse de canne"
+      ],
+      [
+       "wheat_flour",
+       "Farine de blé"
+      ],
+      [
+       "wheat_bran",
+       "Son de blé"
+      ],
+      [
+       "rice_bran",
+       "Son de riz"
+      ]
+     ],
+     "si": []
+    },
+    {
+     "cle": "ratio_cn",
+     "libelle": "Ratio C:N",
+     "unite": "g COD/g N",
+     "genre": "nombre",
+     "aide": "Quantité de carbone donnée pour chaque gramme d'ammoniac à traiter. 15 à 20 est la valeur classique du biofloc ; plus haut = plus de floc et plus de besoin en oxygène.",
+     "mini": 8.0,
+     "maxi": 25.0,
+     "pas": 0.1,
+     "choix": [],
+     "si": []
+    },
+    {
+     "cle": "carbon_mode",
+     "libelle": "Apport",
+     "unite": "",
+     "genre": "choix",
+     "aide": "Continu : un peu de carbone en permanence, selon l'ammoniac rejeté par les poissons ; le pilote le réduit quand l'oxygène baisse. Une fois par jour : méthode classique d'Avnimelech, un apport à l'heure choisie, dosé sur l'ammoniac rejeté depuis la veille. Quand le TAN dépasse le seuil : le TAN est contrôlé chaque jour à l'heure choisie ; au-dessus du seuil, un apport dosé sur le TAN présent dans l'eau, sinon rien.",
+     "mini": 0.0,
+     "maxi": 0.0,
+     "pas": 0.0,
+     "choix": [
+      [
+       "continu",
+       "En continu, réglé par le pilote"
+      ],
+      [
+       "quotidien",
+       "Une fois par jour (Avnimelech)"
+      ],
+      [
+       "tan",
+       "Seulement si le TAN dépasse le seuil"
+      ]
+     ],
+     "si": []
+    },
+    {
+     "cle": "carbon_heure",
+     "libelle": "Heure de l'apport",
+     "unite": "h",
+     "genre": "entier",
+     "aide": "Modes « une fois par jour » et « quand le TAN dépasse le seuil » : heure de l'apport, ou du contrôle du TAN. Sans effet en continu.",
+     "mini": 0,
+     "maxi": 23,
+     "pas": 1,
+     "choix": [],
+     "si": [
+      [
+       "carbon_mode",
+       "quotidien",
+       "tan"
+      ]
+     ]
+    },
+    {
+     "cle": "carbon_seuil",
+     "libelle": "Seuil de TAN",
+     "unite": "mg N/L",
+     "genre": "nombre",
+     "aide": "Mode « quand le TAN dépasse le seuil » seulement.",
+     "mini": 0.5,
+     "maxi": 5.0,
+     "pas": 0.1,
+     "choix": [],
+     "si": [
+      [
+       "carbon_mode",
+       "tan"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "cle": "purge",
+   "titre": "Purge du floc",
+   "resume": [
+    "purge_on",
+    "tss"
+   ],
+   "champs": [
+    {
+     "cle": "purge_on",
+     "libelle": "Purge",
+     "unite": "",
+     "genre": "oui_non",
+     "aide": "Purge selon les MES (TSS) : à chaque intervalle de purge, si les matières en suspension (floc + matière minérale) dépassent la cible, on retire juste assez d'eau chargée de floc pour revenir à la cible. Le même volume d'eau claire est remis aussitôt. Le volume purgé est donné dans la Synthèse et dans l'onglet Actions.",
+     "mini": 0.0,
+     "maxi": 0.0,
+     "pas": 0.0,
+     "choix": [],
+     "si": []
+    },
+    {
+     "cle": "tss",
+     "libelle": "Floc visé (TSS)",
+     "unite": "g MS/m³",
+     "genre": "entier",
+     "aide": "Quantité de floc en suspension (MES) au-delà de laquelle on purge le décanteur. Trop de floc gêne les branchies et consomme l'oxygène. 450 g/m³ ≈ 45 mL/L au cône Imhoff.",
+     "mini": 300,
+     "maxi": 650,
+     "pas": 10,
+     "choix": [],
+     "si": []
+    },
+    {
+     "cle": "c_conc",
+     "libelle": "Concentration du floc purgé",
+     "unite": "×",
+     "genre": "nombre",
+     "aide": "Combien de fois l'eau purgée est plus chargée que l'eau du bassin (le floc décanté sort épais). Plus c'est haut, moins on jette d'eau pour sortir le même floc.",
+     "mini": 1.0,
+     "maxi": 20.0,
+     "pas": 0.5,
+     "choix": [],
+     "si": [
+      [
+       "purge_on",
+       true
+      ]
+     ]
+    },
+    {
+     "cle": "interval",
+     "libelle": "Vérifier tous les",
+     "unite": "jours",
+     "genre": "nombre",
+     "aide": "Tous les combien de jours on vérifie les MES et on purge si besoin.",
+     "mini": 1.0,
+     "maxi": 7.0,
+     "pas": 1.0,
+     "choix": [],
+     "si": [
+      [
+       "purge_on",
+       true
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "cle": "boue",
+   "titre": "Curage de la boue",
+   "resume": [
+    "drain_on"
+   ],
+   "champs": [
+    {
+     "cle": "drain_on",
+     "libelle": "Curage du fond",
+     "unite": "",
+     "genre": "oui_non",
+     "aide": "Retire la boue déposée au fond (vanne ou pompe du fond). La purge ne retire que le floc en suspension : sans curage, la boue s'accumule, pourrit et gâte l'eau.",
+     "mini": 0.0,
+     "maxi": 0.0,
+     "pas": 0.0,
+     "choix": [],
+     "si": []
+    },
+    {
+     "cle": "drain_mode",
+     "libelle": "Critère",
+     "unite": "",
+     "genre": "choix",
+     "aide": "Mesure de la boue qui déclenche le curage : toute la boue (organique + minérale) ou seulement la partie organique.",
+     "mini": 0.0,
+     "maxi": 0.0,
+     "pas": 0.0,
+     "choix": [
+      [
+       "Total MS (g MS/m²)",
+       "Boue totale"
+      ],
+      [
+       "Organique seul (g COD/m²)",
+       "Boue organique seule"
+      ]
+     ],
+     "si": [
+      [
+       "drain_on",
+       true
+      ]
+     ]
+    },
+    {
+     "cle": "drain_load_ms",
+     "libelle": "Boue totale visée",
+     "unite": "g MS/m²",
+     "genre": "entier",
+     "aide": "Quantité de boue au fond (en grammes sec par m² de fond) au-delà de laquelle on cure. 200 g/m² est une couche mince.",
+     "mini": 50,
+     "maxi": 400,
+     "pas": 10,
+     "choix": [],
+     "si": [
+      [
+       "drain_on",
+       true
+      ],
+      [
+       "drain_mode",
+       "Total MS (g MS/m²)"
+      ]
+     ]
+    },
+    {
+     "cle": "drain_load_cod",
+     "libelle": "Boue organique visée",
+     "unite": "g COD/m²",
+     "genre": "entier",
+     "aide": "Quantité de boue organique au fond au-delà de laquelle on cure.",
+     "mini": 20,
+     "maxi": 150,
+     "pas": 5,
+     "choix": [],
+     "si": [
+      [
+       "drain_on",
+       true
+      ],
+      [
+       "drain_mode",
+       "Organique seul (g COD/m²)"
+      ]
+     ]
+    },
+    {
+     "cle": "drain_int",
+     "libelle": "Vérifier tous les",
+     "unite": "jours",
+     "genre": "nombre",
+     "aide": "Tous les combien de jours on vérifie la boue et on cure si besoin. 1 = chaque jour, comme une vidange quotidienne du cône central.",
+     "mini": 1.0,
+     "maxi": 14.0,
+     "pas": 1.0,
+     "choix": [],
+     "si": [
+      [
+       "drain_on",
+       true
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "cle": "eau",
+   "titre": "Eau, sel et phosphate",
+   "resume": [
+    "exch_on",
+    "salt_on",
+    "po4_on"
+   ],
+   "champs": [
+    {
+     "cle": "exch_on",
+     "libelle": "Échange d'eau sur nitrates",
+     "unite": "",
+     "genre": "oui_non",
+     "aide": "Remplace une partie de l'eau par de l'eau claire quand les nitrates (NO₃) dépassent la cible.",
+     "mini": 0.0,
+     "maxi": 0.0,
+     "pas": 0.0,
+     "choix": [],
+     "si": []
+    },
+    {
+     "cle": "exch_no3",
+     "libelle": "Nitrates visés",
+     "unite": "g N/m³",
+     "genre": "entier",
+     "aide": "Niveau de nitrates au-delà duquel on change de l'eau.",
+     "mini": 50,
+     "maxi": 250,
+     "pas": 10,
+     "choix": [],
+     "si": [
+      [
+       "exch_on",
+       true
+      ]
+     ]
+    },
+    {
+     "cle": "exch_int",
+     "libelle": "Vérifier tous les",
+     "unite": "jours",
+     "genre": "nombre",
+     "aide": "Tous les combien de jours on vérifie les nitrates.",
+     "mini": 1.0,
+     "maxi": 14.0,
+     "pas": 1.0,
+     "choix": [],
+     "si": [
+      [
+       "exch_on",
+       true
+      ]
+     ]
+    },
+    {
+     "cle": "salt_on",
+     "libelle": "Sel automatique contre le nitrite",
+     "unite": "",
+     "genre": "oui_non",
+     "aide": "Ajoute du sel quand le nitrite (NO₂) monte : le chlorure du sel empêche le nitrite d'entrer dans le sang des poissons.",
+     "mini": 0.0,
+     "maxi": 0.0,
+     "pas": 0.0,
+     "choix": [],
+     "si": []
+    },
+    {
+     "cle": "salt_ratio",
+     "libelle": "Ratio Cl⁻ / NO₂⁻",
+     "unite": "",
+     "genre": "nombre",
+     "aide": "Quantité de chlorure visée pour chaque gramme de nitrite. 6 et plus protège bien les poissons.",
+     "mini": 4.0,
+     "maxi": 12.0,
+     "pas": 0.5,
+     "choix": [],
+     "si": [
+      [
+       "salt_on",
+       true
+      ]
+     ]
+    },
+    {
+     "cle": "po4_on",
+     "libelle": "Maintien du phosphate",
+     "unite": "",
+     "genre": "oui_non",
+     "aide": "Ajoute du phosphore si l'eau en manque : sans phosphore, les bactéries du floc poussent mal.",
+     "mini": 0.0,
+     "maxi": 0.0,
+     "pas": 0.0,
+     "choix": [],
+     "si": []
+    },
+    {
+     "cle": "po4_min",
+     "libelle": "Seuil de phosphate",
+     "unite": "mg P/L",
+     "genre": "nombre",
+     "aide": "Niveau de phosphate en dessous duquel on en ajoute.",
+     "mini": 0.02,
+     "maxi": 0.2,
+     "pas": 0.01,
+     "choix": [],
+     "si": [
+      [
+       "po4_on",
+       true
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "cle": "probiotique",
+   "titre": "Probiotique",
+   "resume": [
+    "probiotic"
+   ],
+   "champs": [
+    {
+     "cle": "probiotic",
+     "libelle": "Probiotique entretenu",
+     "unite": "",
+     "genre": "oui_non",
+     "aide": "L'effet du probiotique est maintenu tout le cycle, comme le fait l'éleveur avec son produit habituel : pas de dose à saisir. Effets modélisés : meilleure digestion de l'aliment, moins de stress (appétit et survie quand l'O₂ baisse ou que NH₃ et NO₂ montent), eau meilleure (bactéries hétérotrophes +24 %, nitrification +20 %). Pas d'effet sur la mortalité de fond. Les réglages qui suivent en fixent l'ampleur.",
+     "mini": 0.0,
+     "maxi": 0.0,
+     "pas": 0.0,
+     "choix": [],
+     "si": []
+    },
+    {
+     "cle": "prob_dig",
+     "libelle": "Digestion améliorée",
+     "unite": "%",
+     "genre": "entier",
+     "aide": "Gain de digestibilité de l'aliment (protéine, lipides, glucides, énergie). Les essais Bacillus chez le tilapia trouvent des enzymes plus actives et un FCR plus bas ; en biofloc l'effet est plus faible. 4 % par défaut, prudent.",
+     "mini": 0,
+     "maxi": 15,
+     "pas": 1,
+     "choix": [],
+     "si": [
+      [
+       "probiotic",
+       true
+      ]
+     ]
+    },
+    {
+     "cle": "prob_stress",
+     "libelle": "Protection contre le stress",
+     "unite": "%",
+     "genre": "entier",
+     "aide": "Part de la perte d'appétit (O₂ bas, NH₃, NO₂) et de la mortalité due à l'O₂ bas et au NO₂ évitée par le probiotique. 30 % par défaut.",
+     "mini": 0,
+     "maxi": 100,
+     "pas": 5,
+     "choix": [],
+     "si": [
+      [
+       "probiotic",
+       true
+      ]
+     ]
+    },
+    {
+     "cle": "prob_prot",
+     "libelle": "Protection contre NH₃",
+     "unite": "%",
+     "genre": "entier",
+     "aide": "Baisse de la mortalité due au NH₃ libre, à pleine dose. 65 % = Liao et al. 2023 (mortalité au challenge NH₃ aigu 25 % → 8,75 %). Ne joue que si le NH₃ libre dépasse le seuil de mortalité (0,15 mg N/L).",
+     "mini": 0,
+     "maxi": 100,
+     "pas": 5,
+     "choix": [],
+     "si": [
+      [
+       "probiotic",
+       true
+      ]
+     ]
+    },
+    {
+     "cle": "prob_g_m3",
+     "libelle": "Dose de produit",
+     "unite": "g/m³",
+     "genre": "nombre",
+     "aide": "Grammes de produit commercial par m³ d'eau à chaque apport. 3 g/m³ pour un produit à ~1e9 UFC/g (dose du fabricant dans un essai en bassins de 50 m³, 2025) ; 0,1 g/m³ pour un produit à 2,5e10 UFC/g (MDPI 2025). Sert au coût ; le prix au kg est avec les autres prix.",
+     "mini": 0.0,
+     "maxi": 100.0,
+     "pas": 0.1,
+     "choix": [],
+     "si": [
+      [
+       "probiotic",
+       true
+      ]
+     ]
+    },
+    {
+     "cle": "prob_int_j",
+     "libelle": "Un apport tous les",
+     "unite": "jours",
+     "genre": "nombre",
+     "aide": "Intervalle entre deux apports de produit. Coût = dose × volume × nombre d'apports × prix au kg, compté seulement si le probiotique est coché.",
+     "mini": 1.0,
+     "maxi": 30.0,
+     "pas": 1.0,
+     "choix": [],
+     "si": [
+      [
+       "probiotic",
+       true
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "cle": "systeme",
+   "titre": "Aération et aliment",
+   "resume": [
+    "kla",
+    "floc_cap"
+   ],
+   "champs": [
+    {
+     "cle": "kla",
+     "libelle": "Aération k_La à 20 °C",
+     "unite": "1/h",
+     "genre": "nombre",
+     "aide": "Puissance de l'aération : vitesse à laquelle l'oxygène de l'air passe dans l'eau. Plus haut = aérateurs plus puissants.",
+     "mini": 1.0,
+     "maxi": 15.0,
+     "pas": 0.5,
+     "choix": [],
+     "si": []
+    },
+    {
+     "cle": "alpha",
+     "libelle": "α eau chargée / eau propre",
+     "unite": "",
+     "genre": "nombre",
+     "aide": "Perte d'efficacité de l'aération en eau chargée de floc par rapport à l'eau propre (1 = aucune perte, 0,6 = 40 % de perte).",
+     "mini": 0.3,
+     "maxi": 1.0,
+     "pas": 0.01,
+     "choix": [],
+     "si": []
+    },
+    {
+     "cle": "alpha_tss",
+     "libelle": "α : perte par TSS",
+     "unite": "m³/g MS",
+     "genre": "nombre",
+     "aide": "Combien l'aération perd d'efficacité pour chaque gramme de floc en plus. Réglage de spécialiste : laisser la valeur par défaut.",
+     "mini": 0.0,
+     "maxi": 0.0005,
+     "pas": 1e-05,
+     "choix": [],
+     "si": []
+    },
+    {
+     "cle": "cp_scale",
+     "libelle": "Échelle des protéines (table FAO)",
+     "unite": "",
+     "genre": "nombre",
+     "aide": "Multiplie la protéine des aliments de la table FAO. 1,0 = aliment standard ; moins de 1 = aliment moins riche en protéine.",
+     "mini": 0.85,
+     "maxi": 1.15,
+     "pas": 0.01,
+     "choix": [],
+     "si": []
+    },
+    {
+     "cle": "floc_cap",
+     "libelle": "Plafond du floc dans la ration",
+     "unite": "",
+     "genre": "choix",
+     "aide": "Floc mangé au maximum, en % de la ration de granulés (f_floc_diet_max). C'est lui qui limite le broutage dans le modèle : il fixe presque seul la part de floc dans l'énergie. Valeur du modèle : 40 %, non mesurée ; plage tirée de la littérature : 30 à 60 % (calcul approché). Attention : à 0, le modèle ne met AUCUN plafond (floc illimité), il ne supprime pas le floc.",
+     "mini": 0.0,
+     "maxi": 0.0,
+     "pas": 0.0,
+     "choix": [
+      [
+       0,
+       "Sans plafond"
+      ],
+      [
+       5,
+       "5 %"
+      ],
+      [
+       10,
+       "10 %"
+      ],
+      [
+       15,
+       "15 %"
+      ],
+      [
+       20,
+       "20 %"
+      ],
+      [
+       25,
+       "25 %"
+      ],
+      [
+       30,
+       "30 %"
+      ],
+      [
+       35,
+       "35 %"
+      ],
+      [
+       40,
+       "40 %"
+      ],
+      [
+       45,
+       "45 %"
+      ],
+      [
+       50,
+       "50 %"
+      ],
+      [
+       55,
+       "55 %"
+      ],
+      [
+       60,
+       "60 %"
+      ],
+      [
+       65,
+       "65 %"
+      ],
+      [
+       70,
+       "70 %"
+      ],
+      [
+       75,
+       "75 %"
+      ],
+      [
+       80,
+       "80 %"
+      ],
+      [
+       85,
+       "85 %"
+      ],
+      [
+       90,
+       "90 %"
+      ],
+      [
+       95,
+       "95 %"
+      ],
+      [
+       100,
+       "100 %"
+      ]
+     ],
+     "si": []
+    },
+    {
+     "cle": "ration_ft",
+     "libelle": "Ration selon la température",
+     "unite": "",
+     "genre": "oui_non",
+     "aide": "Coché : les poissons mangent moins quand l'eau est froide ou trop chaude. Décoché : la table est suivie quelle que soit la température.",
+     "mini": 0.0,
+     "maxi": 0.0,
+     "pas": 0.0,
+     "choix": [],
+     "si": []
+    },
+    {
+     "cle": "ed_inc",
+     "libelle": "Énergie du gain",
+     "unite": "kJ/g",
+     "genre": "choix",
+     "aide": "Énergie stockée par gramme de poisson gagné (ed_inc_const). Plage de la littérature : 6,0 (Xie et al. 1997) à 6,8 (Lupatsch et al. 2010) ; défaut 6,5. Le contrôle interne du modèle (composition corporelle) attend 6,28. « Ancienne droite » = a_ED + 2·b_ED·W, sans source, qui monte à 10,6 kJ/g en fin de cycle.",
+     "mini": 0.0,
+     "maxi": 0.0,
+     "pas": 0.0,
+     "choix": [
+      [
+       0.0,
+       "Ancienne droite (sans source)"
+      ],
+      [
+       6.0,
+       "6,0"
+      ],
+      [
+       6.1,
+       "6,1"
+      ],
+      [
+       6.2,
+       "6,2"
+      ],
+      [
+       6.3,
+       "6,3"
+      ],
+      [
+       6.4,
+       "6,4"
+      ],
+      [
+       6.5,
+       "6,5"
+      ],
+      [
+       6.6,
+       "6,6"
+      ],
+      [
+       6.7,
+       "6,7"
+      ],
+      [
+       6.8,
+       "6,8"
+      ]
+     ],
+     "si": []
+    },
+    {
+     "cle": "ne_on",
+     "libelle": "Énergie nette (NE)",
+     "unite": "",
+     "genre": "oui_non",
+     "aide": "À utiliser avec une énergie du gain fixe : avec l'ancienne droite, NE seule donne FCR 1,339.",
+     "mini": 0.0,
+     "maxi": 0.0,
+     "pas": 0.0,
+     "choix": [],
+     "si": []
+    }
+   ]
+  },
+  {
+   "cle": "pannes",
+   "titre": "Pannes d'aération",
+   "resume": [
+    "outages"
+   ],
+   "champs": [
+    {
+     "cle": "outages",
+     "libelle": "Pannes",
+     "unite": "",
+     "genre": "pannes",
+     "aide": "Coupures d'aération à simuler : jour de début, jour de fin, et part de l'air qui reste (0 = arrêt complet).",
+     "mini": 0.0,
+     "maxi": 0.0,
+     "pas": 0.0,
+     "choix": [],
+     "si": []
+    }
+   ]
+  },
+  {
+   "cle": "calcul",
+   "titre": "Précision du calcul",
+   "resume": [
+    "precision"
+   ],
+   "champs": [
+    {
+     "cle": "precision",
+     "libelle": "Précision",
+     "unite": "",
+     "genre": "choix",
+     "aide": "Rapide ≈ 5× plus vite que Référence, écart < 0,01 % sur poids, FCR, O₂ min et NO₃ (validé sur 180 j). Référence = ancien réglage.",
+     "mini": 0.0,
+     "maxi": 0.0,
+     "pas": 0.0,
+     "choix": [
+      [
+       "Rapide",
+       "Rapide"
+      ],
+      [
+       "Standard",
+       "Standard"
+      ],
+      [
+       "Référence",
+       "Référence"
+      ]
+     ],
+     "si": []
+    },
+    {
+     "cle": "dt_max",
+     "libelle": "Pas de calcul",
+     "unite": "min",
+     "genre": "choix",
+     "aide": "Pas de calcul. Plus petit = plus précis mais plus lent. Laisser 15 min.",
+     "mini": 0.0,
+     "maxi": 0.0,
+     "pas": 0.0,
+     "choix": [
+      [
+       5,
+       "5"
+      ],
+      [
+       15,
+       "15"
+      ],
+      [
+       30,
+       "30"
+      ]
+     ],
+     "si": []
+    },
+    {
+     "cle": "record",
+     "libelle": "Pas d'enregistrement",
+     "unite": "min",
+     "genre": "choix",
+     "aide": "Tous les combien de minutes les valeurs sont gardées pour les graphiques.",
+     "mini": 0.0,
+     "maxi": 0.0,
+     "pas": 0.0,
+     "choix": [
+      [
+       30,
+       "30"
+      ],
+      [
+       60,
+       "60"
+      ],
+      [
+       120,
+       "120"
+      ]
+     ],
+     "si": []
+    }
+   ]
+  }
+ ],
+ "valeurs": {
+  "duration": 120,
+  "n_fish": 6000,
+  "w0": 15,
+  "volume": 60,
+  "depth": 1.2,
+  "t_c": 28,
+  "temp_amp": 0,
+  "pilot_on": true,
+  "ration": 0.82,
+  "do": 5,
+  "ff_min": 0.6,
+  "hypoxia": 3,
+  "uia_alert": 0.1,
+  "fcr_max": 1.4,
+  "carbon": "molasses",
+  "ratio_cn": 15,
+  "carbon_mode": "continu",
+  "carbon_heure": 9,
+  "carbon_seuil": 1,
+  "purge_on": true,
+  "tss": 450,
+  "c_conc": 8,
+  "interval": 1,
+  "drain_on": true,
+  "drain_mode": "Total MS (g MS/m²)",
+  "drain_load_ms": 200,
+  "drain_load_cod": 60,
+  "drain_int": 1,
+  "exch_on": false,
+  "exch_no3": 150,
+  "exch_int": 7,
+  "salt_on": true,
+  "salt_ratio": 8,
+  "po4_on": false,
+  "po4_min": 0.05,
+  "probiotic": false,
+  "prob_dig": 4,
+  "prob_stress": 30,
+  "prob_prot": 65,
+  "prob_g_m3": 3,
+  "prob_int_j": 7,
+  "kla": 6,
+  "alpha": 0.85,
+  "alpha_tss": 8e-05,
+  "cp_scale": 1,
+  "floc_cap": 40,
+  "ration_ft": true,
+  "ed_inc": 6.5,
+  "ne_on": true,
+  "outages": [],
+  "precision": "Standard",
+  "dt_max": 15,
+  "record": 60
+ },
+ "modifiable": true,
+ "prix": [
+  {
+   "cle": "f_price",
+   "libelle": "Poisson vendu",
+   "unite": "par kg",
+   "maxi": 10000,
+   "prix": 650,
+   "exemple": false
+  },
+  {
+   "cle": "fee_price",
+   "libelle": "Aliment",
+   "unite": "par kg",
+   "maxi": 5000,
+   "prix": 180,
+   "exemple": false
+  },
+  {
+   "cle": "fing_price",
+   "libelle": "Alevin",
+   "unite": "par poisson",
+   "maxi": 1000,
+   "prix": 12,
+   "exemple": true
+  },
+  {
+   "cle": "molasses_price",
+   "libelle": "Mélasse",
+   "unite": "par kg",
+   "maxi": 2000,
+   "prix": 45,
+   "exemple": true
+  },
+  {
+   "cle": "wheat_flour_price",
+   "libelle": "Farine de blé",
+   "unite": "par kg",
+   "maxi": 2000,
+   "prix": 60,
+   "exemple": true
+  },
+  {
+   "cle": "wheat_bran_price",
+   "libelle": "Son de blé",
+   "unite": "par kg",
+   "maxi": 2000,
+   "prix": 40,
+   "exemple": true
+  },
+  {
+   "cle": "rice_bran_price",
+   "libelle": "Son de riz",
+   "unite": "par kg",
+   "maxi": 2000,
+   "prix": 50,
+   "exemple": true
+  },
+  {
+   "cle": "alk_price",
+   "libelle": "Bicarbonate",
+   "unite": "par kg",
+   "maxi": 2000,
+   "prix": 90,
+   "exemple": false
+  },
+  {
+   "cle": "salt_price",
+   "libelle": "Sel",
+   "unite": "par kg",
+   "maxi": 2000,
+   "prix": 20,
+   "exemple": false
+  },
+  {
+   "cle": "prob_price",
+   "libelle": "Probiotique",
+   "unite": "par kg",
+   "maxi": 100000,
+   "prix": 4000,
+   "exemple": true
+  },
+  {
+   "cle": "kwh_price",
+   "libelle": "Électricité",
+   "unite": "par kWh",
+   "maxi": 500,
+   "prix": 5.5,
+   "exemple": false
+  },
+  {
+   "cle": "water_price",
+   "libelle": "Eau",
+   "unite": "par m³",
+   "maxi": 2000,
+   "prix": 35,
+   "exemple": false
+  },
+  {
+   "cle": "fixed_day",
+   "libelle": "Charges fixes et main-d'œuvre",
+   "unite": "par jour",
+   "maxi": 10000000,
+   "prix": 1500,
+   "exemple": false
+  }
+ ],
+ "monnaie": "DZD",
+ "monnaies": {
+  "DZD": "Dinar algérien (DZD)",
+  "TND": "Dinar tunisien (TND)",
+  "EUR": "Euro (EUR)",
+  "USD": "Dollar (USD)"
+ },
+ "aliments": [
+  {
+   "nom": "Aliment démarrage",
+   "cp": 0.38,
+   "fat": 0.07,
+   "ash": 0.09,
+   "fiber": 0.05,
+   "moisture": 0.1,
+   "P": 0.01,
+   "DE": null,
+   "prix": 240,
+   "energie": 12.8,
+   "a_moi": true,
+   "exemple": false
+  },
+  {
+   "nom": "Aliment croissance",
+   "cp": 0.3,
+   "fat": 0.07,
+   "ash": 0.09,
+   "fiber": 0.05,
+   "moisture": 0.1,
+   "P": 0.01,
+   "DE": null,
+   "prix": 180,
+   "energie": 12.8,
+   "a_moi": true,
+   "exemple": false
+  }
+ ],
+ "programme": [
+  {
+   "jusqu_a_g": 30,
+   "aliment": "Aliment démarrage"
+  },
+  {
+   "jusqu_a_g": null,
+   "aliment": "Aliment croissance"
+  }
+ ],
+ "secondes_par_jour": {
+  "Rapide": 0.07,
+  "Standard": 0.15,
+  "Référence": 0.4
+ }
+}

@@ -5,10 +5,11 @@ celui de l'app mobile.
 
 * **Accès** : compte Google (Supabase) seulement. L'adresse est celle que Google a vérifiée
   (``comptes.utilisateur`` → ``email_google``) ; le rôle est relu dans la base à chaque appel.
-* **Mêmes règles que Streamlit** : on lance un scénario **enregistré**, tel quel, après avoir vu
-  et confirmé les prix ; chacun voit ses calculs et ses résultats, l'administrateur voit tout.
-* **Le navigateur n'envoie aucun paramètre du modèle** (ni chemin de fichier) : il donne le nom
-  du scénario, le serveur construit les paramètres. Un même calcul garde donc la même clé que
+* **Mêmes règles que Streamlit** : on lance un scénario **enregistré**, après avoir vu et confirmé
+  les prix ; des réglages modifiés sont d'abord enregistrés sous un nom ; chacun voit ses calculs et ses résultats, l'administrateur voit tout.
+* **Le navigateur n'envoie que les valeurs du formulaire** (``reglages_web``), contrôlées ici :
+  jamais un paramètre brut du modèle ni un chemin de fichier. Le serveur construit les
+  paramètres comme Streamlit. Un même calcul garde donc la même clé que
   dans Streamlit et n'est pas refait.
 """
 
@@ -16,17 +17,18 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping
+from dataclasses import asdict
 from datetime import date, datetime
-from typing import Any, Literal, Optional, Union
+from typing import Annotated, Any, Literal, Optional, Union
 
 import numpy as np
 import pandas as pd
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from bftsim3 import comparaison as cmp
-from bftsim3 import comptes, fiches, jobs, journal_eco, store
+from bftsim3 import comptes, fiches, jobs, journal_eco, reglages_web, store
 from bftsim3 import resultats as sims
 
 TYPE = "simulation_dashboard"
@@ -91,10 +93,66 @@ class Fiche(_Strict):
     statut: str
 
 
+class Tranche(_Strict):
+    jusqu_a_g: Optional[float]         # null : jusqu'à la fin du cycle (dernière tranche)
+    aliment: str = Field(max_length=120)
+
+
+class Aliment(_Strict):
+    """Composition en parts (0,30 = 30 %) ; ``DE`` null : énergie calculée."""
+    nom: str = Field(max_length=120)
+    cp: float
+    fat: float
+    ash: float
+    fiber: float
+    moisture: float
+    P: float
+    DE: Optional[float] = None
+    prix: float
+
+
+class AlimentPropose(Aliment):
+    energie: Optional[float]           # MJ/kg, donnée ou calculée
+    a_moi: bool                        # false : vient du scénario, non modifiable
+    exemple: bool                      # composition et prix d'exemple, jamais gardés
+
+
+class PrixModifiable(LignePrix):
+    cle: str
+    maxi: float
+
+
+class Reglages(_Strict):
+    """Tout ce que la barre latérale de Streamlit montre pour un scénario."""
+    sections: list[dict[str, Any]]     # description du formulaire (``reglages_web.SECTIONS``)
+    valeurs: dict[str, Any]
+    modifiable: bool                   # false : opérateur, réglages en lecture seule
+    prix: list[PrixModifiable]
+    monnaie: str
+    monnaies: dict[str, str]
+    aliments: list[AlimentPropose]
+    programme: list[Tranche]
+    secondes_par_jour: dict[str, float]
+
+
+class MesPrix(_Strict):
+    prix: dict[str, float]
+    monnaie: str = ""
+
+
 class DemandeCalcul(_Strict):
+    """``valeurs`` : réglages modifiés, à enregistrer sous un nom (``enregistrer_sous``) ;
+    ``prix``, ``monnaie`` et ``programme`` : ceux affichés, sinon ceux du compte."""
     scenario: str = Field(max_length=120)
     prix_confirmes: bool = False
     fiche: Optional[int] = None
+    valeurs: dict[str, Any] = Field(default_factory=dict)
+    enregistrer_sous: Optional[str] = Field(None, max_length=80)
+    remplacer: bool = False
+    prix: Optional[dict[str, float]] = None
+    monnaie: Optional[str] = None
+    garder_prix: bool = True           # false : prix « pour voir », non gardés par le compte
+    programme: Optional[list[Tranche]] = Field(None, max_length=30)
 
 
 class Calcul(_Strict):
@@ -113,6 +171,7 @@ class Calcul(_Strict):
 
 class Lancement(_Strict):
     """``resultat_id`` : déjà calculé avec les mêmes réglages ; sinon ``calcul`` à suivre."""
+    scenario: str                      # nom retenu, utile après ``enregistrer_sous``
     calcul: Optional[Calcul] = None
     resultat_id: Optional[int] = None
 
@@ -263,31 +322,58 @@ def _noms() -> list[str]:
     return [d.DEFAULT_SCENARIO] + [n for n in d.list_scenarios() if not d._is_default_name(n)]
 
 
-def _preparer(nom: str, email: str) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
-    """(paramètres, valeurs, récapitulatif des prix) d'un scénario enregistré, avec les prix et
-    les aliments du compte : la même construction que la barre latérale de Streamlit."""
+def _verifier_prix(prix: Mapping[str, float], monnaie: str) -> dict[str, float]:
+    d = _dash()
+    bornes = {k: (lib, maxi) for k, lib, _, maxi, _ in d.PRIX}
+    for k, x in prix.items():
+        if k not in bornes:
+            raise ValueError(f"prix inconnu : {k[:40]}")
+        lib, maxi = bornes[k]
+        if not (math.isfinite(x) and 0.0 <= x <= maxi):
+            raise ValueError(f"{lib} : prix entre 0 et {maxi:g}")
+    if monnaie and monnaie not in d.MONNAIES:
+        raise ValueError("monnaie inconnue")
+    return {k: float(x) for k, x in prix.items()}
+
+
+def _valeurs(nom: str, email: str, prix: Mapping[str, float] | None = None,
+             monnaie: str | None = None, programme: list[dict[str, Any]] | None = None
+             ) -> tuple[dict[str, Any], dict[str, Any], str, Any]:
+    """(valeurs, prix du compte ou du scénario, fichier de base, configuration) d'un scénario
+    enregistré, avec les prix et les aliments du compte ou ceux donnés : la même construction
+    que la barre latérale de Streamlit."""
     if nom not in _noms():
         raise HTTPException(404, "scénario introuvable")
     d = _dash()
     v, yaml_path, base = d._reglages_scenario(nom)
     v.update(d._mes_prix(email))
     v["monnaie"] = d._ma_monnaie(email)
+    avant = {k: v[k] for k in (*d.CLES_PRIX, "monnaie")}
+    v.update(_verifier_prix(prix or {}, monnaie or ""))
+    if monnaie is not None:
+        v["monnaie"] = monnaie
     miens = d._mes_aliments(email, v["fee_price"])
     noms = {a["nom"] for a in miens}
     du_scenario = [a for a in d.aliments.depuis_moteur(base.fish.feeds)[1] if a["nom"] not in noms]
     v["catalogue"] = {a["nom"]: a for a in miens + du_scenario}
-    v["programme"] = d._programme_initial(base, email, list(v["catalogue"]))
+    v["programme"] = (d._programme_initial(base, email, list(v["catalogue"]))
+                      if programme is None else programme)
+    return v, avant, yaml_path, base
+
+
+def _recap(v: dict[str, Any], avant: dict[str, Any], email: str) -> dict[str, Any]:
+    """Récapitulatif des prix à confirmer ; refuse un programme d'aliments incorrect."""
+    d = _dash()
     erreurs = d.aliments.controler_programme(v["programme"], list(v["catalogue"]))
     if erreurs:
         raise ValueError("programme d'aliments à corriger : " + " ; ".join(erreurs))
-    r = d._recap_prix({"v": v, "dv": v, "email": email, "catalogue": v["catalogue"]})
-    recap = {"monnaie": r["monnaie"], "exemples": r["exemples"],
+    r = d._recap_prix({"v": v, "dv": avant, "email": email, "catalogue": v["catalogue"]})
+    return {"monnaie": r["monnaie"], "exemples": r["exemples"],
              "prix": [{"libelle": x["Intrant"], "prix": x["Prix"], "unite": x["Unité"],
                        "exemple": bool(x["exemple"])} for x in r["prix"]],
              "tranches": [{"tranche": x["Tranche"], "aliment": x["Aliment"],
                            "prix_kg": x["Prix (par kg)"], "exemple": bool(x["exemple"])}
                           for x in r["tranches"]]}
-    return d._build_params(v, yaml_path, base), v, recap
 
 
 @app.get("/scenarios", response_model=list[Scenario])
@@ -300,7 +386,63 @@ def scenarios(_u: dict[str, Any] = Depends(lanceur)) -> list[dict[str, Any]]:
 @app.get("/scenarios/{nom}/prix", response_model=Prix)
 def prix_du_scenario(nom: str, u: dict[str, Any] = Depends(lanceur)) -> dict[str, Any]:
     """Prix et aliments à vérifier avant de lancer ce scénario."""
-    return _preparer(nom, u["email"])[2]
+    v, avant, _, _ = _valeurs(nom, u["email"])
+    return _recap(v, avant, u["email"])
+
+
+def _peut_modifier(u: Mapping[str, Any]) -> bool:
+    return {"reglages_experts", "enregistrer_scenario"} <= set(u["droits"])
+
+
+def _aliments_proposes(catalogue: Mapping[str, dict[str, Any]], email: str) -> list[dict[str, Any]]:
+    d = _dash()
+    gardes = {a.get("nom") for a in store.aliments_de(email)["aliments"]}
+    return [{**{k: a.get(k) for k in Aliment.model_fields}, "energie": d._energie_calculee(a)
+             if a.get("DE") is None else a["DE"], "a_moi": not a.get("scenario"),
+             "exemple": not a.get("scenario") and nom not in gardes}
+            for nom, a in catalogue.items()]
+
+
+@app.get("/scenarios/{nom}/reglages", response_model=Reglages)
+def reglages_du_scenario(nom: str, u: dict[str, Any] = Depends(lanceur)) -> dict[str, Any]:
+    """Formulaire d'un scénario : réglages, prix, aliments et tranches de poids."""
+    d = _dash()
+    v, avant, _, _ = _valeurs(nom, u["email"])
+    exemples = {x["libelle"]: x["exemple"] for x in _recap(v, avant, u["email"])["prix"]}
+    return {"sections": [asdict(s) for s in reglages_web.SECTIONS],
+            "valeurs": _propre(reglages_web.valeurs_web(v)), "modifiable": _peut_modifier(u),
+            "prix": [{"cle": k, "libelle": lib, "unite": unite, "maxi": maxi, "prix": float(v[k]),
+                      "exemple": exemples[lib]} for k, lib, unite, maxi, _ in d.PRIX],
+            "monnaie": v["monnaie"], "monnaies": d.MONNAIES,
+            "aliments": _aliments_proposes(v["catalogue"], u["email"]),
+            "programme": v["programme"],
+            "secondes_par_jour": {k: p[2] for k, p in d.PRECISIONS.items()}}
+
+
+@app.put("/prix", status_code=204)
+def garder_prix(p: MesPrix, u: dict[str, Any] = Depends(lanceur)) -> None:
+    """Garde les prix et la monnaie du compte (« Prix et monnaie » de Streamlit)."""
+    manquants = [lib for k, lib, *_ in _dash().PRIX if k not in p.prix]
+    if manquants:
+        raise ValueError("prix manquants : " + ", ".join(manquants))
+    store.enregistrer_prix(u["email"], _verifier_prix(p.prix, p.monnaie), p.monnaie)
+
+
+@app.put("/aliments", response_model=list[AlimentPropose])
+def garder_aliments(liste: Annotated[list[Aliment], Body(min_length=1, max_length=50)],
+                    u: dict[str, Any] = Depends(lanceur)) -> list[dict[str, Any]]:
+    """Garde les aliments du compte (« Mes aliments » de Streamlit)."""
+    al = _dash().aliments
+    nouveaux = [{**a.model_dump(), "nom": " ".join(a.nom.split())} for a in liste]
+    noms = [a["nom"] for a in nouveaux]
+    erreurs = [e for a in nouveaux for e in al.controler(a)]
+    erreurs += [f"« {n} » apparaît deux fois" for n in sorted(set(noms)) if noms.count(n) > 1]
+    if erreurs:
+        raise ValueError("Aliments non gardés : " + " ; ".join(erreurs))
+    for a in nouveaux:
+        a["exemple"] = al.est_exemple(a)
+    store.enregistrer_aliments(u["email"], aliments=nouveaux)
+    return _aliments_proposes({a["nom"]: a for a in nouveaux}, u["email"])
 
 
 def _fiches_visibles(u: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -366,22 +508,52 @@ def _calcul(id_: int, u: Mapping[str, Any]) -> dict[str, Any]:
     return j
 
 
+def _nom_a_enregistrer(nom: str, remplacer: bool, u: Mapping[str, Any]) -> str:
+    """Nom de fichier du scénario à enregistrer ; un nom déjà pris doit être remplacé exprès."""
+    if not _peut_modifier(u):
+        raise HTTPException(403, "ce compte lance les scénarios enregistrés tels quels")
+    d = _dash()
+    propre = d._slug(nom)
+    if d._is_default_name(propre):
+        raise ValueError("« Défaut » est protégé : choisissez un autre nom.")
+    pris = next((n for n in _noms() if n.casefold() == propre.casefold()), None)
+    if pris and not remplacer:
+        raise HTTPException(409, f"« {pris} » existe déjà : choisissez un autre nom, ou "
+                                 "remplacez-le.")
+    return pris or propre
+
+
 @app.post("/simulations", status_code=202, response_model=Lancement,
           response_model_exclude_unset=True,
           responses={200: {"model": Lancement, "description": "Déjà calculé"},
                      409: {"description": "Prix à confirmer (``detail.prix``)"}})
 def lancer(d: DemandeCalcul, reponse: Response,
            u: dict[str, Any] = Depends(lanceur)) -> dict[str, Any]:
-    """Lance un scénario enregistré, ou renvoie son résultat s'il est déjà calculé."""
-    email = u["email"]
-    params, v, recap = _preparer(d.scenario, email)
+    """Lance un scénario enregistré, ou renvoie son résultat s'il est déjà calculé. Avec
+    ``enregistrer_sous`` : enregistre d'abord les réglages sous ce nom, puis lance."""
+    email, dash = u["email"], _dash()
+    v, avant, yaml_path, base = _valeurs(
+        d.scenario, email, d.prix, d.monnaie,
+        None if d.programme is None else [t.model_dump() for t in d.programme])
+    recap = _recap(v, avant, email)
+    reference = dash._build_params(v, yaml_path, base)
+    v.update(reglages_web.verifier(d.valeurs))
+    params = dash._build_params(v, yaml_path, base)
+    scenario = d.scenario
+    if d.enregistrer_sous is not None:
+        scenario = _nom_a_enregistrer(d.enregistrer_sous, d.remplacer, u)
+    elif params != reference:
+        # Jamais de calcul sur des réglages non enregistrés : on ne pourrait pas le retrouver.
+        raise ValueError("Réglages modifiés : donnez un nom au scénario pour l'enregistrer et "
+                         "le lancer.")
+    a_enregistrer = params             # sans la fiche de calage, choisie à chaque lancement
     if d.fiche is not None:
         if d.fiche not in {f["id"] for f in _fiches_visibles(u)}:
             raise HTTPException(404, "fiche de calage introuvable")
         params = fiches.appliquer(params, fiches.lire(d.fiche))
     if not d.prix_confirmes:
         raise HTTPException(409, {"message": "prix à vérifier avant le calcul", "prix": recap})
-    nom = f"{d.scenario} · {params['top']['duration_d']:g} j"
+    nom = f"{scenario} · {params['top']['duration_d']:g} j"
 
     sid = sims.chercher(params, par=email)
     charge = sims.charger(sid) if sid is not None else None
@@ -394,16 +566,21 @@ def lancer(d: DemandeCalcul, reponse: Response,
 
     # Prix vus et confirmés : gardés pour ce compte, comme après la fenêtre de Streamlit.
     store.enregistrer_aliments(email, programme=v["programme"])
-    if recap["exemples"]:
-        store.enregistrer_prix(email, {k: float(v[k]) for k in _dash().CLES_PRIX}, v["monnaie"])
-    store.journaliser(email, "simulation", f"scénario « {d.scenario} », {v['duration']} j (web)")
+    if d.garder_prix and (recap["exemples"] or any(v[k] != x for k, x in avant.items())):
+        store.enregistrer_prix(email, {k: float(v[k]) for k in dash.CLES_PRIX}, v["monnaie"])
+    if d.enregistrer_sous is not None:
+        existait = scenario in _noms()
+        dash.save_scenario(scenario, a_enregistrer)
+        store.journaliser(email, "scénario mis à jour" if existait else "scénario enregistré",
+                          scenario)
+    store.journaliser(email, "simulation", f"scénario « {scenario} », {v['duration']} j (web)")
 
     if charge is not None:
         _noter_eco(email, nom, charge[0], charge[1], params)
         reponse.status_code = 200
-        return {"resultat_id": sid}
+        return {"scenario": scenario, "resultat_id": sid}
     jid = jobs.soumettre(TYPE, nom, {"params": params, "nom": nom, "par": email}, par=email)
-    return {"calcul": _calcul_json(_calcul(jid, u), u)}
+    return {"scenario": scenario, "calcul": _calcul_json(_calcul(jid, u), u)}
 
 
 @app.get("/calculs", response_model=list[Calcul], response_model_exclude_unset=True)

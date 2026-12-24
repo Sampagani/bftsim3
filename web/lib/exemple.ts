@@ -1,6 +1,8 @@
 /* Données INVENTÉES pour voir l'écran sans serveur (/?exemple, en développement seulement).
  * Aucun chiffre ne vient du modèle. */
-import type { Calcul, Comparaison, Moi, Prix, Resume } from './api';
+import type { Aliment, AlimentSaisi, Calcul, Comparaison, Demande, Moi, Reglages, Resume } from './api';
+// Formulaire : copie de bftsim3/reglages_web.py avec des valeurs inventées.
+import formulaire from './exemple-reglages.json';
 
 type Cas = Resume & { pousse: number; o2: number; no2: number; tss: number; densite: number };
 
@@ -63,22 +65,6 @@ function comparaison(q: URLSearchParams): Comparaison {
   };
 }
 
-const PRIX: Prix = {
-  monnaie: 'DZD',
-  prix: [
-    { libelle: 'Poisson vendu', prix: 650, unite: '/kg', exemple: false },
-    { libelle: 'Aliment', prix: 180, unite: '/kg', exemple: false },
-    { libelle: 'Mélasse', prix: 45, unite: '/kg', exemple: true },
-    { libelle: 'Électricité', prix: 5.5, unite: '/kWh', exemple: false },
-    { libelle: 'Alevin', prix: 12, unite: '/pièce', exemple: true },
-  ],
-  tranches: [
-    { tranche: 'jusqu’à 30 g', aliment: 'Aliment démarrage', prix_kg: 240, exemple: false },
-    { tranche: 'jusqu’à la fin', aliment: 'Aliment croissance', prix_kg: 180, exemple: false },
-  ],
-  exemples: ['Mélasse', 'Alevin'],
-};
-
 const ilYA = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
 const calcul = (id: number, titre: string, statut: Calcul['statut'], min: number, plus: Partial<Calcul> = {}): Calcul =>
   ({ id, titre, statut, progression: 0, message: '', auteur: 'exemple', cree_le: ilYA(min), ...plus });
@@ -88,6 +74,8 @@ let calculs: Calcul[] = [
   calcul(29, 'Densité basse · 120 j', 'termine', 95, { progression: 1, resultat_id: 14 }),
   calcul(28, 'Essai sans aération · 120 j', 'echec', 140, { message: 'RuntimeError: simulation interrompue (valeurs non finies)' }),
 ];
+
+const noms = ['Défaut', 'Densité basse', 'Densité moyenne', 'Densité haute'];
 
 /** Fait avancer les calculs inventés à chaque lecture. */
 function avancer(): Calcul[] {
@@ -102,19 +90,23 @@ function avancer(): Calcul[] {
 export function reponseExemple(chemin: string, envoi?: { methode: string; corps?: unknown }): unknown {
   const [route, q] = chemin.split('?');
   if (envoi?.methode === 'POST') {
-    const { scenario } = envoi.corps as { scenario: string };
+    const d = envoi.corps as Demande;
+    const scenario = d.enregistrer_sous ?? d.scenario;
+    if (!noms.includes(scenario)) noms.push(scenario);
     const nouveau = calcul(Math.max(...calculs.map((c) => c.id)) + 1, `${scenario} · 120 j`, 'en_cours', 0, { message: 'Simulation du cycle' });
     calculs = [nouveau, ...calculs];
-    return { calcul: nouveau };
+    return { scenario, calcul: nouveau };
   }
+  if (route === '/prix') return undefined;
+  if (route === '/aliments') return (envoi!.corps as AlimentSaisi[]).map((a): Aliment => ({ ...a, energie: a.DE ?? 13, a_moi: true, exemple: false }));
   if (envoi?.methode === 'DELETE') {
     const id = Number(route.split('/').pop());
     calculs = calculs.map((c) => (c.id === id ? { ...c, statut: 'annule' } : c));
     return calculs.find((c) => c.id === id);
   }
-  if (route === '/scenarios') return [{ nom: 'Défaut', description: '' }, ...['Densité basse', 'Densité moyenne', 'Densité haute'].map((nom) => ({ nom, description: 'Scénario inventé pour l’exemple.' }))];
+  if (route === '/scenarios') return noms.map((nom) => ({ nom, description: nom === 'Défaut' ? '' : 'Scénario inventé pour l’exemple.' }));
   if (route === '/fiches') return [{ id: 1, resume: 'Bassin pilote v1 (validée) · Bassin 1', statut: 'valide' }];
-  if (route.endsWith('/prix')) return PRIX;
+  if (route.endsWith('/reglages')) return formulaire as unknown as Reglages;
   if (route === '/calculs') return avancer();
   if (route === '/moi') return { email: 'exemple', nom: 'Exemple', role: 'chercheur', droits: ['simuler'] } satisfies Moi;
   if (route === '/resultats') return CAS;
