@@ -1,0 +1,450 @@
+"""API du tableau de bord web (Next.js), servie sous ``/api/dashboard`` par ``api.py``.
+
+Application FastAPI à part : son schéma (``/api/dashboard/openapi.json``) ne se mélange pas à
+celui de l'app mobile.
+
+* **Accès** : compte Google (Supabase) seulement. L'adresse est celle que Google a vérifiée
+  (``comptes.utilisateur`` → ``email_google``) ; le rôle est relu dans la base à chaque appel.
+* **Mêmes règles que Streamlit** : on lance un scénario **enregistré**, tel quel, après avoir vu
+  et confirmé les prix ; chacun voit ses calculs et ses résultats, l'administrateur voit tout.
+* **Le navigateur n'envoie aucun paramètre du modèle** (ni chemin de fichier) : il donne le nom
+  du scénario, le serveur construit les paramètres. Un même calcul garde donc la même clé que
+  dans Streamlit et n'est pas refait.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Mapping
+from datetime import date, datetime
+from typing import Any, Literal, Optional, Union
+
+import numpy as np
+import pandas as pd
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
+
+from bftsim3 import comptes, fiches, jobs, journal_eco, store
+from bftsim3 import resultats as sims
+
+TYPE = "simulation_dashboard"
+MAX_ACTIVES = 3            # calculs en file ou en cours par personne
+MAX_SERIES = 12            # séries par demande
+# Parties d'un résultat renvoyées telles quelles ; les séries ont leur propre route.
+_DETAIL = ("stats", "eco", "inputs", "diag", "drift", "closure", "solver", "actions",
+           "outages", "meta", "warnings")
+
+app = FastAPI(title="BFTSim — tableau de bord", version="1",
+              docs_url="/docs", openapi_url="/openapi.json", redoc_url=None)
+
+
+@app.exception_handler(ValueError)
+def _erreur_valeur(_: Request, exc: ValueError) -> JSONResponse:
+    return JSONResponse({"detail": str(exc)}, status_code=422)
+
+
+# --------------------------------------------------------------------------- modèles
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Moi(_Strict):
+    email: str
+    nom: str
+    role: Literal["operateur", "chercheur", "admin"]
+    droits: list[str]
+
+
+class Scenario(_Strict):
+    nom: str
+    description: str
+
+
+class LignePrix(_Strict):
+    libelle: str
+    prix: float
+    unite: str
+    exemple: bool
+
+
+class TranchePrix(_Strict):
+    tranche: str
+    aliment: str
+    prix_kg: float
+    exemple: bool
+
+
+class Prix(_Strict):
+    """Ce que montre la fenêtre « Vérifier les prix avant le calcul »."""
+    monnaie: str
+    prix: list[LignePrix]
+    tranches: list[TranchePrix]
+    exemples: list[str]
+
+
+class Fiche(_Strict):
+    id: int
+    resume: str
+    statut: str
+
+
+class DemandeCalcul(_Strict):
+    scenario: str = Field(max_length=120)
+    prix_confirmes: bool = False
+    fiche: Optional[int] = None
+
+
+class Calcul(_Strict):
+    id: int
+    titre: str
+    statut: Literal["en_attente", "en_cours", "termine", "echec", "annule"]
+    progression: float
+    message: str
+    auteur: str
+    cree_le: str
+    debut: Optional[str] = None
+    fin: Optional[str] = None
+    resultat_id: Optional[int] = None
+    trace: Optional[str] = None        # administrateur seulement ; absent sinon
+
+
+class Lancement(_Strict):
+    """``resultat_id`` : déjà calculé avec les mêmes réglages ; sinon ``calcul`` à suivre."""
+    calcul: Optional[Calcul] = None
+    resultat_id: Optional[int] = None
+
+
+class ResumeResultat(_Strict):
+    id: int
+    nom: str
+    note: str
+    auteur: str
+    cree_le: str
+    duree_d: float
+    monnaie: str
+    modele_actuel: bool
+    empreinte_modele: str
+    version_code: str
+    indicateurs: dict[str, Optional[Union[int, float]]]
+
+
+class Resultat(ResumeResultat):
+    params: dict[str, Any]
+    donnees: dict[str, Any]
+    series: list[str]
+
+
+class Series(_Strict):
+    t: list[Optional[float]]
+    series: dict[str, list[Optional[float]]]
+
+
+class Renommage(_Strict):
+    nom: str = Field(max_length=120)
+    note: Optional[str] = Field(None, max_length=2000)
+
+
+# --------------------------------------------------------------------------- outils
+def _dash():
+    from bftsim3 import dashboard_advanced     # import tardif : module lourd (Streamlit)
+    return dashboard_advanced
+
+
+def _propre(x: Any) -> Any:
+    """Valeur prête pour le JSON du navigateur, qui refuse NaN et l'infini (→ null)."""
+    if isinstance(x, np.generic):
+        x = x.item()
+    if isinstance(x, float):
+        return x if math.isfinite(x) else None
+    if x is None or isinstance(x, (bool, int, str)):
+        return x
+    if isinstance(x, Mapping):
+        return {str(k): _propre(v) for k, v in x.items()}
+    if isinstance(x, pd.DataFrame):
+        return [_propre(r) for r in x.to_dict(orient="records")]
+    if isinstance(x, (np.ndarray, pd.Series)):
+        return [_propre(v) for v in x.tolist()]
+    if isinstance(x, (list, tuple)):
+        return [_propre(v) for v in x]
+    if isinstance(x, (date, datetime)):
+        return x.isoformat()
+    return str(x)
+
+
+# --------------------------------------------------------------------------- accès
+def compte(request: Request) -> dict[str, Any]:
+    """Personne connectée avec Google et inscrite dans « Comptes et rôles »."""
+    entete = request.headers.get("authorization", "")
+    jeton = entete[7:].strip() if entete.lower().startswith("bearer ") else ""
+    if not comptes.actif():
+        raise HTTPException(503, "connexion Google non réglée sur ce serveur")
+    if not jeton:
+        raise HTTPException(401, "session absente")
+    try:
+        u = comptes.utilisateur(jeton)
+    except ConnectionError as e:
+        raise HTTPException(503, "connexion Google momentanément indisponible") from e
+    if u is None:
+        raise HTTPException(401, "session Google expirée ou invalide")
+    email = str(u.get("email_google") or "").strip().lower()
+    if not email:
+        raise HTTPException(403, "connectez-vous avec un compte Google")
+    role = store.role_de(email)
+    if role is None:
+        raise HTTPException(403, "ce compte n'a pas accès au simulateur : demandez à un "
+                                 "administrateur de l'ajouter")
+    return {"email": email, "nom": str(u.get("nom") or email), "role": role,
+            "droits": store.DROITS[role]}
+
+
+def lanceur(u: dict[str, Any] = Depends(compte)) -> dict[str, Any]:
+    if "simuler" not in u["droits"]:
+        raise HTTPException(403, "ce compte ne peut pas lancer de simulation")
+    return u
+
+
+@app.get("/moi", response_model=Moi)
+def moi(u: dict[str, Any] = Depends(compte)) -> dict[str, Any]:
+    return {**u, "droits": sorted(u["droits"])}
+
+
+# --------------------------------------------------------------------------- scénarios
+def _noms() -> list[str]:
+    d = _dash()
+    return [d.DEFAULT_SCENARIO] + [n for n in d.list_scenarios() if not d._is_default_name(n)]
+
+
+def _preparer(nom: str, email: str) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    """(paramètres, valeurs, récapitulatif des prix) d'un scénario enregistré, avec les prix et
+    les aliments du compte : la même construction que la barre latérale de Streamlit."""
+    if nom not in _noms():
+        raise HTTPException(404, "scénario introuvable")
+    d = _dash()
+    v, yaml_path, base = d._reglages_scenario(nom)
+    v.update(d._mes_prix(email))
+    v["monnaie"] = d._ma_monnaie(email)
+    miens = d._mes_aliments(email, v["fee_price"])
+    noms = {a["nom"] for a in miens}
+    du_scenario = [a for a in d.aliments.depuis_moteur(base.fish.feeds)[1] if a["nom"] not in noms]
+    v["catalogue"] = {a["nom"]: a for a in miens + du_scenario}
+    v["programme"] = d._programme_initial(base, email, list(v["catalogue"]))
+    erreurs = d.aliments.controler_programme(v["programme"], list(v["catalogue"]))
+    if erreurs:
+        raise ValueError("programme d'aliments à corriger : " + " ; ".join(erreurs))
+    r = d._recap_prix({"v": v, "dv": v, "email": email, "catalogue": v["catalogue"]})
+    recap = {"monnaie": r["monnaie"], "exemples": r["exemples"],
+             "prix": [{"libelle": x["Intrant"], "prix": x["Prix"], "unite": x["Unité"],
+                       "exemple": bool(x["exemple"])} for x in r["prix"]],
+             "tranches": [{"tranche": x["Tranche"], "aliment": x["Aliment"],
+                           "prix_kg": x["Prix (par kg)"], "exemple": bool(x["exemple"])}
+                          for x in r["tranches"]]}
+    return d._build_params(v, yaml_path, base), v, recap
+
+
+@app.get("/scenarios", response_model=list[Scenario])
+def scenarios(_u: dict[str, Any] = Depends(lanceur)) -> list[dict[str, Any]]:
+    d = _dash()
+    return [{"nom": n, "description": "" if n == d.DEFAULT_SCENARIO else d.scenario_description(n)}
+            for n in _noms()]
+
+
+@app.get("/scenarios/{nom}/prix", response_model=Prix)
+def prix_du_scenario(nom: str, u: dict[str, Any] = Depends(lanceur)) -> dict[str, Any]:
+    """Prix et aliments à vérifier avant de lancer ce scénario."""
+    return _preparer(nom, u["email"])[2]
+
+
+def _fiches_visibles(u: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Fiches de calage proposées : validées ; pour un chercheur, aussi les siennes."""
+    return [f for f in fiches.lister(avec_retirees=False)
+            if f["statut"] == "valide" or ("reglages_experts" in u["droits"]
+                                           and ("toutes_fermes" in u["droits"]
+                                                or f["cree_par"] == u["email"]))]
+
+
+@app.get("/fiches", response_model=list[Fiche])
+def fiches_calage(u: dict[str, Any] = Depends(lanceur)) -> list[dict[str, Any]]:
+    return [{"id": f["id"], "resume": fiches.resume(f), "statut": f["statut"]}
+            for f in _fiches_visibles(u)]
+
+
+# --------------------------------------------------------------------------- calculs
+def executer(job: Mapping[str, Any], rapport: Any) -> dict[str, Any]:
+    """Type de calcul « simulation_dashboard » (appelé par ``jobs`` dans un processus à part).
+
+    Le résultat complet va dans la table ``simulations`` ; le calcul ne garde que son numéro."""
+    d = _dash()
+    params = dict(job["params"])
+    rapport(0.05, "Simulation du cycle")
+    data, cfgp = d._simulate(params, params["yaml"], d._yaml_signature(params["yaml"]))
+    if data["meta"]["nan"]:
+        raise RuntimeError("simulation interrompue (valeurs non finies)")
+    rapport(0.95, "Enregistrement du résultat")
+    sid, nouvelle = sims.enregistrer(data, cfgp, params, nom=job["nom"], par=job["par"])
+    _noter_eco(job["par"], job["nom"], data, cfgp, params)
+    return {"resultat_id": sid, "nouvelle": nouvelle}
+
+
+def _noter_eco(email: str, nom: str, data: Mapping[str, Any], cfgp: Mapping[str, Any],
+               params: Mapping[str, Any]) -> None:
+    """Une ligne du journal économique par lancement ; une erreur ici ne perd pas le résultat."""
+    try:
+        journal_eco.ajouter(email, "simulation", nom, data, cfgp, params)
+    except Exception as exc:
+        store.journaliser(email, "journal économique non complété", str(exc)[:300])
+
+
+def _voit_tout(u: Mapping[str, Any]) -> bool:
+    return "administrer" in u["droits"]
+
+
+def _calcul_json(j: Mapping[str, Any], u: Mapping[str, Any]) -> dict[str, Any]:
+    res = j.get("resultat") or {}
+    out = {"id": j["id"], "titre": j["titre"], "statut": j["statut"],
+           "progression": float(j["progression"] or 0.0),
+           "message": str(j["message"] or "").split("\n", 1)[0][:300], "auteur": j["cree_par"],
+           "cree_le": j["cree_le"], "debut": j["debut"], "fin": j["fin"],
+           "resultat_id": res.get("resultat_id")}
+    if _voit_tout(u) and res.get("trace"):
+        out["trace"] = res["trace"]
+    return out
+
+
+def _calcul(id_: int, u: Mapping[str, Any]) -> dict[str, Any]:
+    j = jobs.lire(id_)
+    if j is None or j["type"] != TYPE or not (_voit_tout(u) or j["cree_par"] == u["email"]):
+        raise HTTPException(404, "calcul introuvable")
+    return j
+
+
+@app.post("/simulations", status_code=202, response_model=Lancement,
+          response_model_exclude_unset=True,
+          responses={200: {"model": Lancement, "description": "Déjà calculé"},
+                     409: {"description": "Prix à confirmer (``detail.prix``)"}})
+def lancer(d: DemandeCalcul, reponse: Response,
+           u: dict[str, Any] = Depends(lanceur)) -> dict[str, Any]:
+    """Lance un scénario enregistré, ou renvoie son résultat s'il est déjà calculé."""
+    email = u["email"]
+    params, v, recap = _preparer(d.scenario, email)
+    if d.fiche is not None:
+        if d.fiche not in {f["id"] for f in _fiches_visibles(u)}:
+            raise HTTPException(404, "fiche de calage introuvable")
+        params = fiches.appliquer(params, fiches.lire(d.fiche))
+    if not d.prix_confirmes:
+        raise HTTPException(409, {"message": "prix à vérifier avant le calcul", "prix": recap})
+    nom = f"{d.scenario} · {params['top']['duration_d']:g} j"
+
+    sid = sims.chercher(params, par=email)
+    charge = sims.charger(sid) if sid is not None else None
+    if charge is None:
+        actives = [j for j in jobs.lister(par=email, type_=TYPE)
+                   if j["statut"] in jobs.STATUTS_ACTIFS]
+        if len(actives) >= MAX_ACTIVES:
+            raise HTTPException(429, f"déjà {len(actives)} simulations en cours : attendez "
+                                     "qu'une finisse")
+
+    # Prix vus et confirmés : gardés pour ce compte, comme après la fenêtre de Streamlit.
+    store.enregistrer_aliments(email, programme=v["programme"])
+    if recap["exemples"]:
+        store.enregistrer_prix(email, {k: float(v[k]) for k in _dash().CLES_PRIX}, v["monnaie"])
+    store.journaliser(email, "simulation", f"scénario « {d.scenario} », {v['duration']} j (web)")
+
+    if charge is not None:
+        _noter_eco(email, nom, charge[0], charge[1], params)
+        reponse.status_code = 200
+        return {"resultat_id": sid}
+    jid = jobs.soumettre(TYPE, nom, {"params": params, "nom": nom, "par": email}, par=email)
+    return {"calcul": _calcul_json(_calcul(jid, u), u)}
+
+
+@app.get("/calculs", response_model=list[Calcul], response_model_exclude_unset=True)
+def calculs(u: dict[str, Any] = Depends(compte)) -> list[dict[str, Any]]:
+    """Calculs lancés depuis le web, du plus récent au plus ancien (``resultat_id`` : voir le
+    détail d'un calcul)."""
+    return [_calcul_json(j, u)
+            for j in jobs.lister(par=None if _voit_tout(u) else u["email"], type_=TYPE, limite=50)]
+
+
+@app.get("/calculs/{id_}", response_model=Calcul, response_model_exclude_unset=True)
+def calcul(id_: int, u: dict[str, Any] = Depends(compte)) -> dict[str, Any]:
+    return _calcul_json(_calcul(id_, u), u)
+
+
+@app.delete("/calculs/{id_}", response_model=Calcul, response_model_exclude_unset=True)
+def annuler(id_: int, u: dict[str, Any] = Depends(compte)) -> dict[str, Any]:
+    """Annule un calcul en attente ou en cours ; sans effet s'il est déjà fini."""
+    _calcul(id_, u)
+    if jobs.annuler(id_):
+        store.journaliser(u["email"], "calcul annulé", f"n° {id_}")
+    return _calcul_json(_calcul(id_, u), u)
+
+
+# --------------------------------------------------------------------------- résultats
+def _resume(r: Mapping[str, Any], actuelle: str) -> dict[str, Any]:
+    return {"id": r["id"], "nom": r["nom"], "note": r["note"], "auteur": r["cree_par"],
+            "cree_le": r["cree_le"], "duree_d": r["duree_d"], "monnaie": r["monnaie"] or "",
+            "modele_actuel": r["empreinte_modele"] == actuelle,
+            "empreinte_modele": r["empreinte_modele"], "version_code": r["version_code"],
+            "indicateurs": _propre(r["indicateurs"])}
+
+
+def _verifier(fiche: Mapping[str, Any] | None, u: Mapping[str, Any]) -> None:
+    if fiche is None or not (_voit_tout(u) or fiche["cree_par"] == u["email"]):
+        raise HTTPException(404, "résultat introuvable")
+
+
+def _ouvrir(sid: int, u: Mapping[str, Any]
+            ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    _verifier(sims.lire(sid), u)              # droits d'abord : la fiche est légère
+    c = sims.charger(sid)
+    if c is None:
+        raise HTTPException(404, "résultat introuvable")
+    return c
+
+
+@app.get("/resultats", response_model=list[ResumeResultat])
+def resultats(u: dict[str, Any] = Depends(compte)) -> list[dict[str, Any]]:
+    actuelle = fiches.empreinte_modele()
+    return [_resume(r, actuelle)
+            for r in sims.lister(par=None if _voit_tout(u) else u["email"])]
+
+
+@app.get("/resultats/{sid}", response_model=Resultat)
+def resultat(sid: int, u: dict[str, Any] = Depends(compte)) -> dict[str, Any]:
+    """Résultat complet, sauf les séries : ``series`` donne leurs noms."""
+    data, _, fiche = _ouvrir(sid, u)
+    return {**_resume(fiche, fiches.empreinte_modele()), "params": _propre(fiche["params"]),
+            "donnees": {k: _propre(data.get(k)) for k in _DETAIL},
+            "series": [c for c in data["frame"].columns if c != "t"]}
+
+
+@app.get("/resultats/{sid}/series", response_model=Series)
+def series(sid: int, cles: str = Query(description="noms séparés par des virgules"),
+           u: dict[str, Any] = Depends(compte)) -> dict[str, Any]:
+    """Séries demandées, tous les points (aucun minimum ni maximum perdu) ; t en jours."""
+    demandees = list(dict.fromkeys(c.strip() for c in cles.split(",") if c.strip()))
+    if not demandees or len(demandees) > MAX_SERIES:
+        raise HTTPException(422, f"demandez de 1 à {MAX_SERIES} séries")
+    frame = _ouvrir(sid, u)[0]["frame"]
+    inconnues = [c for c in demandees if c not in frame.columns]
+    if inconnues:
+        raise HTTPException(422, "séries inconnues : " + ", ".join(inconnues))
+    return {"t": _propre(frame["t"]), "series": {c: _propre(frame[c]) for c in demandees}}
+
+
+@app.patch("/resultats/{sid}", response_model=ResumeResultat)
+def renommer(sid: int, d: Renommage, u: dict[str, Any] = Depends(compte)) -> dict[str, Any]:
+    _verifier(sims.lire(sid), u)
+    sims.renommer(sid, d.nom, d.note)
+    fiche = sims.lire(sid)
+    _verifier(fiche, u)
+    return _resume(fiche, fiches.empreinte_modele())
+
+
+@app.delete("/resultats/{sid}", status_code=204)
+def supprimer(sid: int, u: dict[str, Any] = Depends(compte)) -> Response:
+    _verifier(sims.lire(sid), u)
+    sims.supprimer(sid)
+    store.journaliser(u["email"], "résultat supprimé", f"n° {sid}")
+    return Response(status_code=204)

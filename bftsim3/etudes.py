@@ -236,6 +236,11 @@ def _simulation(job: Mapping[str, Any], rapport: Rapport) -> dict[str, Any]:
     return executer(job, rapport)
 
 
+def _simulation_dashboard(job: Mapping[str, Any], rapport: Rapport) -> dict[str, Any]:
+    from bftsim3.api_dashboard import executer  # import tardif, comme _caler
+    return executer(job, rapport)
+
+
 TYPES: dict[str, Callable[[Mapping[str, Any], Rapport], dict[str, Any]]] = {
     "sensibilite": sensibilite,
     "optimisation": optimisation,
@@ -243,8 +248,10 @@ TYPES: dict[str, Callable[[Mapping[str, Any], Rapport], dict[str, Any]]] = {
     "validation": _valider,
     "plan": _plan,
     "simulation": _simulation,
+    "simulation_dashboard": _simulation_dashboard,
 }
 LIBELLE_TYPE = {"sensibilite": "Sensibilité", "optimisation": "Optimisation",
                 "calage": "Calage", "validation": "Validation d'une fiche",
                 "plan": "Plan du jour 0 (ferme)",
-                "simulation": "Simulation (app chercheur)"}
+                "simulation": "Simulation (app chercheur)",
+                "simulation_dashboard": "Simulation (tableau de bord web)"}

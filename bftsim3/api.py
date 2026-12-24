@@ -32,7 +32,8 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from bftsim3 import comptes, ferme, jobs, limite, journal_mobile, recherche, simulations, store, suivi, terrain
+from bftsim3 import (api_dashboard, comptes, ferme, jobs, journal_mobile, limite, recherche, simulations,
+                     store, suivi, terrain)
 from bftsim3 import modeles_api as M
 
 MOBILE = Path(__file__).resolve().parent / "mobile"
@@ -527,6 +528,11 @@ def recherche_strategie(_par: str = Depends(chercheur)) -> dict[str, Any]:
 def recherche_references() -> list[dict[str, Any]]:
     """X14 : bibliothèque des sources (REFERENCES.md). Rien de privé."""
     return simulations.references()
+
+
+# --------------------------------------------------------------------------- tableau de bord web
+# Application à part (son propre schéma OpenAPI) ; la limite de débit et CORS s'y appliquent aussi.
+app.mount("/api/dashboard", api_dashboard.app, name="dashboard")
 
 
 # --------------------------------------------------------------------------- app mobile

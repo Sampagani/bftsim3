@@ -228,6 +228,15 @@ cd /opt/bftsim3 && BFTSIM_DB=/var/lib/bftsim/bftsim.db BFTSIM_SCENARIOS=/var/lib
 | `SUPABASE_SECRET_KEY` | (vide) | clé secrète du projet : enregistre la ferme et ses membres dans Supabase (position et photos dans l'app). **Secrète : seulement sur le serveur** |
 | `BFTSIM_TRAVAILLEUR_API` | `0` | `1` : l'API démarre son propre travailleur de calculs (seulement si Streamlit n'en a pas : un seul par base) |
 
+### API du tableau de bord web
+
+L'API d'un tableau de bord web (Next.js) est sous `/api/dashboard`, dans le même service que l'app mobile ; sa documentation est à `/api/dashboard/docs`.
+
+- **Connexion Google seulement**, par Supabase (`SUPABASE_URL` et `SUPABASE_PUBLISHABLE_KEY`). Dans Supabase, laissez Google activé et désactivez Email.
+- Le compte doit être inscrit dans Administration → Comptes et rôles, avec son adresse Google.
+- `BFTSIM_CORS` doit contenir l'adresse du site web.
+- Elle lance les scénarios enregistrés tels quels ; pour en créer ou en modifier un, passez par le tableau de bord.
+
 ## 12. Limites connues
 
 - **Un seul serveur.** SQLite convient à une équipe (quelques dizaines de personnes, écritures rares). Plusieurs copies de l'application derrière un répartiteur de charge ne sont pas prévues.

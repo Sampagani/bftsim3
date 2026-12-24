@@ -94,8 +94,20 @@ def _demande(methode: str, chemin: str, cle: str, jeton: str, corps: Any = None,
     return json.loads(texte) if texte else None
 
 
+def _email_google(u: dict[str, Any]) -> str:
+    """Adresse vérifiée par Google, ou "" si la personne n'a pas d'identité Google.
+
+    ``u["email"]`` ne prouve rien à lui seul : sans confirmation des adresses, Supabase marque
+    comme confirmée l'adresse d'un compte créé avec un simple mot de passe."""
+    for i in u.get("identities") or []:
+        d = i.get("identity_data") or {}
+        if i.get("provider") == "google" and d.get("email_verified") is True and d.get("email"):
+            return str(d["email"]).strip().lower()
+    return ""
+
+
 def utilisateur(jeton: str) -> dict[str, Any] | None:
-    """Personne correspondant à un jeton Supabase valide (id, email, nom), ou None.
+    """Personne correspondant à un jeton Supabase valide (id, email, nom, email_google), ou None.
 
     Supabase vérifie le jeton (``/auth/v1/user``) ; la réponse est gardée 5 minutes."""
     if not actif() or not ressemble_a_un_jeton(jeton):
@@ -110,7 +122,8 @@ def utilisateur(jeton: str) -> dict[str, Any] | None:
         u = _demande("GET", "/auth/v1/user", os.environ["SUPABASE_PUBLISHABLE_KEY"].strip(), jeton)
         meta = u.get("user_metadata") or {}
         res = {"id": str(u["id"]), "email": u.get("email") or "",
-               "nom": meta.get("full_name") or meta.get("name") or u.get("email") or "éleveur"}
+               "nom": meta.get("full_name") or meta.get("name") or u.get("email") or "éleveur",
+               "email_google": _email_google(u)}
     except urllib.error.HTTPError as e:
         if e.code not in (401, 403):
             raise ConnectionError(f"Supabase répond {e.code}") from e
