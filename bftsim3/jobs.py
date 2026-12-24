@@ -188,6 +188,13 @@ def _orphelins(path: Path | None = None) -> None:
                     "WHERE statut = 'en_cours'", (_maintenant(),))
 
 
+def _annule_en_cours(id_: int, path: Path | None = None) -> None:
+    """Marque annulé un calcul arrêté, sauf s'il a fini (terminé ou en échec) juste avant."""
+    with _Db(path) as con:
+        con.execute("UPDATE calculs SET statut = 'annule', fin = ?, message = 'Annulé' "
+                    "WHERE id = ? AND statut = 'en_cours'", (_maintenant(), id_))
+
+
 def travailleur(arret: threading.Event, *, paralleles: int = 1, pause_s: float = 1.0,
                 path: Path | None = None) -> None:
     """Boucle : lance les calculs en attente (``paralleles`` à la fois), applique les
@@ -204,7 +211,7 @@ def travailleur(arret: threading.Event, *, paralleles: int = 1, pause_s: float =
                     proc.wait(10)
                 except subprocess.TimeoutExpired:
                     proc.kill()
-                _maj(id_, path, statut="annule", fin=_maintenant(), message="Annulé")
+                _annule_en_cours(id_, path)
             if proc.poll() is not None:
                 del actifs[id_]
                 job = lire(id_, path)

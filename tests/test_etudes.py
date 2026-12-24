@@ -87,6 +87,46 @@ def test_travailleur_execute_echoue_et_annule(db, params):
     assert set(r["base"]) == set(r["variables"][0]["ind_bas"])
 
 
+def _tourner(jid):
+    """Fait tourner le travailleur jusqu'à la fin du calcul ``jid`` ; renvoie le calcul."""
+    arret = threading.Event()
+    th = threading.Thread(target=jobs.travailleur, args=(arret,), kwargs={"pause_s": 0.05})
+    th.start()
+    try:
+        t0 = time.time()
+        while jobs.lire(jid)["statut"] in jobs.STATUTS_ACTIFS and time.time() - t0 < 30:
+            time.sleep(0.05)
+    finally:
+        arret.set()
+        th.join(30)
+    return jobs.lire(jid)
+
+
+def test_calcul_fini_pendant_l_annulation_reste_termine(db, monkeypatch):
+    jid = jobs.soumettre("sensibilite", "a", {}, par="x@y.org")
+
+    class Proc:                                  # finit juste quand on l'arrête
+        pid, returncode = 1, None
+
+        def __init__(self, *a, **k):
+            jobs.annuler(jid)
+
+        def poll(self):
+            return self.returncode
+
+        def terminate(self):
+            if self.returncode is None:
+                jobs._maj(jid, statut="termine", message="Terminé", resultat='{"x": 1}')
+                self.returncode = 0
+
+        def wait(self, delai=None):
+            return self.returncode
+
+    monkeypatch.setattr(jobs.subprocess, "Popen", Proc)
+    j = _tourner(jid)
+    assert j["statut"] == "termine" and j["resultat"] == {"x": 1}
+
+
 def test_optimisation_courte(params):
     r = etudes.optimisation({"params": params, "max_eval": 3, "n_departs": 2,
                              "contraintes": {"min_o2_limit": 3.5}}, lambda f, m: None)
