@@ -1,0 +1,135 @@
+'use client';
+
+import type { Comparaison, Indicateur } from '@/lib/api';
+import { nombre, pourcent } from '@/lib/format';
+import { GraphiqueCourbe } from './courbe';
+import { LETTRES, type Places } from './resultats';
+
+const GROUPES: [string, string[]][] = [
+  ['Croissance', ['w_final', 'biomasse', 'fcr', 'survie', 'aliment']],
+  ['Économie', ['marge', 'cout_kg', 'kwh_kg']],
+  ['Qualité de l’eau', ['o2_min', 'nh3_max', 'no2_max', 'no3_final', 'tss_moy', 'alk_min']],
+  ['Apports et rejets', ['carbone', 'bicarbonate', 'eau', 'purges']],
+];
+
+function grouper(lignes: Indicateur[]): [string, Indicateur[]][] {
+  const connus = new Set(GROUPES.flatMap(([, c]) => c));
+  return [
+    ...GROUPES.map(([g, c]): [string, Indicateur[]] => [g, lignes.filter((l) => c.includes(l.cle))]),
+    ['Autres', lignes.filter((l) => !connus.has(l.cle))] as [string, Indicateur[]],
+  ].filter(([, l]) => l.length > 0);
+}
+
+type Props = {
+  data: Comparaison;
+  places: Places;
+  courbes: string[];
+  journalier: boolean;
+  changer: (c: { courbes?: string[]; journalier?: boolean }) => void;
+};
+
+export function VueComparaison({ data, places, courbes, journalier, changer }: Props) {
+  const plusieurs = data.resultats.length > 1;
+  const place = (id: number) => places.indexOf(id);
+  const anciens = data.resultats.filter((r) => !r.modele_actuel);
+  const durees = new Set(data.resultats.map((r) => r.duree_d));
+  const alertes = [
+    plusieurs && durees.size > 1 && 'Les durées sont différentes : le poids final, la marge et les totaux ne se comparent pas directement.',
+    plusieurs && data.monnaie === null && 'Les monnaies sont différentes ou non précisées : la marge et le coût ne se comparent pas.',
+    anciens.length > 0 && `Calculé avec une version plus ancienne du modèle : ${anciens.map((r) => (plusieurs ? LETTRES[place(r.id)] : `n° ${r.id}`)).join(', ')}.${plusieurs ? ' Une partie de l’écart peut venir de là.' : ''}`,
+  ].filter((x): x is string => Boolean(x));
+
+  const entetes = data.resultats.map((r) => (
+    <th key={r.id} scope="col"><span className={`lettre s${place(r.id)}`}>{LETTRES[place(r.id)]}</span><span className="cache"> {r.nom}</span></th>
+  ));
+
+  return (
+    <>
+      <h2 className="titre-page">{plusieurs ? `Comparaison de ${data.resultats.length} résultats` : data.resultats[0].nom}</h2>
+
+      {plusieurs && (
+        <ul className="legende">
+          {data.resultats.map((r, i) => (
+            <li key={r.id}><span className={`lettre s${place(r.id)}`} aria-hidden="true">{LETTRES[place(r.id)]}</span>{r.nom}{i === 0 && <span className="repere">référence</span>}</li>
+          ))}
+        </ul>
+      )}
+
+      {alertes.map((a) => (
+        <p key={a} className="carte vigilance"><span aria-hidden="true" className="ocre">▲</span> {a}</p>
+      ))}
+
+      <section className="carte" aria-labelledby="t-ind">
+        <h3 id="t-ind">{plusieurs ? 'Qui fait mieux, et de combien' : 'Résultats de fin de cycle'}</h3>
+        {plusieurs && <p className="discret"><span className="mieux"><b>✓</b></span> meilleur pour cette ligne · % : écart à la référence</p>}
+        <div className="defile" tabIndex={0} role="region" aria-labelledby="t-ind">
+          <table>
+            <thead><tr><th scope="col">Indicateur</th>{plusieurs ? entetes : <th scope="col">Valeur</th>}</tr></thead>
+            {grouper(data.indicateurs).map(([g, lignes]) => (
+              <tbody key={g}>
+                <tr className="groupe"><th scope="rowgroup" colSpan={data.resultats.length + 1}><span>{g}</span></th></tr>
+                {lignes.map((l) => (
+                  <tr key={l.cle}>
+                    <th scope="row">{l.libelle}{l.unite && <span className="unite"> {l.unite}</span>}</th>
+                    {l.valeurs.map((v, i) => {
+                      const mieux = l.meilleur === data.resultats[i].id;
+                      const ecart = l.ecarts_pct[i];
+                      return (
+                        <td key={data.resultats[i].id}>
+                          <span className={mieux ? 'mieux' : undefined}>{mieux && <b aria-label="meilleur">✓ </b>}{nombre(v, l.chiffres)}</span>
+                          {ecart !== null && <small>{pourcent(ecart)}</small>}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            ))}
+          </table>
+        </div>
+      </section>
+
+      {plusieurs && (
+        <section className="carte" aria-labelledby="t-ent">
+          <h3 id="t-ent">Réglages qui changent</h3>
+          {data.entrees.length === 0 ? <p className="discret">Tous les réglages sont identiques.</p> : (
+            <>
+              {data.entrees.length > 1 && <p className="discret">Plusieurs réglages changent à la fois : l’écart mélange leurs effets.</p>}
+              <div className="defile" tabIndex={0} role="region" aria-labelledby="t-ent">
+                <table>
+                  <thead><tr><th scope="col">Réglage</th>{entetes}</tr></thead>
+                  <tbody>
+                    {data.entrees.map((e) => (
+                      <tr key={e.libelle}><th scope="row">{e.libelle}</th>{e.valeurs.map((v, i) => <td key={data.resultats[i].id}>{v}</td>)}</tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
+      <div className="reglages">
+        <h2 className="titre-md">Courbes</h2>
+        <label className="bascule">
+          Moyenne par jour
+          <input type="checkbox" role="switch" checked={journalier} onChange={(e) => changer({ journalier: e.target.checked })} />
+        </label>
+      </div>
+      <div className="puces" role="group" aria-label="Courbes affichées">
+        {Object.entries(data.courbes_disponibles).map(([cle, lib]) => {
+          const actif = courbes.includes(cle);
+          return (
+            <button key={cle} className="puce filtre" aria-pressed={actif}
+              onClick={() => changer({ courbes: actif ? courbes.filter((c) => c !== cle) : [...courbes, cle] })}>
+              {lib.replace(/ \(.*\)$/, '')}
+            </button>
+          );
+        })}
+      </div>
+      {!journalier && <p className="discret">Tous les points : on voit le cycle jour et nuit, donc les minimums d’oxygène.</p>}
+      {data.courbes.map((c) => <GraphiqueCourbe key={c.cle} courbe={c} places={places} noms={Object.fromEntries(data.resultats.map((r) => [r.id, r.nom]))} />)}
+    </>
+  );
+}

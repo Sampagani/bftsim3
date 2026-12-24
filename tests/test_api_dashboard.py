@@ -204,7 +204,11 @@ def test_comparer_deux_a_quatre_resultats(cl):
     assert brut["resultats"][0]["id"] == b                           # l'ordre demandé est gardé
     assert min(brut["courbes"][0]["traces"][0]["y"]) == 2.0
 
-    for mauvais in ((a,), (a, a), (a, b, c, d, e), ("x", a)):
+    seul = comparer(a).json()                                        # un seul : on l'ouvre
+    assert seul["indicateurs"][0]["valeurs"] == [100.0] and seul["entrees"] == []
+    assert all(y["meilleur"] is None and y["ecarts_pct"] == [None] for y in seul["indicateurs"])
+
+    for mauvais in ((), (a, b, c, d, e), ("x", a)):
         assert comparer(*mauvais).status_code == 422
     assert comparer(a, b, courbes="faux").status_code == 422
     assert comparer(a, b, jeton=OPERATEUR).status_code == 404        # résultats d'un autre

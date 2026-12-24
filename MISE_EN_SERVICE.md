@@ -230,7 +230,7 @@ cd /opt/bftsim3 && BFTSIM_DB=/var/lib/bftsim/bftsim.db BFTSIM_SCENARIOS=/var/lib
 
 ### API du tableau de bord web
 
-L'API d'un tableau de bord web (Next.js) est sous `/api/dashboard`, dans le même service que l'app mobile ; sa documentation est à `/api/dashboard/docs`.
+L'API du tableau de bord web (dossier `web/`, voir son README) est sous `/api/dashboard`, dans le même service que l'app mobile ; sa documentation est à `/api/dashboard/docs`.
 
 - **Connexion Google seulement**, par Supabase (`SUPABASE_URL` et `SUPABASE_PUBLISHABLE_KEY`). Dans Supabase, laissez Google activé et désactivez Email.
 - Le compte doit être inscrit dans Administration → Comptes et rôles, avec son adresse Google.

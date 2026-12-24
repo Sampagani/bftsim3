@@ -1,0 +1,193 @@
+/* Style « Marée » : jetons du référentiel BFTSim (mêmes valeurs que app-mobile/src/theme.ts). */
+:root {
+  color-scheme: light dark;
+  --surface: #f4efe3;
+  --carte: #fbf8f0;
+  --haut: #e7e2d6;
+  --champ: #ffffff;
+  --encre: #0b2b2e;
+  --encre-2: #49473e;
+  --bord: #857f70;
+  --primaire: #0b2b2e;
+  --sur-primaire: #fbf8f0;
+  --lagon: #1d746f;
+  --lagon-clair: #d1eae8;
+  --sur-lagon-clair: #0b2b2e;
+  --braise: #c2410c;
+  --algue: #5c6b2a;
+  --ocre: #b4690e;
+  --ambre: #f3e1b3;
+  --sur-ambre: #231b00;
+  --ombre: 0 8px 24px -8px rgb(11 43 46 / 0.08);
+  /* Séries A à D : distinctes aussi pour les daltoniens, toujours avec leur lettre.
+     Braise n'est jamais une couleur de graphique. */
+  --s0: #0b2b2e;
+  --s1: #257de0;
+  --s2: #a3326e;
+  --s3: #6f8a12;
+  --sur-serie: #ffffff;
+  --serif: var(--f-serif), Georgia, serif;
+  --sans: var(--f-sans), system-ui, sans-serif;
+  --mono: var(--f-mono), ui-monospace, Menlo, monospace;
+  --galet: 28px 28px 28px 6px;
+  --etat: 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #071e20;
+    --carte: #0f3236;
+    --haut: #1a4145;
+    --champ: #0b2b2e;
+    --encre: #f4efe3;
+    --encre-2: #c9c4b6;
+    --bord: #8a9c98;
+    --primaire: #d1eae8;
+    --sur-primaire: #0b2b2e;
+    --lagon: #7fd0c7;
+    --lagon-clair: #12403d;
+    --sur-lagon-clair: #d1eae8;
+    --algue: #b5c46f;
+    --ocre: #e9a64a;
+    --ambre: #3d2e0a;
+    --sur-ambre: #f3e1b3;
+    --ombre: none;
+    --s0: #f4efe3;
+    --s1: #4a90e8;
+    --s2: #c74f93;
+    --s3: #93a12b;
+    --sur-serie: #071e20;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface); color: var(--encre); font: 400 16px/24px var(--sans); }
+h1, h2, h3, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+h1, .titre-page { font: 600 34px/40px var(--serif); letter-spacing: -0.3px; text-wrap: balance; }
+.titre-md { font: 600 22px/28px var(--serif); letter-spacing: -0.15px; }
+h3, .titre-lg { font: 600 18px/24px var(--sans); }
+.discret { color: var(--encre-2); font-size: 14px; line-height: 21px; }
+.repere { font: 400 13px/18px var(--mono); color: var(--encre-2); }
+.ocre { color: var(--ocre); }
+.cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--lagon); outline-offset: 2px; }
+
+.marque { font: 600 26px/32px var(--serif); letter-spacing: -0.2px; }
+.marque em { color: var(--algue); }
+.haut { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 0 24px; }
+.qui { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bandeau { padding: 10px 24px; background: var(--ambre); color: var(--sur-ambre); font-size: 14px; line-height: 21px; }
+
+/* Connexion */
+.accueil { min-height: 100dvh; display: grid; place-content: center; justify-items: center; padding: 24px; }
+.accueil > .carte { width: min(100%, 400px); display: grid; gap: 16px; }
+.entree { justify-items: center; text-align: center; padding: 32px 28px; }
+.entree .btn { width: 100%; }
+.logo { padding: 12px; border-radius: 50%; background: #f2ecdb; }
+
+/* Mise en page */
+.page { max-width: 1240px; margin: 0 auto; padding: 16px 24px 64px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+.choix, .vue, .vue > div:not(.carte) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; min-width: 0; }
+.choix h1 + p { margin-top: -8px; }
+.vue { scroll-margin-top: 12px; }
+.attend { opacity: 0.55; transition: opacity var(--etat); }
+@media (min-width: 960px) {
+  .page { grid-template-columns: 340px minmax(0, 1fr); padding-top: 24px; }
+  .choix { position: sticky; top: 24px; max-height: calc(100dvh - 48px); grid-template-rows: auto auto; }
+  .choix .liste { overflow-y: auto; max-height: calc(100dvh - 300px); }
+  .titre-page { font-size: 26px; line-height: 40px; }
+}
+
+/* Cartes galet */
+.carte { background: var(--carte); border-radius: var(--galet); box-shadow: var(--ombre); padding: 18px 20px; }
+.carte.vigilance { background: var(--ambre); color: var(--sur-ambre); box-shadow: none; display: grid; gap: 12px; }
+p.carte.vigilance { display: block; }
+.carte.info { background: var(--lagon-clair); color: var(--sur-lagon-clair); box-shadow: none; }
+
+/* Boutons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 12px 20px; border: 0; border-radius: 999px; background: none; color: inherit; font: 600 15px/20px var(--sans); cursor: pointer; transition: transform var(--etat); }
+.btn:active { transform: scale(0.98); }
+.btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+.btn.principal { width: 100%; background: var(--braise); color: #ffffff; }
+.btn.secondaire { border: 1.5px solid currentColor; }
+.btn.tertiaire { color: var(--lagon); padding: 12px 8px; white-space: nowrap; }
+.rangee { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Liste des résultats */
+.recherche { width: 100%; min-height: 48px; padding: 0 18px; border: 1px solid var(--bord); border-radius: 999px; background: var(--champ); color: var(--encre); font: 400 16px/24px var(--sans); }
+.liste { padding: 6px; }
+.liste li + li { border-top: 1px solid var(--haut); }
+.liste .vide { padding: 14px; }
+.ligne { display: flex; align-items: flex-start; gap: 12px; min-height: 48px; padding: 12px 14px; border-radius: 16px; cursor: pointer; }
+.ligne:hover { background: var(--haut); }
+.ligne:has(:focus-visible) { outline: 2px solid var(--lagon); outline-offset: -2px; }
+.ligne input { position: absolute; opacity: 0; pointer-events: none; }
+.ligne.plein { opacity: 0.45; cursor: default; }
+.ligne .lettre { border: 1.5px solid var(--bord); }
+.ligne .texte { display: grid; gap: 2px; justify-items: start; min-width: 0; }
+.ligne b { font-weight: 600; font-size: 15px; line-height: 22px; overflow-wrap: anywhere; }
+.action { display: grid; gap: 8px; }
+
+/* Lettre d'une série */
+.lettre { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font: 500 13px/1 var(--mono); }
+.lettre.s0, .lettre.s1, .lettre.s2, .lettre.s3 { color: var(--sur-serie); border: 0; }
+.s0 { --serie: var(--s0); }
+.s1 { --serie: var(--s1); }
+.s2 { --serie: var(--s2); }
+.s3 { --serie: var(--s3); }
+.lettre[class*=' s'], .cle { background: var(--serie); }
+.legende { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 15px; line-height: 24px; }
+.legende li { display: flex; align-items: center; gap: 8px; }
+
+/* Puces */
+.puces { display: flex; flex-wrap: wrap; gap: 8px; }
+.puce { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 4px 12px; border: 0; border-radius: 999px; font: 500 13px/18px var(--sans); }
+.puce.vigilance { margin-top: 4px; background: var(--ambre); color: var(--sur-ambre); }
+.puce.filtre { min-height: 40px; padding: 6px 16px; border: 1px solid var(--bord); background: none; color: var(--encre); font-weight: 600; cursor: pointer; }
+.puce.filtre[aria-pressed='true'] { background: var(--primaire); border-color: var(--primaire); color: var(--sur-primaire); }
+
+/* Tableaux */
+.defile { position: relative; overflow-x: auto; margin: 10px -20px -8px; padding: 0 20px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 21px; }
+th, td { padding: 9px 0 9px 16px; border-bottom: 1px solid var(--haut); text-align: right; vertical-align: top; }
+th:first-child { padding-left: 0; text-align: left; font-weight: 400; }
+thead th { font-size: 13px; font-weight: 500; color: var(--encre-2); vertical-align: bottom; }
+tbody:last-child tr:last-child > * { border-bottom: 0; }
+td { font: 500 15px/21px var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+td small { display: block; font-size: 12px; font-weight: 400; line-height: 16px; color: var(--encre-2); }
+.groupe th { padding-top: 18px; font-weight: 600; }
+.unite { font: 400 13px/18px var(--mono); color: var(--encre-2); }
+.mieux { display: inline-block; margin: -2px -8px; padding: 2px 8px; border-radius: 999px; background: var(--lagon-clair); color: var(--sur-lagon-clair); }
+.mieux b { font-weight: 500; color: var(--lagon); }
+.discret .mieux { margin: 0; padding: 0 8px; }
+
+/* Sur téléphone, les chiffres défilent et le nom de la ligne reste visible. */
+@media (max-width: 599px) {
+  .defile th:first-child:not([colspan]) { position: sticky; left: 0; z-index: 1; min-width: 124px; max-width: 124px; padding-left: 20px; background: var(--carte); }
+  .defile { padding-left: 0; }
+  .groupe th { padding-left: 20px; }
+  .groupe span { position: sticky; left: 20px; }
+}
+
+/* Courbes */
+.reglages { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
+.bascule { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 15px; font-weight: 600; cursor: pointer; }
+.bascule input { appearance: none; position: relative; flex: none; width: 52px; height: 32px; margin: 0; border: 1px solid var(--bord); border-radius: 999px; background: var(--haut); cursor: pointer; transition: background-color var(--etat); }
+.bascule input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--bord); transition: transform var(--etat); }
+.bascule input:checked { background: var(--lagon); border-color: var(--lagon); }
+.bascule input:checked::after { transform: translateX(20px); background: var(--carte); }
+.toile { position: relative; margin-top: 8px; min-height: 240px; }
+.toile svg { display: block; touch-action: pan-y; border-radius: 6px; }
+.axe { stroke: var(--haut); }
+.grad { fill: var(--encre-2); font: 400 12px/1 var(--mono); }
+.trait { fill: none; stroke: var(--serie); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.point { fill: var(--serie); stroke: var(--carte); stroke-width: 2; }
+.bout { fill: var(--encre); font: 500 13px/1 var(--mono); }
+.viseur { stroke: var(--encre-2); }
+.bulle { position: absolute; top: 8px; display: grid; gap: 4px; max-width: min(260px, 60%); padding: 10px 14px; border-radius: 16px; background: var(--champ); box-shadow: 0 8px 24px -8px rgb(11 43 46 / 0.3); font-size: 13px; line-height: 18px; pointer-events: none; }
+.lu { display: grid; grid-template-columns: 14px auto minmax(0, 1fr); align-items: center; gap: 8px; }
+.lu b { font: 500 14px/18px var(--mono); }
+.lu > span { color: var(--encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cle { height: 3px; border-radius: 2px; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

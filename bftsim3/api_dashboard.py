@@ -464,18 +464,19 @@ def _liste(texte: str) -> list[str]:
 
 # Avant « /resultats/{sid} », sinon « comparaison » serait lu comme un numéro.
 @app.get("/resultats/comparaison", response_model=Comparaison)
-def comparer(ids: str = Query(description="2 à 4 numéros ; le premier sert de référence"),
+def comparer(ids: str = Query(description="1 à 4 numéros ; le premier sert de référence"),
              courbes: str = Query("w,o2,no2,tss", description="noms séparés par des virgules"),
              journalier: bool = Query(True, description="moyenne par jour ; false : tous les "
                                                         "points, pour voir les minima"),
              u: dict[str, Any] = Depends(compte)) -> dict[str, Any]:
-    """Compare 2 à 4 résultats : mêmes chiffres que la page « Résultats enregistrés »."""
+    """Ouvre un résultat ou en compare 2 à 4 : mêmes chiffres que la page « Résultats
+    enregistrés »."""
     try:
         sids = list(dict.fromkeys(int(x) for x in _liste(ids)))
     except ValueError as e:
         raise HTTPException(422, "ids : numéros séparés par des virgules") from e
-    if not 2 <= len(sids) <= MAX_COMPARES:
-        raise HTTPException(422, f"choisissez de 2 à {MAX_COMPARES} résultats différents")
+    if not 1 <= len(sids) <= MAX_COMPARES:
+        raise HTTPException(422, f"choisissez de 1 à {MAX_COMPARES} résultats")
     voulues = _liste(courbes)
     inconnues = [c for c in voulues if c not in cmp.COURBES]
     if inconnues:
