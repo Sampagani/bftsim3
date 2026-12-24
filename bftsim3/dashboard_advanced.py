@@ -5717,8 +5717,11 @@ def _suivi_page() -> None:
             if m["reponse"]:
                 st.info(f"**Réponse de l'éleveur** ({(m['repondu_le'] or '')[:16].replace('T', ' ')}"
                         f") : {m['reponse']}", icon=":material/reply:")
-    if e["messages"]["reponses"]:
+    if e["messages"]["reponses"] and st.button(        # le badge reste tant qu'on ne clique pas
+            "Marquer les réponses comme lues", icon=":material/mark_chat_read:",
+            key=f"suivi_lu::{sel}"):
         suivi.reponses_vues(sel)
+        st.rerun()
 
 
 def _calage_des_fermes(email: str, liste: list[dict[str, Any]]) -> None:
