@@ -34,7 +34,7 @@ import pandas as pd
 import streamlit as st
 import yaml
 
-from bftsim3.advisor import FarmCheckInput, audit_farm_observations
+from bftsim3.advisor import FarmCheckInput, PilotConfig, audit_farm_observations
 from bftsim3 import catalogue as cat
 from bftsim3 import comparaison as cmp
 from bftsim3 import admin, aliments, calage, comptes, etudes, ferme, fiches, jobs, journal_eco, libelles
@@ -1913,12 +1913,20 @@ def _water(d: dict[str, Any]) -> None:
                bands=((6.5, 9.0, "fenêtre nitrification"),), height=300)
     zone = st.container()     # un graphique par ligne, pleine largeur
     with zone:
+        # Repère d'alerte en mg CO2/L, ramené à l'unité de la courbe : × 12/44 (C dans CO2).
+        co2_alerte = PilotConfig.co2_free_alert_mg_l * 12.011 / 44.009
         _chart(frame, [("CO₂ libre (g C/m³)", "co2"), ("CO₂ saturé (g C/m³)", "co2sat")],
-               "CO₂ dissous", ylabel="g C/m³", height=300)
+               "CO₂ dissous", ylabel="g C/m³",
+               thresholds=((co2_alerte, f"alerte {PilotConfig.co2_free_alert_mg_l:.0f} mg CO₂/L"
+                                        f" ≈ {co2_alerte:.1f} g C/m³".replace(".", ",")),),
+               height=300, alt="CO₂ libre et saturé, avec le repère d'alerte")
     with zone:
+        po4_bas = PilotConfig.po4_min_alert          # mg P/L = g P/m³
         _chart(frame, [("Phosphate (g P/m³)", "po4"), ("Chlorures (g Cl/m³)", "cl")],
                "Phosphate et chlorures", ylabel="g P/m³",
-               axis2=["Chlorures (g Cl/m³)"], ylabel2="g Cl/m³", height=300)
+               axis2=["Chlorures (g Cl/m³)"], ylabel2="g Cl/m³",
+               thresholds=((po4_bas, f"minimum {po4_bas:g} mg P/L".replace(".", ",")),),
+               height=300, alt="Phosphate et chlorures, avec le minimum de phosphate")
     _chart(frame, [("Alcalinité titrée (mg CaCO3/L)", "alk_caco3")],
            "Alcalinité titrée (comparable à une mesure de terrain)", ylabel="mg CaCO3/L",
            thresholds=((80.0, "alerte 80"),), height=280,
