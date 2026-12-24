@@ -250,6 +250,7 @@ AUTRES_INVEST_DEFAUT: list[dict[str, Any]] = [
 def defaut() -> dict[str, Any]:
     """Réglages de départ (copie modifiable)."""
     return {
+        "reference": "defaut",         # ou le numéro d'un résultat enregistré (texte)
         "parametres": {k: v[1] for k, v in PARAMETRES.items()},
         "cycles": dict(CYCLES_DEFAUT),
         "mixes": copy.deepcopy(MIXES_DEFAUT),
@@ -267,7 +268,9 @@ def completer(r: Mapping[str, Any] | None) -> dict[str, Any]:
     """Réglages enregistrés, complétés par les valeurs de départ pour ce qui manque."""
     d = defaut()
     for k, v in (r or {}).items():
-        if k in ("parametres", "cycles", "indices") and isinstance(v, Mapping):
+        if k == "reference" and v:
+            d[k] = str(v)
+        elif k in ("parametres", "cycles", "indices") and isinstance(v, Mapping):
             d[k].update({kk: vv for kk, vv in v.items() if kk in d[k]})
         elif k in ("mixes", "sources", "feuille") and v:
             d[k] = copy.deepcopy(v)

@@ -177,6 +177,35 @@ def test_page_strategie_s_ouvre_et_recalcule(tmp_path, monkeypatch):
     assert not any(b.label == "Stratégie nationale" for b in at.button)
 
 
+def test_resultat_de_reference_choisi_en_haut_et_garde(tmp_path, monkeypatch):
+    """Les résultats enregistrés sont proposés, reconnaissables, et le choix est gardé."""
+    import pandas as pd
+    from streamlit.testing.v1 import AppTest
+
+    from bftsim3 import resultats
+    monkeypatch.setenv("BFTSIM_DB", str(tmp_path / "s.db"))
+    data = {"frame": pd.DataFrame({"t": [0.0, 1.0]}), "stats": {"w_mean_g": 507.0}, "inputs": {},
+            "eco": {}, "meta": {"duration_d": 180.0, "nan": 0}}
+    sid, _ = resultats.enregistrer(data, {}, {"yaml": ""}, nom="bassin A", par="x")
+
+    def page():
+        import streamlit as st
+
+        import bftsim3.dashboard_advanced as dash
+        st.session_state["_acces"] = ("chef@ferme.org", "admin")
+        dash._strategie_page()
+
+    at = AppTest.from_function(page, default_timeout=120)
+    at.run()
+    assert not at.exception, at.exception
+    choix = at.selectbox(key="sn_ref0")
+    assert choix.value == "defaut" and choix.options[0].startswith(f"n° {sid} · bassin A · 507 g")
+    choix.set_value(str(sid)).run()
+    assert not at.exception, at.exception
+    assert T.charger()[0]["reference"] == str(sid)
+    assert any("ne peut pas servir de référence" in w.value for w in at.warning)   # sans séries
+
+
 def test_probiotique_compte_avec_son_prix():
     from dataclasses import replace
     from bftsim3.economics import compute_economics, run_from_config

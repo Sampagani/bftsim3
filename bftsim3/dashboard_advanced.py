@@ -4790,6 +4790,14 @@ def _mesures_page() -> None:
                        "application/json", icon=":material/download:")
 
 
+def _nom_resultat(r: dict[str, Any]) -> str:
+    """Un résultat dans une liste : plusieurs peuvent porter le même nom, d'où le poids final et
+    la date."""
+    w = (r.get("indicateurs") or {}).get("w_final")
+    poids = f" · {w:.0f} g" if isinstance(w, (int, float)) and math.isfinite(w) else ""
+    return f"n° {r['id']} · {r['nom']}{poids} · {r['cree_le'][:16].replace('T', ' ')}"
+
+
 def _systemes_page() -> None:
     """Biofloc calculé à côté du RAS et de l'étang, aérés ou non (calcul simplifié)."""
     email, droits = _acces()
@@ -4807,7 +4815,7 @@ def _systemes_page() -> None:
                 icon=":material/info:")
         return
     ids = [int(r["id"]) for r in liste]
-    noms = {int(r["id"]): f"n° {r['id']} · {r['nom']}" for r in liste}
+    noms = {int(r["id"]): _nom_resultat(r) for r in liste}
     voulu = st.session_state.get("sys_sid")
     sid = st.selectbox("Scénario biofloc de référence", ids, format_func=noms.get,
                        index=ids.index(voulu) if voulu in ids else 0, key="sys_choix")
@@ -4996,6 +5004,14 @@ def _sn_reference(reg_ref: str) -> tuple[Any, str]:
     return strategie.REF_DEFAUT, "Scénario par défaut du simulateur (résultat choisi illisible)"
 
 
+def _sn_garder_reference(cle: str, email: str) -> None:
+    """Garde tout de suite le résultat choisi ; les autres cases en cours ne changent pas."""
+    base = {**st.session_state["sn_base"], "reference": st.session_state[cle]}
+    strategie.enregistrer(base, par=email)
+    st.session_state.update(sn_base=base, sn_quand=datetime.now().isoformat(), sn_par=email)
+    _journaliser(email, "stratégie nationale : résultat de référence", str(base["reference"]))
+
+
 def _strategie_page() -> None:
     """Stratégie nationale de pisciculture (Algérie) : calculs, chiffres et références modifiables."""
     email, droits = _acces()
@@ -5018,6 +5034,32 @@ def _strategie_page() -> None:
             'pour atteindre les objectifs. Tout se modifie dans l\'onglet « Modifier les données » '
             'et se recalcule aussitôt.</p>' + _SN_VAGUES + "</div>")
 
+    # ---- 0. Résultat biofloc de référence : en haut, car toute la page en dépend.
+    with st.container(border=True):
+        liste = [r for r in sims.lister() if r.get("indicateurs")]
+        noms = {**{str(r["id"]): _nom_resultat(r) for r in liste},
+                "defaut": "Scénario par défaut du simulateur"}
+        opts = list(noms)
+        ref_choix = str(base.get("reference", "defaut"))
+        ref_id = st.selectbox(
+            "Résultat biofloc utilisé dans toute la page", opts, format_func=lambda o: noms.get(o, o),
+            index=opts.index(ref_choix if ref_choix in opts else "defaut"), key=f"sn_ref{v}",
+            on_change=_sn_garder_reference, args=(f"sn_ref{v}", email),
+            help="Vos résultats enregistrés, du plus récent au plus ancien. Le choix est gardé.")
+        ref, ref_nom = _sn_reference(ref_id)
+        if ref_choix not in opts:
+            st.warning(f"Le résultat n° {ref_choix} a été supprimé : choisissez-en un autre.",
+                       icon=":material/warning:")
+        elif ref_id != "defaut" and ref is strategie.REF_DEFAUT:
+            st.warning("Ce résultat ne peut pas servir de référence (pas de croissance ou données "
+                       "manquantes) : la page utilise le scénario par défaut.",
+                       icon=":material/warning:")
+        st.caption("Le biofloc est pris tel que le simulateur l'a calculé (aliment, survie, poids "
+                   "final, électricité, eau, mélasse, bicarbonate) : la stratégie nationale le "
+                   "multiplie seulement par le nombre de fois nécessaire. Prenez un cycle complet. "
+                   "Les RAS et les étangs utilisent l'indice de conversion choisi dans « Modifier "
+                   "les données ».")
+
     t_bord, t_cout, t_strat, t_feuille, t_src, t_edit = st.tabs([
         ":material/space_dashboard: Tableau de bord", ":material/payments: Coûts détaillés",
         ":material/stacked_bar_chart: Comparer les stratégies",
@@ -5028,21 +5070,6 @@ def _strategie_page() -> None:
     with t_edit:
         st.caption("Modifiez les cases puis regardez les autres onglets : tout est recalculé. "
                    "« Enregistrer » garde les valeurs pour la prochaine ouverture.")
-        with st.container(border=True):
-            st.markdown("**Scénario biofloc de référence**")
-            liste = [r for r in sims.lister() if r.get("indicateurs")]
-            opts = ["defaut"] + [str(r["id"]) for r in liste]
-            noms = {"defaut": "Scénario par défaut du simulateur",
-                    **{str(r["id"]): f"n° {r['id']} · {r['nom']}" for r in liste}}
-            ref_choix = base.get("reference", "defaut")
-            ref_id = st.selectbox("Le biofloc et la durée du cycle viennent de ce résultat",
-                                  opts, format_func=lambda o: noms.get(o, o),
-                                  index=opts.index(ref_choix) if ref_choix in opts else 0, key=f"sn_ref{v}")
-            st.caption("Le biofloc est pris tel que le simulateur l'a calculé (aliment, survie, poids final, "
-                       "électricité, eau, mélasse, bicarbonate) : la stratégie nationale le multiplie seulement "
-                       "par le nombre de fois nécessaire. Les RAS et les étangs utilisent l'indice de conversion "
-                       "choisi plus bas.")
-
         with st.container(border=True):
             st.markdown("**Chiffres nationaux**")
             dfp = pd.DataFrame([{"cle": k, "Paramètre": lib, "Valeur": float(base["parametres"].get(k, val)),
@@ -5242,7 +5269,6 @@ def _strategie_page() -> None:
         return
 
     # ---- 2. Calculs
-    ref, ref_nom = _sn_reference(ref_id)
     p = reg["parametres"]
     u = strategie.par_kg(ref, reg["indices"])
     ajout_c = max(0.0, p["objectif_court_t"] - p["production_actuelle_t"])
