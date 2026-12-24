@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import zlib
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -108,6 +109,28 @@ def _norm(email: str) -> str:
     return email.strip().lower()
 
 
+# Empreinte du schéma, gardée dans ``PRAGMA user_version`` de la base : le schéma n'est rejoué
+# que si la base ne l'a pas encore (base neuve, schéma modifié, ancienne sauvegarde restaurée).
+_EMPREINTE_SCHEMA = zlib.crc32(_SCHEMA.encode()) & 0x7FFFFFFF
+
+# Colonnes ajoutées après la création de leur table (une ancienne base les reçoit ici).
+_COLONNES_AJOUTEES = (("prix_utilisateur", "monnaie", "TEXT NOT NULL DEFAULT ''"),)
+
+
+def _preparer(con: sqlite3.Connection) -> None:
+    # WAL : les lectures ne sont plus bloquées pendant une écriture (tableau de bord, API et
+    # travailleur des calculs partagent ce fichier). Réglage gardé dans le fichier lui-même.
+    con.execute("PRAGMA journal_mode=WAL")
+    if con.execute("PRAGMA user_version").fetchone()[0] == _EMPREINTE_SCHEMA:
+        return
+    con.executescript(_SCHEMA)
+    for table, colonne, decl in _COLONNES_AJOUTEES:
+        if colonne not in {r[1] for r in con.execute(f"PRAGMA table_info({table})")}:
+            con.execute(f"ALTER TABLE {table} ADD COLUMN {colonne} {decl}")
+    con.execute(f"PRAGMA user_version = {_EMPREINTE_SCHEMA}")
+    con.commit()
+
+
 @contextmanager
 def connexion(path: Path | None = None) -> Iterator[sqlite3.Connection]:
     p = path or chemin_db()
@@ -115,7 +138,7 @@ def connexion(path: Path | None = None) -> Iterator[sqlite3.Connection]:
     con = sqlite3.connect(p, timeout=30.0)  # plusieurs processus (calculs en arrière-plan)
     con.row_factory = sqlite3.Row
     try:
-        con.executescript(_SCHEMA)
+        _preparer(con)
         yield con
         con.commit()
     finally:
