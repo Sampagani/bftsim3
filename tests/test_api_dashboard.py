@@ -129,7 +129,9 @@ def test_formulaire_web_comme_la_barre_laterale():
         if (isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Subscript)
                 and ast.unparse(n.targets[0].value) == "v"
                 and isinstance(n.targets[0].slice, ast.Constant)):
-            vus.setdefault(n.targets[0].slice.value, n.value)
+            cle = n.targets[0].slice.value
+            if cle not in vus or isinstance(n.value, ast.Call):     # le curseur, pas « = None »
+                vus[cle] = n.value
     assert set(vus) - prix == set(reglages_web.CHAMPS)
     for cle, c in reglages_web.CHAMPS.items():
         if c.genre in ("nombre", "entier"):
