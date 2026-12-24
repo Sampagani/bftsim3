@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import inspect
 import json
 import math
 import os
@@ -324,6 +325,11 @@ def _signature_code() -> str:
         if f.name not in ("dashboard_advanced.py", "api.py", "app.py"):
             h.update(f.name.encode())
             h.update(f.read_bytes())
+    # Ce fichier n'entre pas en entier (modifier une page ne doit pas vider le cache), mais
+    # _simulate et ses aides calculent les séries dérivées (MES, boue, H2S, alcalinité…) :
+    # leur code fait partie du modèle servi depuis le cache.
+    for fn in (_simulate, _apply, _base_config, _plain, _clamp):
+        h.update(inspect.getsource(fn).encode())
     return h.hexdigest()[:16]
 
 
