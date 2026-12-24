@@ -13,7 +13,14 @@ aucun test lancés sans l'accord de l'utilisateur.** Aucun chiffre du modèle ne
 | 4 | Nettoyage : message mort `modified`, imports en double, liste de l'onglet Import | D, 3D | Faible | fait, à tester |
 | 5 | `GUIDE.md` : fonctions manquantes, seuil de colmatage, unité du CO₂ | 4 | Faible | fait |
 | 6 | Cloisonnement : l'administrateur voit tout ; chercheur et opérateur, leurs fermes et leur travail | 3C | Haute (plusieurs fermes sur un serveur) | fait, à tester |
-| — | Réponses lues à l'ouverture (E), `return` de l'onglet Import (F), `left = right` (3B) | E, F, 3B | Très faible | laissés tels quels (voir plus bas) |
+| R1 | Expérience jumelle bloquée pour un compte sans ferme | 2e revue B | Moyenne | fait, à tester |
+| R2 | Stratégie nationale (admin) : une case vide n'écrit plus « nan » | 2e revue C | Faible | fait, à tester |
+| R3 | Comparer, Sensibilité, Optimisation, Calage : prix d'aliment du scénario, plus 1,15 en dur | 2e revue D | Faible | fait, à tester |
+| R4 | « Voir le résultat » d'un plan : ouvre Suivi des bassins sur le bon bassin | 2e revue E (`fer_voir`) | Faible | fait, à tester |
+| R5 | Réponses de l'éleveur : bouton « Marquer les réponses comme lues » | E | Très faible | fait, à tester |
+| R6 | Onglet Import dans sa propre fonction `_import_fichier` | F | Très faible | fait, à tester |
+| R7 | `left = right` et `c1 = c2` remplacés par un seul nom `zone` | 3B | Très faible | fait, à tester |
+| R8 | Repères CO₂ et PO₄ tracés sur les courbes Eau & azote | 2e revue, guide | Faible | fait, à tester |
 
 ## 1. Empreinte du cache (B)
 
@@ -90,16 +97,29 @@ chercheur ou un opérateur ne voit que son travail.**
 **À tester** : un chercheur et un opérateur de deux fermes différentes, un compte sans ferme,
 un import CSV qui vise un bassin d'une autre ferme.
 
-## Laissés tels quels
+## Deuxième revue (24/12/2026) : corrections R1 à R8
 
-- **E** : la réponse de l'éleveur reste affichée en entier ; seul le badge disparaît, comme un
-  e-mail ouvert.
-- **F** : l'onglet Import est le dernier bloc de la fonction, le `return` ne saute rien ;
-  `st.stop()` serait pire (il arrête toute la page).
-- **3B** : `left = right = st.container()` fonctionne ; à renommer lors d'un futur découpage du
-  fichier en modules.
+Vérifiée dans le code avant correction. Les remarques sur `GUIDE.md` (cloisonnement, fonctions
+manquantes) portaient sur une ancienne version : déjà corrigées par les points 5 et 6.
+
+- **R1.** Un chercheur sans ferme créait un bassin jumeau rangé nulle part, donc invisible pour
+  lui. Le bouton est grisé avec le même message que la Saisie terrain.
+- **R2.** `_texte()` lit les cases de texte des tableaux Sources, Feuille de route, Intrants et
+  Autres investissements : vide pour une case vide ou `NaN`. Une ligne vide est ignorée.
+- **R3.** `_params_compares` calcule le catalogue d'aliments scénario par scénario, avec le prix
+  du scénario (ou celui du compte), comme la page Simulation.
+- **R4.** Le bouton écrivait `fer_voir`, jamais lu. Il ouvre maintenant Suivi des bassins avec
+  le bassin du plan (`ferme.bassin_du_calcul`).
+- **R5.** Ouvrir un bassin ne marque plus les réponses comme lues : un bouton le fait.
+- **R6.** Le contenu de l'onglet Import est dans `_import_fichier` : ses `return` ne quittent que
+  cette fonction, un bloc ajouté après l'onglet ne sera plus sauté.
+- **R7.** Renommage seulement, rien ne change à l'écran.
+- **R8.** CO₂ : 20 mg CO₂/L × 12/44 ≈ 5,5 g C/m³. PO₄ : 0,05 mg P/L (= g P/m³). Les deux valeurs
+  viennent de `PilotConfig` (mêmes seuils que les alertes).
 
 ## Vérification (après accord)
 
 `python -m bftsim3.dashboard_advanced --selftest`, `pytest -q tests`, puis un passage dans le
-navigateur sur Simulation, Comparer et Saisie terrain.
+navigateur sur Simulation, Comparer et Saisie terrain ; pour R1 à R8 : Calage (jumeau, compte
+sans ferme), Stratégie nationale (ligne vide), Calculs → « Voir le résultat » d'un plan, Suivi des
+bassins (bouton « lues »), Saisie terrain → Import, courbes Eau & azote.

@@ -132,14 +132,16 @@ floc, boues, coûts et marge. Il sert à **tester une conduite avant de la faire
   croissance (pesées), nitrification (TAN, NO2, NO3), solides (MES). Lancer, puis lire
   l'onglet Résultats.
 - **Expérience jumelle** : un test de l'outil avec de fausses mesures, pour savoir si un
-  protocole de mesures suffit avant de le faire sur le terrain.
+  protocole de mesures suffit avant de le faire sur le terrain. Le bassin jumeau est rangé
+  dans votre ferme : un compte sans ferme ne peut pas lancer l'expérience.
 - **Fiche de calage** : elle fige les valeurs trouvées. Elle ne devient « validée » qu'après
   avoir bien prévu un autre cycle sans être recalée.
 
 ### Calculs (menu Recherche)
 
 - **À quoi ça sert** : suivre les calculs longs (calage, sensibilité, optimisation). Ils
-  tournent en arrière-plan : on peut fermer la page pendant le calcul.
+  tournent en arrière-plan : on peut fermer la page pendant le calcul. « Voir le résultat »
+  d'un plan ouvre Suivi des bassins sur le bassin de ce plan.
 
 ### Suivi des bassins (menu Fermes)
 
@@ -147,6 +149,8 @@ floc, boues, coûts et marge. Il sert à **tester une conduite avant de la faire
   l'administrateur). Rouge = une mesure
   récente dépasse un seuil d'alerte. Orange = saisie en retard, pesée ou aliment loin du
   plan.
+- **Réponses de l'éleveur** : le badge « réponse(s) à lire » reste affiché tant que vous
+  n'avez pas cliqué sur « Marquer les réponses comme lues » dans le détail du bassin.
 
 ### Catalogue (menu Documentation)
 
@@ -258,8 +262,8 @@ Les seuils d'alerte de l'application :
 | MES | pas au-dessus de 550 mg/L (colmatage des branchies vers 600, ligne de la courbe MES) | Purger |
 | Cône Imhoff | pas au-dessus de 50 mL/L | Purger |
 | Alcalinité | pas sous 80 mg CaCO3/L | Ajouter du bicarbonate |
-| Phosphate (PO4) | pas sous 0,05 mg P/L | Ajouter du phosphore |
-| CO2 | pas au-dessus de 20 mg CO2/L, soit environ 5,5 g C/m³ (unité de la courbe « CO₂ dissous ») | Renforcer l'aération ou le dégazage |
+| Phosphate (PO4) | pas sous 0,05 mg P/L (ligne de la courbe « Phosphate et chlorures ») | Ajouter du phosphore |
+| CO2 | pas au-dessus de 20 mg CO2/L, soit environ 5,5 g C/m³ (ligne de la courbe « CO₂ dissous », en g C/m³) | Renforcer l'aération ou le dégazage |
 
 **Au quotidien**
 
