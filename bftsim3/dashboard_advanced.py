@@ -3870,7 +3870,11 @@ def _calage_page() -> None:
         blocs, max_eval = _choix_blocs("jum")
         st.caption(_estimation(duree, blocs, max_eval, precision)
                    + ", plus une simulation pour fabriquer les mesures.")
-        peut = "saisie_terrain" in droits
+        sans_ferme = (_bassins_permis(email, droits) is not None
+                      and not ferme.fermes_utilisateur(email))
+        if sans_ferme:              # le bassin jumeau serait rangé nulle part, donc invisible
+            st.warning(_SANS_FERME, icon=":material/lock:")
+        peut = "saisie_terrain" in droits and not sans_ferme
         if st.button("Fabriquer les mesures et lancer le calage", type="primary",
                      icon=":material/science:", disabled=bool(hors) or not blocs or not peut,
                      key="jum_go"):
@@ -3880,8 +3884,7 @@ def _calage_page() -> None:
                 nom = f"{datetime.now():%m%d-%H%M%S}"
                 bassin = calage.enregistrer_jumeau(nom, jm, par=email)
                 if _bassins_permis(email, droits) is not None:      # rangé dans sa ferme
-                    _rattacher_nouveaux([bassin], next(iter(ferme.fermes_utilisateur(email)),
-                                                       None), email)
+                    _rattacher_nouveaux([bassin], ferme.fermes_utilisateur(email)[0], email)
                 don = calage.donnees_bassin(bassin)
             # Le calage part du scénario, pas des valeurs cachées.
             jid = jobs.soumettre(
