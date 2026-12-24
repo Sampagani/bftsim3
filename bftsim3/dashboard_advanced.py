@@ -3050,8 +3050,6 @@ def _params_compares(choix: list[str], variantes: list[dict[str, Any]],
     prix = _mes_prix(email) if email else {}
     monnaie = _ma_monnaie(email) if email else ""
     out = []
-    catalogue = ({a["nom"]: a for a in _mes_aliments(email, prix.get("fee_price", 1.15))}
-                 if email else {})
     demandes = [(n, n, None, None) for n in choix] + [
         (v["nom"], v["base"], v["cle"], v["valeur"]) for v in variantes]
     for nom, base_nom, cle, valeur in demandes:
@@ -3065,6 +3063,9 @@ def _params_compares(choix: list[str], variantes: list[dict[str, Any]],
         dv.update(prix)
         dv["monnaie"] = monnaie
         if email and not base.fish.feeds:     # même programme d'aliments que la Simulation
+            # Prix par défaut des aliments : celui du scénario, ou le vôtre (Mes prix), comme
+            # sur la page Simulation.
+            catalogue = {a["nom"]: a for a in _mes_aliments(email, dv["fee_price"])}
             dv["catalogue"] = catalogue
             dv["programme"] = _programme_initial(base, email, list(catalogue))
         out.append((nom, _build_params(dv, yaml_path, base)))
