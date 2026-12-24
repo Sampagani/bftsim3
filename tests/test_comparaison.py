@@ -84,8 +84,11 @@ def test_page_comparer(db):
     cliquer("Calculer ce qui manque (2)")
     assert len(at.dataframe) == 2                                 # indicateurs + écarts
     assert store.lire_journal()[0]["action"] == "comparaison"
-    assert len(sims.lister()) == 1             # le scénario est enregistré, pas la variante
-    assert any("calculé et enregistré" in c.value for c in at.caption)
+    assert not sims.lister()                   # comparer n'ajoute aucun résultat
+    assert any("calculé ici, non enregistré" in c.value for c in at.caption)
+    import bftsim3.dashboard_advanced as dash    # comme la page Simulation
+    (_, p), = dash._params_compares([dash.DEFAULT_SCENARIO], [], 10, "Rapide", "ch@x.org")
+    sims.enregistrer(*dash._simulate(p, p["yaml"]), p, nom="S", par="ch@x.org")
     cliquer("Comparer")                          # deuxième fois : seule la variante manque
     cliquer("Calculer ce qui manque (1)")
     assert len(sims.lister()) == 1

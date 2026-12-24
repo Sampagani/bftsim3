@@ -62,6 +62,8 @@ def test_enregistrer_relire_a_l_identique(db, deux_runs):
     autre, nouvelle = sims.enregistrer(data, cfgp, p, nom="autre", par="b@x.org")
     assert nouvelle and autre != sid                 # chacun garde la sienne (cloisonnement)
     assert sims.chercher(p, par="a@x.org") == sid
+    assert sims.chercher(p, par="inconnu@x.org") is None        # chacun les siens
+    assert sims.chercher(p, par="inconnu@x.org", tous=True) is not None
     d2, c2, fiche = sims.charger(sid)
     _egal(data, d2)
     _egal(cfgp, c2)

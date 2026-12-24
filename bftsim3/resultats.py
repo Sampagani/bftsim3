@@ -152,12 +152,24 @@ def cle(params: Mapping[str, Any], empreinte: str, par: str = "") -> str:
     return hashlib.sha256(txt.encode("utf-8")).hexdigest()[:24]
 
 
-def chercher(params: Mapping[str, Any], path: Path | None = None, *, par: str = "") -> int | None:
+def chercher(params: Mapping[str, Any], path: Path | None = None, *, par: str = "",
+             tous: bool = False) -> int | None:
+    """Résultat de ces réglages exacts, pour ``par`` ; ``tous`` : à défaut, le plus récent d'une
+    autre personne (même calcul fait sous un autre compte, par exemple depuis le site web)."""
     from bftsim3 import fiches
+    empreinte = fiches.empreinte_modele()
     with _Db(path) as con:
-        r = con.execute("SELECT id FROM simulations WHERE cle = ?",
-                        (cle(params, fiches.empreinte_modele(), par),)).fetchone()
-    return int(r["id"]) if r else None
+        def lire_id(auteurs: list[str]) -> int | None:
+            cles = [cle(params, empreinte, a) for a in auteurs]
+            r = con.execute(f"SELECT MAX(id) AS id FROM simulations WHERE cle IN "
+                            f"({', '.join('?' * len(cles))})", cles).fetchone()
+            return None if r["id"] is None else int(r["id"])
+        sid = lire_id([par])
+        if sid is None and tous:
+            autres = [r["cree_par"] for r in
+                      con.execute("SELECT DISTINCT cree_par FROM simulations").fetchall()]
+            sid = lire_id(autres) if autres else None
+    return sid
 
 
 def enregistrer(data: Mapping[str, Any], cfgp: Mapping[str, Any], params: Mapping[str, Any], *,
