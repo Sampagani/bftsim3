@@ -1676,8 +1676,8 @@ def _kpis(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
 
 def _overview(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
     frame = d["frame"]
-    left = right = st.container()   # un graphique par ligne, pleine largeur
-    with left:
+    zone = st.container()     # un graphique par ligne, pleine largeur
+    with zone:
         if d["w"] is not None:
             _chart(frame, [("Poids moyen (g)", "w")], "Croissance et biomasse",
                    ylabel="g / poisson", height=320,
@@ -1685,7 +1685,7 @@ def _overview(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
         else:
             _chart(frame, [("TSS (g MS/m³)", "tss")], "Solides en suspension",
                    ylabel="g MS/m³", height=320)
-    with right:
+    with zone:
         diag = d["diag"]
         pilot_on = bool((cfgp.get("pilot") or {}).get("enabled", False))
         if diag and diag["shares"] and pilot_on:
@@ -1700,13 +1700,13 @@ def _overview(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
             with _panel("Limite dominante"):
                 st.caption("Pilote adaptatif désactivé : diagnostic de limitation non affiché.")
 
-    left = right = st.container()   # un graphique par ligne, pleine largeur
-    with left:
+    zone = st.container()     # un graphique par ligne, pleine largeur
+    with zone:
         if d["feed_kg"] is not None:
             _chart(frame, [("Ingéré cumulé (kg)", "feed")], "Aliment distribué",
                    ylabel="kg cumulés", height=300,
                    alt="Aliment ingéré cumulé sur le cycle")
-    with right:
+    with zone:
         if d["fcr"] is not None:
             cible = float((cfgp.get("pilot") or {}).get("fcr_target_max", 1.30))
             _chart(frame, [("FCR cumulé (kg/kg)", "fcr")], "Évolution du FCR",
@@ -1801,31 +1801,31 @@ def _production(d: dict[str, Any]) -> None:
     if d["w"] is None:
         st.caption("Run sans poisson : pas de série de production.")
         return
-    left = right = st.container()   # un graphique par ligne, pleine largeur
-    with left:
+    zone = st.container()     # un graphique par ligne, pleine largeur
+    with zone:
         _chart(frame, [("Poids moyen (g)", "w")], "Poids moyen par poisson",
                ylabel="g", height=300)
-    with right:
+    with zone:
         _chart(frame, [("Effectif", "n"), ("Densité (kg/m³)", "density")],
                "Effectif et densité", ylabel="poissons / kg/m³",
                axis2=["Densité (kg/m³)"], ylabel2="kg/m³", height=300)
-    left = right = st.container()   # un graphique par ligne, pleine largeur
-    with left:
+    zone = st.container()     # un graphique par ligne, pleine largeur
+    with zone:
         _chart(frame, [("Ingéré (kg/j)", "feed_rate")], "Ingéré journalier",
                ylabel="kg/j", area=True, height=300, fmt="%,.3f")
-    with right:
+    with zone:
         _chart(frame, [("FCR cumulé", "fcr")], "FCR cumulé", ylabel="kg/kg",
                thresholds=((s.get("fcr_eaten", float("nan")), "FCR final"),),
                height=300)
 
-    left = right = st.container()   # un graphique par ligne, pleine largeur
-    with left:
+    zone = st.container()     # un graphique par ligne, pleine largeur
+    with zone:
         cp = pd.DataFrame({"Origine": ["Plateau (besoin)", "CP servi (cycle)"],
                            "CP (%)": [s.get("cp_plateau_pct", np.nan),
                                       s.get("cp_feed_mean_pct", np.nan)]})
         _bar_chart(cp, "Origine", "CP (%)", "Protéines : besoin vs servi",
                    height=300, alt="Besoin protéique du plateau comparé au CP servi")
-    with right:
+    with zone:
         rows = {"Poids final (g)": s.get("w_mean_g"), "Biomasse (kg)": s.get("biomass_kg"),
                 "Ingéré nominal (kg)": s.get("feed_nominal_kg"),
                 "Ingéré réel (kg)": s.get("feed_kg"),
@@ -1853,8 +1853,8 @@ def _oxygen(d: dict[str, Any]) -> None:
            windows=[(o[0], o[1], "panne") for o in d["outages"]],
            alt="Oxygène dissous et taux de saturation, seuils d'hypoxie et d'anoxie")
     g = d["gas"]
-    left = right = st.container()   # un graphique par ligne, pleine largeur
-    with left:
+    zone = st.container()     # un graphique par ligne, pleine largeur
+    with zone:
         if g:
             with _panel("Flux d'oxygène"):
                 flux = pd.DataFrame({"t": d["t"],
@@ -1869,7 +1869,7 @@ def _oxygen(d: dict[str, Any]) -> None:
         else:
             with _panel("Flux d'oxygène"):
                 st.caption("Flux gazeux indisponibles.")
-    with right:
+    with zone:
         if g:
             with _panel("Carbone inorganique dissous"):
                 dic = pd.DataFrame({"t": d["t"], "Produit": g.get("dic_prod"),
@@ -1902,20 +1902,20 @@ def _water(d: dict[str, Any]) -> None:
            "Azote ammoniacal et nitrite", ylabel="mg N/L (échelle log)", log=True,
            thresholds=((0.08, "alerte 0,08"), (0.15, "mortalité 0,15")), height=340,
            alt="TAN, nitrite et ammoniac libre en échelle logarithmique, seuils de toxicité")
-    left = right = st.container()   # un graphique par ligne, pleine largeur
-    with left:
+    zone = st.container()     # un graphique par ligne, pleine largeur
+    with zone:
         _chart(frame, [("NO₃ (g N/m³)", "no3"), ("N total (g N/m³)", "tn")],
                "Nitrate et azote total", ylabel="g N/m³",
                axis2=["N total (g N/m³)"], ylabel2="g N/m³", height=300)
-    with right:
+    with zone:
         _chart(frame, [("pH", "ph"), ("Température (°C)", "temp")], "pH et température",
                ylabel="pH", axis2=["Température (°C)"], ylabel2="°C",
                bands=((6.5, 9.0, "fenêtre nitrification"),), height=300)
-    left = right = st.container()   # un graphique par ligne, pleine largeur
-    with left:
+    zone = st.container()     # un graphique par ligne, pleine largeur
+    with zone:
         _chart(frame, [("CO₂ libre (g C/m³)", "co2"), ("CO₂ saturé (g C/m³)", "co2sat")],
                "CO₂ dissous", ylabel="g C/m³", height=300)
-    with right:
+    with zone:
         _chart(frame, [("Phosphate (g P/m³)", "po4"), ("Chlorures (g Cl/m³)", "cl")],
                "Phosphate et chlorures", ylabel="g P/m³",
                axis2=["Chlorures (g Cl/m³)"], ylabel2="g Cl/m³", height=300)
@@ -1938,20 +1938,20 @@ def _floc(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
            "Composition particulaire (COD)", ylabel="g COD/m³", stack=True,
            area=True, height=320,
            alt="Composition du floc : hétérotrophes, substrat, algues, EPS et inertes")
-    left = right = st.container()   # un graphique par ligne, pleine largeur
-    with left:
+    zone = st.container()     # un graphique par ligne, pleine largeur
+    with zone:
         _chart(frame, [("Minéraux (g/m³)", "xmin")], "Fraction minérale",
                ylabel="g/m³", height=280)
-    with right:
+    with zone:
         _chart(frame, [("H₂S total (g S/m³)", "h2s"), ("H₂S libre (mg S/L)", "h2s_free"),
                        ("Sulfate (g S/m³)", "so4")],
                "Soufre et H₂S libre", ylabel="g S/m³",
                axis2=["Sulfate (g S/m³)"], ylabel2="g S/m³", height=280)
-    left = right = st.container()   # un graphique par ligne, pleine largeur
-    with left:
+    zone = st.container()     # un graphique par ligne, pleine largeur
+    with zone:
         _chart(frame, [("Sédiment organique", "xsed"), ("Sédiment minéral", "xsedmin")],
                "Sédiment du fond (concentrations)", ylabel="g/m³", height=280)
-    with right:
+    with zone:
         cible_ms = cfgp.get("sludge_target_ms_gMS_m2")
         _chart(frame, [("Charge totale fond (g MS/m²)", "xsed_ms_m2")],
                "Charge sédimentaire surfacique", ylabel="g MS/m²",
@@ -2041,12 +2041,12 @@ def _actions(d: dict[str, Any]) -> None:
     if pil and len(pil.get("feed_frac", [])) == len(d["t"]):
         dfp = pd.DataFrame({"t": d["t"], "ration": pil["feed_frac"], "o2": pil["do_cible"],
                             "carbone": 100.0 * pil["carbon_scale"]})
-        left = right = st.container()   # un graphique par ligne, pleine largeur
-        with left:
+        zone = st.container()     # un graphique par ligne, pleine largeur
+        with zone:
             _chart(dfp, [("Ration appliquée (part de la table)", "ration")],
                    "Décision du pilote : ration", ylabel="part de la table", height=280,
                    alt="Ration appliquée par le pilote au cours du cycle")
-        with right:
+        with zone:
             _chart(dfp, [("O₂ visé (mg/L)", "o2"), ("Carbone autorisé (%)", "carbone")],
                    "Décisions du pilote : O₂ visé et carbone", ylabel="mg/L",
                    axis2=["Carbone autorisé (%)"], ylabel2="%", height=280,
@@ -2111,20 +2111,20 @@ def _sans_pilote(d: dict[str, Any], params: dict[str, Any]) -> None:
 
 def _audit(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
     s = d["stats"]
-    left = right = st.container()   # un graphique par ligne, pleine largeur
-    with left:
+    zone = st.container()     # un graphique par ligne, pleine largeur
+    with zone:
         energy = pd.DataFrame({"Énergie": ["GE", "DE calculée", "DE utilisée", "NE"],
                                "MJ/kg": [s.get("ge_mj_kg"), s.get("de_calc_mj_kg"),
                                          s.get("de_mj_kg"), s.get("ne_mj_kg")]})
         _bar_chart(energy, "Énergie", "MJ/kg", "Énergie de l'aliment", height=280,
                    alt="Énergie brute, digestible et nette de l'aliment")
-    with right:
+    with zone:
         dpde = pd.DataFrame({"Indicateur": ["DP/DE"], "g/MJ": [s.get("dp_de_g_mj")]})
         _bar_chart(dpde, "Indicateur", "g/MJ", "Protéines digestibles par MJ",
                    caption="Repères 17 et 22 g/MJ", height=280,
                    alt="Protéines digestibles par mégajoule d'énergie digestible")
-    left = right = st.container()   # un graphique par ligne, pleine largeur
-    with left:
+    zone = st.container()     # un graphique par ligne, pleine largeur
+    with zone:
         ne_on = bool(s.get("ne_on"))
         maint_val = s.get("maint_real_kj_kg08_d")
         if maint_val is None:
@@ -2134,7 +2134,7 @@ def _audit(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
         _bar_chart(maint, "Indicateur", "kJ/kg⁰·⁸/j", "Entretien énergétique",
                    caption="Repères NE 25 et 60" if ne_on else "Repères DE 45 et 83",
                    height=260)
-    with right:
+    with zone:
         gain = pd.DataFrame({"Origine": ["ed_inc", "gain attendu"],
                              "kJ/g": [s.get("ed_inc_kj_g"), s.get("ed_gain_expected_kj_g")]})
         _bar_chart(gain, "Origine", "kJ/g", "Énergie du gain", height=260)
@@ -2150,14 +2150,14 @@ def _audit(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
         with col:
             _metric(label, value, help=tip)
 
-    left = right = st.container()   # un graphique par ligne, pleine largeur
-    with left:
+    zone = st.container()     # un graphique par ligne, pleine largeur
+    with zone:
         drift = pd.DataFrame({"Élément": list(d["drift"]),
                               "Drift": [max(float(v), 1e-18) for v in d["drift"].values()]})
         _bar_chart(drift, "Élément", "Drift", "Bilan élémentaire (drift)",
                    caption="Comptabilité interne, pas une preuve physique. ≤ 1e-11 attendu.",
                    log=True, height=280, fmt="scientific")
-    with right:
+    with zone:
         if d["actions"]:
             counts = (libelles.actions_fr(d["actions"]).groupby("action").size()
                       .reset_index(name="nombre").rename(columns={"action": "Action"}))
@@ -2237,13 +2237,13 @@ def _probiotic_panel(d: dict[str, Any]) -> None:
                        "épargnés » vaut 0, le NH₃ n'a jamais atteint le seuil de mortalité : c'est "
                        "attendu dans un bassin bien conduit.")
             return
-        left = right = st.container()   # un graphique par ligne, pleine largeur
-        with left:
+        zone = st.container()     # un graphique par ligne, pleine largeur
+        with zone:
             st.echarts_chart(_line(d["frame"], [("Probiotique (UFC/mL)", "probiotic")],
                                    ylabel="UFC/mL (échelle log)", log=True, zoom=False,
                                    fmt="%.2e"),
                              height=240, alt="Niveau de probiotique dans l'eau au cours du cycle")
-        with right:
+        with zone:
             c1, c2 = st.columns(2)
             with c1:
                 _metric("Doses", f"{len(doses)}",
@@ -5670,10 +5670,9 @@ def _suivi_page() -> None:
     b = ferme.bassin_de_ferme(sel, None)
     st.subheader(f"{e['ferme']} · {e['nom']} — jour {e['j']} / {e['duree']}", anchor=False)
     comp = ferme.comparaison(b)
-    c1 = c2 = st.container()             # un graphique par ligne, pleine largeur
-    for col, (cle, titre) in zip((c1, c2), (("poids_moyen", "Poids moyen (g)"),
-                                            ("o2", "Oxygène (mg/L)"))):
-        with col:
+    zone = st.container()                # un graphique par ligne, pleine largeur
+    for cle, titre in (("poids_moyen", "Poids moyen (g)"), ("o2", "Oxygène (mg/L)")):
+        with zone:
             with _panel(titre):
                 st.echarts_chart(_spec_prevu_mesure((comp["prevu"] or {}).get(cle),
                                                     comp["reel"].get(cle, []), titre),
