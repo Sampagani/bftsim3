@@ -192,6 +192,17 @@ def _memes_reglages(dash, aliments):
         page_simulation = dash._build_params(dv, yaml_path, base)
         [(_, compare)] = dash._params_compares([nom], [], None, None, email)
         assert compare == page_simulation
+        # Enregistré depuis la page Simulation, le scénario garde son programme d'aliments : la
+        # comparaison doit le reprendre, pas calculer avec l'aliment du modèle.
+        assert page_simulation["aliments"]["programme"]
+        copie = dash.save_scenario(f"{nom} copie", page_simulation)
+        try:
+            [(_, compare)] = dash._params_compares([copie.stem], [], None, None, email)
+            assert compare == page_simulation
+            [(_, sans_compte)] = dash._params_compares([copie.stem], [], None, None)
+            assert sans_compte["aliments"]["programme"] == page_simulation["aliments"]["programme"]
+        finally:
+            copie.unlink()
 
 
 def test_entrees_modifiees_aliments_lisibles():

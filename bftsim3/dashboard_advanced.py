@@ -874,6 +874,16 @@ def _mes_aliments(email: str, prix_defaut: float) -> list[dict[str, Any]]:
     return gardes or aliments.exemples(prix_defaut)
 
 
+def _catalogue_aliments(base: ScenarioConfig, email: str | None,
+                        prix_defaut: float) -> dict[str, dict[str, Any]]:
+    """Aliments utilisables avec un scénario : ceux du compte, puis ceux que le scénario garde
+    et que le compte n'a pas."""
+    miens = _mes_aliments(email, prix_defaut) if email else []
+    noms = {a["nom"] for a in miens}
+    return {a["nom"]: a for a in
+            miens + [a for a in aliments.depuis_moteur(base.fish.feeds)[1] if a["nom"] not in noms]}
+
+
 def _aliments_vers_tableau(liste: list[dict[str, Any]]) -> pd.DataFrame:
     lignes = []
     for a in liste:
@@ -1156,10 +1166,7 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
             dv.update(essai["prix"])
             dv["monnaie"] = essai["monnaie"]
             dv["_garder_prix"] = False
-        mes_aliments = _mes_aliments(email, dv["fee_price"])
-        du_scenario = [a for a in aliments.depuis_moteur(base.fish.feeds)[1]
-                       if a["nom"] not in {m["nom"] for m in mes_aliments}]
-        catalogue = {a["nom"]: a for a in mes_aliments + du_scenario}
+        catalogue = _catalogue_aliments(base, email, dv["fee_price"])
         dv["catalogue"] = catalogue
         cle_prog = f"programme::{choice}"
         prog_session = st.session_state.get(cle_prog)
@@ -3082,12 +3089,11 @@ def _params_compares(choix: list[str], variantes: list[dict[str, Any]],
             dv["precision"] = precision
         dv.update(prix)
         dv["monnaie"] = monnaie
-        if email and not base.fish.feeds:     # même programme d'aliments que la Simulation
-            # Prix par défaut des aliments : celui du scénario, ou le vôtre (Mes prix), comme
-            # sur la page Simulation.
-            catalogue = {a["nom"]: a for a in _mes_aliments(email, dv["fee_price"])}
-            dv["catalogue"] = catalogue
-            dv["programme"] = _programme_initial(base, email, list(catalogue))
+        if email or base.fish.feeds:
+            # Même programme d'aliments que la page Simulation : celui du scénario s'il en garde
+            # un (sinon il serait calculé avec l'aliment du modèle), ou le dernier du compte.
+            dv["catalogue"] = _catalogue_aliments(base, email, dv["fee_price"])
+            dv["programme"] = _programme_initial(base, email or "", list(dv["catalogue"]))
         out.append((nom, _build_params(dv, yaml_path, base)))
     return out
 

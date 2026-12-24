@@ -373,10 +373,7 @@ def _valeurs(nom: str, email: str, prix: Mapping[str, float] | None = None,
     v.update(_verifier_prix(prix or {}, monnaie or ""))
     if monnaie is not None:
         v["monnaie"] = monnaie
-    miens = d._mes_aliments(email, v["fee_price"])
-    noms = {a["nom"] for a in miens}
-    du_scenario = [a for a in d.aliments.depuis_moteur(base.fish.feeds)[1] if a["nom"] not in noms]
-    v["catalogue"] = {a["nom"]: a for a in miens + du_scenario}
+    v["catalogue"] = d._catalogue_aliments(base, email, v["fee_price"])
     v["programme"] = (d._programme_initial(base, email, list(v["catalogue"]))
                       if programme is None else programme)
     return v, avant, yaml_path, base
