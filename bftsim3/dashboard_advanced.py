@@ -427,6 +427,7 @@ COULEURS = ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#
             "#ec4647")
 # Au-delà de ce nombre de barres, plus de chiffres au-dessus : la couleur suit la quantité.
 BARRES_MAX_ETIQUETTES = 15
+NOMS_TOUS_ECRITS_MAX = 6       # barres verticales : au-delà, ECharts choisit les noms affichés
 # Échelle de chaleur (faible → élevé), lisible sur fond clair et sombre.
 CHALEUR = ("#2c7bb6", "#00a6ca", "#00ccbc", "#90eb9d", "#ffff8c", "#f9d057", "#f29e2e",
            "#e76818", "#d7191c")
@@ -525,6 +526,11 @@ def _bars(df: pd.DataFrame, cat: str, val: str, *, horizontal: bool = False,
           log: bool = False, fmt: str = "%,.2f") -> dict[str, Any]:
     category = {"type": "category", "data": df[cat].tolist(), "inverse": True,
                 "axisLabel": {"width": 190, "overflow": "truncate"}}
+    if not horizontal and 0 < len(df) <= NOMS_TOUS_ECRITS_MAX:
+        # Un nom sous chaque barre, sur plusieurs lignes : sinon ECharts cache ceux qui se
+        # toucheraient. 300 px partagés : assez étroit pour un téléphone.
+        category["axisLabel"] = {"interval": 0, "fontSize": 11, "width": 300 // len(df),
+                                 "overflow": "break"}
     # Les barres partent de 0 : sinon leurs longueurs exagèrent les écarts.
     value = {"type": "log" if log else "value", "scale": False}
     axis = {"xAxis": value, "yAxis": category} if horizontal else \
@@ -6091,6 +6097,7 @@ def _selftest() -> int:
     assert spec["dataset"]["source"] is frame
     bars = _bars(pd.DataFrame({"a": ["x", "y"], "b": [1.0, 2.0]}), "a", "b")
     assert bars["series"][0]["type"] == "bar"
+    assert bars["xAxis"]["axisLabel"]["interval"] == 0       # tous les noms écrits
     assert _spark(np.arange(400, dtype=float)) is not None
 
     import tempfile
