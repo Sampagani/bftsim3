@@ -198,6 +198,12 @@ def _ligne(r: Any) -> dict[str, Any]:
     return d
 
 
+def _fiche(r: Any) -> dict[str, Any]:
+    d = _ligne(r)
+    d["params"] = json.loads(d["params"])
+    return d
+
+
 def lister(*, par: str | None = None, path: Path | None = None) -> list[dict[str, Any]]:
     """Résultats enregistrés, du plus récent au plus ancien (``par`` : ceux d'une personne)."""
     q = f"SELECT {_COLS} FROM simulations"
@@ -216,20 +222,21 @@ def lire(sid: int, path: Path | None = None) -> dict[str, Any] | None:
                         (sid,)).fetchone()
     if r is None:
         return None
-    d = _ligne(r)
-    d["params"] = json.loads(d["params"])
-    return d
+    return _fiche(r)
 
 
 def charger(sid: int, path: Path | None = None
             ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]] | None:
     """(data, cfgp, fiche) tels que la page Simulation les affiche."""
     with _Db(path) as con:
-        r = con.execute("SELECT tableaux, reste FROM simulations WHERE id = ?", (sid,)).fetchone()
+        # Une seule lecture : le résultat peut être supprimé entre deux requêtes.
+        r = con.execute(f"SELECT {_COLS}, params, tableaux, reste FROM simulations WHERE id = ?",
+                        (sid,)).fetchone()
     if r is None:
         return None
-    data, cfgp = _deserialiser(r["tableaux"], r["reste"])
-    return data, cfgp, lire(sid, path) or {}
+    fiche = dict(r)
+    data, cfgp = _deserialiser(fiche.pop("tableaux"), fiche.pop("reste"))
+    return data, cfgp, _fiche(fiche)
 
 
 def renommer(sid: int, nom: str, note: str | None = None, path: Path | None = None) -> bool:

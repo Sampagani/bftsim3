@@ -69,6 +69,14 @@ def test_enregistrer_relire_a_l_identique(db, deux_runs):
     assert fiche["params"]["top"]["n_fish"] == 3000.0
 
 
+def test_charger_lit_tout_en_une_fois(db, deux_runs, monkeypatch):
+    p, data, cfgp = deux_runs[0]
+    sid, _ = sims.enregistrer(data, cfgp, p, nom="S", par="a@x.org")
+    attendu = sims.lire(sid)
+    monkeypatch.setattr(sims, "lire", lambda *a, **k: None)      # supprimé entre-temps
+    assert sims.charger(sid)[2] == attendu
+
+
 def test_lister_renommer_supprimer(db, deux_runs):
     ids = [sims.enregistrer(d, c, p, nom=f"S{i}", par=f"u{i}@x.org")[0]
            for i, (p, d, c) in enumerate(deux_runs)]
