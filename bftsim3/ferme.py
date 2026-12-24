@@ -38,7 +38,7 @@ from typing import Any, Callable, Mapping, Sequence
 import numpy as np
 
 from bftsim3 import terrain
-from bftsim3.store import connexion
+from bftsim3.store import aujourdhui, connexion
 
 Rapport = Callable[[float, str], None]
 
@@ -499,7 +499,7 @@ def schema_fiche(ferme_id: int | None = None) -> list[dict[str, Any]]:
             r["defaut"] = (round(float(v) / c.facteur, 6) if c.type in ("nombre", "entier")
                            else bool(v) if c.type == "booleen" else v)
         if c.type == "date" and r["defaut"] is None:
-            r["defaut"] = date.today().isoformat()
+            r["defaut"] = aujourdhui().isoformat()
         del r["dv"], r["facteur"]
         out.append(r)
     return out
@@ -703,7 +703,7 @@ def demandes_recalage(path: Path | None = None) -> list[dict[str, Any]]:
 
 def jour_du_cycle(b: Mapping[str, Any], aujourd_hui: date | None = None) -> int:
     debut = date.fromisoformat(b["fiche"]["mise_en_eau"])
-    return ((aujourd_hui or date.today()) - debut).days
+    return ((aujourd_hui or aujourdhui()) - debut).days
 
 
 # --------------------------------------------------------------------------- calendrier
@@ -1293,7 +1293,7 @@ def enregistrer_journee(b: Mapping[str, Any], j: int, valeurs: Mapping[str, Any]
         raise ValueError(f"jour {j} hors du cycle (0 à {duree})")
     debut = date.fromisoformat(b["fiche"]["mise_en_eau"])
     jour = debut + timedelta(days=j)
-    if jour > date.today() + timedelta(days=1):
+    if jour > aujourdhui() + timedelta(days=1):
         raise ValueError("impossible de saisir des mesures pour un jour futur")
     propres = {k: (None if v in (None, "") else float(v)) for k, v in valeurs.items()}
     n = terrain.enregistrer(b["bassin"], jour, propres, par=par, source="mobile",

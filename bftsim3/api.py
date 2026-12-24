@@ -23,7 +23,6 @@ from __future__ import annotations
 import os
 import time
 from contextlib import asynccontextmanager
-from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -332,7 +331,7 @@ def comparer(bassin: str, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
 @app.get("/api/journee", response_model=M.JourneeFerme, **_TEL_QUEL)
 def journee_ferme(a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
     """Journée du jour (jour du cycle de chacun) de tous les bassins de la ferme."""
-    return {"date": date.today().isoformat(),
+    return {"date": store.aujourdhui().isoformat(),
             "bassins": [{"bassin": b["bassin"], "nom": b["nom"],
                          "journee": _avec_messages(ferme.journee(b, ferme.jour_du_cycle(b)),
                                                    b["bassin"])}
@@ -377,7 +376,7 @@ def historique(bassin: str, type: str | None = None, jour: int | None = None,
 
 @app.get("/api/aujourdhui", response_model=M.DateServeur, **_TEL_QUEL)
 def date_serveur() -> dict[str, str]:
-    return {"date": date.today().isoformat()}
+    return {"date": store.aujourdhui().isoformat()}
 
 
 # --------------------------------------------------------------------------- recherche (étape 12)
@@ -401,7 +400,7 @@ def recherche_donnees(projet: str, request: Request) -> dict[str, Any]:
 def recherche_csv(projet: str, request: Request) -> Response:
     """X06 : les mêmes données en CSV (format long), à joindre au dictionnaire des variables."""
     d = recherche.donnees(_ouvrir(request, projet, "exporter", "les mesures, tâches et fiches (CSV)"), projet)
-    nom = f"bftsim-donnees-{date.today().isoformat()}.csv"
+    nom = f"bftsim-donnees-{store.aujourdhui().isoformat()}.csv"
     return Response(recherche.csv_donnees(d), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{nom}"'})
 

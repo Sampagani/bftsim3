@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from bftsim3 import ferme, terrain
-from bftsim3.store import connexion
+from bftsim3.store import aujourdhui, connexion
 
 JOURS_SANS_SAISIE = 2           # orange à partir de 2 jours sans aucune saisie
 ECART_POIDS = 0.15              # pesée à plus de ±15 % du plan
@@ -145,7 +145,7 @@ def _protocole(mesures: Mapping[int, set[str]], j_cur: int, duree: int) -> tuple
 def etat_bassin(b: Mapping[str, Any], aujourd_hui: date | None = None,
                 path: Path | None = None) -> dict[str, Any]:
     """Niveau et raisons d'un bassin (voir le docstring du module)."""
-    auj = aujourd_hui or date.today()
+    auj = aujourd_hui or aujourdhui()
     fiche = b["fiche"]
     debut = date.fromisoformat(fiche["mise_en_eau"])
     duree = int(fiche["duree_j"])

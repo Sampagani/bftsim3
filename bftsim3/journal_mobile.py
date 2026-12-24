@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from bftsim3 import ferme, suivi, terrain
-from bftsim3.store import connexion
+from bftsim3.store import aujourdhui, connexion
 
 TYPES = ("mesure", "tache", "bilan", "message")
 ETATS_TACHE = ("fait", "defait", "plus_tard", "annule")
@@ -82,7 +82,7 @@ def _date_du_jour(b: Mapping[str, Any], j: int) -> date:
     if not (0 <= j <= duree + JOURS_APRES_CYCLE):
         raise Refus(f"jour {j} hors du cycle (0 à {duree})")
     jour = date.fromisoformat(b["fiche"]["mise_en_eau"]) + timedelta(days=j)
-    if jour > date.today() + timedelta(days=1):
+    if jour > aujourdhui() + timedelta(days=1):
         raise Refus("jour futur : impossible d'enregistrer")
     return jour
 

@@ -221,6 +221,7 @@ cd /opt/bftsim3 && BFTSIM_DB=/var/lib/bftsim/bftsim.db BFTSIM_SCENARIOS=/var/lib
 | `BFTSIM_TRAVAILLEUR` | `1` | `0` : pas de travailleur dans le serveur web (il tourne alors à part : `python -m bftsim3.jobs travailleur`) |
 | `BFTSIM_VERSION` | commit git | version affichée dans Maintenance |
 | `BFTSIM_URL_MOBILE` | `http://localhost:8000` | adresse de l'app mobile, pour les liens d'invitation |
+| `BFTSIM_FUSEAU` | (vide : heure du serveur) | fuseau horaire des fermes, nom IANA (ex. `Africa/Algiers`) : date du jour, jour du cycle et saisies « dans le futur ». À régler si le serveur tourne en UTC (cas de Docker) |
 | `BFTSIM_CORS` | (vide) | origines autorisées à appeler l'API depuis un navigateur, séparées par des virgules (ex. `http://localhost:8081` pour tester l'app Expo en version web) ; inutile pour les téléphones |
 | `SUPABASE_URL` | (vide) | adresse du projet Supabase : active la connexion Google dans l'app mobile |
 | `SUPABASE_PUBLISHABLE_KEY` | (vide) | clé publique du projet, pour faire vérifier les jetons Google par Supabase |

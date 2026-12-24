@@ -21,9 +21,10 @@ import sqlite3
 import zlib
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 ROLES = ("operateur", "chercheur", "admin")
 LIBELLE_ROLE = {"operateur": "Opérateur", "chercheur": "Chercheur", "admin": "Administrateur"}
@@ -104,6 +105,23 @@ def dossier_scenarios() -> Path:
 
 def _maintenant() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def aujourdhui() -> date:
+    """Date du jour des fermes.
+
+    Fuseau de ``BFTSIM_FUSEAU`` (nom IANA, ex. ``Africa/Algiers``) ; sans elle, l'heure locale
+    du serveur. Un serveur en UTC changerait sinon de jour une ou deux heures trop tôt ou trop
+    tard pour les fermes (jour du cycle, journée, saisies refusées « dans le futur »).
+    """
+    nom = os.environ.get("BFTSIM_FUSEAU", "").strip()
+    if not nom:
+        return date.today()
+    try:
+        return datetime.now(ZoneInfo(nom)).date()
+    except (ZoneInfoNotFoundError, ValueError) as e:
+        raise RuntimeError(f"BFTSIM_FUSEAU inconnu : {nom!r} (attendu : un nom comme "
+                           "Africa/Algiers)") from e
 
 
 def _norm(email: str) -> str:
