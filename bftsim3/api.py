@@ -52,17 +52,12 @@ async def _cycle(_: FastAPI):
 app = FastAPI(title="BFTSim — app éleveur", version="1", lifespan=_cycle,
               docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
 
-_ORIGINES = [o.strip().rstrip("/") for o in os.environ.get("BFTSIM_CORS", "").split(",") if o.strip()]
-if _ORIGINES:
-    app.add_middleware(CORSMiddleware, allow_origins=_ORIGINES, allow_methods=["*"],
-                       allow_headers=["authorization", "content-type", "idempotency-key"])
-
 
 @app.middleware("http")
 async def _debit_et_journal(request: Request, appel_suivant):
     """R13 : 429 au-delà du seuil par minute ; une ligne de journal par accès à /api/…."""
     chemin = request.url.path
-    if not chemin.startswith("/api/") or chemin == "/api/sante":
+    if not chemin.startswith("/api/") or chemin == "/api/sante" or request.method == "OPTIONS":
         return await appel_suivant(request)
     cle = limite.cle(request.headers.get("authorization"), request.client.host if request.client else None)
     debut = time.monotonic()
@@ -75,6 +70,15 @@ async def _debit_et_journal(request: Request, appel_suivant):
     limite.journal.info("%s %s %s %.0fms %s", request.method, chemin, reponse.status_code,
                         (time.monotonic() - debut) * 1000, cle)
     return reponse
+
+
+# Ajouté après le compteur, donc placé autour de lui (le dernier ajouté passe en premier) :
+# un 429 porte aussi les en-têtes CORS, et la vérification préalable du navigateur (OPTIONS)
+# reçoit sa réponse ici, sans être comptée.
+_ORIGINES = [o.strip().rstrip("/") for o in os.environ.get("BFTSIM_CORS", "").split(",") if o.strip()]
+if _ORIGINES:
+    app.add_middleware(CORSMiddleware, allow_origins=_ORIGINES, allow_methods=["*"],
+                       allow_headers=["authorization", "content-type", "idempotency-key"])
 
 
 # --------------------------------------------------------------------------- accès
