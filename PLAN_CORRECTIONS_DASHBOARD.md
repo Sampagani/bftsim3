@@ -12,7 +12,7 @@ aucun test lancés sans l'accord de l'utilisateur.** Aucun chiffre du modèle ne
 | 3 | `--selftest` : titres français du CSV | A | Moyenne | fait, à tester |
 | 4 | Nettoyage : message mort `modified`, imports en double, liste de l'onglet Import | D, 3D | Faible | fait, à tester |
 | 5 | `GUIDE.md` : fonctions manquantes, seuil de colmatage, unité du CO₂ | 4 | Faible | fait |
-| 6 | Opérateur : voir seulement les bassins de sa ferme | 3C | Haute (plusieurs fermes sur un serveur) | en cours |
+| 6 | Cloisonnement : l'administrateur voit tout ; chercheur et opérateur, leurs fermes et leur travail | 3C | Haute (plusieurs fermes sur un serveur) | fait, à tester |
 | — | Réponses lues à l'ouverture (E), `return` de l'onglet Import (F), `left = right` (3B) | E, F, 3B | Très faible | laissés tels quels (voir plus bas) |
 
 ## 1. Empreinte du cache (B)
@@ -66,11 +66,29 @@ du clic sur « Comparer », et décider avec cette liste-là.
 - Résultats enregistrés : statut « actuel / ancien ».
 - Saisie terrain : rappels et urgences du jour venus du plan de ferme.
 
-## 6. Opérateur et fermes (3C) — décision à prendre
+## 6. Cloisonnement par ferme et par auteur (3C) — décision du 24/12/2026
 
-Aujourd'hui, Saisie terrain et Mesures listent tous les bassins, de toutes les fermes. Si un
-même serveur sert plusieurs fermes, un opérateur voit les mesures des autres. Choix possibles :
-rattacher chaque compte opérateur à une ferme, ou laisser tel quel (un serveur par ferme).
+Décision : plusieurs fermes tournent sur un même serveur. **L'administrateur voit tout ; un
+chercheur ou un opérateur ne voit que son travail.**
+
+- Nouvelles tables (`ferme.py`) : `utilisateurs_fermes` (compte → fermes) et
+  `bassins_terrain_ferme` (bassin saisi dans le tableau de bord → ferme). Droit
+  `toutes_fermes` réservé à l'administrateur (`store.DROITS`).
+- Bassins : Saisie terrain (jour, import CSV, sonde), Mesures, Calage, demandes de recalage et
+  Suivi des bassins ne listent que les bassins des fermes du compte. Toute écriture dans un
+  bassin hors de ses fermes est refusée ; un nouveau bassin est rangé dans la ferme du compte
+  (choix de la ferme s'il en a plusieurs) ; un nom en `F<n>-…` (réservé à l'app) est refusé.
+- Travail : Résultats enregistrés et relevés de sonde comparés à une simulation : les siens
+  seulement. Fiches de calage : les siennes (les fiches validées restent proposées dans la page
+  Simulation). Un résultat identique est gardé une fois **par auteur** (l'auteur entre dans
+  l'empreinte du résultat).
+- Administration → Comptes et rôles : fermes de chaque compte, rattachement des bassins sans
+  ferme.
+- Mode local (aucune connexion configurée) : pas de cloisonnement.
+- Déjà cloisonnés avant : app mobile (par ferme), calculs longs, journal économique.
+
+**À tester** : un chercheur et un opérateur de deux fermes différentes, un compte sans ferme,
+un import CSV qui vise un bassin d'une autre ferme.
 
 ## Laissés tels quels
 

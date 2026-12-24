@@ -138,17 +138,20 @@ def _plain(x: Any) -> Any:
     return x
 
 
-def cle(params: Mapping[str, Any], empreinte: str) -> str:
-    """Identité d'une simulation : réglages + version du modèle."""
+def cle(params: Mapping[str, Any], empreinte: str, par: str = "") -> str:
+    """Identité d'une simulation : réglages + version du modèle (+ auteur : chacun ne voit que
+    ses propres résultats, donc chacun garde le sien)."""
     txt = json.dumps(_plain(params), sort_keys=True, default=str) + "|" + empreinte
+    if par:
+        txt += "|" + par
     return hashlib.sha256(txt.encode("utf-8")).hexdigest()[:24]
 
 
-def chercher(params: Mapping[str, Any], path: Path | None = None) -> int | None:
+def chercher(params: Mapping[str, Any], path: Path | None = None, *, par: str = "") -> int | None:
     from bftsim3 import fiches
     with _Db(path) as con:
         r = con.execute("SELECT id FROM simulations WHERE cle = ?",
-                        (cle(params, fiches.empreinte_modele()),)).fetchone()
+                        (cle(params, fiches.empreinte_modele(), par),)).fetchone()
     return int(r["id"]) if r else None
 
 
@@ -159,7 +162,7 @@ def enregistrer(data: Mapping[str, Any], cfgp: Mapping[str, Any], params: Mappin
     from bftsim3 import admin, comparaison, fiches
 
     empreinte = fiches.empreinte_modele()
-    k = cle(params, empreinte)
+    k = cle(params, empreinte, par)
     with _Db(path) as con:
         r = con.execute("SELECT id FROM simulations WHERE cle = ?", (k,)).fetchone()
         if r:

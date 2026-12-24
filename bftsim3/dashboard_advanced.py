@@ -2944,7 +2944,7 @@ def _journal_eco_page() -> None:
 def _resultats_page() -> None:
     email, droits = _acces()
     st.title("Résultats enregistrés", icon=":material/folder_open:", anchor=False)
-    tous = "comparer" in droits                       # chercheurs et administrateurs : tous
+    tous = "toutes_fermes" in droits                  # l'administrateur voit tout
     liste = sims.lister(par=None if tous else email)
     st.caption("Chaque simulation lancée depuis la page Simulation est enregistrée avec tous ses "
                "résultats (une seule fois si les réglages sont identiques). Cochez un résultat "
@@ -3193,7 +3193,7 @@ def _resultat_compare(nom: str, params: dict[str, Any], email: str, variante: bo
         data, cfgp = _cached_simulate(params, params["yaml"], _yaml_signature(params["yaml"]))
         return data, cfgp, "variante calculée"
     try:
-        sid = sims.chercher(params)
+        sid = sims.chercher(params, par=email)
         charge = sims.charger(sid) if sid is not None else None
     except Exception:
         sid, charge = None, None
@@ -3726,7 +3726,8 @@ def _calage_page() -> None:
                "compare aux mesures, puis ajuste quelques réglages mal connus.")
     with st.expander("Comprendre le calage (à lire d'abord)", icon=":material/help:"):
         st.markdown(_AIDE_CALAGE)
-    demandes = ferme.demandes_recalage()
+    permis = _bassins_permis(email, droits)
+    demandes = [d for d in ferme.demandes_recalage() if permis is None or d["bassin"] in permis]
     if demandes:  # R10 : accord donné par le responsable dans l'app mobile
         st.info("Recalage demandé par la ferme (assez de mesures réelles) : "
                 + " ; ".join(f"**{d['ferme']} · {d['nom']}** (`{d['bassin']}`, le {d['demande_le'][:10]})"
@@ -3737,7 +3738,7 @@ def _calage_page() -> None:
         ["Caler sur un bassin", "Expérience jumelle", "Résultats", "Fiches"])
 
     with nouveau:
-        liste = [b["bassin"] for b in terrain.bassins()]
+        liste = _bassins_visibles()
         if not liste:
             st.info("Aucun bassin. Saisissez des mesures (page Saisie terrain) ou créez une "
                     "expérience jumelle dans l'onglet suivant.", icon=":material/info:")
@@ -3878,6 +3879,9 @@ def _calage_page() -> None:
                                    graine=int(graine), erreur_aliment=err / 100.0)
                 nom = f"{datetime.now():%m%d-%H%M%S}"
                 bassin = calage.enregistrer_jumeau(nom, jm, par=email)
+                if _bassins_permis(email, droits) is not None:      # rangé dans sa ferme
+                    _rattacher_nouveaux([bassin], next(iter(ferme.fermes_utilisateur(email)),
+                                                       None), email)
                 don = calage.donnees_bassin(bassin)
             # Le calage part du scénario, pas des valeurs cachées.
             jid = jobs.soumettre(
@@ -4023,7 +4027,8 @@ def _fiches_onglet(email: str, droits: frozenset[str]) -> None:
                "n'est jamais modifiée : de nouvelles données donnent une nouvelle version. "
                "Elle ne passe « validée » qu'après avoir prédit un autre jeu de données mieux "
                "que les paramètres par défaut, sans être recalée.")
-    liste = fiches.lister()
+    liste = [f for f in fiches.lister()
+             if "toutes_fermes" in droits or f["cree_par"] == email]
     if not liste:
         st.info("Aucune fiche. Créez-en une depuis un résultat de calage (onglet Résultats).",
                 icon=":material/info:")
@@ -4085,7 +4090,7 @@ def _fiches_onglet(email: str, droits: frozenset[str]) -> None:
     if f["statut"] == "retire" or "calculs_longs" not in droits:
         return
 
-    autres = [b["bassin"] for b in terrain.bassins() if b["bassin"] != f["bassin"]]
+    autres = [b for b in _bassins_visibles() if b != f["bassin"]]
     with st.container(horizontal=True, vertical_alignment="bottom"):
         cible = st.selectbox("Valider sur", autres, index=None, key="fic_cible",
                              placeholder="Autre bassin ou autre cycle…")
@@ -4132,7 +4137,10 @@ def _fiches_onglet(email: str, droits: frozenset[str]) -> None:
 
 def _choix_fiche(params: dict[str, Any] | None, expert: bool) -> dict[str, Any] | None:
     """Sélecteur du jeu de paramètres calé et bandeau « calé / non calé » de la page Simulation."""
-    dispo = [f for f in fiches.lister(avec_retirees=False) if expert or f["statut"] == "valide"]
+    email, droits = _acces()
+    dispo = [f for f in fiches.lister(avec_retirees=False)
+             if f["statut"] == "valide" or (expert and ("toutes_fermes" in droits
+                                                        or f["cree_par"] == email))]
     fid = None
     if dispo:
         fid = st.selectbox("Jeu de paramètres calé", [None] + [f["id"] for f in dispo],
@@ -4242,13 +4250,78 @@ def _nom_bassin(bassin: str) -> str:
     return f"{noms[bassin]} ({bassin})" if bassin in noms else bassin
 
 
+# --------------------------------------------------------------------------- bassins par ferme
+# L'administrateur voit tout. Chercheur et opérateur ne voient que les bassins des fermes de leur
+# compte (Administration → Comptes et rôles). Sans connexion configurée (mode local, un seul
+# poste), il n'y a pas de cloisonnement.
+_SANS_FERME = ("Votre compte n'est rattaché à aucune ferme : demandez à l'administrateur de "
+               "vous ajouter à votre ferme (Administration → Comptes et rôles).")
+
+
+def _bassins_permis(email: str, droits: frozenset[str]) -> set[str] | None:
+    """Bassins que ce compte peut voir ; ``None`` : tous."""
+    if "toutes_fermes" in droits or not _auth_configuree():
+        return None
+    return ferme.bassins_des_fermes(ferme.fermes_utilisateur(email))
+
+
+def _bassins_visibles() -> list[str]:
+    email, droits = _acces()
+    permis = _bassins_permis(email, droits)
+    return [str(b["bassin"]) for b in terrain.bassins() if permis is None or b["bassin"] in permis]
+
+
+def _ferme_nouveaux(key: str, libelle: str) -> int | None:
+    """Ferme où ranger un bassin nouveau créé ici (``None`` : pas de rattachement à faire)."""
+    email, droits = _acces()
+    if _bassins_permis(email, droits) is None:
+        return None
+    ids = ferme.fermes_utilisateur(email)
+    if len(ids) <= 1:
+        return ids[0] if ids else None
+    noms = {f["id"]: f["nom"] for f in ferme.fermes()}
+    return st.selectbox(libelle, ids, format_func=lambda i: noms.get(i, str(i)), key=key)
+
+
+def _controle_ecriture(bassins: set[str], ferme_id: int | None) -> tuple[str | None, list[str]]:
+    """Refuse d'écrire dans un bassin hors des fermes du compte ; renvoie les bassins nouveaux."""
+    email, droits = _acces()
+    permis = _bassins_permis(email, droits)
+    if permis is None:
+        return None, []
+    existants = ({str(b["bassin"]) for b in terrain.bassins()}
+                 | {str(b["bassin"]) for b in ferme.tous_les_bassins()})
+    nouveaux = []
+    for b in sorted(bassins):
+        if b in permis:
+            continue
+        if b in existants or ferme.ferme_du_bassin(b) is not None or re.match(r"F\d+-", b):
+            return f"Le nom « {b} » est déjà pris par un bassin hors de vos fermes : choisissez-en un autre.", []
+        nouveaux.append(b)
+    if nouveaux and ferme_id is None:
+        return _SANS_FERME, []
+    return None, nouveaux
+
+
+def _rattacher_nouveaux(nouveaux: list[str], ferme_id: int | None, email: str) -> None:
+    if ferme_id is None:
+        return
+    for b in nouveaux:
+        ferme.rattacher_bassin_terrain(b, ferme_id, par=email)
+
+
 def _choix_bassin(key: str, *, nouveau: bool) -> str:
-    noms = [b["bassin"] for b in terrain.bassins()]
+    email, droits = _acces()
+    if _bassins_permis(email, droits) is not None and not ferme.fermes_utilisateur(email):
+        st.warning(_SANS_FERME, icon=":material/lock:")
+        return ""
+    noms = _bassins_visibles()
     options = noms + ([_NOUVEAU_BASSIN] if nouveau else [])
     if not options:
         return ""
     choix = st.selectbox("Bassin", options, key=key, format_func=_nom_bassin)
     if choix == _NOUVEAU_BASSIN:
+        _ferme_nouveaux(f"{key}::ferme", "Ferme du nouveau bassin")
         return st.text_input("Nom du nouveau bassin", key=f"{key}::nom",
                              placeholder="ex. Bassin 1").strip()
     return str(choix)
@@ -4312,11 +4385,18 @@ def _saisie_page() -> None:
             if ok:
                 try:
                     propres, msgs = terrain.controler(valeurs)
-                    if not propres and not remarque.strip():
+                    ids_fermes = ferme.fermes_utilisateur(email)
+                    ferme_id = (st.session_state.get("saisie_bassin::ferme")
+                                or (ids_fermes[0] if len(ids_fermes) == 1 else None))
+                    refus, nouveaux = _controle_ecriture({bassin}, ferme_id)
+                    if refus:
+                        st.error(refus, icon=":material/lock:")
+                    elif not propres and not remarque.strip():
                         st.warning("Aucune valeur saisie.", icon=":material/info:")
                     else:
                         n = terrain.enregistrer(bassin, jour, propres, par=email,
                                                 remarque=remarque)
+                        _rattacher_nouveaux(nouveaux, ferme_id, email)
                         _journaliser(email, "mesures saisies",
                                      f"{bassin}, {jour:%d/%m/%Y} : {n} valeur(s)")
                         st.success(f"{n} valeur(s) enregistrée(s) pour {bassin} le "
@@ -4341,7 +4421,11 @@ def _saisie_page() -> None:
                                         "unité": m.unite, "minimum": m.mini, "maximum": m.maxi}
                                        for m in terrain.MESURES]),
                          hide_index=True, width="stretch")
-        noms = [b["bassin"] for b in terrain.bassins()]
+        if _bassins_permis(email, droits) is not None and not ferme.fermes_utilisateur(email):
+            st.warning(_SANS_FERME, icon=":material/lock:")
+            return
+        noms = _bassins_visibles()
+        ferme_import = _ferme_nouveaux("import_ferme", "Ferme des nouveaux bassins du fichier")
         defaut = st.selectbox("Bassin si le fichier n'a pas de colonne « bassin »",
                               [""] + noms, key="import_bassin",
                               format_func=lambda b: _nom_bassin(b) if b else "") or st.text_input(
@@ -4359,8 +4443,14 @@ def _saisie_page() -> None:
                            icon=":material/warning:")
             st.dataframe(df, hide_index=True, width="stretch")
             st.caption(f"{len(df)} ligne(s), bassins : {', '.join(sorted(df['bassin'].unique()))}.")
-            if st.button("Importer ces mesures", type="primary", icon=":material/upload:"):
+            refus, nouveaux = _controle_ecriture({str(b) for b in df["bassin"].unique()},
+                                                 ferme_import)
+            if refus:
+                st.error(refus, icon=":material/lock:")
+            elif st.button("Importer ces mesures", type="primary", icon=":material/upload:"):
                 n, erreurs = terrain.importer(df, par=email)
+                if not erreurs:
+                    _rattacher_nouveaux(nouveaux, ferme_import, email)
                 if erreurs:
                     st.error("Rien n'a été importé. Corrigez le fichier :\n\n- "
                              + "\n- ".join(erreurs), icon=":material/error:")
@@ -4379,9 +4469,14 @@ def _import_sonde(email: str) -> None:
                f"et pH = moyenne. Une valeur saisie à la main le même jour est gardée. Un jour "
                f"couvert à moins de {sondes.COUVERTURE_MIN:.0%} n'écrit pas de valeur du jour ; "
                "tous les relevés sont gardés pour les courbes sur 24 h.")
-    noms = [b["bassin"] for b in terrain.bassins()]
+    _, droits = _acces()
+    if _bassins_permis(email, droits) is not None and not ferme.fermes_utilisateur(email):
+        st.warning(_SANS_FERME, icon=":material/lock:")
+        return
+    noms = _bassins_visibles()
+    ferme_sonde = _ferme_nouveaux("sonde_ferme", "Ferme des nouveaux bassins du fichier")
     defaut = st.selectbox("Bassin si le fichier n'a pas de colonne « bassin »", [""] + noms,
-                          key="sonde_bassin") or st.text_input("… ou nom d'un nouveau bassin",
+                          key="sonde_bassin", format_func=lambda b: _nom_bassin(b) if b else "") or st.text_input("… ou nom d'un nouveau bassin",
                                                                key="sonde_bassin_nouveau")
     fichier = st.file_uploader("Fichier de la sonde", type=["csv", "txt", "xlsx", "xls"],
                                key="sonde_fichier")
@@ -4417,6 +4512,10 @@ def _import_sonde(email: str) -> None:
                f"{rel['horodatage'].max():%d/%m/%Y %H:%M}, pas d'environ "
                f"{res['pas_min'].iloc[0]:g} min ; bassins : "
                f"{', '.join(sorted(rel['bassin'].unique()))}.")
+    refus, nouveaux = _controle_ecriture({str(b) for b in rel["bassin"].unique()}, ferme_sonde)
+    if refus:
+        st.error(refus, icon=":material/lock:")
+        return
     if st.button("Importer ces relevés", type="primary", icon=":material/upload:",
                  disabled=bool(erreurs)):
         r = sondes.importer(rel, par=email, fichier=fichier.name)
@@ -4424,6 +4523,7 @@ def _import_sonde(email: str) -> None:
             st.error("Rien n'a été importé :\n\n- " + "\n- ".join(r["erreurs"]),
                      icon=":material/error:")
             return
+        _rattacher_nouveaux(nouveaux, ferme_sonde, email)
         _journaliser(email, "relevés de sonde importés",
                      f"{fichier.name} : {r['releves']} valeur(s), {len(r['jours'])} jour(s)")
         st.success(f"{r['releves']} valeur(s) gardée(s) ; valeur du jour écrite pour "
@@ -4446,7 +4546,7 @@ def _releves_24h(bassin: str, debut: date | None, email: str, droits: Sequence[s
     c1, c2 = st.columns(2)
     jour = c1.selectbox("Jour", jours[::-1], format_func=lambda j: f"{j:%d/%m/%Y}",
                         key=f"sonde_jour::{bassin}")
-    liste = sims.lister(par=None if "comparer" in droits else email)
+    liste = sims.lister(par=None if "toutes_fermes" in droits else email)
     sim = c2.selectbox("Comparer à une simulation enregistrée", liste, index=None,
                        format_func=lambda r: f"n° {r['id']} · {r['nom']}",
                        placeholder="Aucune", key=f"sonde_sim::{bassin}",
@@ -5369,6 +5469,8 @@ def _comptes_page() -> None:
     st.dataframe(df, hide_index=True, width="stretch", column_config={
         "email": "Adresse", "nom": "Nom", "role": "Rôle", "actif": "Actif",
         "cree_le": "Créé le (UTC)", "cree_par": "Créé par"})
+    _fermes_des_comptes(email, comptes)
+    st.subheader("Supprimer un compte", anchor=False)
     with st.container(horizontal=True, vertical_alignment="bottom"):
         cible = st.selectbox("Supprimer un compte", [c["email"] for c in comptes],
                              index=None, placeholder="Choisir une adresse")
@@ -5378,6 +5480,56 @@ def _comptes_page() -> None:
                          icon=":material/lock:")
             elif store.supprimer_utilisateur(str(cible)):
                 _journaliser(email, "compte supprimé", str(cible))
+                st.rerun()
+
+
+def _fermes_des_comptes(email: str, comptes: list[dict[str, Any]]) -> None:
+    """Rattache chercheurs et opérateurs à leurs fermes, et les bassins sans ferme à une ferme."""
+    st.subheader("Fermes des comptes", anchor=False)
+    st.caption("L'administrateur voit tout. Un chercheur ou un opérateur ne voit que les bassins "
+               "des fermes choisies ici, et seulement ses propres résultats, calculs et fiches "
+               "de calage. Sans connexion configurée (mode local), rien n'est cloisonné.")
+    liste_fermes = ferme.fermes()
+    if not liste_fermes:
+        st.info("Aucune ferme : créez-en une dans Administration → Fermes et app mobile.",
+                icon=":material/agriculture:")
+        return
+    noms = {int(f["id"]): str(f["nom"]) for f in liste_fermes}
+    par_compte = ferme.fermes_par_utilisateur()
+    autres = [c for c in comptes if c["role"] != "admin"]
+    if autres:
+        st.dataframe(pd.DataFrame([{
+            "Adresse": c["email"], "Rôle": store.LIBELLE_ROLE[str(c["role"])],
+            "Fermes": ", ".join(noms.get(i, str(i)) for i in par_compte.get(str(c["email"]), []))
+                      or "aucune (ne voit aucun bassin)"} for c in autres]),
+            hide_index=True, width="stretch")
+        with st.container(horizontal=True, vertical_alignment="bottom"):
+            cible = st.selectbox("Compte", [str(c["email"]) for c in autres], index=None,
+                                 placeholder="Choisir une adresse", key="fc_compte")
+            choix = st.multiselect("Ses fermes", list(noms), format_func=noms.get,
+                                   default=par_compte.get(str(cible), []) if cible else [],
+                                   placeholder="Aucune", key=f"fc_fermes::{cible}",
+                                   disabled=cible is None)
+            if st.button("Enregistrer les fermes", icon=":material/save:", disabled=cible is None):
+                ferme.regler_fermes_utilisateur(str(cible), choix, par=email)
+                _journaliser(email, "fermes du compte", f"{cible} → "
+                             + (", ".join(noms[i] for i in choix) or "aucune"))
+                st.rerun()
+    libres = [str(b["bassin"]) for b in terrain.bassins()
+              if ferme.ferme_du_bassin(str(b["bassin"])) is None]
+    if libres:
+        st.markdown("**Bassins saisis sans ferme**")
+        st.caption("Bassins notés dans Saisie terrain sans ferme (avant ce réglage, ou par un "
+                   "administrateur) : seul l'administrateur les voit tant qu'ils n'en ont pas.")
+        with st.container(horizontal=True, vertical_alignment="bottom"):
+            b_libre = st.selectbox("Bassin", libres, index=None, placeholder="Choisir un bassin",
+                                   key="fc_bassin")
+            f_libre = st.selectbox("Ferme", list(noms), format_func=noms.get, index=None,
+                                   placeholder="Choisir une ferme", key="fc_bassin_ferme")
+            if st.button("Rattacher", icon=":material/link:",
+                         disabled=b_libre is None or f_libre is None):
+                ferme.rattacher_bassin_terrain(str(b_libre), int(f_libre or 0), par=email)
+                _journaliser(email, "bassin rattaché", f"{b_libre} → {noms[int(f_libre or 0)]}")
                 st.rerun()
 
 
@@ -5442,7 +5594,8 @@ def _suivi_page() -> None:
                f"±{100 * suivi.ECART_ALIMENT:.0f} % de la consigne {suivi.JOURS_ECART_ALIMENT} "
                f"jours de suite, protocole suivi à moins de "
                f"{100 * suivi.TAUX_PROTOCOLE_MIN:.0f} % sur 7 jours, ou plan en échec.")
-    etats = suivi.tableau()
+    permis = _bassins_permis(email, droits)
+    etats = [e for e in suivi.tableau() if permis is None or e["bassin"] in permis]
     if not etats:
         st.info("Aucun bassin suivi : créez une ferme et un code d'accès (Administration → "
                 "Fermes et app mobile), puis l'éleveur crée son bassin depuis l'app.",

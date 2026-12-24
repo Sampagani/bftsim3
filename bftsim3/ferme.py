@@ -33,7 +33,7 @@ import unicodedata
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Mapping
+from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
 
@@ -103,6 +103,19 @@ WHEN OLD.statut = 'pret'
 BEGIN
     SELECT RAISE(ABORT, 'plan figé : un plan prêt ne se supprime pas');
 END;
+CREATE TABLE IF NOT EXISTS utilisateurs_fermes (
+    email     TEXT NOT NULL,
+    ferme_id  INTEGER NOT NULL REFERENCES fermes(id),
+    lie_le    TEXT NOT NULL,
+    lie_par   TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (email, ferme_id)
+);
+CREATE TABLE IF NOT EXISTS bassins_terrain_ferme (
+    bassin    TEXT PRIMARY KEY,
+    ferme_id  INTEGER NOT NULL REFERENCES fermes(id),
+    lie_le    TEXT NOT NULL,
+    lie_par   TEXT NOT NULL DEFAULT ''
+);
 """
 
 
@@ -142,6 +155,81 @@ def _maintenant() -> str:
 
 def _hash(jeton: str) -> str:
     return hashlib.sha256(jeton.strip().encode("utf-8")).hexdigest()
+
+
+# --------------------------------------------------------------------------- comptes du tableau de bord
+# Un opérateur du tableau de bord ne voit que les bassins de ses fermes : ceux créés par l'app
+# mobile (bassins_ferme) et ceux saisis dans le tableau de bord puis rattachés à une ferme
+# (bassins_terrain_ferme). Chercheurs et administrateurs voient tout.
+def _email(email: str) -> str:
+    return email.strip().lower()
+
+
+def fermes_utilisateur(email: str, path: Path | None = None) -> list[int]:
+    with _Db(path) as con:
+        return [int(r[0]) for r in con.execute(
+            "SELECT ferme_id FROM utilisateurs_fermes WHERE email = ? ORDER BY ferme_id",
+            (_email(email),))]
+
+
+def regler_fermes_utilisateur(email: str, ferme_ids: Sequence[int], *, par: str = "",
+                              path: Path | None = None) -> None:
+    """Remplace la liste des fermes du compte (liste vide : aucune ferme)."""
+    adresse = _email(email)
+    if not adresse:
+        raise ValueError("adresse vide")
+    with _Db(path) as con:
+        connues = {int(r[0]) for r in con.execute("SELECT id FROM fermes")}
+        inconnues = sorted(set(map(int, ferme_ids)) - connues)
+        if inconnues:
+            raise ValueError(f"ferme(s) introuvable(s) : {inconnues}")
+        con.execute("DELETE FROM utilisateurs_fermes WHERE email = ?", (adresse,))
+        con.executemany("INSERT INTO utilisateurs_fermes VALUES (?, ?, ?, ?)",
+                        [(adresse, int(f), _maintenant(), par) for f in sorted(set(ferme_ids))])
+
+
+def fermes_par_utilisateur(path: Path | None = None) -> dict[str, list[int]]:
+    with _Db(path) as con:
+        out: dict[str, list[int]] = {}
+        for r in con.execute("SELECT email, ferme_id FROM utilisateurs_fermes ORDER BY ferme_id"):
+            out.setdefault(str(r[0]), []).append(int(r[1]))
+        return out
+
+
+def ferme_du_bassin(bassin: str, path: Path | None = None) -> int | None:
+    """Ferme d'un bassin (app mobile ou rattaché), ``None`` s'il n'est rattaché à aucune."""
+    with _Db(path) as con:
+        r = (con.execute("SELECT ferme_id FROM bassins_ferme WHERE bassin = ?", (bassin,)).fetchone()
+             or con.execute("SELECT ferme_id FROM bassins_terrain_ferme WHERE bassin = ?",
+                            (bassin,)).fetchone())
+        return int(r[0]) if r else None
+
+
+def rattacher_bassin_terrain(bassin: str, ferme_id: int, *, par: str = "",
+                             path: Path | None = None) -> None:
+    """Rattache à une ferme un bassin saisi dans le tableau de bord (pas un bassin de l'app)."""
+    bassin = bassin.strip()
+    if ferme(ferme_id, path) is None:
+        raise ValueError(f"ferme {ferme_id} introuvable")
+    with _Db(path) as con:
+        if con.execute("SELECT 1 FROM bassins_ferme WHERE bassin = ?", (bassin,)).fetchone():
+            raise ValueError(f"« {bassin} » est un bassin de l'app mobile : sa ferme ne change pas")
+        con.execute("INSERT INTO bassins_terrain_ferme VALUES (?, ?, ?, ?) ON CONFLICT(bassin) "
+                    "DO UPDATE SET ferme_id = excluded.ferme_id, lie_le = excluded.lie_le, "
+                    "lie_par = excluded.lie_par", (bassin, int(ferme_id), _maintenant(), par))
+
+
+def bassins_des_fermes(ferme_ids: Sequence[int], path: Path | None = None) -> set[str]:
+    """Bassins (archivés compris) des fermes données."""
+    ids = sorted({int(f) for f in ferme_ids})
+    if not ids:
+        return set()
+    marques = ",".join("?" * len(ids))
+    with _Db(path) as con:
+        return {str(r[0]) for r in con.execute(
+            f"SELECT bassin FROM bassins_ferme WHERE ferme_id IN ({marques}) "
+            f"UNION SELECT bassin FROM bassins_terrain_ferme WHERE ferme_id IN ({marques})",
+            (*ids, *ids))}
 
 
 # --------------------------------------------------------------------------- fermes et accès

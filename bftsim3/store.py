@@ -34,7 +34,7 @@ DROITS: dict[str, frozenset[str]] = {
                             "comparer", "calculs_longs"}),
     "admin": frozenset({"simuler", "catalogue", "terrain", "saisie_terrain",
                         "corriger_mesures", "reglages_experts", "enregistrer_scenario",
-                        "comparer", "calculs_longs", "administrer"}),
+                        "comparer", "calculs_longs", "toutes_fermes", "administrer"}),
 }
 
 _ROOT = Path(__file__).resolve().parents[1]

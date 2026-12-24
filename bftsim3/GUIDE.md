@@ -79,8 +79,7 @@ floc, boues, coûts et marge. Il sert à **tester une conduite avant de la faire
   l'application.
 - **Comment** : cocher **une** ligne pour rouvrir un résultat, ou **2 à 4** lignes pour les
   comparer, sans recalcul.
-- **Qui voit quoi** : l'opérateur voit ses propres résultats ; chercheur et administrateur
-  les voient tous.
+- **Qui voit quoi** : chacun voit ses propres résultats ; l'administrateur les voit tous.
 - **Colonne Modèle** : « actuel » si le résultat a été calculé avec le modèle d'aujourd'hui,
   « ancien » s'il date d'avant une mise à jour du modèle (relancez-le pour le comparer à un
   résultat récent).
@@ -144,7 +143,8 @@ floc, boues, coûts et marge. Il sert à **tester une conduite avant de la faire
 
 ### Suivi des bassins (menu Fermes)
 
-- **À quoi ça sert** : voir d'un coup d'œil l'état de tous les bassins. Rouge = une mesure
+- **À quoi ça sert** : voir d'un coup d'œil l'état des bassins de vos fermes (tous pour
+  l'administrateur). Rouge = une mesure
   récente dépasse un seuil d'alerte. Orange = saisie en retard, pesée ou aliment loin du
   plan.
 
@@ -155,7 +155,14 @@ floc, boues, coûts et marge. Il sert à **tester une conduite avant de la faire
 
 ### Administration (administrateur seulement)
 
-- **Comptes et rôles** : créer les comptes et donner les rôles.
+- **Comptes et rôles** : créer les comptes, donner les rôles et choisir les **fermes de
+  chaque compte**. L'administrateur voit tout. Un chercheur ou un opérateur ne voit que les
+  bassins de ses fermes (Saisie terrain, Mesures, Calage, Suivi des bassins) et seulement son
+  propre travail (résultats, calculs, fiches de calage). Un compte sans ferme ne voit aucun
+  bassin. Un bassin créé dans Saisie terrain par un chercheur ou un opérateur est rangé dans
+  sa ferme ; un nom déjà pris par une autre ferme est refusé. Les bassins saisis sans ferme
+  (avant ce réglage) se rattachent en bas de la page. Sans connexion configurée (mode local,
+  un seul poste), rien n'est cloisonné.
 - **Journal d'activité** : qui a fait quoi et quand (connexions, simulations, calculs,
   suppressions).
 - **Fermes et app mobile** : créer les fermes et les codes d'accès de l'app des éleveurs.
