@@ -106,7 +106,8 @@ floc, boues, coûts et marge. Il sert à **tester une conduite avant de la faire
 
 ### Comparer des scénarios (menu Recherche)
 
-- **À quoi ça sert** : mettre 2 à 4 scénarios côte à côte.
+- **À quoi ça sert** : mettre 2 à 4 scénarios côte à côte, à partir de leurs résultats
+  enregistrés. Rien n'est recalculé, sauf si vous cliquez sur « Calculer ce qui manque ».
 - **Ce qu'on lit** : d'abord **les entrées qui changent** d'un scénario à l'autre, puis **les
   résultats**, puis les courbes superposées.
 - **Variante** : un scénario dont on change une seule valeur, sans l'enregistrer.

@@ -128,7 +128,8 @@ Un résultat garde l'empreinte du modèle qui l'a calculé : après une mise à 
 
 Page **Comparer des scénarios** (chercheur et administrateur) : jusqu'à 4 scénarios enregistrés ou **variantes** (un scénario dont on change une seule valeur sans l'enregistrer : ration, densité, O₂ visé, MES cible, température, C:N, protéines, plafond du floc, k_La, poids initial, volume).
 
-- Durée et précision du solveur communes (par défaut), pour comparer à conditions égales.
+- La comparaison lit les résultats enregistrés et ne recalcule rien. S'il en manque un, la page le dit ; il n'est calculé que sur demande.
+- Durée et précision du solveur communes, au choix, pour comparer à conditions égales.
 - Tableau de 18 indicateurs (poids, FCR, survie, marge, coût/kg, kWh/kg, O₂ min, NH₃ libre max, NO₂ max, NO₃ final, alcalinité min, intrants, eau), écart en % au premier scénario et scénario le meilleur par indicateur ; export CSV.
 - Courbes superposées, en moyenne par jour (désactivable pour voir les minima de nuit).
 - Liste des réglages qui diffèrent, pour vérifier que la comparaison ne mélange pas plusieurs effets.

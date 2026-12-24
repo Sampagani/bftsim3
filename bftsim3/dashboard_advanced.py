@@ -1187,7 +1187,7 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                 _dialogue_programme(email, cle_prog, dv["programme"], list(catalogue))
             if st.button("Mes aliments", icon=":material/set_meal:", width="stretch",
                          help="Composition et prix de vos aliments"):
-                _dialogue_aliments(email, mes_aliments)
+                _dialogue_aliments(email, _mes_aliments(email, dv["fee_price"]))
 
         with st.container(border=True):
             st.markdown("**Mes prix**")
@@ -3104,9 +3104,10 @@ def _comparer_page() -> None:
         st.error("Page réservée aux chercheurs et administrateurs.", icon=":material/lock:")
         return
     st.title("Comparer des scénarios", icon=":material/compare:", anchor=False)
-    st.caption("Un scénario déjà simulé avec les mêmes réglages reprend son résultat "
-               "enregistré, sans recalcul. Pour comparer d'anciens résultats tels quels, "
-               "passez par la page Résultats enregistrés.")
+    st.caption("La comparaison lit les résultats enregistrés, sans rien recalculer. S'il en "
+               "manque un, la page le dit et ne le calcule que si vous le demandez. Pour "
+               "comparer d'anciens résultats tels quels, passez par la page Résultats "
+               "enregistrés.")
     st.caption("Jusqu'à 4 scénarios côte à côte. Le modèle n'est pas encore calé sur vos "
                "mesures : fiez-vous aux **écarts entre scénarios** plutôt qu'aux valeurs "
                "absolues. Le modèle est déterministe : un seul run par scénario suffit.")
@@ -3171,13 +3172,9 @@ def _comparer_page() -> None:
             st.caption("Choisissez au moins deux scénarios ou variantes.")
         elif total > _MAX_COMPARES:
             st.caption(f"{total} sélectionnés : {_MAX_COMPARES} au plus.")
-        else:
-            secondes = total * (duree if meme_duree else 180) * PRECISIONS[
-                precision if meme_prec else "Standard"][2]
-            st.caption(f"≈ {secondes:.0f} s de calcul la première fois ; ensuite instantané "
-                       "(résultats gardés en mémoire).")
 
     if lancer:
+        st.session_state["cmp_calculer"] = False       # comparer ne lance jamais un calcul
         st.session_state["cmp_demande"] = _params_compares(
             choix, variantes, duree if meme_duree else None, precision if meme_prec else None,
             email)
@@ -3193,12 +3190,28 @@ def _comparer_page() -> None:
     resultats: list[tuple[str, dict[str, Any], dict[str, Any]]] = []
     origines: list[str] = []
     variantes_ = set(st.session_state.get("cmp_variantes", []))
-    with st.status("Simulations…", expanded=False) as statut:
+    gardes = {nom: None if nom in variantes_ else _resultat_garde(params, email)
+              for nom, params in demande}
+    manquants = [(nom, params) for nom, params in demande if gardes[nom] is None]
+    if manquants and not st.session_state.get("cmp_calculer"):
+        st.warning("Pas de résultat enregistré avec ces réglages, ces prix et cette version du "
+                   "modèle : " + ", ".join(f"« {nom} »" for nom, _ in manquants)
+                   + ". Rien n'a été calculé.", icon=":material/info:")
+        secondes = sum(float(p["top"]["duration_d"]) for _, p in manquants) * PRECISIONS[
+            precision if meme_prec else "Standard"][2]
+        if st.button(f"Calculer ce qui manque ({len(manquants)})", icon=":material/play_arrow:",
+                     help="Un scénario calculé ici est enregistré dans vos résultats ; une "
+                          "variante ne l'est pas."):
+            st.session_state["cmp_calculer"] = True
+            st.rerun()
+        st.caption(f"≈ {secondes:.0f} s de calcul.")
+        return
+    with st.status("Lecture des résultats…", expanded=False) as statut:
         for i, (nom, params) in enumerate(demande, 1):
-            statut.update(label=f"Simulation {i}/{len(demande)} : {nom}")
+            statut.update(label=f"{i}/{len(demande)} : {nom}")
             try:
-                data, cfgp, origine = _resultat_compare(nom, params, email,
-                                                        variante=nom in variantes_)
+                data, cfgp, origine = gardes[nom] or _calculer_compare(
+                    nom, params, email, variante=nom in variantes_)
             except Exception as exc:
                 statut.update(label=f"Échec sur « {nom} »", state="error")
                 st.error(f"« {nom} » : {type(exc).__name__}: {exc}", icon=":material/error:")
@@ -3211,22 +3224,26 @@ def _comparer_page() -> None:
     _afficher_comparaison(resultats, demande)
 
 
-def _resultat_compare(nom: str, params: dict[str, Any], email: str, variante: bool = False
-                      ) -> tuple[dict[str, Any], dict[str, Any], str]:
-    """Scénario : résultat déjà enregistré pour ces réglages exacts (même version du modèle)
-    s'il existe, mêmes chiffres que la page Simulation, sans recalcul ; sinon calcul, puis
-    enregistrement pour les prochaines fois. Variante : simple calcul, rien d'enregistré."""
-    if variante:
-        data, cfgp = _cached_simulate(params, params["yaml"], _yaml_signature(params["yaml"]))
-        return data, cfgp, "variante calculée"
+def _resultat_garde(params: dict[str, Any], email: str
+                    ) -> tuple[dict[str, Any], dict[str, Any], str] | None:
+    """Résultat déjà enregistré pour ces réglages exacts (même version du modèle) : mêmes
+    chiffres que la page Simulation, sans recalcul. None s'il n'y en a pas."""
     try:
         sid = sims.chercher(params, par=email)
         charge = sims.charger(sid) if sid is not None else None
     except Exception:
-        sid, charge = None, None
-    if charge is not None:
-        data, cfgp, _ = charge
-        return data, cfgp, f"résultat enregistré n° {sid}, sans recalcul"
+        return None
+    return None if charge is None else (charge[0], charge[1],
+                                        f"résultat enregistré n° {sid}, sans recalcul")
+
+
+def _calculer_compare(nom: str, params: dict[str, Any], email: str, variante: bool = False
+                      ) -> tuple[dict[str, Any], dict[str, Any], str]:
+    """Calcul demandé depuis la comparaison. Un scénario est enregistré pour les prochaines
+    fois ; une variante est un simple calcul, rien d'enregistré."""
+    if variante:
+        data, cfgp = _cached_simulate(params, params["yaml"], _yaml_signature(params["yaml"]))
+        return data, cfgp, "variante calculée"
     data, cfgp = _cached_simulate(params, params["yaml"], _yaml_signature(params["yaml"]))
     if data["meta"].get("nan"):
         return data, cfgp, "calculé (interrompu, non enregistré)"

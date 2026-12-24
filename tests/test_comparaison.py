@@ -73,17 +73,21 @@ def test_page_comparer(db):
     at.run()
     at.select_slider[0].set_value(10)
     at.select_slider[1].set_value("Rapide")
-    next(b for b in at.button if b.label.startswith("Comparer")).click()
-    at.run()
-    assert not at.exception, at.exception
+    def cliquer(debut):
+        next(b for b in at.button if b.label.startswith(debut)).click()
+        at.run()
+        assert not at.exception, at.exception
+    from bftsim3 import resultats as sims
+    cliquer("Comparer")                          # comparer ne calcule rien
+    assert not at.dataframe and not sims.lister()
+    assert any("Rien n'a été calculé" in w.value for w in at.warning)
+    cliquer("Calculer ce qui manque (2)")
     assert len(at.dataframe) == 2                                 # indicateurs + écarts
     assert store.lire_journal()[0]["action"] == "comparaison"
-    from bftsim3 import resultats as sims
     assert len(sims.lister()) == 1             # le scénario est enregistré, pas la variante
     assert any("calculé et enregistré" in c.value for c in at.caption)
-    next(b for b in at.button if b.label.startswith("Comparer")).click()
-    at.run()                                             # deuxième fois : repris tels quels
-    assert not at.exception, at.exception
+    cliquer("Comparer")                          # deuxième fois : seule la variante manque
+    cliquer("Calculer ce qui manque (1)")
     assert len(sims.lister()) == 1
     assert any(c.value.count("sans recalcul") == 1 and "variante calculée" in c.value
                for c in at.caption)
