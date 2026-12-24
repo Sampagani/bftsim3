@@ -77,6 +77,13 @@ def test_charger_lit_tout_en_une_fois(db, deux_runs, monkeypatch):
     assert sims.charger(sid)[2] == attendu
 
 
+def test_colonne_de_texte_relue():
+    df = pd.DataFrame({"t": [0.0, 1.0], "note": ["purge", "panne"]})
+    d2, _ = sims._deserialiser(*sims._serialiser({"frame": df}, {}))
+    assert d2["frame"]["t"].tolist() == [0.0, 1.0]
+    assert d2["frame"]["note"].tolist() == ["purge", "panne"]
+
+
 def test_lister_renommer_supprimer(db, deux_runs):
     ids = [sims.enregistrer(d, c, p, nom=f"S{i}", par=f"u{i}@x.org")[0]
            for i, (p, d, c) in enumerate(deux_runs)]

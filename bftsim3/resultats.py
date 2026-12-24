@@ -71,7 +71,11 @@ def _emballer(obj: Any, tableaux: list[np.ndarray]) -> Any:
     if isinstance(obj, pd.DataFrame):
         cols = []
         for c in obj.columns:
-            tableaux.append(np.asarray(obj[c].to_numpy()))
+            val = np.asarray(obj[c].to_numpy())
+            if val.dtype == object:         # texte : en JSON (illisible avec allow_pickle=False)
+                cols.append([str(c), _emballer(val, tableaux)])
+                continue
+            tableaux.append(val)
             cols.append([str(c), len(tableaux) - 1])
         return {"__df__": cols}
     if isinstance(obj, pd.Series):
@@ -96,7 +100,8 @@ def _emballer(obj: Any, tableaux: list[np.ndarray]) -> Any:
 def _deballer(obj: Any, tableaux: Mapping[str, np.ndarray]) -> Any:
     if isinstance(obj, dict):
         if "__df__" in obj and len(obj) == 1:
-            return pd.DataFrame({c: tableaux[f"a{i}"] for c, i in obj["__df__"]})
+            return pd.DataFrame({c: _deballer(i, tableaux) if isinstance(i, list)
+                                 else tableaux[f"a{i}"] for c, i in obj["__df__"]})
         if "__se__" in obj and set(obj) <= {"__se__", "nom"}:
             return pd.Series(tableaux[f"a{obj['__se__']}"], name=obj.get("nom"))
         if "__nd__" in obj and len(obj) == 1:
