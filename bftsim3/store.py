@@ -15,8 +15,8 @@ Trois rôles, du plus limité au plus large :
 from __future__ import annotations
 
 import json
-import re
 import os
+import re
 import sqlite3
 import zlib
 from collections.abc import Iterator
