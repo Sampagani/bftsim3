@@ -2993,7 +2993,7 @@ def _resultats_page() -> None:
         "Note": r["note"]} for r in liste])
     choix = st.dataframe(df, hide_index=True, width="stretch", on_select="rerun",
                          selection_mode="multi-row", key="res_table", column_config={
-                             "Poids final (g)": st.column_config.NumberColumn(format="%.0f"),
+                             "Poids final (g)": st.column_config.NumberColumn(format="%.1f"),
                              "FCR": st.column_config.NumberColumn(format="%.3f"),
                              "Survie (%)": st.column_config.NumberColumn(format="%.1f"),
                              "Marge": st.column_config.NumberColumn(format="%.0f"),
