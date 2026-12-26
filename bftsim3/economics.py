@@ -63,6 +63,7 @@ def compute_economics(
     kwh_aer = float(u.get("kwh_aer", 0.0))
     water_m3 = float(u.get("water_m3", 0.0))
     salt_kg = float(u.get("salt_added_kg", 0.0))
+    phosphore_kg = float(u.get("po4_added_gP", 0.0)) / 1000.0
 
     # Probiotique : produit apporté tous les probiotic_interval_j jours, au volume du bassin.
     bio = cfg.bio
@@ -84,6 +85,8 @@ def compute_economics(
         costs["probiotic"] = probiotic_kg * float(eco.probiotic_per_kg)
     if salt_kg > 0.0:
         costs["salt"] = salt_kg * float(getattr(eco, "salt_per_kg", salt_per_kg))
+    if phosphore_kg > 0.0:
+        costs["phosphorus"] = phosphore_kg * float(eco.phosphorus_per_kg)
     if fingerling_price > 0.0 and cfg.n_fish > 0.0:
         costs["fingerlings"] = float(cfg.n_fish) * float(fingerling_price)
     if fixed_cost_per_d > 0.0:
@@ -108,6 +111,7 @@ def compute_economics(
             "carbon_unit_price": carbon_price,
             "alk_kg": alk_kg,
             "salt_kg": salt_kg,
+            "phosphorus_kg": phosphore_kg,
             "probiotic_kg": probiotic_kg,
             "probiotic_used": bool(prob_on),
             "probiotic_unit_price": float(eco.probiotic_per_kg),
@@ -199,6 +203,10 @@ def optimize_management(
     ``engine_opts`` / ``eco_opts`` : options passées à chaque run et au calcul économique, pour
     que l'optimum soit évalué comme le scénario d'origine. ``progress(n, point)`` est appelé
     après chaque nouvelle simulation. Le résultat contient ``history`` : toutes les évaluations.
+
+    ``penalty`` ne dépend pas de la monnaie : 1 par limite dépassée, plus le dépassement relatif.
+    La recherche la pèse par le chiffre d'affaires et les coûts, donc aucun gain de marge ne
+    compense une limite dépassée, que les prix soient en dinars ou en euros.
     """
     if max_h2s_limit is None:
         max_h2s_limit = cfg.pilot.h2s_free_alert
@@ -213,8 +221,10 @@ def optimize_management(
     eco_kw = dict(eco_opts or {})
     cache: dict[tuple[float, float, float], tuple[float, RunResult, dict]] = {}
     history: list[dict[str, float]] = []
+    poids = 0.0             # argent en jeu, fixé par la première évaluation
 
     def _eval(vec: np.ndarray) -> tuple[float, RunResult, dict]:
+        nonlocal poids
         key = (round(float(vec[0]), 6), round(float(vec[1]), 6), round(float(vec[2]), 6))
         if key in cache:
             return cache[key]
@@ -234,20 +244,19 @@ def optimize_management(
         )
         res = run_from_config(c2, **run_kw)
         eco = compute_economics(res, c2, **eco_kw)
-        penalty = 0.0
-        if res.diagnostic is not None:
-            if res.diagnostic.min_o2_mg_L < min_o2_limit:
-                penalty += 1e2 + 1e3 * (min_o2_limit - res.diagnostic.min_o2_mg_L)
-            if res.diagnostic.max_uia_mgN_L > max_uia_limit:
-                penalty += 1e2 + 1e3 * (res.diagnostic.max_uia_mgN_L - max_uia_limit)
-            if res.diagnostic.max_no2_mgN_L > max_no2_limit:
-                penalty += 1e2 + 5e2 * (res.diagnostic.max_no2_mgN_L - max_no2_limit)
-            if res.diagnostic.max_h2s_free_mgS_L > max_h2s_limit:
-                penalty += 1e2 + 2e3 * (res.diagnostic.max_h2s_free_mgS_L - max_h2s_limit)
         dens = float(res.fish_stats.get("biomass_kg", 0.0)) / max(1e-6, cfg.volume_m3)
-        if dens > max_density_kg_m3:
-            penalty += 1e2 + 2e2 * (dens - max_density_kg_m3)
-        out = (-eco["net_margin"] + penalty, res, eco)
+        depassements = [(dens - max_density_kg_m3) / max(1e-9, max_density_kg_m3)]
+        if res.diagnostic is not None:
+            dg = res.diagnostic
+            depassements += [
+                (min_o2_limit - dg.min_o2_mg_L) / max(1e-9, min_o2_limit),
+                (dg.max_uia_mgN_L - max_uia_limit) / max(1e-9, max_uia_limit),
+                (dg.max_no2_mgN_L - max_no2_limit) / max(1e-9, max_no2_limit),
+                (dg.max_h2s_free_mgS_L - max_h2s_limit) / max(1e-9, max_h2s_limit)]
+        penalty = sum(1.0 + x for x in depassements if x > 0.0)
+        if poids == 0.0:
+            poids = 10.0 * max(1e-9, abs(eco["revenue"]) + abs(eco["total_cost"]))
+        out = (-eco["net_margin"] + poids * penalty, res, eco)
         cache[key] = out
         point = {"feed_frac": key[0], "target_do": key[1], "tss_cible": key[2],
                  "net_margin": float(eco["net_margin"]), "penalty": float(penalty),

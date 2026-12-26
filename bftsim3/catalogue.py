@@ -456,6 +456,7 @@ DESCRIPTIONS: dict[str, str] = {
     'eco.water_per_m3': "Prix de l'eau (/m³)",
     'eco.sae_kgO2_kWh': "Rendement de l'aérateur (kg O2/kWh)",
     'eco.salt_per_kg': 'Prix du sel (/kg)',
+    'eco.phosphorus_per_kg': 'Prix du phosphore ajouté (/kg de P)',
     'eco.probiotic_per_kg': 'Prix du probiotique (/kg de produit)',
     'eco.probiotic_g_m3': 'Dose de probiotique (g de produit/m³ par apport)',
     'eco.probiotic_interval_j': 'Probiotique : jours entre deux apports',
@@ -675,7 +676,7 @@ ACTIONS: list[dict[str, str]] = [
     {"kind": "floc_seed", "action": "Ensemencement en floc", "declencheur": "démarrage (7 premiers jours)",
      "quantites": "amount_ms (kg MS)", "reglage": "bio.floc_seed_startup_d ; floc_seed_on"},
     {"kind": "carbon", "action": "Apport de carbone", "declencheur": "continu ou quotidien : TAN excrété × carbon_ratio × carbon_scale du pilote ; "
-                                                                  "tan : TAN présent × carbon_ratio si TAN > seuil",
+                                                                  "tan : TAN présent × carbon_ratio × carbon_scale si TAN > seuil",
      "quantites": "amount_gCOD, amount_product_g, source (+ mode, tan_mg_l hors continu)",
      "reglage": "bio.carbon_ratio, carbon_source, carbon_interval_d, carbon_dosing"},
     {"kind": "purge", "action": "Purge des boues", "declencheur": "MES > cible, vérifiée tous les interval_d",

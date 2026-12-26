@@ -20,11 +20,13 @@ PRIX_CONFIG: tuple[tuple[str, str], ...] = (
     ("fish_per_kg", "Poisson vendu"), ("feed_per_kg", "Aliment"),
     ("molasses_per_kg", "Mélasse"), ("wheat_flour_per_kg", "Farine de blé"),
     ("wheat_bran_per_kg", "Son de blé"), ("rice_bran_per_kg", "Son de riz"),
-    ("alk_per_kg", "Bicarbonate"), ("salt_per_kg", "Sel"), ("kwh", "Électricité"),
+    ("alk_per_kg", "Bicarbonate"), ("salt_per_kg", "Sel"),
+    ("phosphorus_per_kg", "Phosphore"), ("kwh", "Électricité"),
     ("water_per_m3", "Eau"))
 PRIX_OPTIONS: tuple[tuple[str, str], ...] = (
     ("fingerling_price", "Alevin"), ("fixed_cost_per_d", "Charges fixes et main-d'œuvre"))
-POSTES = {"feed": "Aliment", "carbon": "Carbone", "alk": "Bicarbonate", "salt": "Sel", "probiotic": "Probiotique",
+POSTES = {"feed": "Aliment", "carbon": "Carbone", "alk": "Bicarbonate", "salt": "Sel", "phosphorus": "Phosphore",
+          "probiotic": "Probiotique",
           "electricity": "Électricité", "water": "Eau", "fingerlings": "Alevins",
           "fixed_labor": "Charges fixes"}
 

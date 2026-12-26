@@ -252,6 +252,7 @@ def _retirer_sediment(
 
 
 CARBON_MODES = ("continu", "quotidien", "tan")
+_HEURE_DEPART = 6.0     # heure du jour à t = 0 : la simulation commence le matin
 
 def run_v2(
     *,
@@ -300,7 +301,8 @@ def run_v2(
     # impulsions si carbon_interval_d > 1), « quotidien » (méthode classique d'Avnimelech : un
     # apport par jour à carbon_heure_h, dosé sur le TAN excrété depuis l'apport précédent),
     # « tan » (à la demande : le TAN est contrôlé chaque jour à carbon_heure_h ; s'il dépasse
-    # carbon_tan_seuil mg N/L, un apport de carbon_ratio × TAN présent).
+    # carbon_tan_seuil mg N/L, un apport de carbon_ratio × TAN présent, réduit par le pilote
+    # quand les MES montent, comme dans les autres modes).
     carbon_mode: str = "tan",
     carbon_heure_h: float = 13.0,
     carbon_tan_seuil: float = 2.0,
@@ -431,7 +433,7 @@ def run_v2(
         out = vec.copy()
         t_jour = _du_jour(temp_imposee_c, t_days)
         tc_base = t_c if t_jour is None else min(t_max_c, max(t_min_c, t_jour))
-        hr = (6.0 + t_days * 24.0) % 24.0
+        hr = (_HEURE_DEPART + t_days * 24.0) % 24.0
         phase = (hr - sunrise_h) % 24.0
         out[S.DEPTH] = depth_m
         out[S.HOUR] = hr
@@ -491,7 +493,9 @@ def run_v2(
     n_floc_added = int(seed0_ms_kg > 0.0)
     action_log: list[dict[str, float | str]] = []
     for s_d, e_d, m in outages:
-        action_log.append({"t_d": float(s_d), "kind": "outage", "end_d": float(e_d), "aer_mult": float(m)})
+        if s_d < duration_d:                    # une panne après la récolte n'a pas lieu
+            action_log.append({"t_d": float(s_d), "kind": "outage",
+                               "end_d": float(min(e_d, duration_d)), "aer_mult": float(m)})
     if seed0_ms_kg > 0.0:
         action_log.append({
             "t_d": 0.0, "kind": "floc_seed",
@@ -503,7 +507,7 @@ def run_v2(
     if carbon_mode == "continu":
         next_carbon = carbon_interval_d if carbon_interval_d > 1.0 else 0.0
     else:
-        next_carbon = carbon_heure_h / 24.0
+        next_carbon = ((carbon_heure_h - _HEURE_DEPART) % 24.0) / 24.0   # premier passage à cette heure
     next_probiotic = 0.0
     # Sans programme de doses, le niveau reste constant : « probiotique entretenu » si
     # probiotic_cfu_ml est au-dessus du fond (l'éleveur maintient l'effet tout le cycle).
@@ -817,7 +821,8 @@ def run_v2(
                 tan_mesure = float(y[S.TAN])
                 if carbon_mode == "tan":
                     if tan_mesure > carbon_tan_seuil:
-                        dvec, cod = bio.carbon_pulse(y, tan_mesure, 1.0)
+                        dvec, cod = bio.carbon_pulse(
+                            y, tan_mesure * advice["carbon_scale"], 1.0)
                     else:
                         dvec, cod = np.zeros(S.N_STATES, dtype=float), 0.0
                 else:

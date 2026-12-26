@@ -146,7 +146,7 @@ def test_formulaire_web_comme_la_barre_laterale():
 def test_reglages_renvoyes_tels_quels_ne_changent_rien(cl, court, sans_simuler):
     x = _reglages(cl, OPERATEUR, court)
     assert x["modifiable"] is False and _reglages(cl, CHERCHEUR, court)["modifiable"] is True
-    assert x["valeurs"]["duration"] == 10 and len(x["prix"]) == 13
+    assert x["valeurs"]["duration"] == 10 and len(x["prix"]) == 14
     r = _lancer(cl, OPERATEUR, court, prix_confirmes=True, valeurs=x["valeurs"],
                 programme=x["programme"], monnaie=x["monnaie"],
                 prix={p["cle"]: p["prix"] for p in x["prix"]})

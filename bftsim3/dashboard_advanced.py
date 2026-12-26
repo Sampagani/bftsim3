@@ -328,7 +328,8 @@ def _simulate(params: dict[str, Any], yaml_path: str,
         "pilot": ({} if res.pilot_ts is None else
                   {k: np.asarray(v, dtype=float) for k, v in res.pilot_ts.items()}),
         "probiotic": prob,
-        "outages": [tuple(map(float, o)) for o in cfg.outages],
+        "outages": [(float(s), float(min(e, cfg.duration_d)), float(m)) for s, e, m in cfg.outages
+                    if s < cfg.duration_d],
         "meta": {"elapsed_s": float(res.elapsed_s), "purges": int(res.n_purges),
                  "exchanges": int(res.n_exchanges), "drains": int(res.n_drains),
                  "nan": int(res.nan_count), "n_ts": int(len(t)),
@@ -691,6 +692,7 @@ def _widget_defaults(base: ScenarioConfig, saved: dict[str, Any] | None) -> dict
         "rice_bran_price": float(base.eco.rice_bran_per_kg),
         "alk_price": float(base.eco.alk_per_kg),
         "salt_price": float(base.eco.salt_per_kg),
+        "phos_price": float(base.eco.phosphorus_per_kg),
         "prob_price": float(base.eco.probiotic_per_kg),
         "prob_g_m3": float(base.eco.probiotic_g_m3),
         "prob_int_j": float(base.eco.probiotic_interval_j),
@@ -740,6 +742,31 @@ def _alerte_ration(v: dict[str, Any]) -> str:
     return (f"Ration {v['ration']:.2f} : le pilote la remonte à {v['ff_min']:.2f} "
             "(« Ration plancher », section Expert). Pour donner moins, baissez aussi ce plancher."
             ).replace("0.", "0,").replace("1.00", "1,00")
+
+
+def _pannes_a_corriger(pannes: pd.DataFrame) -> list[str]:
+    """Lignes de pannes que le calcul ne peut pas prendre : incomplètes, ou finies avant de
+    commencer. Une ligne entièrement vide ne compte pas."""
+    out = []
+    for i, r in enumerate(pannes.itertuples(), start=1):
+        vides = [pd.isna(r.debut_j), pd.isna(r.fin_j)]
+        if all(vides) and (pd.isna(r.aer_mult) or float(r.aer_mult) == 0.0):
+            continue
+        if any(vides):
+            out.append(f"panne {i} : début et fin à remplir")
+        elif float(r.fin_j) <= max(0.0, float(r.debut_j)):
+            out.append(f"panne {i} : la fin doit venir après le début")
+    return out
+
+
+def _alerte_pannes(v: dict[str, Any]) -> str:
+    """Texte si une panne commence après la fin du cycle : elle n'aura pas lieu."""
+    tard = [f"jour {float(x):g}".replace(".", ",") for x in v["outages"]["debut_j"].dropna()
+            if float(x) >= float(v["duration"])]
+    if not tard:
+        return ""
+    return (f"Panne prévue après la fin du cycle ({', '.join(tard)}, cycle de "
+            f"{v['duration']} j) : elle n'aura pas lieu.")
 
 
 def _build_params(v: dict[str, Any], yaml_path: str, base: ScenarioConfig) -> dict[str, Any]:
@@ -858,6 +885,7 @@ def _params_curseurs(v: dict[str, Any], yaml_path: str, base: ScenarioConfig) ->
                     "wheat_bran_per_kg": float(v["wheat_bran_price"]),
                     "rice_bran_per_kg": float(v["rice_bran_price"]),
                     "alk_per_kg": float(v["alk_price"]), "salt_per_kg": float(v["salt_price"]),
+                    "phosphorus_per_kg": float(v["phos_price"]),
                     "probiotic_per_kg": float(v["prob_price"]),
                     "probiotic_g_m3": float(v["prob_g_m3"]),
                     "probiotic_interval_j": float(v["prob_int_j"])},
@@ -916,6 +944,7 @@ PRIX: tuple[tuple[str, str, str, float, float], ...] = (
     ("rice_bran_price", "Son de riz", "par kg", 2000.0, 0.01),
     ("alk_price", "Bicarbonate", "par kg", 2000.0, 0.01),
     ("salt_price", "Sel", "par kg", 2000.0, 0.01),
+    ("phos_price", "Phosphore pur (P)", "par kg", 20000.0, 0.01),
     ("prob_price", "Probiotique", "par kg", 1.0e5, 0.01),
     ("kwh_price", "Électricité", "par kWh", 500.0, 0.01),
     ("water_price", "Eau", "par m³", 2000.0, 0.05),
@@ -1480,21 +1509,19 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                                                index=DRAIN_MODES.index(dv["drain_mode"]),
                                                horizontal=True,
                         help='Mesure de la boue qui déclenche le curage : toute la boue '
-                             '(organique + minérale) ou seulement la partie organique.')
-                    if v["drain_mode"] == DRAIN_MODES[0]:
-                        v["drain_load_ms"] = st.slider(
-                            "Charge sédimentaire totale cible (g MS/m²)", 50, 400,
-                            dv["drain_load_ms_def"], 10,
-                            help='Quantité de boue au fond (en grammes sec par m² de fond) '
-                                 'au-delà de laquelle on cure. 200 g/m² est une couche mince.')
-                        v["drain_load_cod"] = None
-                    else:
-                        v["drain_load_cod"] = st.slider(
-                            "Charge benthique organique cible (g COD/m²)", 20, 150,
-                            dv["drain_load_cod_def"], 5,
-                            help='Quantité de boue organique au fond au-delà de laquelle on '
-                                 'cure.')
-                        v["drain_load_ms"] = None
+                             '(organique + minérale) ou seulement la partie organique. Seule '
+                             'la charge du critère choisi compte.')
+                    # Les deux charges restent visibles : dans un formulaire, l'écran ne change
+                    # pas au clic sur le critère.
+                    v["drain_load_ms"] = st.slider(
+                        "Critère « Total MS » : charge totale cible (g MS/m²)", 50, 400,
+                        dv["drain_load_ms_def"], 10,
+                        help='Quantité de boue au fond (en grammes sec par m² de fond) '
+                             'au-delà de laquelle on cure. 200 g/m² est une couche mince.')
+                    v["drain_load_cod"] = st.slider(
+                        "Critère « Organique seul » : charge organique cible (g COD/m²)", 20, 150,
+                        dv["drain_load_cod_def"], 5,
+                        help='Quantité de boue organique au fond au-delà de laquelle on cure.')
                     v["drain_int"] = st.slider("Intervalle de curage (j)", 1.0, 14.0, dv["drain_int"], 1.0,
                         help='Tous les combien de jours on vérifie la boue et on cure si '
                              'besoin. 1 = chaque jour, comme une vidange quotidienne du cône '
@@ -1639,6 +1666,11 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
             st.sidebar.error("Programme d'aliments à corriger : " + " ; ".join(erreurs) + ".",
                              icon=":material/error:")
             return st.session_state.get("params")
+        pannes = _pannes_a_corriger(v["outages"])
+        if pannes:
+            st.sidebar.error("Pannes à corriger : " + " ; ".join(pannes) + ".",
+                             icon=":material/error:")
+            return st.session_state.get("params")
         lancement = {"email": email, "v": v, "dv": {k: dv[k] for k in (*CLES_PRIX, "monnaie")},
                      "catalogue": catalogue, "yaml_path": yaml_path, "base": base,
                      "reference": reference, "choice": choice,
@@ -1713,8 +1745,8 @@ def _dialogue_prix(p: dict[str, Any]) -> None:
         df["Origine"] = df.pop("exemple").map({True: "exemple", False: "les vôtres"})
         return df
 
-    if _alerte_ration(p["v"]):
-        st.warning(_alerte_ration(p["v"]), icon=":material/info:")
+    for alerte in filter(None, (_alerte_ration(p["v"]), _alerte_pannes(p["v"]))):
+        st.warning(alerte, icon=":material/info:")
     c1, c2 = st.columns([3, 2])
     c1.dataframe(_tableau(r["prix"], "Prix"), hide_index=True, width="stretch",
                  height=35 * (len(r["prix"]) + 1) + 3)
@@ -2606,8 +2638,23 @@ def _md_bytes(d: dict[str, Any], cfgp: dict[str, Any]) -> str:
 
 
 # --------------------------------------------------------------------------- page
+def _carbone_jamais_donne(d: dict[str, Any], params: dict[str, Any]) -> str:
+    """Texte si le carbone « quand le TAN dépasse le seuil » n'a jamais été apporté."""
+    eng = params.get("engine_opts") or {}
+    if (eng.get("carbon_mode") != "tan" or eng.get("carbone_impose_kg_j") is not None
+            or float((d.get("inputs") or {}).get("carbon_product_g") or 0.0) > 0.0):
+        return ""
+    seuil = f"{float(eng.get('carbon_tan_seuil') or ScenarioConfig().carbon_tan_seuil):g}"
+    return (f"Aucun carbone ajouté pendant ce cycle : aux contrôles du jour, le TAN n'a jamais "
+            f"dépassé {seuil.replace('.', ',')} mg N/L, ou le pilote a coupé le carbone. La "
+            "source de carbone, son prix et le ratio C:N n'ont donc rien changé. Pour en donner "
+            "régulièrement, choisissez l'apport continu ou une fois par jour.")
+
+
 def _dashboard(d: dict[str, Any], cfgp: dict[str, Any], params: dict[str, Any]) -> None:
     _kpis(d, cfgp)
+    if _carbone_jamais_donne(d, params):
+        st.info(_carbone_jamais_donne(d, params), icon=":material/info:")
     tabs = st.tabs(["Synthèse", "Production", "Oxygène", "Eau & azote",
                     "Floc & solides", "Actions", "Audit", "Terrain", "Export"],
                    key="vues", on_change="rerun")

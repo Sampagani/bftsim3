@@ -218,7 +218,8 @@ def optimisation(job: Mapping[str, Any], rapport: Rapport) -> dict[str, Any]:
                           "n_eval": int(opt["n_eval"]), "max_eval": max_eval,
                           "history": opt["history"]})
     meilleur = min(range(len(resultats)),
-                   key=lambda i: -resultats[i]["net_margin"] + (resultats[i]["penalty"] or 0.0))
+                   # les limites d'abord, la marge ensuite, quelle que soit la monnaie
+                   key=lambda i: (resultats[i]["penalty"], -resultats[i]["net_margin"]))
     b = resultats[meilleur]
     changements = {"pilot.feed_frac_base": b["feed_frac"], "pilot.target_do": b["target_do"],
                    "pilot.tss_cible": b["tss_cible"]}

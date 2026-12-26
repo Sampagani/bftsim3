@@ -42,7 +42,7 @@ function comparaison(q: URLSearchParams): Comparaison {
     ['cout_kg', 'Coût par kg de poisson', 'DZD/kg', 2, -1, (c) => 395 / c.pousse],
     ['o2_min', 'O₂ minimum', 'mg/L', 2, 1, (c) => c.o2 - 0.9],
     ['no2_max', 'Nitrite maximum', 'mg N/L', 2, -1, (c) => c.no2 + 0.2],
-    ['eau', 'Eau renouvelée et purgée', 'm³', 1, -1, (c) => c.tss / 11],
+    ['eau', 'Eau ajoutée pendant le cycle', 'm³', 1, -1, (c) => c.tss / 11],
   ];
   return {
     resultats: cas,

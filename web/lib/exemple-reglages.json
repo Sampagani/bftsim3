@@ -1210,6 +1210,14 @@
    "exemple": false
   },
   {
+   "cle": "phos_price",
+   "libelle": "Phosphore pur (P)",
+   "unite": "par kg",
+   "maxi": 20000,
+   "prix": 0,
+   "exemple": true
+  },
+  {
    "cle": "prob_price",
    "libelle": "Probiotique",
    "unite": "par kg",

@@ -33,7 +33,7 @@ INDICATEURS: tuple[tuple[str, str, str, int, int], ...] = (
     ("alk_min", "Alcalinité titrée minimum", "mg CaCO₃/L", 0, +1),
     ("carbone", "Carbone ajouté (produit)", "kg", 0, -1),
     ("bicarbonate", "Tampon ajouté", "kg", 1, -1),
-    ("eau", "Eau renouvelée et purgée", "m³", 1, -1),
+    ("eau", "Eau ajoutée pendant le cycle", "m³", 1, -1),
     ("purges", "Nombre de purges", "", 0, 0),
 )
 LIBELLES = {k: lab for k, lab, *_ in INDICATEURS}
@@ -121,8 +121,8 @@ def indicateurs(data: Mapping[str, Any], cfgp: Mapping[str, Any]) -> dict[str, f
         "alk_min": _min(frame, "alk_caco3"),
         "carbone": _f(u.get("carbon_product_g", 0.0)) / 1000.0,
         "bicarbonate": _f(u.get("alk_eq", 0.0)) * kg_par_eq,
-        "eau": _f(u.get("water_m3", 0.0)) + _f(u.get("purged_water_m3", 0.0))
-        + _f(u.get("exchanged_water_m3", 0.0)),
+        # Total du moteur : évaporation, purge, renouvellement et curage déjà compris.
+        "eau": _f(u.get("water_m3", 0.0)),
         "purges": _f(data["meta"].get("purges")),
     }
 
@@ -305,6 +305,7 @@ _AUTRES_LIBELLES = {
     "sections.fish.probiotic_adc_gain": "Probiotique : gain de digestibilité",
     "sections.fish.probiotic_stress_protection": "Probiotique : protection contre le stress",
     "sections.eco.salt_per_kg": "Prix du sel (/kg)",
+    "sections.eco.phosphorus_per_kg": "Prix du phosphore (/kg de P)",
     "sections.eco.probiotic_per_kg": "Prix du probiotique (/kg)",
     "sections.eco.probiotic_g_m3": "Dose de probiotique (g/m³ par apport)",
     "sections.eco.probiotic_interval_j": "Probiotique : jours entre deux apports",
