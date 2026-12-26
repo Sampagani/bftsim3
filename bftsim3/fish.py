@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -91,6 +91,17 @@ class FeedSpec:
         if self.carb >= 0.0:
             return self.carb
         return nfe_by_difference(self.cp, self.fat, self.f_ash, self.fiber, self.moisture)
+
+    def proteine_a_l_echelle(self, k: float) -> FeedSpec:
+        """Même aliment avec ``k`` fois sa protéine (``cp_scale``). Les glucides font l'appoint,
+        le reste de la composition et le prix ne changent pas ; l'énergie digestible, saisie ou
+        calculée, varie de l'écart que donne ce remplacement."""
+        if k == 1.0 or self.defaut:          # « défaut » : la table du modèle est déjà mise à l'échelle
+            return self
+        carb = self.carb_g_g()
+        cp = min(self.cp * k, self.cp + carb)            # pas plus de 100 % de matière
+        autre = replace(self, cp=cp, carb=carb + self.cp - cp)
+        return replace(autre, DE=self.DE + autre.de_calc_kj_g() - self.de_calc_kj_g())
 
     def ge_kj_g(self) -> float:
         return 23.6 * self.cp + 39.5 * self.fat + 17.2 * self.carb_g_g()
@@ -330,6 +341,8 @@ class CohortsL0:
             prev_w = spec.w_max_g
         if p.feeds and not math.isinf(p.feeds[-1].w_max_g):
             raise ValueError("feeds : le dernier aliment doit avoir w_max_g = inf (champ omis)")
+        # cp_scale agit sur les aliments du programme comme sur la table du modèle.
+        self.feeds = tuple(spec.proteine_a_l_echelle(p.cp_scale) for spec in p.feeds)
 
     def _f_do(self, do: float) -> float:
         p = self.p
@@ -398,12 +411,12 @@ class CohortsL0:
         f_dens = 1.0 / (1.0 + (dens_kg_m3 / p.DENS_50) ** p.DENS_n) if p.DENS_50 > 0.0 else 1.0
 
         feed: FeedSpec | None = None
-        for cand in p.feeds:
+        for cand in self.feeds:
             if self.W <= cand.w_max_g:
                 feed = cand
                 break
-        if feed is None and p.feeds:
-            feed = p.feeds[-1]
+        if feed is None and self.feeds:
+            feed = self.feeds[-1]
         nom_aliment = feed.name if feed is not None else ""
         if feed is not None and feed.defaut:
             feed = None                      # composition du modèle, comme sans programme

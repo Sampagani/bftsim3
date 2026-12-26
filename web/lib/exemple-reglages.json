@@ -791,7 +791,7 @@
      "libelle": "Échelle des protéines (table FAO)",
      "unite": "",
      "genre": "nombre",
-     "aide": "Multiplie la protéine des aliments de la table FAO. 1,0 = aliment standard ; moins de 1 = aliment moins riche en protéine.",
+     "aide": "Multiplie la protéine de tous les aliments : ceux du programme par tranche et la table FAO. 1,0 = aliment tel quel ; 0,85 = 15 % de protéine en moins (28 % devient 23,8 %). Le prix ne change pas.",
      "mini": 0.85,
      "maxi": 1.15,
      "pas": 0.01,

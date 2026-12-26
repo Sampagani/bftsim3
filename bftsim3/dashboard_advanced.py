@@ -1309,8 +1309,9 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                              'en plus. Réglage de spécialiste : laisser la valeur par défaut.')
                     v["cp_scale"] = st.slider("Échelle protéines aliment (table FAO)",
                                               0.85, 1.15, dv["cp_scale"], 0.01,
-                        help='Multiplie la protéine des aliments de la table FAO. 1,0 = '
-                             'aliment standard ; moins de 1 = aliment moins riche en protéine.')
+                        help='Multiplie la protéine de tous les aliments : ceux du programme par '
+                             'tranche et la table FAO. 1,0 = aliment tel quel ; 0,85 = 15 % de '
+                             'protéine en moins (28 % devient 23,8 %). Le prix ne change pas.')
                     v["floc_cap"] = st.select_slider(
                         "Plafond du floc dans la ration", list(range(0, 105, 5)), dv["floc_cap"],
                         format_func=lambda x: "sans plafond" if x == 0 else f"{x} %",

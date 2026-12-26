@@ -95,6 +95,35 @@ def test_programme_a_l_ecran_egal_au_fichier(db, tmp_path):
     assert "Coût D40" in rapport and "Coût F28" in rapport
 
 
+def test_facteur_proteine_agit_sur_le_programme(db):
+    """« Échelle protéines » : même calcul qu'avec des aliments saisis à 85 % de leur protéine."""
+    import math
+
+    import bftsim3.dashboard_advanced as d
+    base = d._base_config(d.DEFAULT_YAML)
+
+    def run(facteur, aliments):
+        dv = _dv(d, base)
+        dv.update(cp_scale=facteur, programme=[dict(t) for t in al.PROGRAMME_FAO],
+                  catalogue={a["nom"]: a for a in aliments})
+        return d._simulate(d._build_params(dv, d.DEFAULT_YAML, base), d.DEFAULT_YAML)[0]["stats"]
+
+    ex = al.exemples(1.2)
+    entier, facteur = run(1.0, ex), run(0.85, ex)
+    saisi = run(1.0, [{**a, "cp": 0.85 * a["cp"]} for a in ex])
+    assert facteur["w_mean_g"] < entier["w_mean_g"]
+    for k in ("w_mean_g", "feed_kg", "fcr_eaten", "survival_pct"):
+        assert facteur[k] == pytest.approx(saisi[k], rel=1e-6), k
+
+    spec = al.vers_moteur([{"jusqu_a_g": None, "aliment": "Finition 28 %"}],
+                          {a["nom"]: {**a, "DE": 13.5} for a in ex}, 1.0)[0]
+    assert spec.proteine_a_l_echelle(1.0) is spec
+    bas = spec.proteine_a_l_echelle(0.85)
+    assert bas.cp == pytest.approx(0.238) and bas.price_per_kg == spec.price_per_kg
+    assert bas.cp + bas.carb_g_g() == pytest.approx(spec.cp + spec.carb_g_g())
+    assert bas.DE < 13.5 and math.isinf(bas.w_max_g)          # énergie de l'étiquette ajustée
+
+
 def test_aliments_par_compte(db):
     ex = al.exemples(1.0)
     store.enregistrer_aliments("a@f.org", aliments=[{**ex[0], "prix": 2.0}])

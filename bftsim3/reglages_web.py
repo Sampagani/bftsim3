@@ -263,8 +263,9 @@ SECTIONS: tuple[Section, ...] = (
               "spécialiste : laisser la valeur par défaut.",
               mini=0.0, maxi=0.0005, pas=1e-05),
         Champ("cp_scale", "Échelle des protéines (table FAO)", "", "nombre",
-              "Multiplie la protéine des aliments de la table FAO. 1,0 = aliment standard ; moins "
-              "de 1 = aliment moins riche en protéine.",
+              "Multiplie la protéine de tous les aliments : ceux du programme par tranche et la "
+              "table FAO. 1,0 = aliment tel quel ; 0,85 = 15 % de protéine en moins (28 % devient "
+              "23,8 %). Le prix ne change pas.",
               mini=0.85, maxi=1.15, pas=0.01),
         Champ("floc_cap", "Plafond du floc dans la ration", "", "choix",
               "Floc mangé au maximum, en % de la ration de granulés (f_floc_diet_max). C'est lui "
