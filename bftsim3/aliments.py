@@ -25,6 +25,8 @@ DEFAUT = "Aliment par défaut"
 PROGRAMME_DEFAUT: tuple[dict[str, Any], ...] = ({"jusqu_a_g": None, "aliment": DEFAUT},)
 
 # Composition des aliments ; énergie digestible calculée si elle n'est pas donnée.
+# Champs du moteur que l'étiquette ne donne pas : valeur du modèle, sauf dans une étude.
+HORS_ETIQUETTE = ("ADC_P", "ADC_DM", "ADC_Fat", "ADC_Carb", "f_C")
 COMPOSANTS = ("cp", "fat", "ash", "fiber", "moisture")
 LIBELLES = {"cp": "Protéine", "fat": "Lipides", "ash": "Cendres", "fiber": "Fibres",
             "moisture": "Humidité", "P": "Phosphore"}
@@ -156,7 +158,8 @@ def vers_moteur(programme: Sequence[Mapping[str, Any]], catalogue: Mapping[str, 
         specs.append(FeedSpec(
             name=nom, cp=float(a["cp"]), DE=energie_digestible(a), P=float(a["P"]),
             f_ash=float(a["ash"]), fat=float(a["fat"]), fiber=float(a["fiber"]),
-            moisture=float(a["moisture"]), price_per_kg=float(a["prix"]), w_max_g=w_max))
+            moisture=float(a["moisture"]), price_per_kg=float(a["prix"]), w_max_g=w_max,
+            **{k: float(a[k]) for k in HORS_ETIQUETTE if a.get(k) is not None}))
     return tuple(specs)
 
 

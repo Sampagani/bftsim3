@@ -208,3 +208,63 @@ def test_energie_du_gain_fixe_par_defaut(params):
     ligne = next(r for r in cat.parametres() if r["cle_yaml"] == "fish.ed_inc_const")
     assert (ligne["plage_min"], ligne["plage_max"]) == ("6", "6.8")
     assert "fish.a_ED" not in cat.SENSIBILITE and "fish.ed_inc_const" in cat.SENSIBILITE
+
+
+def _recharger(params, dossier, nom="Essai"):
+    """Enregistre puis relit comme la page Simulation : (valeurs des curseurs, fichier, base)."""
+    import bftsim3.dashboard_advanced as d
+    d.save_scenario(nom, params, dossier)
+    saved = d.load_scenario(nom, dossier)
+    base = d._apply(d._base_config(saved["yaml"]), saved)
+    return d._widget_defaults(base, saved), saved["yaml"], base
+
+
+def test_calage_enregistre_garde_ses_valeurs(params, tmp_path):
+    import bftsim3.dashboard_advanced as d
+    cales = {"bio.mu_max_AOB": 0.913, "bio.mu_max_NOB": 1.017, "bio.k_H_XF": 2.3,
+             "fish.f_floc_diet_max": 0.473}
+    p = etudes.appliquer(params, cales)
+    dv, yaml_path, base = _recharger(p, tmp_path)
+    relu = d._build_params(dv, yaml_path, base)
+    for cle, x in cales.items():
+        assert etudes.valeur_base(relu, cle) == pytest.approx(x), cle
+    assert len(d._valeurs_exactes(dv, yaml_path, base)) == 4
+    # Curseur bougé : sa valeur remplace le calage, les autres valeurs calées restent.
+    bouge = d._build_params({**dv, "floc_cap": 60}, yaml_path, base)
+    assert bouge["sections"]["fish"]["f_floc_diet_max"] == 0.6
+    assert bouge["sections"]["bio"]["mu_max_AOB"] == 0.913
+    # Variante réglée exprès sur la valeur arrondie que montre le curseur.
+    assert dv["floc_cap"] == 45
+    expres = d._build_params({**dv, "_choisis": ("floc_cap",)}, yaml_path, base)
+    assert expres["sections"]["fish"]["f_floc_diet_max"] == 0.45
+    # Un scénario ordinaire ne change pas : mêmes réglages, donc même résultat enregistré.
+    dv, yaml_path, base = _recharger(params, tmp_path, "Ordinaire")
+    assert not d._valeurs_exactes(dv, yaml_path, base)
+
+
+def test_optimum_enregistre_garde_ses_valeurs(params, tmp_path):
+    import bftsim3.dashboard_advanced as d
+    p = etudes.appliquer(params, {"pilot.feed_frac_base": 0.8437, "pilot.target_do": 4.231,
+                                  "pilot.tss_cible": 257.4})
+    dv, yaml_path, base = _recharger(p, tmp_path)
+    assert dv["tss"] == 250
+    relu = d._build_params(dv, yaml_path, base)
+    assert relu["sections"] == p["sections"]
+    assert relu["top"]["purge_tss_cible"] == 257.4
+    bouge = d._build_params({**dv, "tss": 400}, yaml_path, base)
+    assert bouge["top"]["purge_tss_cible"] == bouge["sections"]["pilot"]["tss_cible"] == 400.0
+    assert bouge["sections"]["fish"]["feed_frac"] == 0.8437
+
+
+def test_digestibilite_agit_sur_le_programme(params):
+    from bftsim3 import aliments as al
+    p = dict(params, aliments={"programme": [dict(t) for t in al.PROGRAMME_FAO],
+                               "catalogue": {a["nom"]: a for a in al.exemples(1.2)}})
+    r = etudes.sensibilite({"params": p, "variables": [
+        {"cle": "fish.ADC_P_pellet", "bas": 0.70, "haut": 0.94}]}, lambda f, m: None)
+    v = r["variables"][0]
+    # Avant la correction, tous les indicateurs étaient identiques au bas et au haut.
+    assert any(v["ind_bas"][k] != pytest.approx(v["ind_haut"][k], rel=1e-6)
+               for k in ("w_final", "no3_final", "nh3_max"))
+    assert "ADC_P" not in p["aliments"]["catalogue"]["Finition 28 %"]        # original intact
+    assert "fish.DE_pellet_sp" in etudes.sans_effet(p) and not etudes.sans_effet(params)

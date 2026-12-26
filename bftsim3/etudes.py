@@ -12,6 +12,7 @@ import math
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
+from bftsim3 import aliments
 from bftsim3 import catalogue as cat
 from bftsim3 import comparaison as cmp
 
@@ -26,6 +27,14 @@ COUPLAGES: dict[str, tuple[str, ...]] = {
     "pilot.target_do": _O2, "bio.DO_cible": _O2,
     "racine.purge_tss_cible": _TSS, "pilot.tss_cible": _TSS,
 }
+# Réglages de l'aliment du modèle à reporter sur les aliments du programme par tranche, qui
+# n'ont pas cette information sur leur étiquette (sinon l'étude trouverait un effet nul).
+_ALIMENT = {"fish.ADC_P_pellet": "ADC_P", "fish.ADC_DM_feed": "ADC_DM",
+            "fish.ADC_Fat_pellet": "ADC_Fat", "fish.ADC_Carb_pellet": "ADC_Carb",
+            "fish.f_C_feed": "f_C"}
+# Ceux que l'étiquette donne : sans effet quand chaque tranche a son propre aliment.
+_ETIQUETTE = frozenset({"fish.DE_pellet_sp", "fish.P_feed", "fish.f_ash_feed", "fish.fat_pellet",
+                        "fish.carb_pellet", "fish.fiber_pellet", "fish.moisture_pellet"})
 GROUPES_ETUDIABLES = ("racine", "bio", "env", "fish", "pilot", "eco")
 _RACINE_EXCLUS = {"duration_d", "dt_max_min", "record_min"}   # réglages de calcul, pas du bassin
 
@@ -79,7 +88,18 @@ def appliquer(params: Mapping[str, Any], changements: Mapping[str, float]) -> di
             for k in parents:
                 noeud = noeud.setdefault(k, {})
             noeud[feuille] = float(valeur)
+        if cle in _ALIMENT:
+            for a in ((p.get("aliments") or {}).get("catalogue") or {}).values():
+                a[_ALIMENT[cle]] = float(valeur)
     return p
+
+
+def sans_effet(params: Mapping[str, Any]) -> frozenset[str]:
+    """Paramètres étudiables que ce scénario n'utilise pas, à cause de son programme d'aliments."""
+    prog = (params.get("aliments") or {}).get("programme") or []
+    if not prog or any(t["aliment"] == aliments.DEFAUT for t in prog):
+        return frozenset()
+    return _ETIQUETTE
 
 
 def valeur_base(params: Mapping[str, Any], cle: str) -> float:

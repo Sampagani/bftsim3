@@ -149,7 +149,7 @@ SECTIONS: tuple[Section, ...] = (
               "Quantité de floc en suspension (MES) au-delà de laquelle on purge le décanteur. Trop"
               " de floc gêne les branchies et consomme l'oxygène. 450 g/m³ ≈ 45 mL/L au cône "
               "Imhoff.",
-              mini=300, maxi=650, pas=10),
+              mini=250, maxi=650, pas=10),
         Champ("c_conc", "Concentration du floc purgé", "×", "nombre",
               "Combien de fois l'eau purgée est plus chargée que l'eau du bassin (le floc décanté "
               "sort épais). Plus c'est haut, moins on jette d'eau pour sortir le même floc.",

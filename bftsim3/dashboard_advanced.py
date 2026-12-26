@@ -640,7 +640,7 @@ def _widget_defaults(base: ScenarioConfig, saved: dict[str, Any] | None) -> dict
                                else base.fish.feed_frac, 0.60, 1.00), 2),
         "do": _clamp(base.pilot.target_do, 3.0, 7.0),
         "purge_on": base.purge_tss_cible is not None,
-        "tss": int(_clamp(base.purge_tss_cible or base.pilot.tss_cible, 300.0, 650.0) // 10 * 10),
+        "tss": int(_clamp(base.purge_tss_cible or base.pilot.tss_cible, 250.0, 650.0) // 10 * 10),
         "c_conc": _clamp(base.purge_c_conc, 1.0, 20.0),
         "interval": _clamp(base.purge_interval_d, 1.0, 7.0),
         "carbon": base.bio.carbon_source if base.bio.carbon_source in src_list else src_list[0],
@@ -711,7 +711,65 @@ def _widget_defaults(base: ScenarioConfig, saved: dict[str, Any] | None) -> dict
 
 
 def _build_params(v: dict[str, Any], yaml_path: str, base: ScenarioConfig) -> dict[str, Any]:
-    """Traduit les valeurs des curseurs en paramètres de simulation (format enregistré)."""
+    """Paramètres de simulation (format enregistré) : valeurs des curseurs, et valeurs exactes du
+    scénario enregistré que les curseurs arrondissent ou ne montrent pas (calage, optimum)."""
+    params = _params_curseurs(v, yaml_path, base)
+    for chemin, x in _valeurs_exactes(v, yaml_path, base).items():
+        noeud = params
+        *parents, feuille = chemin.split(".")
+        for k in parents:
+            noeud = noeud.setdefault(k, {})
+        noeud[feuille] = x
+    return params
+
+
+# Champs racine sans valeur exacte à garder : réglages de calcul, et ceux de ``engine_opts``.
+_RACINE_SANS_EXACT = frozenset({
+    "duration_d", "dt_max_min", "record_min", "temp_amp_c", "carbon_mode", "carbon_heure_h",
+    "carbon_tan_seuil", "salt_no2_cible_ratio", "po4_min_cible"})
+
+
+def _valeurs_exactes(v: dict[str, Any], yaml_path: str,
+                     base: ScenarioConfig) -> dict[str, float]:
+    """Nombres du scénario enregistré à garder tels quels : ``{"sections.fish.x": valeur}``.
+
+    Un calage ou un optimum donne des valeurs hors des crans des curseurs (0,47 affiché 45 %) ou
+    sans curseur (vitesses de nitrification). Elles sont gardées tant que le curseur n'a pas
+    bougé. ``v["_choisis"]`` : curseurs réglés exprès, même si leur valeur est celle affichée."""
+    origine = _base_config(yaml_path)
+
+    def differe(a: Any, b: Any) -> bool:                   # nombre propre au scénario enregistré
+        return (isinstance(a, (int, float)) and not isinstance(a, bool)
+                and math.isfinite(a) and a != b)
+
+    def plat(p: dict[str, Any]) -> dict[str, Any]:
+        return {f"top.{k}": x for k, x in p["top"].items()} | {
+            f"sections.{s}.{k}": x for s, d in p["sections"].items() for k, x in d.items()}
+
+    groupes = [("top.", base, origine)] + [
+        (f"sections.{s}.", getattr(base, s), getattr(origine, s))
+        for s in ("bio", "env", "fish", "pilot", "eco")]
+    propres = {prefixe + f.name: getattr(a, f.name)
+               for prefixe, a, b in groupes for f in fields(a)
+               if differe(getattr(a, f.name), getattr(b, f.name))
+               and not (prefixe == "top." and f.name in _RACINE_SANS_EXACT)}
+    if not propres:
+        return {}
+    lus = plat(_params_curseurs(v, yaml_path, base))
+    initiaux = plat(_params_curseurs(_widget_defaults(base, None), yaml_path, base))
+    bouges = {c for c, x in lus.items() if x != initiaux.get(c)}
+    for cle in v.get("_choisis", ()):
+        _, bas, haut, _ = cmp.VARIABLES_VARIANTE[cle]
+        autre = plat(_params_curseurs({**v, cle: bas if v[cle] != bas else haut}, yaml_path, base))
+        bouges |= {c for c, x in lus.items() if x != autre.get(c)}
+    for couple in etudes.COUPLAGES.values():               # ration, O₂ et MES : écrits deux fois
+        if bouges & set(couple):
+            bouges |= set(couple)
+    return {c: x for c, x in propres.items() if c not in bouges and x != lus.get(c)}
+
+
+def _params_curseurs(v: dict[str, Any], yaml_path: str, base: ScenarioConfig) -> dict[str, Any]:
+    """Traduit les valeurs des curseurs en paramètres, sans les valeurs exactes du scénario."""
     # Entretenu = l'effet est maintenu tout le cycle (niveau constant, pleine efficacité) ;
     # l'éleveur n'a ni dose ni calendrier à saisir.
     prob = {"probiotic_interval_d": 0.0,
@@ -1173,6 +1231,13 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
         dv["programme"] = (prog_session if prog_session and not aliments.controler_programme(
             prog_session, list(catalogue)) else _programme_initial(base, email, list(catalogue)))
         reference = _build_params(dv, yaml_path, base)
+        exactes = {cmp.libelle_entree(c): x
+                   for c, x in _valeurs_exactes(dv, yaml_path, base).items()}
+        if exactes:
+            st.info("Valeurs gardées telles quelles (calage ou optimum), même si le curseur "
+                    "affiche un arrondi. Bouger le curseur remplace la valeur.\n\n"
+                    + "\n".join(f"- {lib} : **{f'{x:.4g}'.replace('.', ',')}**"
+                                for lib, x in exactes.items()), icon=":material/target:")
 
         with st.container(border=True):
             st.markdown("**Aliments par tranche de poids**")
@@ -1244,7 +1309,7 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                          "on retire juste assez d'eau chargée de floc pour revenir à la cible. "
                          "Le même volume d'eau claire est remis aussitôt. Le volume purgé est "
                          "donné dans la Synthèse et dans l'onglet Actions.")
-                v["tss"] = st.slider("TSS cible de purge (g MS/m³)", 300, 650, dv["tss"], 10,
+                v["tss"] = st.slider("TSS cible de purge (g MS/m³)", 250, 650, dv["tss"], 10,
                                      help='Quantité de floc en suspension (MES) au-delà de '
                                           'laquelle on purge le décanteur. Trop de floc gêne '
                                           "les branchies et consomme l'oxygène. 450 g/m³ ≈ 45 "
@@ -3084,6 +3149,7 @@ def _params_compares(choix: list[str], variantes: list[dict[str, Any]],
         dv, yaml_path, base = _reglages_scenario(base_nom)
         if cle is not None:
             dv[cle] = valeur
+            dv["_choisis"] = (cle,)
         if duree is not None:
             dv["duration"] = duree
         if precision is not None:
@@ -3428,6 +3494,12 @@ def _sensibilite_page() -> None:
             lignes.append({"inclure": True, "paramètre": k, "section": c["section"],
                            "scénario": etudes.valeur_base(params, k), "bas": float(bas),
                            "haut": float(haut), "origine de la plage": src})
+        ignores = etudes.sans_effet(params) & set(choisis)
+        if ignores:
+            st.warning("Sans effet avec ce scénario : "
+                       + ", ".join(candidats[k]["description"] or k for k in sorted(ignores))
+                       + ". Ses aliments ont leur propre composition : changez-la dans "
+                         "« Mes aliments ».", icon=":material/info:")
         st.markdown("**Paramètres étudiés** : modifiez les bornes si besoin, décochez pour exclure.")
         table = st.data_editor(
             pd.DataFrame(lignes), hide_index=True, width="stretch", num_rows="fixed",

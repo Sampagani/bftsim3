@@ -83,11 +83,11 @@ def _usage_dans_le_code() -> str:
 # (min, max, source) : curseurs du tableau de bord
 _PLAGES_TABLEAU: dict[str, tuple[float, float]] = {
     "racine.t_c": (23.0, 32.0), "racine.temp_amp_c": (0.0, 6.0),
-    "racine.purge_tss_cible": (300.0, 650.0), "racine.purge_c_conc": (1.0, 20.0),
+    "racine.purge_tss_cible": (250.0, 650.0), "racine.purge_c_conc": (1.0, 20.0),
     "racine.purge_interval_d": (1.0, 7.0), "racine.exchange_interval_d": (1.0, 14.0),
     "racine.sludge_interval_d": (1.0, 14.0),
     "pilot.feed_frac_base": (0.60, 1.00), "pilot.target_do": (3.0, 7.0),
-    "pilot.tss_cible": (300.0, 650.0), "pilot.feed_frac_min": (0.40, 0.80),
+    "pilot.tss_cible": (250.0, 650.0), "pilot.feed_frac_min": (0.40, 0.80),
     "pilot.o2_hypoxia": (1.5, 5.0), "pilot.uia_alert": (0.02, 0.30),
     "pilot.fcr_target_max": (1.10, 1.60),
     "fish.feed_frac": (0.60, 1.00), "fish.cp_scale": (0.85, 1.15),
