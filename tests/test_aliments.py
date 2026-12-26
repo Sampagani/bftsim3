@@ -176,3 +176,65 @@ def test_energie_montree_mais_gardee_calculee():
     assert all(a["DE"] is None and a["exemple"] for a in retour)
     df.loc[0, "Énergie digestible (MJ/kg)"] = 15.5                  # valeur de l'étiquette
     assert dash._tableau_vers_aliments(df)[0]["DE"] == 15.5
+
+
+def test_changement_de_composition_signale(db, tmp_path, monkeypatch):
+    import bftsim3.dashboard_advanced as d
+    ex = al.exemples(1.2)
+    assert not al.compositions_changees(ex, [{**a, "prix": 9.0} for a in ex])       # prix seul
+    assert not al.compositions_changees(ex, ex + [{**ex[0], "nom": "Nouveau", "cp": 0.2}])
+    assert al.compositions_changees(ex, [{**ex[0], "cp": 0.34}, *ex[1:]]) == ["Alevin 40 %"]
+    # Le tableau de l'écran, non modifié, ne signale rien.
+    assert not al.compositions_changees(ex, d._tableau_vers_aliments(d._aliments_vers_tableau(ex)))
+
+    base = d._base_config(d.DEFAULT_YAML)
+    dv = _dv(d, base)
+    sans = d._build_params(dv, d.DEFAULT_YAML, base)
+    dv.update(programme=[dict(t) for t in al.PROGRAMME_FAO], catalogue={a["nom"]: a for a in ex})
+    avec = d._build_params(dv, d.DEFAULT_YAML, base)
+    contenu = {"Avec": avec, "Sans": sans}
+    monkeypatch.setattr(d, "list_scenarios", lambda *a: list(contenu))
+    monkeypatch.setattr(d, "load_scenario", lambda n, *a: contenu[n])
+    assert d._scenarios_avec_aliment(["Alevin 40 %"]) == ["Avec"]
+    assert d._scenario_existant(" avec ") == "Avec" and d._scenario_existant("Autre") is None
+    assert d._scenario_existant("") is None
+
+
+def test_ration_sous_le_plancher_signalee():
+    import bftsim3.dashboard_advanced as d
+    v = {"pilot_on": True, "ration": 0.60, "ff_min": 0.65}
+    assert "0,60" in d._alerte_ration(v) and "0,65" in d._alerte_ration(v)
+    assert not d._alerte_ration({**v, "ration": 0.65})
+    assert not d._alerte_ration({**v, "pilot_on": False})
+
+
+def test_nom_deja_pris_demande_confirmation(db, monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    import bftsim3.dashboard_advanced as d
+    monkeypatch.setenv("BFTSIM_ROLE_LOCAL", "chercheur")
+    at = AppTest.from_file(APP, default_timeout=120)
+    at.run()
+    nom = "Test nom pris"
+    fichier = store.dossier_scenarios() / f"{nom}.yaml"
+    try:
+        scenario_court(at, nom)
+        avant = fichier.read_bytes()
+        next(s for s in at.sidebar.selectbox if s.label == "Scénario").set_value(d.DEFAULT_SCENARIO)
+        at.run()
+
+        def enregistrer():
+            next(t for t in at.sidebar.text_input
+                 if t.label == "Nom du nouveau scénario").set_value(nom.upper())
+            next(b for b in at.sidebar.button if b.label == "Enregistrer et lancer").click()
+            at.run()
+            assert not at.exception, at.exception
+            return [b for b in at.button if b.label == "Lancer avec ces prix"]
+
+        assert not enregistrer()                           # refusé : rien n'est écrasé
+        assert any("existe déjà" in e.value for e in at.sidebar.error)
+        assert fichier.read_bytes() == avant
+        next(c for c in at.sidebar.checkbox if c.label.startswith("Remplacer un autre")).check()
+        assert enregistrer()                               # accepté : la fenêtre des prix s'ouvre
+    finally:
+        fichier.unlink(missing_ok=True)

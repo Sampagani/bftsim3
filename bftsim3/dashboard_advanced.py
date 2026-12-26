@@ -117,6 +117,29 @@ def list_scenarios(folder: Path = SCENARIO_DIR) -> list[str]:
     return names
 
 
+def _scenario_existant(name: str) -> str | None:
+    """Scénario enregistré qu'un enregistrement sous ce nom remplacerait (majuscules ignorées :
+    Windows les confond dans les noms de fichier)."""
+    try:
+        cherche = _slug(name).casefold()
+    except ValueError:
+        return None
+    return next((n for n in list_scenarios() if n.casefold() == cherche), None)
+
+
+def _scenarios_avec_aliment(noms: Sequence[str]) -> list[str]:
+    """Scénarios enregistrés dont le programme utilise l'un de ces aliments."""
+    out = []
+    for n in list_scenarios():
+        try:
+            prog = (load_scenario(n).get("aliments") or {}).get("programme") or []
+        except Exception:                                  # fichier illisible : signalé ailleurs
+            continue
+        if any(t.get("aliment") in noms for t in prog):
+            out.append(n)
+    return out
+
+
 def save_scenario(name: str, params: dict[str, Any], folder: Path = SCENARIO_DIR) -> Path:
     """Écrit tous les réglages du tableau de bord ; renvoie le chemin du fichier."""
     folder.mkdir(parents=True, exist_ok=True)
@@ -710,6 +733,15 @@ def _widget_defaults(base: ScenarioConfig, saved: dict[str, Any] | None) -> dict
     }
 
 
+def _alerte_ration(v: dict[str, Any]) -> str:
+    """Texte si le pilote remonte la ration demandée à la ration plancher ; sinon ""."""
+    if not v["pilot_on"] or v["ration"] >= v["ff_min"]:
+        return ""
+    return (f"Ration {v['ration']:.2f} : le pilote la remonte à {v['ff_min']:.2f} "
+            "(« Ration plancher », section Expert). Pour donner moins, baissez aussi ce plancher."
+            ).replace("0.", "0,").replace("1.00", "1,00")
+
+
 def _build_params(v: dict[str, Any], yaml_path: str, base: ScenarioConfig) -> dict[str, Any]:
     """Paramètres de simulation (format enregistré) : valeurs des curseurs, et valeurs exactes du
     scénario enregistré que les curseurs arrondissent ou ne montrent pas (calage, optimum)."""
@@ -1006,6 +1038,13 @@ def _dialogue_aliments(email: str, mes_aliments: list[dict[str, Any]]) -> None:
                            "Énergie digestible (MJ/kg)", min_value=0.0, format="%.2f",
                            help="Calculée depuis la composition ; remplacez-la par celle de "
                                 "l'étiquette si elle est donnée. Videz-la pour revenir au calcul.")})
+    changes = aliments.compositions_changees(mes_aliments, _tableau_vers_aliments(tab))
+    touches = _scenarios_avec_aliment(changes) if changes else []
+    if touches:
+        st.warning("Vous changez la composition de " + ", ".join(f"« {n} »" for n in changes)
+                   + ". Ces scénarios l'utilisent et donneront d'autres chiffres à leur prochain "
+                     "calcul : " + ", ".join(touches) + ". Pour un essai, ajoutez plutôt une "
+                     "ligne avec un nouveau nom.", icon=":material/warning:")
     if st.button("Garder mes aliments", icon=":material/save:", type="primary"):
         nouveaux = _tableau_vers_aliments(tab)
         noms = [a["nom"] for a in nouveaux]
@@ -1239,6 +1278,9 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                     + "\n".join(f"- {lib} : **{f'{x:.4g}'.replace('.', ',')}**"
                                 for lib, x in exactes.items()), icon=":material/target:")
 
+        if _alerte_ration(dv):
+            st.warning(_alerte_ration(dv), icon=":material/info:")
+
         with st.container(border=True):
             st.markdown("**Aliments par tranche de poids**")
             st.markdown(_tableau_programme(dv["programme"], catalogue, dv["fee_price"],
@@ -1257,6 +1299,11 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
         with st.container(border=True):
             st.markdown("**Mes prix**")
             st.markdown(_tableau_prix(dv))
+            if (not any(t["aliment"] == aliments.DEFAUT for t in dv["programme"])
+                    and any(abs(float(catalogue[t["aliment"]]["prix"]) - dv["fee_price"]) > 1e-9
+                            for t in dv["programme"] if t["aliment"] in catalogue)):
+                st.caption("Le prix « Aliment » ne sert pas à tout ce programme : vos aliments ont "
+                           "leur propre prix, à changer dans « Mes aliments ».")
             if essai:
                 st.caption("Prix pour voir : utilisés pour les calculs, pas gardés.")
             elif not mes_prix:
@@ -1545,7 +1592,7 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
 
             submitted = st.form_submit_button("Lancer la simulation", type="primary",
                                               icon=":material/play_arrow:", width="stretch")
-            save_name, save_clicked = "", False
+            save_name, save_clicked, remplacer = "", False, False
             if peut_enregistrer:
                 st.divider()
                 save_name = st.text_input(
@@ -1554,6 +1601,10 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                     placeholder="ex. Bassin 2 été 2027",
                     help="« Défaut » ne peut pas être remplacé. Garder le nom d'un scénario "
                          "enregistré le met à jour ; un autre nom crée une copie.")
+                remplacer = st.checkbox(
+                    "Remplacer un autre scénario du même nom", False,
+                    help="À cocher seulement si le nom ci-dessus est celui d'un autre scénario "
+                         "que vous voulez écraser.")
                 save_clicked = st.form_submit_button("Enregistrer et lancer",
                                                      icon=":material/save:", width="stretch")
         st.caption(f"≈ {v['duration'] * PRECISIONS[v['precision']][2]:.0f} s estimées pour "
@@ -1565,6 +1616,13 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
     if save_clicked and _is_default_name(save_name):
         st.sidebar.error("« Défaut » est protégé : choisis un autre nom.", icon=":material/lock:")
         save_clicked = False
+    pris = _scenario_existant(save_name) if save_clicked else None
+    if pris is not None and pris != choice and not remplacer:
+        st.sidebar.error(f"« {pris} » existe déjà : choisissez un autre nom, ou cochez "
+                         "« Remplacer un autre scénario du même nom ».", icon=":material/error:")
+        save_clicked = False
+    elif pris is not None:
+        save_name = pris
     if submitted and not save_clicked and _build_params(v, yaml_path, base) != reference:
         # Jamais de calcul sur des réglages non enregistrés : on ne pourrait pas le retrouver.
         st.sidebar.error(
@@ -1655,6 +1713,8 @@ def _dialogue_prix(p: dict[str, Any]) -> None:
         df["Origine"] = df.pop("exemple").map({True: "exemple", False: "les vôtres"})
         return df
 
+    if _alerte_ration(p["v"]):
+        st.warning(_alerte_ration(p["v"]), icon=":material/info:")
     c1, c2 = st.columns([3, 2])
     c1.dataframe(_tableau(r["prix"], "Prix"), hide_index=True, width="stretch",
                  height=35 * (len(r["prix"]) + 1) + 3)
@@ -3210,11 +3270,13 @@ def _comparer_page() -> None:
                     st.warning("Cette variante existe déjà.", icon=":material/info:")
                 else:
                     variantes.append({"nom": nom, "base": base_nom, "cle": cle,
-                                      "valeur": float(valeur), "avant": dv[cle]})
+                                      "valeur": float(valeur), "avant": dv[cle],
+                                      "alerte": _alerte_ration({**dv, cle: valeur})})
                     st.rerun()
         for i, v in enumerate(list(variantes)):
             with st.container(horizontal=True, vertical_alignment="center"):
-                st.markdown(f"- **{v['nom']}** (au lieu de {v['avant']:g})")
+                st.markdown(f"- **{v['nom']}** (au lieu de {v['avant']:g})"
+                            + (f"  \n:orange[{v['alerte']}]" if v.get("alerte") else ""))
                 if st.button("Retirer", key=f"retirer::{i}", icon=":material/close:",
                              type="tertiary"):
                     variantes.pop(i)
@@ -3718,7 +3780,8 @@ def _optimisation_page() -> None:
             with st.container(horizontal=True, vertical_alignment="bottom"):
                 nom = st.text_input("Enregistrer l'optimum comme scénario",
                                     placeholder="ex. Optimum ration été", key="opt_nom")
-                if st.button("Enregistrer", icon=":material/save:", disabled=not nom.strip()):
+                if st.button("Enregistrer", icon=":material/save:", disabled=not nom.strip()
+                             or not _remplacement_accepte(nom, "opt")):
                     if _is_default_name(nom):
                         st.error("« Défaut » est protégé.", icon=":material/lock:")
                     else:
@@ -3727,6 +3790,13 @@ def _optimisation_page() -> None:
                                                                    f"{job['id']})")
                         st.success(f"Scénario « {path.stem} » enregistré : il apparaît dans "
                                    "Simulation et Comparer.", icon=":material/check:")
+
+
+def _remplacement_accepte(nom: str, cle: str) -> bool:
+    """Case à cocher si ce nom est déjà celui d'un scénario ; vrai si l'on peut enregistrer."""
+    pris = _scenario_existant(nom)
+    return pris is None or st.checkbox(f"Remplacer « {pris} », qui existe déjà",
+                                       key=f"{cle}_remplacer::{pris}")
 
 
 # ----------------------------------------------------------------- calage
@@ -4122,7 +4192,8 @@ def _resultat_calage(job: dict[str, Any], email: str, droits: frozenset[str]) ->
         with st.container(horizontal=True, vertical_alignment="bottom"):
             nom = st.text_input("Enregistrer les valeurs calées comme scénario",
                                 placeholder="ex. Ferme A calé 2027", key=f"cal_nom_{job['id']}")
-            if st.button("Enregistrer", icon=":material/save:", disabled=not nom.strip(),
+            if st.button("Enregistrer", icon=":material/save:", disabled=not nom.strip()
+                         or not _remplacement_accepte(nom, f"cal_{job['id']}"),
                          key=f"cal_save_{job['id']}"):
                 if _is_default_name(nom):
                     st.error("« Défaut » est protégé.", icon=":material/lock:")

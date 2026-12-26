@@ -74,6 +74,17 @@ def _egal(x: Any, y: Any) -> bool:
     return abs(float(x) - float(y)) < 1e-9
 
 
+def compositions_changees(avant: Sequence[Mapping[str, Any]],
+                          apres: Sequence[Mapping[str, Any]]) -> list[str]:
+    """Noms des aliments gardés sous le même nom avec une autre composition (prix non compté)."""
+    def egal(x: Any, y: Any) -> bool:
+        return (x is None and y is None) or (
+            x is not None and y is not None and abs(float(x) - float(y)) < 1e-4)
+    anciens = {a["nom"]: a for a in avant}
+    return [a["nom"] for a in apres if a["nom"] in anciens and not all(
+        egal(a.get(k), anciens[a["nom"]].get(k)) for k in (*COMPOSANTS, "P", "DE"))]
+
+
 def energie_digestible(a: Mapping[str, Any]) -> float:
     """Énergie digestible (MJ/kg) : celle donnée, sinon calculée depuis la composition avec les
     digestibilités par défaut du modèle (protéine 0,88, lipides 0,90, glucides 0,73)."""
