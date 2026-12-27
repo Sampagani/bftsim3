@@ -14,7 +14,8 @@ import { Button, Card, Chargement, DayNav, Discret, Field, Filet, Info, MessageC
 import { useCouleurs } from '@/ui/theme';
 
 const CONSIGNES: [ConsigneQuantite, string, string][] = [
-  ['carbone_kg', 'Carbone à ajouter', 'kg'], ['purge_m3', 'Purge des boues', 'm³'],
+  ['carbone_kg', 'Carbone à ajouter', 'kg'], ['bicarbonate_kg', 'Bicarbonate à ajouter', 'kg'],
+  ['purge_m3', 'Purge des boues', 'm³'],
   ['echange_m3', 'Renouvellement d’eau', 'm³'], ['curage_boues_kg', 'Curage du fond', 'kg'],
   ['sel_kg', 'Sel à ajouter', 'kg'], ['phosphore_g', 'Phosphore à ajouter', 'g P'],
 ];

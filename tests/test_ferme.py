@@ -441,3 +441,34 @@ def test_code_tape_a_la_main(db):
     assert ferme.acces_par_code(" " + code.replace("-", " ") + " ")["ferme_id"] == f
     assert ferme.acces_par_code("ABCDEF-ABCDEF-ABCDEF-ABCDE0") is None
     assert ferme.forme_code("autre jeton") == "autre jeton"
+
+
+def test_plan_demande_le_bicarbonate(db):
+    """Le bicarbonate compté par le calcul est aussi demandé à l'éleveur, jour par jour."""
+    fid = ferme.creer_ferme("Ferme A")
+    b = ferme.creer_bassin(fid, _fiche())
+    ferme.demander_plan(b, par="t", precision="Rapide")
+    _calculer(b)
+    c = ferme.contenu_plan(ferme.plan_reference(b)["id"])
+    assert min(x for x in c["series"]["alk"] if x is not None) >= 99.0
+    jours = [x for x in c["consignes"] if x.get("bicarbonate_kg")]
+    volume = ferme.bassin_de_ferme(b, fid)["fiche"]["volume_m3"]
+    assert jours and all(x["bicarbonate_kg"] * 1000 / volume >= 4.9 for x in jours)
+    t = next(t for t in ferme.taches(jours[0]["j"], jours[0]) if t["id"] == "apport-bicarbonate_kg")
+    assert t["quantite"] == jours[0]["bicarbonate_kg"] and t["cles"] == ["bicarbonate"]
+    # un plan d'avant (sans cette consigne) ne crée pas de tâche
+    ancien = {k: v for k, v in jours[0].items() if k != "bicarbonate_kg"}
+    assert all(t["id"] != "apport-bicarbonate_kg" for t in ferme.taches(ancien["j"], ancien))
+
+
+def test_petites_doses_de_bicarbonate_reportees():
+    import numpy as np
+    import pandas as pd
+    t = np.arange(0, 4.01, 0.25)
+    colonnes = {col for _, col, _, _ in ferme.SERIES}
+    data = {"t": t, "feed_kg": t, "fcr": t, "eco": {}, "meta": {},
+            "frame": pd.DataFrame({c: np.ones(len(t)) for c in colonnes}),
+            "actions": [{"t_d": j + 0.5, "kind": "bicarbonate", "amount_kg": kg}
+                        for j, kg in enumerate((0.1, 0.2, 0.3, 2.0))]}
+    plan = ferme.construire_plan(data, 4, (8.0,), "Mélasse", 100.0)      # seuil : 0,5 kg
+    assert [c.get("bicarbonate_kg") for c in plan["consignes"]] == [None, None, 0.6, 2.0]

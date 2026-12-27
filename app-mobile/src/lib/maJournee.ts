@@ -82,6 +82,7 @@ export function momentDeLHeure(heure: string): Moment {
 /** Apports du plan : quantité de la consigne → mesure qui dit qu'ils sont faits. */
 const APPORTS: { cle: ConsigneQuantite; mesure: string; titre: string; unite: string }[] = [
   { cle: 'carbone_kg', mesure: 'carbone', titre: 'Ajouter le carbone', unite: 'kg' },
+  { cle: 'bicarbonate_kg', mesure: 'bicarbonate', titre: 'Ajouter le bicarbonate', unite: 'kg' },
   { cle: 'purge_m3', mesure: 'purge_m3', titre: 'Purger les boues', unite: 'm³' },
   { cle: 'echange_m3', mesure: 'echange_m3', titre: 'Renouveler l’eau', unite: 'm³' },
   { cle: 'curage_boues_kg', mesure: 'curage_m3', titre: 'Curer le fond', unite: 'kg de matière sèche' },

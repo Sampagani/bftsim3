@@ -137,7 +137,7 @@ export type EntreeRecue = S['EntreeRecue'];
 
 /** Quantités facultatives d'une consigne du jour (`ferme.construire_plan`). */
 export type ConsigneQuantite =
-  | 'carbone_kg' | 'purge_m3' | 'purge_boues_kg' | 'echange_m3' | 'curage_boues_kg' | 'sel_kg' | 'phosphore_g' | 'probiotique';
+  | 'carbone_kg' | 'bicarbonate_kg' | 'purge_m3' | 'purge_boues_kg' | 'echange_m3' | 'curage_boues_kg' | 'sel_kg' | 'phosphore_g' | 'probiotique';
 
 /** Consigne d'un jour : champs nommés par le serveur + quantités facultatives (nombres). */
 export type Consigne = S['Consigne'] & Partial<Record<ConsigneQuantite, number>>;

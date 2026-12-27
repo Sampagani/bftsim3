@@ -557,6 +557,12 @@ def valider_fiche(entree: Mapping[str, Any], ferme_id: int | None = None) -> dic
     return fiche
 
 
+# Plan de la ferme : alcalinité titrée jamais sous ce minimum (mg CaCO₃/L), et plus petite dose
+# de bicarbonate demandée à l'éleveur (en dessous, elle est reportée sur la dose suivante).
+ALCALINITE_MIN_PLAN = 100.0
+DOSE_BICARBONATE_MIN_G_M3 = 5.0
+
+
 def params_depuis_fiche(fiche: Mapping[str, Any], precision: str = "Standard") -> dict[str, Any]:
     """Paramètres de simulation du tableau de bord réglés par la fiche."""
     d = _dash()
@@ -571,6 +577,7 @@ def params_depuis_fiche(fiche: Mapping[str, Any], precision: str = "Standard") -
         dv[f"{dv['carbon']}_price"] = float(fiche["prix_carbone"])
     dv["duration"] = int(fiche["duree_j"])
     dv["precision"] = precision
+    dv["alk_on"], dv["alk_min"] = True, ALCALINITE_MIN_PLAN
     dv["monnaie"] = str(fiche.get("monnaie") or "")
     al = fiche.get("aliments")                  # programme copié à la création du bassin
     if al:
@@ -812,7 +819,7 @@ def _num(x: Any, nd: int = 3) -> float | None:
 
 
 def construire_plan(data: Mapping[str, Any], duree: int, repas: tuple[float, ...],
-                    carbone_nom: str) -> dict[str, Any]:
+                    carbone_nom: str, volume_m3: float = 0.0) -> dict[str, Any]:
     """Plan jour par jour à partir d'une simulation complète (sortie de ``_simulate``)."""
     fr = data["frame"]
     t = np.asarray(data["t"], dtype=float)
@@ -863,8 +870,18 @@ def construire_plan(data: Mapping[str, Any], duree: int, repas: tuple[float, ...
             d["sel_kg"] = d.get("sel_kg", 0.0) + float(a.get("amount_kg", 0.0))
         elif k == "po4_dose":
             d["phosphore_g"] = d.get("phosphore_g", 0.0) + float(a.get("amount_gP", 0.0))
+        elif k == "bicarbonate":
+            d["bicarbonate_kg"] = d.get("bicarbonate_kg", 0.0) + float(a.get("amount_kg", 0.0))
         elif k == "probiotic":
             d["probiotique"] = 1.0
+
+    # Les doses trop petites pour être pesées attendent la suivante.
+    reste, seuil = 0.0, DOSE_BICARBONATE_MIN_G_M3 * volume_m3 / 1000.0
+    for j in sorted(par_jour):
+        kg = par_jour[j].pop("bicarbonate_kg", 0.0) + reste
+        reste = kg
+        if kg > 0.0 and kg >= seuil:
+            par_jour[j]["bicarbonate_kg"], reste = kg, 0.0
 
     consignes = []
     for j in range(duree):
@@ -953,7 +970,7 @@ def calculer(job: Mapping[str, Any], rapport: Rapport) -> dict[str, Any]:
                  else tuple(_MEAL_SCHEDULES.get(int(fp.meals_per_day), fp.meal_hours)))
         nom_c = dict(_choix_carbone()).get(fiche.get("carbone", ""), fiche.get("carbone", ""))
         rapport(0.9, "consignes jour par jour")
-        contenu = construire_plan(data, int(r["duree_d"]), repas, nom_c)
+        contenu = construire_plan(data, int(r["duree_d"]), repas, nom_c, float(cfg.volume_m3))
     except Exception as exc:
         with _Db() as con:
             con.execute("UPDATE plans SET statut = 'echec', message = ? WHERE id = ?",
@@ -1074,6 +1091,7 @@ def texte_rappel_probiotique(tous_les: int) -> str:
 CONSIGNES_LIBELLES = {
     "aliment_kg": ("Aliment à distribuer", "kg"),
     "carbone_kg": ("Carbone à ajouter", "kg"),
+    "bicarbonate_kg": ("Bicarbonate à ajouter", "kg"),
     "purge_m3": ("Purge des boues (eau retirée)", "m³"),
     "echange_m3": ("Renouvellement d'eau", "m³"),
     "curage_boues_kg": ("Curage du fond (matière sèche)", "kg"),
@@ -1089,6 +1107,8 @@ POURQUOI = {
              "l'oxygène prévus.",
     "carbone_kg": "Le carbone nourrit les bactéries du floc, qui transforment l'ammoniac rejeté "
                   "par les poissons (rapport carbone/azote du plan).",
+    "bicarbonate_kg": "L'alcalinité prévue baisse : le bicarbonate de sodium la garde au-dessus de "
+                      "100 mg/L et tient le pH.",
     "purge_m3": "Les matières en suspension prévues dépassent la cible : purger évite le "
                 "colmatage des branchies.",
     "echange_m3": "Le nitrate prévu dépasse la cible : un renouvellement d'eau le fait baisser.",
@@ -1104,6 +1124,7 @@ POURQUOI = {
 }
 # Apports du plan : quantité de la consigne → (titre, unité, mesure qui dit que c'est fait).
 APPORTS = (("carbone_kg", "Ajouter le carbone", "kg", "carbone"),
+           ("bicarbonate_kg", "Ajouter le bicarbonate", "kg", "bicarbonate"),
            ("purge_m3", "Purger les boues", "m³", "purge_m3"),
            ("echange_m3", "Renouveler l'eau", "m³", "echange_m3"),
            ("curage_boues_kg", "Curer le fond", "kg MS", "curage_m3"),
