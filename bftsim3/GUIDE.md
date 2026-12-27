@@ -316,7 +316,7 @@ Les seuils d'alerte de l'application :
 | Fiche de calage | Valeurs calées figées, avec leur version et leur statut |
 | RMSE | Erreur moyenne entre le modèle et les mesures (plus petit = mieux) |
 | Probiotique | Bactéries utiles ajoutées à l'eau |
-| kLa | Puissance d'aération : vitesse à laquelle l'oxygène entre dans l'eau |
+| kLa | Transfert d'oxygène : vitesse à laquelle l'oxygène entre dans l'eau |
 | Rejeu | Le modèle refait exactement ce que la ferme a noté |
 | RAS | Système en recirculation : l'eau passe par des filtres et un biofiltre, puis revient aux bassins |
 | Étang aéré, étang ouvert | Étang en terre, avec ou sans aérateurs |

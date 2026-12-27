@@ -77,7 +77,7 @@ VARIABLES_VARIANTE: dict[str, tuple[str, float, float, float]] = {
     "cp_scale": ("Échelle protéines aliment", 0.85, 1.15, 0.01),
     # 5 au minimum : 0 signifie « sans plafond » dans le modèle (fish.py), pas « sans floc ».
     "floc_cap": ("Plafond du floc dans la ration (%)", 5.0, 100.0, 5.0),
-    "kla": ("Puissance d'aération, kLa à 20 °C (1/h)", 1.0, 15.0, 0.5),
+    "kla": ("Transfert d'oxygène, k_La à 20 °C (1/h)", 1.0, 15.0, 0.5),
     "w0": ("Poids initial (g)", 1.0, 200.0, 1.0),
     "volume": ("Volume (m³)", 1.0, 2000.0, 1.0),
 }
@@ -109,7 +109,8 @@ def indicateurs(data: Mapping[str, Any], cfgp: Mapping[str, Any]) -> dict[str, f
         "biomasse": _f(s.get("biomass_kg")),
         "fcr": _f(s.get("fcr_eaten")),
         "survie": _f(s.get("survival_pct")),
-        "aliment": _f(s.get("feed_kg")),
+        # Distribué (ration), pas mangé ; anciens résultats sans ce total : l'aliment mangé.
+        "aliment": _f(s.get("feed_nominal_kg", s.get("feed_kg"))),
         "marge": _f(eco.get("net_margin")),
         "cout_kg": _f(eco.get("cost_per_kg_fish")),
         "kwh_kg": _f(eco.get("kwh_per_kg_fish")),
@@ -218,7 +219,7 @@ LIBELLES_ENTREES: dict[str, str] = {
     "sections.bio.carbon_source": "Carbone : source",
     "sections.bio.carbon_ratio": "Carbone : rapport C/N",
     "sections.bio.DO_cible": "O₂ visé par l'aération (mg/L)",
-    "sections.bio.k_La_20": "Puissance d'aération (kLa à 20 °C)",
+    "sections.bio.k_La_20": "Transfert d'oxygène k_La à 20 °C (1/h)",
     "sections.fish.feed_frac": "Ration (part de la table)",
     "sections.fish.cp_scale": "Protéine de l'aliment (facteur)",
     "sections.fish.f_floc_diet_max": "Part maximale de floc dans le régime",
@@ -304,6 +305,7 @@ _AUTRES_LIBELLES = {
     "sections.fish.probiotic_uia_protection": "Probiotique : protection contre l'ammoniac",
     "sections.fish.probiotic_adc_gain": "Probiotique : gain de digestibilité",
     "sections.fish.probiotic_stress_protection": "Probiotique : protection contre le stress",
+    "sections.eco.sae_kgO2_kWh": "Rendement de l'aérateur (kg O₂/kWh)",
     "sections.eco.salt_per_kg": "Prix du sel (/kg)",
     "sections.eco.phosphorus_per_kg": "Prix du phosphore (/kg de P)",
     "sections.eco.probiotic_per_kg": "Prix du probiotique (/kg)",

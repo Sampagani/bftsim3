@@ -45,7 +45,7 @@ from bftsim3 import terrain
 from bftsim3.biology import CARBON_SOURCES, BioParams
 from bftsim3.chemistry import MOLAR_MASS_P, co2_sat_weiss, o2_sat_bk, pka_h2s, pka_nh4, speciate_newton
 from bftsim3.economics import MONNAIES, compute_economics, libelle_monnaie, run_from_config
-from bftsim3.scenario import ScenarioConfig, load_scenario_v2
+from bftsim3.scenario import EcoParams, ScenarioConfig, load_scenario_v2
 from bftsim3.states import PARTICULATE_COD, S, tss_gMS_m3
 
 # Nom attendu du YAML de base ; l'ancien nom « (2) » reste reconnu (voir _find_default_yaml).
@@ -674,6 +674,7 @@ def _widget_defaults(base: ScenarioConfig, saved: dict[str, Any] | None) -> dict
         "carbon_heure": int(_clamp(float(eng.get("carbon_heure_h", base.carbon_heure_h)), 0.0, 23.0)),
         "carbon_seuil": _clamp(float(eng.get("carbon_tan_seuil", base.carbon_tan_seuil)), 0.5, 5.0),
         "kla": _clamp(base.bio.k_La_20, 1.0, 15.0),
+        "sae": _clamp(base.eco.sae_kgO2_kWh, 0.5, 4.0),
         "alpha": _clamp(base.bio.alpha_aer, 0.3, 1.0),
         "alpha_tss": _clamp(base.bio.alpha_tss_k, 0.0, 5e-4),
         "cp_scale": _clamp(base.fish.cp_scale, 0.85, 1.15),
@@ -886,6 +887,7 @@ def _params_curseurs(v: dict[str, Any], yaml_path: str, base: ScenarioConfig) ->
                     "rice_bran_per_kg": float(v["rice_bran_price"]),
                     "alk_per_kg": float(v["alk_price"]), "salt_per_kg": float(v["salt_price"]),
                     "phosphorus_per_kg": float(v["phos_price"]),
+                    "sae_kgO2_kWh": float(v["sae"]),
                     "probiotic_per_kg": float(v["prob_price"]),
                     "probiotic_g_m3": float(v["prob_g_m3"]),
                     "probiotic_interval_j": float(v["prob_int_j"])},
@@ -924,7 +926,7 @@ def _params_aliments(v: dict[str, Any], base: ScenarioConfig) -> dict[str, Any]:
 
 # Réglages réservés aux rôles « chercheur » et « admin » (sections Système, Eau, Expert).
 _CLES_EXPERTES = (
-    "kla", "alpha", "alpha_tss", "cp_scale", "floc_cap", "ration_ft", "ne_on", "ed_inc", "exch_on", "exch_no3",
+    "kla", "sae", "alpha", "alpha_tss", "cp_scale", "floc_cap", "ration_ft", "ne_on", "ed_inc", "exch_on", "exch_no3",
     "exch_int", "salt_on", "salt_ratio", "po4_on", "po4_min", "drain_on", "drain_mode",
     "drain_load_ms", "drain_load_cod", "drain_int", "outages", "probiotic", "prob_prot", "prob_dig", "prob_stress", "prob_g_m3", "prob_int_j",
     "precision", "dt_max", "record", "pilot_on", "ff_min", "hypoxia", "uia_alert", "fcr_max",
@@ -1375,9 +1377,10 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                                              "moins seulement quand l'eau devient dangereuse "
                                              'ou que le floc nourrit déjà les poissons.')
                 v["do"] = st.slider("Consigne O₂ (mg/L)", 3.0, 7.0, dv["do"], 0.25,
-                    help="Oxygène que l'aération cherche à garder dans l'eau. Plus haut = "
-                         "poissons plus à l'aise mais plus d'électricité. 5 mg/L est un bon "
-                         'repère.')
+                    help="En dessous de cette valeur, l'aération est renforcée. Ce n'est ni l'O₂ "
+                         "réel de l'eau ni un minimum garanti : l'aération de base (k_La) tourne "
+                         "toujours, même au-dessus. Plus haut = plus de sécurité, mais plus "
+                         "d'électricité. 5 mg/L est un bon repère.")
                 v["purge_on"] = st.checkbox(
                     "Purge active", dv["purge_on"],
                     help="Purge selon les MES (TSS) : à chaque intervalle de purge, si les "
@@ -1439,8 +1442,16 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
             if expert:
                 with st.expander("Système, aliment, économie", icon=":material/eco:"):
                     v["kla"] = st.slider("k_La à 20 °C (1/h)", 1.0, 15.0, dv["kla"], 0.5,
-                        help="Puissance de l'aération : vitesse à laquelle l'oxygène de l'air "
-                             "passe dans l'eau. Plus haut = aérateurs plus puissants.")
+                        help="Vitesse à laquelle l'oxygène de l'air passe dans l'eau propre à 20 "
+                             "°C. Ce n'est pas une puissance : elle dépend de l'aérateur, du "
+                             "volume et du brassage. Puissance de base (kW) = k_La × 9,09 × "
+                             "volume (m³) ÷ 1000 ÷ rendement de l'aérateur. L'onglet Oxygène du "
+                             "résultat donne le besoin du bassin.")
+                    v["sae"] = st.slider("Rendement de l'aérateur (kg O₂/kWh)", 0.5, 4.0, dv["sae"], 0.1,
+                        help="Oxygène transféré dans l'eau propre pour 1 kWh (SAE, sur la fiche "
+                             "du fabricant). Il change l'électricité et son coût, pas l'oxygène "
+                             "de l'eau ni les poissons. 1,6 est une hypothèse : un aérateur "
+                             "ancien peut être sous 1, un très bon vers 2.")
                     v["alpha"] = st.slider("α eau chargée / eau propre", 0.3, 1.0, dv["alpha"], 0.01,
                         help="Perte d'efficacité de l'aération en eau chargée de floc par "
                              "rapport à l'eau propre (1 = aucune perte, 0,6 = 40 % de perte).")
@@ -2015,7 +2026,79 @@ def _production(d: dict[str, Any]) -> None:
         st.caption(f"Écart plateau − servi : **{gap:+.1f} pt** — {verdict}")
 
 
-def _oxygen(d: dict[str, Any]) -> None:
+_O2_SAT_STANDARD = 9.09     # mg/L : eau propre à 20 °C, base du SOTR des fabricants
+
+
+def _besoin_oxygene(d: dict[str, Any], cfgp: dict[str, Any], o2_garde: float) -> dict[str, float] | None:
+    """Besoin en oxygène du bassin et aérateur (SOTR, kW) qui le couvre en gardant ``o2_garde``.
+
+    À chaque point : ce que l'air doit apporter (consommé − produit par les algues), ramené aux
+    conditions standard (température, eau chargée, oxygène déjà dissous) comme dans le moteur.
+    ``None`` si le résultat n'a pas les flux, ou si l'eau ne peut pas tenir ``o2_garde``."""
+    g, frame, bio = d.get("gas") or {}, d["frame"], cfgp.get("bio") or {}
+    if "o2_cons" not in g or not len(g["o2_cons"]):
+        return None
+    vol, ref = float(cfgp["volume_m3"]), BioParams()
+
+    def b(nom: str) -> float:
+        x = bio.get(nom)
+        return float(getattr(ref, nom) if x is None else x)
+
+    conso = np.asarray(g["o2_cons"], dtype=float) * vol / 24000.0          # kg O2/h, bassin
+    prod = np.asarray(g["o2_prod"], dtype=float) * vol / 24000.0
+    temp = np.asarray(frame["temp"], dtype=float)
+    marge = np.asarray(frame["o2sat"], dtype=float) - o2_garde
+    if float(marge.min()) <= 0.0:
+        return None
+    part = (b("alpha_aer") * np.exp(-b("alpha_tss_k") * np.asarray(frame["tss"], dtype=float))
+            * b("theta_aer") ** (temp - 20.0) * marge / _O2_SAT_STANDARD)
+    sotr = np.maximum(0.0, conso - prod) / part
+    i, k = int(np.argmax(conso)), int(np.argmax(sotr))
+    sae = float((cfgp.get("eco") or {}).get("sae_kgO2_kWh") or EcoParams().sae_kgO2_kWh)
+    base = b("k_La_20") * _O2_SAT_STANDARD * vol / 1000.0
+    return {"conso_max": float(conso[i]), "jour": float(d["t"][i]), "conso_moy": float(conso.mean()),
+            "sotr": float(sotr[k]), "kw": float(sotr[k]) / sae, "sae": sae,
+            "k_la": float(sotr[k]) * 1000.0 / (_O2_SAT_STANDARD * vol),
+            "sotr_base": base, "kw_base": base / sae}
+
+
+def _panneau_besoin_oxygene(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
+    def n(x: float, dec: int = 1) -> str:
+        return f"{x:.{dec}f}".replace(".", ",")
+
+    with _panel("Besoin du bassin en oxygène"):
+        garde = st.number_input(
+            "O₂ à garder au moment le plus chargé (mg/L)", 2.0, 6.0, 4.0, 0.5, key="besoin_o2_garde",
+            help="Plus vous voulez garder d'oxygène dans l'eau, plus l'aérateur doit être fort. "
+                 "Ce choix ne relance pas la simulation.")
+        r = _besoin_oxygene(d, cfgp, garde)
+        if r is None:
+            st.caption("Besoin non calculable : flux d'oxygène absents de ce résultat, ou eau trop "
+                       "chaude pour garder cet oxygène.")
+            return
+        cols = st.columns(4)
+        with cols[0]:
+            _metric("Besoin maximum", n(r["conso_max"]) + " kg O₂/h",
+                    help=f"Ce que consomment poissons, floc et bactéries, au jour {r['jour']:.0f}. "
+                         f"Moyenne du cycle : {n(r['conso_moy'])} kg O₂/h.")
+        with cols[1]:
+            _metric("Aérateur nécessaire", n(r["sotr"]) + " kg O₂/h",
+                    help="SOTR à chercher sur la fiche du fabricant : transfert en eau propre à "
+                         "20 °C. Il dépasse le besoin, car l'eau chaude, chargée et déjà oxygénée "
+                         f"prend moins bien l'oxygène. Équivaut à un k_La de {n(r['k_la'])} par heure.")
+        with cols[2]:
+            _metric("Puissance nécessaire", n(r["kw"]) + " kW",
+                    help=f"Avec un rendement de {n(r['sae'])} kg O₂/kWh (réglage « Rendement de "
+                         "l'aérateur »).")
+        with cols[3]:
+            _metric("Aération de base", n(r["kw_base"]) + " kW",
+                    help=f"Celle du scénario : {n(r['sotr_base'])} kg O₂/h en continu. Le modèle la "
+                         "renforce quand l'O₂ passe sous la consigne.")
+        st.caption("Besoin simulé, sans réserve : ajoutez une marge et un aérateur de secours, et "
+                   "vérifiez avec un oxymètre, après les repas et en fin de nuit.")
+
+
+def _oxygen(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
     frame, diag = d["frame"], d["diag"]
     _chart(frame, [("O₂ dissous (mg/L)", "o2"), ("Saturation (%)", "o2pct")],
            "Oxygène dissous et saturation", ylabel="mg/L",
@@ -2023,6 +2106,7 @@ def _oxygen(d: dict[str, Any]) -> None:
            thresholds=((3.0, "hypoxie 3,0"), (1.2, "anoxie 1,2")),
            windows=[(o[0], o[1], "panne") for o in d["outages"]],
            alt="Oxygène dissous et taux de saturation, seuils d'hypoxie et d'anoxie")
+    _panneau_besoin_oxygene(d, cfgp)
     g = d["gas"]
     zone = st.container()     # un graphique par ligne, pleine largeur
     with zone:
@@ -2062,8 +2146,8 @@ def _oxygen(d: dict[str, Any]) -> None:
         _metric("O₂ minimum", _fmt(diag["min_o2"] if diag else None, "", 2))
     with cols[3]:
         _metric("O₂ moyen", _fmt(float(np.mean(frame["o2"])), "", 2))
-    st.caption("L'énergie est comptée au débit nominal de la soufflante : c'est un "
-               "majorant, pas une mesure.")
+    st.caption("L'énergie est une estimation (k_La, volume, renfort, rendement de l'aérateur), pas "
+               "une mesure. Pompes et autres appareils non comptés.")
 
 
 def _water(d: dict[str, Any]) -> None:
@@ -2670,7 +2754,7 @@ def _dashboard(d: dict[str, Any], cfgp: dict[str, Any], params: dict[str, Any]) 
             elif tab is tabs[1]:
                 _production(d)
             elif tab is tabs[2]:
-                _oxygen(d)
+                _oxygen(d, cfgp)
             elif tab is tabs[3]:
                 _water(d)
             elif tab is tabs[4]:

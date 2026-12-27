@@ -73,3 +73,43 @@ def test_message_si_aucun_carbone():
     assert "2,5 mg N/L" in d._carbone_jamais_donne({"inputs": {"carbon_product_g": 0.0}}, p)
     assert not d._carbone_jamais_donne({"inputs": {"carbon_product_g": 5.0}}, p)
     assert not d._carbone_jamais_donne({"inputs": {}}, {"engine_opts": {"carbon_mode": "continu"}})
+
+
+def _simuler(**changes):
+    """Simulation du tableau de bord : les curseurs du scénario « Défaut », avec ``changes``."""
+    base = d._base_config(d.DEFAULT_YAML)
+    v = {**d._widget_defaults(base, None), "duration": 10, "precision": "Rapide", "monnaie": "",
+         "programme": None, "catalogue": {}, **changes}
+    p = d._build_params(v, d.DEFAULT_YAML, base)
+    return d._simulate(p, p["yaml"])
+
+
+def test_rendement_change_l_electricite_seulement():
+    (a, ca), (b, cb) = _simuler(sae=1.6), _simuler(sae=0.8)
+    assert (ca["eco"]["sae_kgO2_kWh"], cb["eco"]["sae_kgO2_kWh"]) == (1.6, 0.8)
+    assert b["inputs"]["kwh_aer"] == pytest.approx(2.0 * a["inputs"]["kwh_aer"])
+    assert b["eco"]["costs"]["electricity"] == pytest.approx(2.0 * a["eco"]["costs"]["electricity"])
+    assert b["stats"]["w_mean_g"] == a["stats"]["w_mean_g"]
+
+
+def test_besoin_oxygene_coherent_avec_le_moteur():
+    """Bassin chargé : l'aérateur annoncé pour garder l'O₂ observé au pire moment est celui que
+    le moteur a fait tourner à ce moment."""
+    data, cfgp = _simuler(w0=300.0, kla=6.0, do=5.0, pilot_on=False)
+    o2 = data["frame"]["o2"]
+    i = int(o2.iloc[24:].to_numpy().argmin()) + 24
+    r = d._besoin_oxygene(data, cfgp, float(o2.iloc[i]))
+    renfort = 1.0 + cfgp["bio"]["kla_boost_max"] * max(0.0, 1.0 - float(o2.iloc[i]) / 5.0)
+    moteur = 6.0 * renfort * 9.09 * cfgp["volume_m3"] / 1000.0
+    assert renfort > 1.05
+    assert r["sotr"] == pytest.approx(moteur, rel=0.10)
+    assert r["kw"] == pytest.approx(r["sotr"] / 1.6)
+    assert d._besoin_oxygene(data, cfgp, 5.5)["sotr"] > r["sotr"]
+    assert d._besoin_oxygene(data, cfgp, 9.0) is None
+    assert d._besoin_oxygene({**data, "gas": {}}, cfgp, 4.0) is None
+
+
+def test_comparer_montre_l_aliment_distribue():
+    data, cfgp = _simuler()
+    s = data["stats"]
+    assert comparaison.indicateurs(data, cfgp)["aliment"] == s["feed_nominal_kg"] > s["feed_kg"]

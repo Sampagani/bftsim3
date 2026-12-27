@@ -86,8 +86,10 @@ SECTIONS: tuple[Section, ...] = (
               " l'eau devient dangereuse ou que le floc nourrit déjà les poissons.",
               mini=0.6, maxi=1.0, pas=0.01),
         Champ("do", "Oxygène visé", "mg/L", "nombre",
-              "Oxygène que l'aération cherche à garder dans l'eau. Plus haut = poissons plus à "
-              "l'aise mais plus d'électricité. 5 mg/L est un bon repère.",
+              "En dessous de cette valeur, l'aération est renforcée. Ce n'est ni l'O₂ réel de "
+              "l'eau ni un minimum garanti : l'aération de base (k_La) tourne toujours, même "
+              "au-dessus. Plus haut = plus de sécurité, mais plus d'électricité. 5 mg/L est un "
+              "bon repère.",
               mini=3.0, maxi=7.0, pas=0.25),
         Champ("ff_min", "Ration plancher", "", "nombre",
               "Ration de base la plus basse que le pilote accepte : si votre ration est plus basse,"
@@ -251,9 +253,16 @@ SECTIONS: tuple[Section, ...] = (
     )),
     Section("systeme", "Aération et aliment", ("kla", "floc_cap"), (
         Champ("kla", "Aération k_La à 20 °C", "1/h", "nombre",
-              "Puissance de l'aération : vitesse à laquelle l'oxygène de l'air passe dans l'eau. "
-              "Plus haut = aérateurs plus puissants.",
+              "Vitesse à laquelle l'oxygène de l'air passe dans l'eau propre à 20 °C. Ce n'est "
+              "pas une puissance : elle dépend de l'aérateur, du volume et du brassage. "
+              "Puissance de base (kW) = k_La × 9,09 × volume (m³) ÷ 1000 ÷ rendement de "
+              "l'aérateur. L'onglet Oxygène du résultat donne le besoin du bassin.",
               mini=1.0, maxi=15.0, pas=0.5),
+        Champ("sae", "Rendement de l'aérateur", "kg O₂/kWh", "nombre",
+              "Oxygène transféré dans l'eau propre pour 1 kWh (SAE, sur la fiche du fabricant). "
+              "Il change l'électricité et son coût, pas l'oxygène de l'eau ni les poissons. 1,6 "
+              "est une hypothèse : un aérateur ancien peut être sous 1, un très bon vers 2.",
+              mini=0.5, maxi=4.0, pas=0.1),
         Champ("alpha", "α eau chargée / eau propre", "", "nombre",
               "Perte d'efficacité de l'aération en eau chargée de floc par rapport à l'eau propre "
               "(1 = aucune perte, 0,6 = 40 % de perte).",
