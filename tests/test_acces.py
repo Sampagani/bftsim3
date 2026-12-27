@@ -67,7 +67,7 @@ def test_operateur_ne_voit_que_la_conduite(db, monkeypatch):
     at = _app(db, monkeypatch, "operateur")
     labels = _expanders(at)
     assert "Conduite" in labels
-    assert not labels & {"Expert", "Système, aliment, économie", "Eau, sel, PO₄, sédiment, pannes"}
+    assert not labels & {"Expert", "Système, aliment, économie", "Eau, sel, alcalinité, PO₄, sédiment, pannes"}
     assert not [b for b in at.sidebar.button if "Enregistrer" in b.label]
 
     # Réglages modifiés sans enregistrement : rien ne se lance.

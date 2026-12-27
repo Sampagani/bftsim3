@@ -32,7 +32,8 @@ INDICATEURS: tuple[tuple[str, str, str, int, int], ...] = (
     ("tss_moy", "MES moyennes", "mg/L", 0, 0),
     ("alk_min", "Alcalinité titrée minimum", "mg CaCO₃/L", 0, +1),
     ("carbone", "Carbone ajouté (produit)", "kg", 0, -1),
-    ("bicarbonate", "Tampon ajouté", "kg", 1, -1),
+    ("bicarbonate", "Bicarbonate ajouté", "kg", 1, -1),
+    ("sel", "Sel ajouté", "kg", 1, -1),
     ("eau", "Eau ajoutée pendant le cycle", "m³", 1, -1),
     ("purges", "Nombre de purges", "", 0, 0),
 )
@@ -122,6 +123,7 @@ def indicateurs(data: Mapping[str, Any], cfgp: Mapping[str, Any]) -> dict[str, f
         "alk_min": _min(frame, "alk_caco3"),
         "carbone": _f(u.get("carbon_product_g", 0.0)) / 1000.0,
         "bicarbonate": _f(u.get("alk_eq", 0.0)) * kg_par_eq,
+        "sel": _f(u.get("salt_added_kg", 0.0)),
         # Total du moteur : évaporation, purge, renouvellement et curage déjà compris.
         "eau": _f(u.get("water_m3", 0.0)),
         "purges": _f(data["meta"].get("purges")),
@@ -315,6 +317,7 @@ _AUTRES_LIBELLES = {
     "engine_opts.solver_atol": "Solveur : tolérance absolue",
     "engine_opts.salt_no2_cible_ratio": "Sel : rapport chlorure / nitrite visé",
     "engine_opts.po4_min_cible": "Phosphore : minimum visé (mg P/L)",
+    "engine_opts.alk_min_cible": "Alcalinité minimum (mg CaCO₃/L)",
     "eco_opts.fingerling_price": "Prix d'un alevin",
     "eco_opts.fixed_cost_per_d": "Frais fixes par jour",
 }

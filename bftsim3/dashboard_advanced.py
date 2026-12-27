@@ -424,6 +424,7 @@ def _bilans(d: dict[str, Any], cfgp: dict[str, Any]) -> dict[str, float | None]:
                                                        else 100.0 * share),
         "Source carbonée — produit (kg)": ins.get("carbon_product_g", 0.0) / 1000.0,
         "Source carbonée — COD (kg)": ins.get("smel_g", 0.0) / 1000.0,
+        "Bicarbonate ajouté (kg)": (d.get("eco") or {}).get("inputs", {}).get("alk_kg"),
         "Sel NaCl ajouté (kg)": ins.get("salt_added_kg", 0.0),
         "Énergie d'aération (kWh)": ins.get("kwh_aer"),
         "Eau purgée, remplacée par de l'eau claire (m³)": purged_m3,
@@ -706,6 +707,8 @@ def _widget_defaults(base: ScenarioConfig, saved: dict[str, Any] | None) -> dict
         "salt_ratio": _clamp(eng.get("salt_no2_cible_ratio") or 8.0, 4.0, 12.0),
         "po4_on": eng.get("po4_min_cible") is not None,
         "po4_min": _clamp(eng.get("po4_min_cible") or 0.05, 0.02, 0.20),
+        "alk_on": eng.get("alk_min_cible") is not None,
+        "alk_min": _clamp(eng.get("alk_min_cible") or 100.0, 40.0, 200.0),
         "drain_on": (base.sludge_target_gCOD_m2 is not None
                      or base.sludge_target_ms_gMS_m2 is not None),
         "drain_mode": DRAIN_MODES[1] if drain_cod_only else DRAIN_MODES[0],
@@ -786,7 +789,7 @@ def _build_params(v: dict[str, Any], yaml_path: str, base: ScenarioConfig) -> di
 # Champs racine sans valeur exacte à garder : réglages de calcul, et ceux de ``engine_opts``.
 _RACINE_SANS_EXACT = frozenset({
     "duration_d", "dt_max_min", "record_min", "temp_amp_c", "carbon_mode", "carbon_heure_h",
-    "carbon_tan_seuil", "salt_no2_cible_ratio", "po4_min_cible"})
+    "carbon_tan_seuil", "salt_no2_cible_ratio", "po4_min_cible", "alk_min_cible"})
 
 
 def _valeurs_exactes(v: dict[str, Any], yaml_path: str,
@@ -901,6 +904,7 @@ def _params_curseurs(v: dict[str, Any], yaml_path: str, base: ScenarioConfig) ->
             "carbon_tan_seuil": float(v["carbon_seuil"]),
             "salt_no2_cible_ratio": float(v["salt_ratio"]) if v["salt_on"] else None,
             "po4_min_cible": float(v["po4_min"]) if v["po4_on"] else None,
+            "alk_min_cible": float(v["alk_min"]) if v["alk_on"] else None,
         },
         "eco_opts": {
             "fingerling_price": float(v["fing_price"]),
@@ -927,7 +931,7 @@ def _params_aliments(v: dict[str, Any], base: ScenarioConfig) -> dict[str, Any]:
 # Réglages réservés aux rôles « chercheur » et « admin » (sections Système, Eau, Expert).
 _CLES_EXPERTES = (
     "kla", "sae", "alpha", "alpha_tss", "cp_scale", "floc_cap", "ration_ft", "ne_on", "ed_inc", "exch_on", "exch_no3",
-    "exch_int", "salt_on", "salt_ratio", "po4_on", "po4_min", "drain_on", "drain_mode",
+    "exch_int", "salt_on", "salt_ratio", "alk_on", "alk_min", "po4_on", "po4_min", "drain_on", "drain_mode",
     "drain_load_ms", "drain_load_cod", "drain_int", "outages", "probiotic", "prob_prot", "prob_dig", "prob_stress", "prob_g_m3", "prob_int_j",
     "precision", "dt_max", "record", "pilot_on", "ff_min", "hypoxia", "uia_alert", "fcr_max",
 )
@@ -1492,7 +1496,7 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                                              help="À utiliser avec une énergie du gain fixe : avec "
                                                   "l'ancienne droite, NE seule donne FCR 1,339.")
 
-                with st.expander("Eau, sel, PO₄, sédiment, pannes", icon=":material/valve:"):
+                with st.expander("Eau, sel, alcalinité, PO₄, sédiment, pannes", icon=":material/valve:"):
                     v["exch_on"] = st.checkbox("Échange d'eau sur NO₃", dv["exch_on"],
                         help="Remplace une partie de l'eau par de l'eau claire quand les "
                              'nitrates (NO₃) dépassent la cible.')
@@ -1506,6 +1510,16 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                     v["salt_ratio"] = st.slider("Ratio Cl⁻ / NO₂⁻ cible", 4.0, 12.0, dv["salt_ratio"], 0.5,
                         help='Quantité de chlorure visée pour chaque gramme de nitrite. 6 et '
                              'plus protège bien les poissons.')
+                    v["alk_on"] = st.checkbox("Alcalinité minimum (bicarbonate auto)", dv["alk_on"],
+                        help="Ajoute du bicarbonate dès que l'alcalinité passe sous le minimum. "
+                             "Le produit est compté dans les coûts et dans l'onglet Actions. "
+                             'Décoché : le bicarbonate suit seulement le pH, et '
+                             "l'alcalinité peut rester basse.")
+                    v["alk_min"] = st.slider("Alcalinité minimum (mg CaCO₃/L)", 40.0, 200.0,
+                                             dv["alk_min"], 10.0, format="%.0f",
+                        help="Compte seulement si la case au-dessus est cochée. Chaque dose "
+                             'remonte 20 mg/L au-dessus du minimum. Repère courant en biofloc : '
+                             '100 mg/L ou plus.')
                     v["po4_on"] = st.checkbox("Maintien plancher PO₄ (mg P/L)", dv["po4_on"],
                         help="Ajoute du phosphore si l'eau en manque : sans phosphore, les "
                              'bactéries du floc poussent mal.')
@@ -1952,6 +1966,7 @@ def _bilans_block(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
                 _metric(label, value, help=tip)
 
         eco = d["eco"]
+        _apports_block(d, b)
         for col, (label, value, tip) in zip(st.columns(4), [
             (eco.get("margin_label", "Marge"), _fmt(eco.get("net_margin"), "", 0) + _m(d),
              "Revenu poisson − coûts" + ("" if eco.get("costs_complete") else
@@ -1976,6 +1991,31 @@ def _bilans_block(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
                 "(PARTICULATE_COD) + masse sèche purgée (minéral compris). "
                 "**Boues curées** = sédiment organique + minéral évacué du fond. "
                 "**Croissance via le floc** = gain × (DE floc / DE total) : une estimation, pas une mesure.")
+
+
+def _apports_block(d: dict[str, Any], b: dict[str, Any]) -> None:
+    """Produits ajoutés à l'eau pendant le cycle : quantité, et coût compté dans la marge."""
+    eco = d["eco"]
+    ins, couts = eco.get("inputs") or {}, eco.get("costs") or {}
+
+    def cout(poste: str) -> str:
+        return f" Coût compté dans la marge : {_fmt(couts.get(poste, 0.0), '', 0)}{_m(d)}."
+
+    sel_kg = float(b["Sel NaCl ajouté (kg)"] or 0.0)
+    for col, (label, value, tip) in zip(st.columns(4), [
+        ("Carbone ajouté", _fmt(ins.get("carbon_kg"), " kg"),
+         "Produit carboné (mélasse, farine ou son)." + cout("carbon")),
+        ("Bicarbonate ajouté", _fmt(b["Bicarbonate ajouté (kg)"], " kg"),
+         "Pour tenir le pH visé et, si elle est cochée, l'alcalinité minimum." + cout("alk")),
+        ("Sel ajouté", _fmt(sel_kg, " kg"),
+         ("Contre le nitrite." if sel_kg > 0 else
+          "Aucun sel : la protection sel est décochée, ou le nitrite est resté sous 1 mg N/L.")
+         + cout("salt")),
+        ("Phosphore ajouté", _fmt(1000.0 * float(ins.get("phosphorus_kg") or 0.0), " g P", 0),
+         "Seulement si le maintien du phosphate est coché." + cout("phosphorus")),
+    ]):
+        with col:
+            _metric(label, value, help=tip)
 
 
 def _production(d: dict[str, Any]) -> None:

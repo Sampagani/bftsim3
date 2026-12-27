@@ -186,7 +186,7 @@ SECTIONS: tuple[Section, ...] = (
               mini=1.0, maxi=14.0, pas=1.0,
               si=(("drain_on", True),)),
     )),
-    Section("eau", "Eau, sel et phosphate", ("exch_on", "salt_on", "po4_on"), (
+    Section("eau", "Eau, sel, alcalinité et phosphate", ("exch_on", "salt_on", "alk_on", "po4_on"), (
         Champ("exch_on", "Échange d'eau sur nitrates", "", "oui_non",
               "Remplace une partie de l'eau par de l'eau claire quand les nitrates (NO₃) dépassent "
               "la cible."),
@@ -206,6 +206,13 @@ SECTIONS: tuple[Section, ...] = (
               " poissons.",
               mini=4.0, maxi=12.0, pas=0.5,
               si=(("salt_on", True),)),
+        Champ("alk_on", "Alcalinité minimum", "", "oui_non",
+              "Ajoute du bicarbonate dès que l'alcalinité passe sous le minimum choisi. Le produit "
+              "est compté dans les coûts. Sans ce réglage, le bicarbonate suit seulement le pH."),
+        Champ("alk_min", "Minimum d'alcalinité", "mg CaCO₃/L", "nombre",
+              "Niveau d'alcalinité à garder. Chaque dose remonte 20 mg/L au-dessus.",
+              mini=40.0, maxi=200.0, pas=10.0,
+              si=(("alk_on", True),)),
         Champ("po4_on", "Maintien du phosphate", "", "oui_non",
               "Ajoute du phosphore si l'eau en manque : sans phosphore, les bactéries du floc "
               "poussent mal."),

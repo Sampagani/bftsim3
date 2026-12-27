@@ -178,6 +178,8 @@ def run_from_config(cfg: ScenarioConfig, **run_overrides: Any) -> RunResult:
         "salt_no2_trigger": cfg.salt_no2_trigger,
         "po4_min_cible": cfg.po4_min_cible,
         "po4_dose_target": cfg.po4_dose_target,
+        "alk_min_cible": cfg.alk_min_cible,
+        "alk_dose_pas": cfg.alk_dose_pas,
     }
     kwargs.update(run_overrides)
     return run_v2(**kwargs)

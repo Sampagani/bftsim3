@@ -141,6 +141,8 @@ class ScenarioConfig:
     salt_no2_trigger: float = 1.0               # mg N/L déclenchant le salage
     po4_min_cible: float | None = None          # mg P/L déclenchant un apport P
     po4_dose_target: float = 0.30               # mg P/L visé après apport
+    alk_min_cible: float | None = None          # mg CaCO3/L (titrée) : plancher tenu au bicarbonate
+    alk_dose_pas: float = 20.0                  # mg CaCO3/L au-dessus du plancher après un apport
     warnings: list[str] = field(default_factory=list)
 
 
@@ -483,6 +485,10 @@ def load_scenario_v2(path: str | Path, *, force_smart_pilot: bool = False) -> Sc
         cfg.po4_dose_target = _pos_finite(po4.get("target", 0.30), "po4_dosing.target")
         if cfg.po4_dose_target <= cfg.po4_min_cible:
             raise ValueError("po4_dosing.target doit être > po4_dosing.min")
+    alk = raw.get("alk_dosing") or {}
+    if alk.get("enabled", False):
+        cfg.alk_min_cible = _pos_finite(alk.get("min", 100.0), "alk_dosing.min")
+        cfg.alk_dose_pas = _pos_finite(alk.get("pas", 20.0), "alk_dosing.pas")
 
     if isinstance(raw.get("economics"), Mapping):
         _apply_matching_fields(cfg.eco, raw["economics"], warnings=cfg.warnings, label="economics")

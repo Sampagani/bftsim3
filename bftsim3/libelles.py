@@ -20,6 +20,7 @@ SOURCES_CARBONE = {k: s.label for k, s in CARBON_SOURCES.items()}
 
 MODES_CARBONE = {"continu": "continu (pilote)", "quotidien": "une fois par jour",
                  "tan": "seulement si le TAN dépasse le seuil"}
+MODES_BICARBONATE = {"ph": "un peu chaque jour, pour le pH", "alk_min": "alcalinité sous le minimum"}
 
 # Colonnes du journal des actions, dans l'ordre d'affichage.
 COLONNES_ACTIONS = {
@@ -49,7 +50,7 @@ def actions_fr(actions: list[dict[str, Any]] | pd.DataFrame) -> pd.DataFrame:
         df["source"] = df["source"].map(lambda v: SOURCES_CARBONE.get(v, v) if isinstance(v, str)
                                         else v)
     if "mode" in df:
-        df["mode"] = df["mode"].map(lambda v: MODES_CARBONE.get(v, v) if isinstance(v, str)
+        df["mode"] = df["mode"].map(lambda v: {**MODES_CARBONE, **MODES_BICARBONATE}.get(v, v) if isinstance(v, str)
                                     else v)
     if "rejeu" in df:
         df["rejeu"] = df["rejeu"].map(lambda v: "oui" if v == 1.0 else "")
@@ -101,7 +102,9 @@ POURQUOI = {
             "de la toxicité du nitrite.",
     "po4_dose": "Ajouter du phosphore quand le phosphate (PO4) descend sous le minimum : les "
                 "bactéries en ont besoin pour pousser.",
-    "bicarbonate": "Remonter l'alcalinité et le pH (apport noté par la ferme et rejoué).",
+    "bicarbonate": "Remonter l'alcalinité et le pH : la nitrification les fait baisser. Un peu "
+                   "chaque jour quand le pH passe sous le pH visé (total du jour), et une dose "
+                   "quand l'alcalinité passe sous le minimum choisi.",
     "probiotic": "Dose de probiotique programmée tous les X jours.",
     "floc_seed": "Ensemencer le bassin en floc au démarrage pour que les bactéries "
                  "s'installent plus vite.",

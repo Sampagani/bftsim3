@@ -12,7 +12,7 @@ import numpy as np
 
 from bftsim3.advisor import AdaptivePilot, CycleDiagnostic, FarmCheckInput, PilotConfig
 from bftsim3.biology import BioParams, BioSystem, carbon_source
-from bftsim3.chemistry import speciate_newton
+from bftsim3.chemistry import alk_titree, speciate_newton
 from bftsim3.env import EnvParams, EnvSystem
 from bftsim3.fish import CohortsL0, FishParams, nfe_by_difference
 from bftsim3.solver import AdaptiveRK2
@@ -24,6 +24,7 @@ from bftsim3.states import (
 _EXEMPT_STATES: frozenset[int] = ENV_STATES | SEDIMENT_STATES | CLARIFIER_STATES | INTENSIVE_STATES
 _PART_PURGE_STATES: frozenset[int] = {int(st) for st in PARTICULATE_COD if st != S.XALG} | {int(S.XMIN)}
 _MOLAR_NA_OVER_CL: float = 22.98977 / 35.453
+_CACO3_PAR_EQ: float = 50.04             # mg CaCO3/L par éq/m³ d'alcalinité
 _MOLAR_NAHCO3: float = 84.007            # g/mol : 1 éq d'alcalinité et 1 mol de C par mole
 
 
@@ -311,6 +312,8 @@ def run_v2(
     salt_no2_trigger: float = 1.0,              # mg N/L : seuil NO2 déclenchant le salage
     po4_min_cible: float | None = None,         # ex. 0.05 mg P/L : seuil déclenchement apport P
     po4_dose_target: float = 0.30,              # mg P/L : cible de remontée après apport P
+    alk_min_cible: float | None = None,         # ex. 100 mg CaCO3/L (titrée) : plancher tenu au NaHCO3
+    alk_dose_pas: float = 20.0,                 # mg CaCO3/L au-dessus du plancher après un apport
     farm_checks: FarmCheckInput | None = None,  # observations terrain à auditer dans le diagnostic
     # Rejeu terrain (calage) : une valeur par jour depuis la mise en eau ; NaN = jour non noté.
     ration_imposee_kg_j: Sequence[float] | None = None,  # aliment distribué (kg/j, bassin)
@@ -358,6 +361,7 @@ def run_v2(
     pas_carbone_d = carbon_interval_d if carbon_mode == "continu" else 1.0
     if bicarbonate_impose_kg_j is not None:
         bp.pH_cible = 0.0                       # dosage automatique de NaHCO3 coupé
+        alk_min_cible = None
     if purge_imposee_m3_j is not None:
         purge_tss_cible = None
     if echange_impose_m3_j is not None:
@@ -602,6 +606,10 @@ def run_v2(
     nan_count = 0
     drift_max = np.zeros(len(ELEMENTS), dtype=float)
     n_purges = n_exch = n_drains = 0
+    # Produit dosé par éq : NaHCO3, ou Ca(OH)2 si le tampon n'apporte pas de carbone (economics).
+    kg_tampon_par_eq = (_MOLAR_NAHCO3 if bp.C_per_eq > 0.0 else 37.046) / 1000.0
+    alk_note_eq = 0.0                  # part de alk_dose_eq déjà écrite dans le journal
+    prochain_jour_alk = 1.0
     next_purge = (purge_interval_d if purge_tss_cible is not None and purge_c_conc > 0.0
                   else float("inf"))
     next_exch = exchange_interval_d if exchange_no3_cible is not None else float("inf")
@@ -901,6 +909,29 @@ def run_v2(
                     dp_g = d_po4 * volume_m3
                     po4_added_gP += dp_g
                     action_log.append({"t_d": t_next, "kind": "po4_dose", "amount_gP": dp_g})
+
+            if alk_min_cible is not None:
+                alk_now = _CACO3_PAR_EQ * alk_titree(float(y[S.ALK]), float(y[S.PO4]))
+                if alk_now < alk_min_cible:
+                    eq_m3 = (alk_min_cible + alk_dose_pas - alk_now) / _CACO3_PAR_EQ
+                    dvec_a = np.zeros(S.N_STATES, dtype=float)
+                    dvec_a[S.ALK] = eq_m3
+                    dvec_a[S.DIC] = eq_m3 * bp.C_per_eq
+                    y = y + dvec_a
+                    ext_acc += COMP @ (dvec_a * volume_m3)
+                    alk_dose_eq += eq_m3 * volume_m3
+                    alk_note_eq += eq_m3 * volume_m3
+                    action_log.append({"t_d": t_next, "kind": "bicarbonate", "mode": "alk_min",
+                                       "amount_kg": eq_m3 * volume_m3 * kg_tampon_par_eq})
+
+            # Dosage continu pour le pH : une ligne par jour (total du jour) dans le journal.
+            if t_next >= prochain_jour_alk - 1e-9:
+                prochain_jour_alk += 1.0
+                kg_ph = (alk_dose_eq - alk_note_eq) * kg_tampon_par_eq
+                if kg_ph > 1e-3 and bicarbonate_impose_kg_j is None:
+                    action_log.append({"t_d": t_sub, "kind": "bicarbonate", "mode": "ph",
+                                       "amount_kg": kg_ph})
+                    alk_note_eq = alk_dose_eq
 
             if floc_seed_on and t_next <= bp.floc_seed_startup_d:
                 org_ms = conv_org * sum(

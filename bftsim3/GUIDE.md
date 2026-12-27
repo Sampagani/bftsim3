@@ -227,7 +227,7 @@ qui a pris la décision.
 | Échange d'eau | Remplacer une partie de l'eau | Le nitrate (NO3) dépasse le seuil | Règle du scénario, ou la ferme |
 | Salage | Ajouter du sel | Le nitrite (NO2) monte : le chlorure protège les poissons | Règle du scénario, ou la ferme |
 | Apport de phosphore | Ajouter du phosphore | Le phosphate (PO4) est trop bas pour les bactéries | Règle du scénario, ou la ferme |
-| Bicarbonate | Ajouter du bicarbonate de soude | Remonter l'alcalinité et le pH | La ferme (noté et rejoué) |
+| Bicarbonate | Ajouter du bicarbonate de soude | Le pH passe sous le pH visé (total du jour), ou l'alcalinité passe sous le minimum choisi | Règle du scénario, ou la ferme |
 | Probiotique | Dose de probiotique | Programme du scénario, tous les X jours | Règle du scénario |
 | Ensemencement en floc | Floc ajouté au départ | Les bactéries s'installent plus vite | Démarrage du cycle |
 | Panne d'aération | Aération coupée ou réduite | Tester la résistance du bassin | Événement programmé (test) |

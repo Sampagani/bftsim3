@@ -523,10 +523,11 @@
   },
   {
    "cle": "eau",
-   "titre": "Eau, sel et phosphate",
+   "titre": "Eau, sel, alcalinité et phosphate",
    "resume": [
     "exch_on",
     "salt_on",
+    "alk_on",
     "po4_on"
    ],
    "champs": [
@@ -601,6 +602,35 @@
      "si": [
       [
        "salt_on",
+       true
+      ]
+     ]
+    },
+    {
+     "cle": "alk_on",
+     "libelle": "Alcalinité minimum",
+     "unite": "",
+     "genre": "oui_non",
+     "aide": "Ajoute du bicarbonate dès que l'alcalinité passe sous le minimum choisi. Le produit est compté dans les coûts. Sans ce réglage, le bicarbonate suit seulement le pH.",
+     "mini": 0.0,
+     "maxi": 0.0,
+     "pas": 0.0,
+     "choix": [],
+     "si": []
+    },
+    {
+     "cle": "alk_min",
+     "libelle": "Minimum d'alcalinité",
+     "unite": "mg CaCO₃/L",
+     "genre": "nombre",
+     "aide": "Niveau d'alcalinité à garder. Chaque dose remonte 20 mg/L au-dessus.",
+     "mini": 40.0,
+     "maxi": 200.0,
+     "pas": 10.0,
+     "choix": [],
+     "si": [
+      [
+       "alk_on",
        true
       ]
      ]
@@ -1126,6 +1156,8 @@
   "exch_int": 7,
   "salt_on": true,
   "salt_ratio": 8,
+  "alk_on": false,
+  "alk_min": 100,
   "po4_on": false,
   "po4_min": 0.05,
   "probiotic": false,
