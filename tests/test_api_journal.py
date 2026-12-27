@@ -204,9 +204,9 @@ def test_mesures_avec_seuils_et_source(db):
     h, _ = _ferme(cl, "Ferme A", calculer=False)
     m = {x["cle"]: x for x in cl.get("/api/mesures", headers=h).json()}
     assert m["o2"]["seuil"] == {"bas": 3.0, "haut": None, "texte": "hypoxie (seuil du pilote)",
-                                "source": "pilote (advisor.PilotConfig)"}
+                                "source": terrain.SOURCES_REPERES["o2"]}
     assert m["ph"]["seuil"]["bas"] == 6.5 and m["ph"]["seuil"]["haut"] == 8.5
-    assert m["imhoff"]["seuil"]["source"] == "audit terrain"
+    assert m["imhoff"]["seuil"]["source"] == "terrain (seuil prudent)"
     assert m["temp"]["seuil"]["bas"] == 23.0 and m["no3"]["seuil"]["haut"] == 300.0
     assert "seuil" not in m["tan"]                              # pas de repère : pas de clé
     assert set(terrain.SOURCES_REPERES) == set(terrain.REPERES) | set(terrain.PLAGES)

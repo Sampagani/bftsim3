@@ -69,6 +69,7 @@ function Pile() {
           <Stack.Screen name="simulation/[id]" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="simulation/comparer" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="strategie" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="limites" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="references" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="outil/[cle]" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="essai/nouveau" options={{ animation: 'slide_from_bottom' }} />

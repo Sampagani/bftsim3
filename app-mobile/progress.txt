@@ -203,3 +203,6 @@ Plan terminé (étapes 0 à 16). Reste : appliquer les migrations, essais sur t�
             cartes ferme/code et serveur retirées ; outils sans sources ni commentaires, limites de saisie,
             couleurs selon le résultat, bouton « Effacer les valeurs », volume du bassin prérempli, boutons
             de source de carbone ; Académie retirée. Migration 20261224090000_profil_eleveur à appliquer.
+27/12       Revue des 100 défauts (REVUE_100_DEFAUTS.md) : avertissements et trois marges dans le plan, page
+            « Limites du modèle », question « Êtes-vous sûr ? », nouveaux champs de fiche. 380 tests jest.
+            Vu en web seulement ; à essayer sur un vrai téléphone.

@@ -133,6 +133,40 @@
         "title": "AnalyseEssai",
         "type": "object"
       },
+      "Avertissement": {
+        "additionalProperties": false,
+        "description": "Ce que les chiffres du plan ne disent pas seuls (coupure, eau neuve, coûts oubliés…).",
+        "properties": {
+          "cle": {
+            "title": "Cle",
+            "type": "string"
+          },
+          "niveau": {
+            "enum": [
+              "important",
+              "info"
+            ],
+            "title": "Niveau",
+            "type": "string"
+          },
+          "texte": {
+            "title": "Texte",
+            "type": "string"
+          },
+          "titre": {
+            "title": "Titre",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cle",
+          "niveau",
+          "titre",
+          "texte"
+        ],
+        "title": "Avertissement",
+        "type": "object"
+      },
       "BassinRecherche": {
         "additionalProperties": false,
         "properties": {
@@ -577,6 +611,14 @@
       "ContenuPlan": {
         "additionalProperties": true,
         "properties": {
+          "avertissements": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Avertissement"
+            },
+            "title": "Avertissements",
+            "type": "array"
+          },
           "consignes": {
             "items": {
               "$ref": "#/components/schemas/Consigne"
@@ -2883,6 +2925,29 @@
               }
             ],
             "title": "Marge"
+          },
+          "marges": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "default": {},
+            "title": "Marges",
+            "type": "object"
+          },
+          "marges_texte": {
+            "default": "",
+            "title": "Marges Texte",
+            "type": "string"
           },
           "monnaie": {
             "anyOf": [

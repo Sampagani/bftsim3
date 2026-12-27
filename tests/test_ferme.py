@@ -31,7 +31,7 @@ def test_fiche_par_defaut_et_controles(db):
     assert schema["ration_pct"]["defaut"] == pytest.approx(82)          # 0,82 × 100
     assert schema["carbone"]["choix"][0][0] == "molasses"
     f = ferme.valider_fiche(_fiche())
-    assert f["kla"] == pytest.approx(6.0) and f["echange_eau"] is False
+    assert f["kla"] == pytest.approx(6.0) and f["echange_eau"] is True
     with pytest.raises(ValueError, match="Volume"):
         ferme.valider_fiche({**_fiche(), "volume_m3": 0})
     with pytest.raises(ValueError, match="Source de carbone"):

@@ -20,10 +20,26 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RACINE))
 
-from bftsim3 import ferme, terrain  # noqa: E402
+from bftsim3 import ferme, limites, terrain  # noqa: E402
 
 CAS = RACINE / "tests" / "cas_alertes.json"
 SECOURS = RACINE / "app-mobile" / "src" / "lib" / "reperesSecours.json"
+LIMITES = RACINE / "app-mobile" / "src" / "lib" / "limites.json"
+
+
+def textes_limites() -> list[dict[str, str]]:
+    return [{"titre": t, "texte": x} for t, x in limites.LIMITES]
+
+
+def _sauts() -> list[dict]:
+    avant = {5: {"tan": 0.5, "ph": 7.4, "poids_moyen": 60.0, "tss": 400.0, "alk": 100.0},
+             8: {"tan": 1.0, "temp": 28.0, "no2": 0.1}}
+    return [{"valeurs": v, "avant": {str(k): x for k, x in avant.items()}, "j": j,
+             "textes": terrain.sauts(v, avant, j)}
+            for v, j in (({"tan": 10.0}, 10), ({"tan": 4.9}, 10), ({"tan": 10.0}, 20), ({"no2": 1.0}, 10),
+                         ({"no2": 2.5}, 9), ({"poids_moyen": 50.0}, 19), ({"poids_moyen": 55.0}, 19),
+                         ({"temp": 21.0}, 9), ({"temp": 34.0}, 9), ({"ph": 5.5}, 7), ({"ph": 6.0}, 7),
+                         ({"tss": 60.0, "alk": 600.0, "tan": 0.15}, 10), ({}, 10))]
 
 
 def _cle_du_message(msg: str) -> str:
@@ -87,13 +103,14 @@ def construire() -> tuple[dict, dict]:
         nh3 = terrain.nh3_libre(v["tan"], v["ph"], v["temp"]) if {"tan", "ph", "temp"} <= v.keys() else None
         journees.append({"valeurs": v, "alertes": sorted(_cle_du_message(m) for m in msgs), "nh3_libre": nh3})
     cas = {"source": "bftsim3.terrain.alertes, bftsim3.ferme.chute_du_floc", "journees": journees,
-           "chute_floc": _chutes(), "chute_floc_ratio": ferme.CHUTE_FLOC}
+           "sauts": _sauts(), "chute_floc": _chutes(), "chute_floc_ratio": ferme.CHUTE_FLOC}
     secours = {"date": date.today().isoformat(), "source": "bftsim3.terrain.reperes()", "reperes": terrain.reperes()}
     return cas, secours
 
 
 def ecrire(cas: dict, secours: dict) -> None:
     CAS.write_text(json.dumps(cas, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    LIMITES.write_text(json.dumps(textes_limites(), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     SECOURS.write_text(json.dumps(secours, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 

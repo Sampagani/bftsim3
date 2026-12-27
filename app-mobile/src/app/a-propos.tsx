@@ -69,6 +69,7 @@ export default function APropos() {
         réelle et l’avis de votre conseiller passent avant le plan.
       </Info>
       <T>Des alertes suivent vos mesures : oxygène, ammoniac, nitrite, nitrate, pH, alcalinité, température, MES et morts du jour. Les seuils sont prudents ; celui des morts (0,5 % du stock en un jour) est un repère de ferme.</T>
+      <Button testID="apropos-limites" genre="secondaire" titre="Ce que le modèle ne sait pas" onPress={() => router.push('/limites')} />
       <Button testID="apropos-references" genre="secondaire" titre="Sources scientifiques" onPress={() => router.push('/references')} />
 
       <Section>Vos données</Section>

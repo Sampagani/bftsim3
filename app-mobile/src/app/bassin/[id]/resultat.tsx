@@ -7,14 +7,15 @@ import { ChampFiche, ErreurApi, Plan, ResumeBassin } from '@/api';
 import { useLecture } from '@/lecture';
 import { avecUnite, dateLongue } from '@/lib/format';
 import { retourOu } from '@/lib/navigation';
-import { chiffresFinCycle, dateRecolte, hypotheses } from '@/lib/resumePlan';
+import { chiffresFinCycle, dateRecolte, hypotheses, texteMarges } from '@/lib/resumePlan';
 import { texte } from '@/theme';
 import { texteCalage } from '@/ui/badgeCalage';
+import { AvertissementsPlan } from '@/ui/bassin/AvertissementsPlan';
 import { Card, Chargement, Discret, Filet, Info, Section, Urgence, ValueGrid } from '@/ui/composants';
 import { Ecran } from '@/ui/ecran';
 import { useCouleurs } from '@/ui/theme';
 
-const HYPOTHESES = ['mise_en_eau', 'duree_j', 'volume_m3', 'n_poissons', 'poids_initial_g', 'temperature_c', 'ration_pct', 'carbone', 'o2_cible', 'prix_aliment', 'prix_poisson', 'monnaie'];
+const HYPOTHESES = ['mise_en_eau', 'duree_j', 'volume_m3', 'eau_depart', 'n_poissons', 'poids_initial_g', 'temperature_c', 'ration_pct', 'carbone', 'carbone_regle', 'kla', 'o2_cible', 'echange_eau', 'prix_aliment', 'prix_poisson', 'monnaie'];
 
 export default function Resultat() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -60,7 +61,9 @@ export default function Resultat() {
             <Filet />
             <ValueGrid lignes={lignes} />
           </Card>
+          {texteMarges(s) ? <Discret>{texteMarges(s)}</Discret> : null}
         </View>
+        <AvertissementsPlan contenu={contenu} />
         <View style={{ gap: 8 }}>
           <Section>Hypothèses du plan</Section>
           <Card style={{ gap: 10 }}>

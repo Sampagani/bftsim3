@@ -695,6 +695,294 @@
    "nh3_libre": 0.00021969288433616892
   }
  ],
+ "sauts": [
+  {
+   "valeurs": {
+    "tan": 10.0
+   },
+   "avant": {
+    "5": {
+     "tan": 0.5,
+     "ph": 7.4,
+     "poids_moyen": 60.0,
+     "tss": 400.0,
+     "alk": 100.0
+    },
+    "8": {
+     "tan": 1.0,
+     "temp": 28.0,
+     "no2": 0.1
+    }
+   },
+   "j": 10,
+   "textes": [
+    "Azote ammoniacal total (TAN) : 10 contre 1 au jour 8"
+   ]
+  },
+  {
+   "valeurs": {
+    "tan": 4.9
+   },
+   "avant": {
+    "5": {
+     "tan": 0.5,
+     "ph": 7.4,
+     "poids_moyen": 60.0,
+     "tss": 400.0,
+     "alk": 100.0
+    },
+    "8": {
+     "tan": 1.0,
+     "temp": 28.0,
+     "no2": 0.1
+    }
+   },
+   "j": 10,
+   "textes": []
+  },
+  {
+   "valeurs": {
+    "tan": 10.0
+   },
+   "avant": {
+    "5": {
+     "tan": 0.5,
+     "ph": 7.4,
+     "poids_moyen": 60.0,
+     "tss": 400.0,
+     "alk": 100.0
+    },
+    "8": {
+     "tan": 1.0,
+     "temp": 28.0,
+     "no2": 0.1
+    }
+   },
+   "j": 20,
+   "textes": []
+  },
+  {
+   "valeurs": {
+    "no2": 1.0
+   },
+   "avant": {
+    "5": {
+     "tan": 0.5,
+     "ph": 7.4,
+     "poids_moyen": 60.0,
+     "tss": 400.0,
+     "alk": 100.0
+    },
+    "8": {
+     "tan": 1.0,
+     "temp": 28.0,
+     "no2": 0.1
+    }
+   },
+   "j": 10,
+   "textes": []
+  },
+  {
+   "valeurs": {
+    "no2": 2.5
+   },
+   "avant": {
+    "5": {
+     "tan": 0.5,
+     "ph": 7.4,
+     "poids_moyen": 60.0,
+     "tss": 400.0,
+     "alk": 100.0
+    },
+    "8": {
+     "tan": 1.0,
+     "temp": 28.0,
+     "no2": 0.1
+    }
+   },
+   "j": 9,
+   "textes": [
+    "Nitrite : 2.5 contre 0.1 au jour 8"
+   ]
+  },
+  {
+   "valeurs": {
+    "poids_moyen": 50.0
+   },
+   "avant": {
+    "5": {
+     "tan": 0.5,
+     "ph": 7.4,
+     "poids_moyen": 60.0,
+     "tss": 400.0,
+     "alk": 100.0
+    },
+    "8": {
+     "tan": 1.0,
+     "temp": 28.0,
+     "no2": 0.1
+    }
+   },
+   "j": 19,
+   "textes": [
+    "Poids moyen (pesée) : 50 contre 60 au jour 5"
+   ]
+  },
+  {
+   "valeurs": {
+    "poids_moyen": 55.0
+   },
+   "avant": {
+    "5": {
+     "tan": 0.5,
+     "ph": 7.4,
+     "poids_moyen": 60.0,
+     "tss": 400.0,
+     "alk": 100.0
+    },
+    "8": {
+     "tan": 1.0,
+     "temp": 28.0,
+     "no2": 0.1
+    }
+   },
+   "j": 19,
+   "textes": []
+  },
+  {
+   "valeurs": {
+    "temp": 21.0
+   },
+   "avant": {
+    "5": {
+     "tan": 0.5,
+     "ph": 7.4,
+     "poids_moyen": 60.0,
+     "tss": 400.0,
+     "alk": 100.0
+    },
+    "8": {
+     "tan": 1.0,
+     "temp": 28.0,
+     "no2": 0.1
+    }
+   },
+   "j": 9,
+   "textes": [
+    "Température : 21 contre 28 au jour 8"
+   ]
+  },
+  {
+   "valeurs": {
+    "temp": 34.0
+   },
+   "avant": {
+    "5": {
+     "tan": 0.5,
+     "ph": 7.4,
+     "poids_moyen": 60.0,
+     "tss": 400.0,
+     "alk": 100.0
+    },
+    "8": {
+     "tan": 1.0,
+     "temp": 28.0,
+     "no2": 0.1
+    }
+   },
+   "j": 9,
+   "textes": []
+  },
+  {
+   "valeurs": {
+    "ph": 5.5
+   },
+   "avant": {
+    "5": {
+     "tan": 0.5,
+     "ph": 7.4,
+     "poids_moyen": 60.0,
+     "tss": 400.0,
+     "alk": 100.0
+    },
+    "8": {
+     "tan": 1.0,
+     "temp": 28.0,
+     "no2": 0.1
+    }
+   },
+   "j": 7,
+   "textes": [
+    "pH : 5.5 contre 7.4 au jour 5"
+   ]
+  },
+  {
+   "valeurs": {
+    "ph": 6.0
+   },
+   "avant": {
+    "5": {
+     "tan": 0.5,
+     "ph": 7.4,
+     "poids_moyen": 60.0,
+     "tss": 400.0,
+     "alk": 100.0
+    },
+    "8": {
+     "tan": 1.0,
+     "temp": 28.0,
+     "no2": 0.1
+    }
+   },
+   "j": 7,
+   "textes": []
+  },
+  {
+   "valeurs": {
+    "tss": 60.0,
+    "alk": 600.0,
+    "tan": 0.15
+   },
+   "avant": {
+    "5": {
+     "tan": 0.5,
+     "ph": 7.4,
+     "poids_moyen": 60.0,
+     "tss": 400.0,
+     "alk": 100.0
+    },
+    "8": {
+     "tan": 1.0,
+     "temp": 28.0,
+     "no2": 0.1
+    }
+   },
+   "j": 10,
+   "textes": [
+    "Matières en suspension (MES) : 60 contre 400 au jour 5",
+    "Alcalinité titrée : 600 contre 100 au jour 5"
+   ]
+  },
+  {
+   "valeurs": {},
+   "avant": {
+    "5": {
+     "tan": 0.5,
+     "ph": 7.4,
+     "poids_moyen": 60.0,
+     "tss": 400.0,
+     "alk": 100.0
+    },
+    "8": {
+     "tan": 1.0,
+     "temp": 28.0,
+     "no2": 0.1
+    }
+   },
+   "j": 10,
+   "textes": []
+  }
+ ],
  "chute_floc": [
   {
    "par_jour": {

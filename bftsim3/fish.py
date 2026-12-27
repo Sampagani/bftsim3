@@ -215,6 +215,12 @@ class FishParams:
     Z_0: float = 0.0015
     b_Z: float = 0.42
     Z_o2_max: float = 0.50
+    # Anoxie : sous O2_anoxie, mortalité en heures et non en jours. 11 1/j à O2 nul = la moitié des
+    # poissons en 1,5 h. FAO (1988, AC168E) : T. guineensis et S. melanotheron, sans accès à l'air,
+    # meurent en 1 à 2 h en enceinte fermée. Pas de mesure trouvée pour O. niloticus dans ces
+    # conditions : ordre de grandeur, à vérifier.
+    Z_anoxie_max: float = 11.0
+    O2_anoxie: float = 0.50          # mg/L
     Z_tox_max: float = 0.15
     # Probiotique : réduction relative de la mortalité due au NH3 (UIA) à pleine efficacité.
     # 0,65 = Liao et al. 2023 (Anim Nutr 15:375, doi:10.1016/j.aninu.2023.05.016) :
@@ -633,6 +639,8 @@ class CohortsL0:
             elif tc < p.T_min:
                 z_stress += p.Z_temp_max * min(4.0, ((p.T_min - tc) / 4.0) ** 2)
         Z = min(1.0, z_base + z_stress)
+        if o2 < p.O2_anoxie:
+            Z += p.Z_anoxie_max * (1.0 - o2 / p.O2_anoxie)
         dead_mass = Z * self.N * self.W
 
         feces = dig * (1.0 - adc_dm_feed)

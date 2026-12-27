@@ -155,9 +155,13 @@ def tableau_indicateurs(resultats: Sequence[tuple[str, Mapping[str, float]]],
     return df[["indicateur"] + noms + [c for c in df.columns if c.startswith("écart ")]]
 
 
+ECART_MIN_PCT = 2.0      # sous cet écart, deux résultats sont dits équivalents : pas de gagnant
+
+
 def meilleur(resultats: Sequence[tuple[str, Mapping[str, float]]],
              ignorer: Sequence[str] = ()) -> dict[str, str]:
-    """Pour chaque indicateur orienté, le nom du scénario le meilleur (égalité : aucun).
+    """Pour chaque indicateur orienté, le nom du scénario le meilleur ; aucun si l'écart avec
+    le deuxième est sous ``ECART_MIN_PCT`` : le modèle n'est pas précis à ce point.
     ``ignorer`` : indicateurs sans gagnant (montants dans des monnaies différentes)."""
     out: dict[str, str] = {}
     for cle, _, _, chiffres, sens in INDICATEURS:
@@ -169,7 +173,10 @@ def meilleur(resultats: Sequence[tuple[str, Mapping[str, float]]],
             continue
         best = max(v for v, _ in vals) if sens > 0 else min(v for v, _ in vals)
         gagnants = [n for v, n in vals if v == best]
-        if len(gagnants) == 1 and len({v for v, _ in vals}) > 1:
+        if len(gagnants) != 1:
+            continue
+        ecart = min(abs(best - v) for v, n in vals if n != gagnants[0])
+        if ecart > ECART_MIN_PCT / 100.0 * max(abs(v) for v, _ in vals):
             out[cle] = gagnants[0]
     return out
 

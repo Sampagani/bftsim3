@@ -38,7 +38,7 @@ from bftsim3.advisor import FarmCheckInput, PilotConfig, audit_farm_observations
 from bftsim3 import catalogue as cat
 from bftsim3 import comparaison as cmp
 from bftsim3 import admin, aliments, calage, comptes, etudes, ferme, fiches, jobs, journal_eco, libelles
-from bftsim3 import guide, sondes, strategie, suivi, systemes
+from bftsim3 import guide, limites, sondes, strategie, suivi, systemes
 from bftsim3 import resultats as sims
 from bftsim3 import store
 from bftsim3 import terrain
@@ -194,6 +194,10 @@ def _apply(cfg: ScenarioConfig, params: dict[str, Any]) -> ScenarioConfig:
     top = dict(params.get("top") or {})
     for sec, vals in (params.get("sections") or {}).items():
         top[sec] = replace(getattr(cfg, sec), **vals)
+    for nom in ("init", "makeup"):               # eau de départ, eau neuve : états nommés (JSON)
+        if top.get(nom):
+            top[nom] = {S[k] if isinstance(k, str) else S(k): float(x)
+                        for k, x in top[nom].items()}
     cfg = replace(cfg, **top)
     al = params.get("aliments")
     if al:
@@ -2044,7 +2048,24 @@ def _apports_block(d: dict[str, Any], b: dict[str, Any]) -> None:
             _metric(label, value, help=tip)
 
 
+    seme = float((d.get("inputs") or {}).get("floc_added_ms_kg") or 0.0)
+    if seme > 0.5:
+        st.caption(f"Le calcul verse aussi {_fmt(seme, ' kg', 0)} de floc (matière sèche) au "
+                   "démarrage. Ce floc n'est pas payé dans la marge : comptez-le si vous l'achetez.")
+
+
+def _croissance_trop_belle(d: dict[str, Any]) -> None:
+    w = np.asarray(d["w"] if d.get("w") is not None else [], dtype=float)
+    jours = float(d["t"][-1] - d["t"][0]) if len(d["t"]) else 0.0
+    gain = (w[-1] - w[0]) / jours if len(w) and jours > 0 else 0.0
+    if gain > ferme.GAIN_HAUT:
+        st.warning(f"Croissance moyenne de {gain:.1f} g par jour : au-delà de "
+                   f"{ferme.GAIN_HAUT:g} g, le modèle n'est pas vérifié. Comptez sur un poids plus "
+                   "faible.", icon=":material/trending_up:")
+
+
 def _production(d: dict[str, Any]) -> None:
+    _croissance_trop_belle(d)
     frame, s = d["frame"], d["stats"]
     if d["w"] is None:
         st.caption("Run sans poisson : pas de série de production.")
@@ -2442,6 +2463,13 @@ def _sans_pilote(d: dict[str, Any], params: dict[str, Any]) -> None:
 
 def _audit(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
     s = d["stats"]
+    coupes = {k: abs(float(x)) for k, x in (d.get("clipped_fish_flux") or {}).items()
+              if abs(float(x)) > 1e-3}
+    if coupes:
+        st.warning("Des concentrations négatives ont été ramenées à zéro pendant le calcul ("
+                   + ", ".join(f"{k} : {x:.3g} g" for k, x in coupes.items())
+                   + "). C'est normal quand l'oxygène est épuisé ; sinon, prenez la précision "
+                   "« Fine ».", icon=":material/rule:")
     zone = st.container()     # un graphique par ligne, pleine largeur
     with zone:
         energy = pd.DataFrame({"Énergie": ["GE", "DE calculée", "DE utilisée", "NE"],
@@ -2898,6 +2926,16 @@ def _guide_page() -> None:
             st.markdown(corps)
 
 
+def _limites_page() -> None:
+    """Ce que le modèle ne sait pas : même liste que l'app mobile."""
+    st.title("Ce que le modèle ne sait pas", icon=":material/report:", anchor=False)
+    st.caption("À lire avant de décider avec un chiffre de cette application.")
+    for titre, texte in limites.LIMITES:
+        with st.container(border=True):
+            st.markdown(f"**{titre}**")
+            st.markdown(texte)
+
+
 def _catalogue_page() -> None:
     """Tout ce qui est réglable, activable, enregistré ou produit par le simulateur."""
     st.title("Catalogue du simulateur", anchor=False)
@@ -3116,6 +3154,7 @@ def main() -> None:
         ] if "comparer" in droits else []),
         "Documentation": [
             st.Page(_guide_page, title="Guide d'utilisation", icon=":material/help:"),
+            st.Page(_limites_page, title="Ce que le modèle ne sait pas", icon=":material/report:"),
             st.Page(_catalogue_page, title="Catalogue", icon=":material/menu_book:"),
         ],
     }
@@ -3352,6 +3391,7 @@ def _resultats_page() -> None:
             peut = f["cree_par"] == email or "administrer" in droits
             with st.popover("Renommer", icon=":material/edit:", disabled=not peut):
                 with st.form(f"res_ren_{sid}", border=False):
+                    st.caption("Renomme ce résultat seulement, pas le scénario.")
                     nv = st.text_input("Nom", f["nom"], max_chars=120)
                     note = st.text_area("Note", f["note"], max_chars=2000)
                     if st.form_submit_button("Enregistrer", type="primary"):
@@ -3359,6 +3399,9 @@ def _resultats_page() -> None:
                         st.rerun()
             with st.popover("Supprimer", icon=":material/delete:", disabled=not peut):
                 st.write("Supprimer définitivement ce résultat ?")
+                st.caption("Le scénario qui a servi à le calculer reste enregistré : il est "
+                           "toujours proposé dans « Comparer des scénarios ». Pour l'enlever "
+                           "aussi, supprimez-le dans la page Simulation.")
                 if st.button("Oui, supprimer", type="primary", key=f"res_sup_{sid}"):
                     sims.supprimer(sid)
                     _journaliser(email, "résultat supprimé", f"n° {sid}")
@@ -3596,6 +3639,18 @@ def _afficher_comparaison(resultats: list[tuple[str, dict[str, Any], dict[str, A
                    "« meilleur » n'est désigné pour eux. Les indicateurs techniques restent "
                    "comparables.", icon=":material/currency_exchange:")
 
+    durees = [float(data["t"][-1]) for _, data, _ in resultats]
+    if max(durees) - min(durees) > 0.5:
+        st.warning("Ces cycles n'ont pas la même durée ("
+                   + ", ".join(f"« {nom} » : {x:.0f} j" for (nom, _, _), x in zip(resultats, durees))
+                   + ") : le poids, l'aliment et la marge totale ne se comparent pas directement.",
+                   icon=":material/schedule:")
+    prix = [{k: x for k, x in (c.get("eco") or {}).items() if k.endswith(("_per_kg", "_per_m3", "kwh"))}
+            for _, _, c in resultats]
+    if any(p != prix[0] for p in prix[1:]):
+        st.warning("Les prix ne sont pas les mêmes d'un résultat à l'autre : l'écart de marge vient "
+                   "en partie de là.", icon=":material/payments:")
+
     st.subheader("Entrées qui changent d'un scénario à l'autre", anchor=False)
     entrees = cmp.entrees_modifiees([(nom, params) for nom, params in demande])
     if entrees.empty:
@@ -3612,6 +3667,8 @@ def _afficher_comparaison(resultats: list[tuple[str, dict[str, Any], dict[str, A
                "La colonne « Meilleur » ne tient compte que de cet indicateur.")
     df = cmp.tableau_indicateurs(inds, monnaie)
     best = cmp.meilleur(inds, ignorer=() if monnaie else cmp.MONETAIRES)
+    st.caption(f"Un « meilleur » n'est marqué que si l'écart dépasse {cmp.ECART_MIN_PCT:g} % : en "
+               "dessous, les résultats se valent, vu la précision du modèle.")
     df["Meilleur"] = [best.get(k, "") for k, *_ in cmp.INDICATEURS]
     config: dict[str, Any] = {"indicateur": st.column_config.TextColumn("Indicateur", pinned=True)}
     for nom, _ in inds:
@@ -3855,6 +3912,17 @@ def _sensibilite_page() -> None:
 
 
 # ----------------------------------------------------------------- optimisation
+def _limites_proches(r: dict[str, Any]) -> list[str]:
+    """Limites sanitaires que l'optimum touche à moins de 5 % près."""
+    lim, ind = r.get("contraintes") or {}, r["ind_opt"]
+    return [f"{nom} {ind[k]:.2f} pour une limite de {lim[c]:g}"
+            for nom, k, c, sens in (("O₂ minimum", "o2_min", "min_o2_limit", 1),
+                                    ("NH₃ libre", "nh3_max", "max_uia_limit", -1),
+                                    ("nitrite", "no2_max", "max_no2_limit", -1))
+            if lim.get(c) and ind.get(k) is not None and sens * (ind[k] - lim[c]) > -0.05 * lim[c]
+            and abs(ind[k] - lim[c]) < 0.05 * lim[c]]
+
+
 def _optimisation_page() -> None:
     acces = _droit_calculs()
     if acces is None:
@@ -3935,6 +4003,11 @@ def _optimisation_page() -> None:
             st.warning("Optimum au bord de la plage explorée pour " + ", ".join(en_borne)
                        + " : le meilleur réglage est peut-être au-delà, hors de ce que "
                        "l'optimiseur a le droit d'essayer.", icon=":material/warning:")
+        proches = _limites_proches(r)
+        if proches:
+            st.warning("Le meilleur réglage est collé à une limite sanitaire (" + " ; ".join(proches)
+                       + ") : il ne reste aucune marge de sécurité. Dans un vrai bassin, prenez un "
+                       "réglage plus prudent.", icon=":material/health_and_safety:")
         if r.get("pilote_force"):
             st.info("Le scénario avait le pilote coupé ; l'optimum suppose le pilote activé.",
                     icon=":material/info:")
@@ -4789,6 +4862,15 @@ def _saisie_page() -> None:
                                      f"{bassin}, {jour:%d/%m/%Y} : {n} valeur(s)")
                         st.success(f"{n} valeur(s) enregistrée(s) pour {bassin} le "
                                    f"{jour:%d/%m/%Y}.", icon=":material/check:")
+                        deja = {int((r["jour"] - jour).days): {
+                                    m.cle: float(r[m.cle]) for m in terrain.MESURES
+                                    if m.cle in r and r[m.cle] == r[m.cle]}
+                                for _, r in terrain.tableau(bassin).iterrows()}
+                        for x in terrain.sauts(propres, deja, 0):
+                            x = re.sub(r" au jour (-?\d+)$", lambda k: " le " + (
+                                jour + timedelta(days=int(k[1]))).strftime("%d/%m"), x)
+                            st.warning(f"Êtes-vous sûr ? {x}. Si c'est une faute, corrigez la valeur "
+                                       "et enregistrez de nouveau.", icon=":material/help:")
                         for msg in msgs:
                             st.warning(msg, icon=":material/warning:")
                         for texte_u in ferme.rappels_du_jour(bassin, jour)[0]:
@@ -6283,6 +6365,8 @@ def _fermes_page() -> None:
                                           f"v{ref['fiche_calage']['version']}"
                                           if ref and ref.get("fiche_calage") else "non calé"),
                        "Poids final prévu (g)": res["poids_final_g"] if res else None,
+                       "Marge prudente": (res.get("marges") or {}).get("prudent") if res else None,
+                       "Marge prévue": res.get("marge") if res else None,
                        "Jours saisis": n_mes})
     if lignes:
         st.dataframe(pd.DataFrame(lignes), hide_index=True, width="stretch")

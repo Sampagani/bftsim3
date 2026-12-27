@@ -64,6 +64,36 @@ export function chuteDuFloc(parJour: Readonly<Record<number, Readonly<Record<str
   return null;
 }
 
+/** Sauts étonnants entre deux mesures (`terrain.SAUTS`) : recul en jours, règle, valeur sous laquelle on ignore. */
+const SAUTS: [string, string, number, 'fois' | 'ecart' | 'baisse', number, number][] = [
+  ['tan', 'Azote ammoniacal total (TAN)', 7, 'fois', 5, 2], ['no2', 'Nitrite', 7, 'fois', 5, 2], ['no3', 'Nitrate', 14, 'fois', 5, 50],
+  ['tss', 'Matières en suspension (MES)', 7, 'fois', 5, 200], ['alk', 'Alcalinité titrée', 7, 'fois', 5, 50],
+  ['imhoff', 'Cône Imhoff', 7, 'fois', 5, 10], ['ph', 'pH', 3, 'ecart', 1.5, 0],
+  ['temp', 'Température', 3, 'ecart', 6, 0], ['poids_moyen', 'Poids moyen (pesée)', 60, 'baisse', 0.1, 0],
+];
+
+/** Questions « êtes-vous sûr ? » : valeurs très loin de la mesure précédente. */
+export function sauts(valeurs: Readonly<Record<string, number>>, avant: Readonly<Record<number, Readonly<Record<string, number>>>>, j: number): string[] {
+  const out: string[] = [];
+  for (const [cle, libelle, recul, regle, seuil, mini] of SAUTS) {
+    const v = valeurs[cle];
+    const jours = Object.keys(avant).map(Number).filter((k) => k >= j - recul && k < j && avant[k][cle] !== undefined);
+    if (v === undefined || !jours.length) continue;
+    const jour = Math.max(...jours);
+    const p = avant[jour][cle];
+    const etrange = regle === 'fois' ? Math.max(v, p) >= mini && (v > seuil * p || p > seuil * v) : regle === 'ecart' ? Math.abs(v - p) > seuil : v < p * (1 - seuil);
+    if (etrange) out.push(`${libelle} : ${g(v)} contre ${g(p)} au jour ${jour}`);
+  }
+  return out;
+}
+
+/** Séries réelles du serveur (`/comparaison`) rangées par jour du cycle. */
+export function mesuresParJour(reel: Readonly<Record<string, readonly (readonly [number, number])[]>>): Record<number, Record<string, number>> {
+  const out: Record<number, Record<string, number>> = {};
+  for (const [cle, points] of Object.entries(reel)) for (const [jour, v] of points) (out[jour] ??= {})[cle] = v;
+  return out;
+}
+
 /** Valeurs par jour (`{ j: { imhoff, tss } }`) depuis les séries réelles du serveur (`/comparaison`),
  * complétées par la saisie en cours du jour `j` (K10 : la chute du floc se voit avant l'envoi). */
 export function flocParJour(reel: Readonly<Record<string, readonly (readonly [number, number])[]>>, j: number, saisie: Readonly<Record<string, number>>): Record<number, Record<string, number>> {

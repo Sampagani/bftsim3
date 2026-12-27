@@ -370,6 +370,8 @@ DESCRIPTIONS: dict[str, str] = {
     'fish.TSS_gill_scale': "Vitesse de la perte d'appétit au-delà de TSS_gill_crit",
     'fish.n_hill_tox': 'Forme des effets toxiques',
     'fish.b_Z': 'Baisse de la mortalité de fond avec le poids',
+    'fish.Z_anoxie_max': "Mortalité quand il n'y a plus d'oxygène (1/j)",
+    'fish.O2_anoxie': "Oxygène sous lequel les poissons meurent en quelques heures (mg/L)",
     'fish.Z_o2_max': "Mortalité maximale due au manque d'O2 (1/j)",
     'fish.Z_tox_max': 'Mortalité maximale due aux toxiques (1/j)',
     'fish.UIA_crit_mort': 'Ammoniac libre mortel (mg N/L)',

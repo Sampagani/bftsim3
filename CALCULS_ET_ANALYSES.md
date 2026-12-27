@@ -79,7 +79,12 @@ H₂S, CO₂, etc.
 Réglage par défaut (corrigé en décembre 2026) : il ne baisse plus la ration quand le floc est
 riche, coupe la ration au-delà de 700 g MS/m³ de MES (et non plus 550, la cible de purge) et ne
 freine le carbone qu'au-delà de la MES cible. Avant, ces trois règles cumulées coûtaient
-environ 80 g par poisson sur 180 jours. Scénario par défaut, 180 jours :
+environ 80 g par poisson sur 180 jours.
+
+Comparaison faite à ce moment-là, avec du carbone apporté en continu. Depuis, le carbone n'est
+donné que si l'ammoniac dépasse un seuil : le scénario par défaut donne aujourd'hui **498 g**, FCR
+distribué 1,17, O₂ minimum 4,65 mg/L et marge 2102 (180 jours). Aucun de ces chiffres n'a encore
+été comparé à un vrai bassin.
 
 | | Pilote avant | Sans pilote | Pilote corrigé |
 |---|---|---|---|
@@ -241,8 +246,9 @@ manque (Monod), et un arrêt total de la nitrification à 42 °C.
 1. **Les résultats ne sont pas encore calés.** Tant qu'il n'y a pas de mesures réelles, ils
    montrent des **tendances et des comparaisons**, pas des chiffres à garantir. Comparer deux
    scénarios est plus fiable que lire un chiffre absolu.
-2. **Il n'y a pas encore de fourchette d'incertitude.** Chaque résultat est une valeur unique
-   (tâche 4 de la feuille de route).
+2. **La fourchette est grossière.** Les plans de ferme montrent trois marges (prudente, prévue,
+   bonne) obtenues en changeant quelques prix et quantités : des exemples, pas une probabilité.
+   Voir aussi la page « Ce que le modèle ne sait pas ».
 3. **La croissance a une faiblesse connue**, signalée dans les recommandations :
    - l'énergie du gain et l'entretien sont hors des valeurs publiées ;
    - a_ED se compense avec le plafond de floc et ne peut pas être calé sur des pesées seules.

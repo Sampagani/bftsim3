@@ -8,7 +8,7 @@
    "bas": 3.0,
    "haut": null,
    "texte": "hypoxie (seuil du pilote)",
-   "source": "pilote (advisor.PilotConfig)"
+   "source": "Tran-Duy et al. 2012 : sous 3 mg/L les petits tilapias mangent moins ; les gros en demandent plus"
   },
   "no2": {
    "libelle": "Nitrite",
@@ -16,7 +16,7 @@
    "bas": null,
    "haut": 2.0,
    "texte": "nitrite chronique (seuil du pilote)",
-   "source": "pilote (advisor.PilotConfig)"
+   "source": "choix prudent du projet, pas une limite publiée ; dépend du chlorure"
   },
   "tss": {
    "libelle": "Matières en suspension (MES)",
@@ -32,7 +32,7 @@
    "bas": null,
    "haut": 50.0,
    "texte": "floc trop chargé : purger (audit terrain)",
-   "source": "audit terrain"
+   "source": "terrain (seuil prudent)"
   },
   "alk": {
    "libelle": "Alcalinité titrée",
@@ -40,7 +40,7 @@
    "bas": 80.06400000000001,
    "haut": null,
    "texte": "alcalinité basse : tamponner (seuil du pilote)",
-   "source": "pilote (advisor.PilotConfig)"
+   "source": "choix prudent du projet, pas une limite publiée"
   },
   "po4": {
    "libelle": "Phosphate",
@@ -48,7 +48,7 @@
    "bas": 0.05,
    "haut": null,
    "texte": "phosphore limitant (seuil du pilote)",
-   "source": "pilote (advisor.PilotConfig)"
+   "source": "choix du projet, pas une limite publiée"
   },
   "co2": {
    "libelle": "CO₂ dissous",
@@ -56,7 +56,7 @@
    "bas": null,
    "haut": 20.0,
    "texte": "CO₂ élevé : gêne respiratoire, renforcez l'aération ou le dégazage",
-   "source": "terrain (aquaculture)"
+   "source": "terrain (seuil prudent)"
   },
   "nh3_libre": {
    "libelle": "NH₃ libre",
@@ -64,7 +64,7 @@
    "bas": null,
    "haut": 0.08,
    "texte": "NH₃ libre toxique (seuil du pilote)",
-   "source": "pilote (advisor.PilotConfig)"
+   "source": "El-Shafai et al. 2004 : aucun effet à 0,068 mg N/L, croissance réduite à 0,144"
   },
   "no3": {
    "libelle": "Nitrate",
@@ -80,7 +80,7 @@
    "bas": 6.5,
    "haut": 8.5,
    "texte": "hors de 6,5–8,5 (seuils du pilote)",
-   "source": "pilote (advisor.PilotConfig)"
+   "source": "choix prudent du projet, pas une limite publiée"
   },
   "temp": {
    "libelle": "Température",

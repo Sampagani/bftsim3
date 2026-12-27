@@ -23,6 +23,7 @@ import tempfile
 import threading
 import time
 import traceback
+from collections.abc import Mapping
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import IO, Any
@@ -169,6 +170,30 @@ def executer(id_: int, path: Path | None = None) -> None:
          message="Terminé", resultat=_json(resultat))
 
 
+ATTENTE_MAX_MIN = 10            # sans calcul en cours : le programme de calcul ne tourne pas
+DUREE_MAX_H = 12                # au-delà, un calcul est bloqué : il est arrêté
+
+
+def _age_min(quand: str | None) -> float:
+    if not quand:
+        return 0.0
+    d = datetime.fromisoformat(quand)
+    d = d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+    return (datetime.now(timezone.utc) - d).total_seconds() / 60.0
+
+
+def message_attente(job: Mapping[str, Any], path: Path | None = None) -> str:
+    """Explication si un calcul attend depuis trop longtemps sans qu'aucun autre ne tourne."""
+    if job["statut"] != "en_attente" or _age_min(job["cree_le"]) < ATTENTE_MAX_MIN:
+        return ""
+    with _Db(path) as con:
+        if con.execute("SELECT 1 FROM calculs WHERE statut = 'en_cours' LIMIT 1").fetchone():
+            return ""                            # la file avance : il faut juste patienter
+    return (f"Ce calcul attend depuis {_age_min(job['cree_le']):.0f} minutes : le programme de calcul "
+            "ne semble pas en marche. Redémarrez l'application sur le serveur, ou prévenez le "
+            "responsable.")
+
+
 def _reserver(path: Path | None = None) -> int | None:
     with _Db(path) as con:
         r = con.execute("SELECT id FROM calculs WHERE statut = 'en_attente' "
@@ -213,7 +238,13 @@ def travailleur(arret: threading.Event, *, paralleles: int = 1, pause_s: float =
     while not arret.is_set():
         for id_, (proc, erreurs) in list(actifs.items()):
             job = lire(id_, path)
-            if job and job["annuler"] and proc.poll() is None:
+            if job and proc.poll() is None and _age_min(job["debut"]) > 60 * DUREE_MAX_H:
+                proc.kill()
+                proc.wait(10)
+                _maj(id_, path, statut="echec", fin=_maintenant(),
+                     message=f"Le calcul a dépassé {DUREE_MAX_H} heures : il a été arrêté. "
+                             "Relancez-le avec moins d'évaluations.")
+            elif job and job["annuler"] and proc.poll() is None:
                 proc.terminate()
                 try:
                     proc.wait(10)
@@ -226,8 +257,9 @@ def travailleur(arret: threading.Event, *, paralleles: int = 1, pause_s: float =
                 if job and job["statut"] == "en_cours":   # mort sans rien écrire
                     trace = _fin_erreurs(erreurs)
                     _maj(id_, path, statut="echec", fin=_maintenant(),
-                         message=f"Le processus de calcul s'est arrêté (code {proc.returncode}).",
-                         resultat=_json({"trace": trace}) if trace else None)
+                         message="Le calcul a été interrompu (ordinateur en veille, redémarré, ou "
+                                 "mémoire pleine). Relancez-le.",
+                         resultat=_json({"trace": f"code {proc.returncode}\n{trace}".strip()}))
                 erreurs.close()
         while len(actifs) < paralleles:
             id_ = _reserver(path)

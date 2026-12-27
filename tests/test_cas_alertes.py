@@ -22,3 +22,15 @@ def test_assez_de_cas():
     assert len(cas["journees"]) >= 30
     assert sum(1 for j in cas["journees"] if j["alertes"]) >= 15
     assert any(c["texte"] for c in cas["chute_floc"]) and any(not c["texte"] for c in cas["chute_floc"])
+
+
+def test_limites_du_modele_a_jour():
+    """Même page « Ce que le modèle ne sait pas » dans le tableau de bord et dans l'app."""
+    lu = json.loads(cas_alertes.LIMITES.read_text(encoding="utf-8"))
+    assert lu == cas_alertes.textes_limites(), "relancer : python app-mobile/outils/cas_alertes.py"
+    assert any("maladie" in x["texte"].lower() for x in lu)
+
+
+def test_sauts_signales():
+    cas = cas_alertes.construire()[0]["sauts"]
+    assert sum(1 for c in cas if c["textes"]) >= 5 and sum(1 for c in cas if not c["textes"]) >= 5

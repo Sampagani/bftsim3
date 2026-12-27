@@ -640,6 +640,23 @@ export interface components {
             /** Variable */
             variable: string;
         };
+        /**
+         * Avertissement
+         * @description Ce que les chiffres du plan ne disent pas seuls (coupure, eau neuve, coûts oubliés…).
+         */
+        Avertissement: {
+            /** Cle */
+            cle: string;
+            /**
+             * Niveau
+             * @enum {string}
+             */
+            niveau: "important" | "info";
+            /** Texte */
+            texte: string;
+            /** Titre */
+            titre: string;
+        };
         /** BassinRecherche */
         BassinRecherche: {
             /** Alias */
@@ -771,6 +788,11 @@ export interface components {
         };
         /** ContenuPlan */
         ContenuPlan: {
+            /**
+             * Avertissements
+             * @default []
+             */
+            avertissements: components["schemas"]["Avertissement"][];
             /** Consignes */
             consignes: components["schemas"]["Consigne"][];
             /** Duree D */
@@ -1493,6 +1515,18 @@ export interface components {
             libelle_marge?: string | null;
             /** Marge */
             marge?: number | null;
+            /**
+             * Marges
+             * @default {}
+             */
+            marges: {
+                [key: string]: number | null;
+            };
+            /**
+             * Marges Texte
+             * @default
+             */
+            marges_texte: string;
             /** Monnaie */
             monnaie?: string | null;
             /** Poids Final G */

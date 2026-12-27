@@ -15,6 +15,9 @@ const FILTRE = process.env.CAPTURES_FILTRE || '';
 // connecté : true (code d'accès), false, ou une adresse de serveur déjà réglée sans session.
 const ECRANS = [
   ['115-a-propos', '/a-propos', true, 1400],
+  ['118-limites', '/limites', true, 2600],
+  ['120-mesure-etonnante', '/bassin/F1-BASSIN-NORD', true, 800, '#mesure-etonnante'],
+  ['119-resultat', '/bassin/F1-BASSIN-NORD/resultat', true, 3400],
   ['116-bassin-fin', '/bassin/F1-BASSIN-NORD', true, 1100, '#fin-de-page'],
   ['117-bassin-archiver', '/bassin/F1-BASSIN-NORD', true, 800, 'Fin du cycle : archiver ce bassin'],
   ['110-soleil-reglages', '/reglages', true, 1200, '#soleil'],
@@ -466,6 +469,13 @@ const SCENARIOS = {
   // Ma journée : cocher le premier repas, la progression bouge tout de suite.
   'cocher': async (page) => { await page.locator('[data-testid^="fait-"]').first().click(); await attendre(page, 800); },
   // Oxygène bas saisi au bassin Nord : l'urgence passe en tête de Ma journée.
+  // Point 78 : température 10 °C au-dessus de la veille → « Êtes-vous sûr ? ».
+  'mesure-etonnante': async (page) => {
+    await page.getByTestId('mesure-temp').fill('38');
+    await page.getByTestId('jour-enregistrer').click();
+    await page.getByTestId('jour-doute-confirmer').waitFor();
+    await attendre(page, 600);
+  },
   'urgence-o2': async (page) => {
     await page.getByTestId('mesure-o2').fill('2');
     await page.getByTestId('jour-enregistrer').click();

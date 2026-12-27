@@ -141,3 +141,30 @@ def test_page_resultats(db, deux_runs):
     at.run()
     assert not at.exception, at.exception
     assert len(at.dataframe[0].value) == 2
+
+
+def test_supprimer_dit_que_le_scenario_reste(db, deux_runs):
+    """Point 89 : la fenêtre de suppression dit que le scénario reste dans « Comparer »."""
+    from streamlit.testing.v1 import AppTest
+    p, d, c = deux_runs[0]
+    sims.enregistrer(d, c, p, nom="S0", par="ch@x.org")
+
+    def page():
+        import streamlit as st
+
+        import bftsim3.dashboard_advanced as dash
+        st.session_state["_acces"] = ("ch@x.org", "chercheur")
+        dash._resultats_page()
+    import bftsim3.dashboard_advanced as dash
+    vrai = dash.st.dataframe
+
+    class _Choix:
+        class selection:
+            rows = [0]
+    dash.st.dataframe = lambda *a, **k: _Choix() if k.get("on_select") else vrai(*a, **k)
+    try:
+        at = AppTest.from_function(page, default_timeout=120).run()
+    finally:
+        dash.st.dataframe = vrai
+    assert not at.exception, at.exception
+    assert any("reste enregistré" in x.value for x in at.caption)

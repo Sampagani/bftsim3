@@ -135,8 +135,8 @@ def test_processus_mort_garde_sa_sortie_d_erreur(db, monkeypatch):
     monkeypatch.setattr(jobs.subprocess, "Popen",
                         lambda cmd, **k: vrai([sys.executable, "-c", code], **k))
     j = _tourner(jobs.soumettre("sensibilite", "a", {}, par="x@y.org"))
-    assert j["statut"] == "echec" and "code 3" in j["message"]
-    assert "boum" in j["resultat"]["trace"]
+    assert j["statut"] == "echec" and "Relancez-le" in j["message"] and "code" not in j["message"]
+    assert "code 3" in j["resultat"]["trace"] and "boum" in j["resultat"]["trace"]
 
 
 def test_optimisation_courte(params):

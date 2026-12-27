@@ -44,7 +44,9 @@ ALERTE_SAUVEGARDE_H = 36.0
 
 def dossier_sauvegardes() -> Path:
     """Dossier des sauvegardes de nuit (``BFTSIM_SAUVEGARDES``, par défaut ``/sauvegardes``)."""
-    return Path(os.environ.get("BFTSIM_SAUVEGARDES", "/sauvegardes"))
+    defaut = (Path(__file__).resolve().parents[1] / "sauvegardes" if os.name == "nt"
+              else "/sauvegardes")               # Windows : deploy/windows-sauvegarde.bat
+    return Path(os.environ.get("BFTSIM_SAUVEGARDES", defaut))
 
 
 def derniere_sauvegarde(dossier: Path | None = None) -> dict[str, Any] | None:

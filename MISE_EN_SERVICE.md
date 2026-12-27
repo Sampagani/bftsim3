@@ -105,6 +105,7 @@ Une sauvegarde est une archive zip : copie cohérente de la base (prise sans arr
 
 - **À la main** : page **Administration → Maintenance → Préparer une sauvegarde**, puis Télécharger.
 - **Chaque nuit** : copiez `deploy/bftsim-sauvegarde.cron` dans `/etc/cron.d/` (adaptez le chemin). Le fichier garde 14 archives dans `/opt/bftsim3/sauvegardes`.
+- **Sur un PC Windows** : dans le dossier du projet, lancez une fois `deploy\windows-sauvegarde.bat installer`. La sauvegarde se fait tout de suite, puis chaque jour à 20 h si le PC est allumé et la session ouverte (14 archives gardées dans `sauvegardes`). Pour un autre disque : `deploy\windows-sauvegarde.bat installer D:\bftsim`, et réglez `BFTSIM_SAUVEGARDES` sur ce dossier pour que la page Maintenance le surveille. Pour arrêter : `deploy\windows-sauvegarde.bat desinstaller`.
 - **Hors de la machine** : une sauvegarde restée sur le serveur disparaît avec lui. Copiez le dossier `sauvegardes` ailleurs (rsync, rclone vers un stockage objet, disque de l'institut).
 - **Surveiller** : la page **Administration → Maintenance** affiche la date de la dernière sauvegarde de nuit, et une alerte rouge si elle a plus de 36 h (tâche de nuit en panne).
 - **Tester une restauration** une fois par trimestre, sur une autre machine ou une copie (section 8). Une sauvegarde jamais restaurée n'est pas une sauvegarde.
@@ -221,7 +222,7 @@ cd /opt/bftsim3 && BFTSIM_DB=/var/lib/bftsim/bftsim.db BFTSIM_SCENARIOS=/var/lib
 | `BFTSIM_TRAVAILLEUR` | `1` | `0` : pas de travailleur dans le serveur web (il tourne alors à part : `python -m bftsim3.jobs travailleur`) |
 | `BFTSIM_VERSION` | commit git | version affichée dans Maintenance |
 | `BFTSIM_URL_MOBILE` | `http://localhost:8000` | adresse de l'app mobile, pour les liens d'invitation |
-| `BFTSIM_FUSEAU` | (vide : heure du serveur) | fuseau horaire des fermes, nom IANA (ex. `Africa/Algiers`) : date du jour, jour du cycle et saisies « dans le futur ». À régler si le serveur tourne en UTC (cas de Docker) |
+| `BFTSIM_FUSEAU` | (vide : heure du serveur) | fuseau horaire des fermes, nom IANA (ex. `Africa/Algiers`) : date du jour, jour du cycle et saisies « dans le futur ». À régler si le serveur tourne en UTC (cas de Docker). Sur un PC Windows à l'heure du pays : rien à régler |
 | `BFTSIM_CORS` | (vide) | origines autorisées à appeler l'API depuis un navigateur, séparées par des virgules (ex. `http://localhost:8081` pour tester l'app Expo en version web) ; inutile pour les téléphones |
 | `SUPABASE_URL` | (vide) | adresse du projet Supabase : active la connexion Google dans l'app mobile |
 | `SUPABASE_PUBLISHABLE_KEY` | (vide) | clé publique du projet, pour faire vérifier les jetons Google par Supabase |

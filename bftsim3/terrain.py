@@ -132,11 +132,15 @@ PLAGES = {
 }
 # D'où vient chaque seuil (montré à l'éleveur et au chercheur à côté de la valeur).
 SOURCES_REPERES = {
-    "o2": "pilote (advisor.PilotConfig)", "no2": "pilote (advisor.PilotConfig)",
-    "alk": "pilote (advisor.PilotConfig)", "po4": "pilote (advisor.PilotConfig)",
-    "nh3_libre": "pilote (advisor.PilotConfig)", "ph": "pilote (advisor.PilotConfig)",
+    "o2": "Tran-Duy et al. 2012 : sous 3 mg/L les petits tilapias mangent moins ; les gros en "
+          "demandent plus",
+    "nh3_libre": "El-Shafai et al. 2004 : aucun effet à 0,068 mg N/L, croissance réduite à 0,144",
+    "no2": "choix prudent du projet, pas une limite publiée ; dépend du chlorure",
+    "alk": "choix prudent du projet, pas une limite publiée",
+    "po4": "choix du projet, pas une limite publiée",
+    "ph": "choix prudent du projet, pas une limite publiée",
     "no3": "Monsees et al. 2017 (tilapia du Nil)", "temp": "plage de température de la fiche",
-    "tss": "terrain (seuil prudent)", "imhoff": "audit terrain", "co2": "terrain (aquaculture)",
+    "tss": "terrain (seuil prudent)", "imhoff": "terrain (seuil prudent)", "co2": "terrain (seuil prudent)",
 }
 
 
@@ -222,6 +226,39 @@ def controler(valeurs: dict[str, float | None]) -> tuple[dict[str, float], list[
     if erreurs:
         raise ValueError(" ; ".join(erreurs))
     return propres, alertes(propres)
+
+
+# Saut étonnant entre deux mesures : (écart en jours au plus, règle, valeur sous laquelle on ignore).
+# « x5 » : cinq fois plus ou moins ; « ±x » : écart ; « -10% » : baisse. Même règle dans l'app
+# (``app-mobile/src/lib/seuils.ts``).
+SAUTS: dict[str, tuple[int, str, float]] = {
+    "tan": (7, "x5", 2.0), "no2": (7, "x5", 2.0), "no3": (14, "x5", 50.0), "tss": (7, "x5", 200.0),
+    "alk": (7, "x5", 50.0), "imhoff": (7, "x5", 10.0), "ph": (3, "±1.5", 0.0),
+    "temp": (3, "±6", 0.0), "poids_moyen": (60, "-10%", 0.0),
+}
+
+
+def sauts(valeurs: Mapping[str, float], avant: Mapping[int, Mapping[str, float]], j: int) -> list[str]:
+    """Questions « êtes-vous sûr ? » : valeurs très loin de la mesure précédente (faute de frappe,
+    d'unité, ou vrai changement). ``avant`` : mesures par jour du cycle."""
+    out = []
+    for cle, (recul, regle, mini) in SAUTS.items():
+        v = valeurs.get(cle)
+        jours = [k for k in avant if j - recul <= k < j and avant[k].get(cle) is not None]
+        if v is None or not jours:
+            continue
+        p = float(avant[max(jours)][cle])
+        if regle[0] == "x":
+            f = float(regle[1:])
+            etrange = max(v, p) >= mini and (v > f * p or p > f * v)
+        elif regle[0] == "±":
+            etrange = abs(v - p) > float(regle[1:])
+        else:
+            etrange = v < p * (1.0 + float(regle[:-1]) / 100.0)
+        if etrange:
+            m = PAR_CLE[cle]
+            out.append(f"{m.libelle} : {v:g} contre {p:g} au jour {max(jours)}")
+    return out
 
 
 def alertes(v: dict[str, float],

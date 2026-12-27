@@ -385,8 +385,24 @@ FICHE: tuple[Champ, ...] = (
           100, 20000, 1, dv="n_fish"),
     Champ("poids_initial_g", "Poids moyen au jour 0", "nombre", "Poissons", "g", 1, 200, 0.1,
           dv="w0", aide="Pesez au moins 30 poissons et faites la moyenne."),
+    Champ("pertes_depart_pct", "Pertes à la mise en charge", "nombre", "Poissons", "%", 0, 50, 1,
+          defaut=0, aide="Poissons morts du transport ou des premiers jours. Le modèle ne les "
+                         "prévoit pas : mettez ce que vous observez d'habitude."),
     Champ("temperature_c", "Température moyenne de l'eau attendue", "nombre", "Eau", "°C",
           23, 32, 0.5, dv="t_c"),
+    Champ("eau_depart", "Eau du bassin au jour 0", "choix", "Eau", defaut="mur",
+          choix=(("mur", "Floc déjà mûr (eau d'un bassin en marche)"), ("neuve", "Eau neuve, sans floc")),
+          aide="Important. En eau neuve, l'ammoniac et le nitrite montent les premières semaines : "
+               "le plan en tient compte seulement si vous le dites ici."),
+    Champ("alcalinite_eau", "Alcalinité de l'eau neuve (puits, forage)", "nombre", "Eau",
+          "mg CaCO₃/L", 0, 600, 5, defaut=100, aide="Sert quand l'eau est renouvelée ou complétée."),
+    Champ("nitrate_eau", "Nitrate de l'eau neuve", "nombre", "Eau", "mg N/L", 0, 100, 0.5,
+          defaut=0.5, aide="Une analyse de l'eau du puits le donne."),
+    Champ("evaporation_mm", "Évaporation", "nombre", "Eau", "mm/jour", 0, 20, 0.5, defaut=0,
+          aide="0 si vous ne savez pas. Une serre ou un bassin couvert évapore peu ; dehors, par "
+               "temps chaud et venteux, beaucoup plus. L'eau évaporée est remplacée."),
+    Champ("altitude_m", "Altitude de la ferme", "nombre", "Eau", "m", 0, 3000, 10, defaut=0,
+          aide="En altitude, l'eau tient moins d'oxygène."),
     Champ("ration_pct", "Ration (en % de la table d'alimentation)", "nombre", "Alimentation",
           "%", 60, 100, 1, dv="ration", facteur=0.01,
           aide="82 % par défaut : le pilote l'ajuste ensuite selon l'eau."),
@@ -399,18 +415,33 @@ FICHE: tuple[Champ, ...] = (
                                "du responsable de la ferme gardent leurs propres prix."),
     Champ("carbone", "Source de carbone", "choix", "Floc", dv="carbon", choix=()),
     Champ("ratio_cn", "Rapport C:N visé", "nombre", "Floc", "g DCO/g N", 8, 25, 0.5,
-          dv="ratio_cn", aide="Laisser la valeur par défaut si vous ne savez pas."),
+          dv="ratio_cn", aide="Carbone ajouté (en DCO) par gramme d'azote ammoniacal. Ce n'est pas "
+                              "le C:N total des livres, qui compte aussi l'aliment. Laisser la "
+                              "valeur par défaut si vous ne savez pas."),
+    Champ("carbone_regle", "Quand donner du carbone", "choix", "Floc", dv="carbon_mode", defaut="tan",
+          choix=(("tan", "Au besoin : si l'ammoniac (TAN) dépasse 2 mg/L"),
+                 ("quotidien", "Tous les jours, selon l'aliment donné")),
+          aide="« Au besoin » : un floc mûr s'en passe souvent, et la source de carbone ne change "
+               "alors rien au plan. « Tous les jours » : plus de floc et moins de nitrate, mais plus "
+               "de boues et d'oxygène consommé."),
     Champ("probiotique_j", "Rappel probiotique (réensemencer le floc)", "choix", "Floc",
           defaut="7", choix=(("7", "Tous les 7 jours"), ("15", "Tous les 15 jours")),
           aide="Le calendrier rappelle de donner le probiotique à ce rythme, et tout de suite "
-               "si le floc s'effondre."),
+               "si le floc s'effondre. Le plan ne compte aucun effet du probiotique sur les "
+               "poissons."),
     Champ("mes_cible", "MES visées (purge au-delà)", "nombre", "Floc", "mg/L", 300, 650, 10,
           dv="tss"),
-    Champ("o2_cible", "Oxygène visé", "nombre", "Aération", "mg/L", 3, 7, 0.25, dv="do"),
+    Champ("o2_cible", "Oxygène visé", "nombre", "Aération", "mg/L", 3, 7, 0.25, dv="do",
+          aide="Sert à régler la ration. Il ne change pas la puissance de votre aérateur."),
     Champ("kla", "Capacité d'aération (k_La à 20 °C)", "nombre", "Aération", "1/h", 1, 15, 0.5,
-          dv="kla", aide="Laisser 6 si vous ne la connaissez pas."),
+          dv="kla", aide="Capacité maximale de votre aérateur, en marche jour et nuit. 6 est une "
+                         "valeur moyenne, pas la vôtre : demandez-la au vendeur."),
+    Champ("rendement_aerateur", "Rendement de l'aérateur", "nombre", "Aération", "kg O₂/kWh", 0.4, 4,
+          0.1, dv="sae", aide="Écrit sur la fiche du vendeur. Sinon, laissez la valeur proposée."),
     Champ("prix_poisson", "Prix de vente du poisson", "nombre", "Économie", "par kg", 0, 10000,
           0.05, dv="f_price"),
+    Champ("invendable_pct", "Poissons invendables", "nombre", "Économie", "%", 0, 50, 1, defaut=0,
+          aide="Trop petits ou déformés : pas comptés dans la vente."),
     Champ("prix_kwh", "Prix de l'électricité", "nombre", "Économie", "par kWh", 0, 500, 0.01,
           dv="kwh_price"),
     Champ("prix_eau", "Prix de l'eau", "nombre", "Économie", "par m³", 0, 2000, 0.05,
@@ -421,13 +452,20 @@ FICHE: tuple[Champ, ...] = (
           2000, 0.01, dv="molasses_price",
           aide="Prix du produit choisi en « Source de carbone » (mélasse, farine, son)."),
     Champ("prix_bicarbonate", "Prix du bicarbonate", "nombre", "Économie", "par kg", 0, 2000,
-          0.01, dv="alk_price"),
+          0.01, dv="alk_price",
+          aide="Bicarbonate de sodium. Ne le remplacez pas par le même poids de chaux ou de soude : "
+               "elles sont plus fortes et font monter le pH d'un coup."),
+    Champ("prix_probiotique", "Prix du probiotique", "nombre", "Économie", "par kg", 0, 100000, 0.1,
+          defaut=0, aide="Compté dans la marge : 3 g par m³ à chaque rappel."),
     Champ("prix_sel", "Prix du sel", "nombre", "Économie", "par kg", 0, 2000, 0.01,
           dv="salt_price"),
     Champ("charges_fixes", "Charges fixes et main-d'œuvre", "nombre", "Économie", "par jour",
           0, 1e7, 1, dv="fixed_day"),
     Champ("echange_eau", "Renouvellement d'eau quand les nitrates montent", "booleen",
-          "Options", dv="exch_on"),
+          "Options", dv="exch_on", defaut=True,
+          aide="Sans lui, le nitrate s'accumule jusqu'à la récolte."),
+    Champ("sel", "Sel contre le nitrite", "booleen", "Options", dv="salt_on",
+          aide="Le plan demande du sel quand le nitrite dépasse 1 mg/L : utile en eau neuve."),
     Champ("curage", "Curage des boues du fond", "booleen", "Options", dv="drain_on"),
 )
 PAR_CHAMP = {c.cle: c for c in FICHE}
@@ -580,10 +618,180 @@ def params_depuis_fiche(fiche: Mapping[str, Any], precision: str = "Standard") -
     dv["alk_on"], dv["alk_min"] = True, ALCALINITE_MIN_PLAN
     dv["ration_app"] = True          # on ne demande pas à l'éleveur de jeter de l'aliment
     dv["monnaie"] = str(fiche.get("monnaie") or "")
+    dv["f_price"] = float(dv["f_price"]) * (1.0 - float(fiche.get("invendable_pct") or 0.0) / 100.0)
     al = fiche.get("aliments")                  # programme copié à la création du bassin
     if al:
         dv["programme"], dv["catalogue"] = al["programme"], al.get("catalogue") or {}
-    return d._build_params(dv, d.DEFAULT_YAML, base)
+    params = d._build_params(dv, d.DEFAULT_YAML, base)
+    _reglages_de_ferme(params, fiche)
+    return params
+
+
+# Eau neuve : presque pas de bactéries ni de floc (g DCO/m³), et pas d'ensemencement supposé. Les
+# nitrifiants de départ sont réglés pour que le nitrite culmine vers 3 semaines et retombe vers
+# 4 : des essais en bassins neufs trouvent la mise en route finie vers 30 jours.
+EAU_NEUVE = {"XAOB": 1e-3, "XNOB": 1e-3, "XH": 5.0, "XS": 5.0, "XALG": 1.0, "XEPS": 1.0}
+
+
+def _reglages_de_ferme(params: dict[str, Any], fiche: Mapping[str, Any]) -> None:
+    """Réglages de la fiche qui n'ont pas de curseur dans le tableau de bord."""
+    from bftsim3.biology import pression_altitude_kpa
+
+    top, sec = params["top"], params["sections"]
+    # La capacité saisie est un maximum : pas de renfort automatique quand l'O₂ baisse.
+    sec["bio"]["kla_boost_max"] = 0.0
+    if fiche.get("altitude_m"):
+        sec["bio"]["P_atm_kPa"] = pression_altitude_kpa(float(fiche["altitude_m"]))
+    alk = float(fiche.get("alcalinite_eau", 100.0)) / 50.0           # mg CaCO₃/L -> éq/m³
+    no3 = float(fiche.get("nitrate_eau", 0.5))
+    perte = float(fiche.get("pertes_depart_pct") or 0.0) / 100.0
+    if perte > 0.0:                              # les alevins morts ont quand même été payés
+        top["n_fish"] = round(float(top["n_fish"]) * (1.0 - perte))
+        params["eco_opts"]["fingerling_price"] /= 1.0 - perte
+    if fiche.get("eau_depart") == "neuve":
+        alk0 = max(ALCALINITE_MIN_PLAN / 50.0, alk)          # le plan la relève au plancher
+        top["init"] = {**EAU_NEUVE, "ALK": alk0, "DIC": 12.0 * alk0, "NO3": no3}
+        params["engine_opts"]["floc_seed_on"] = False
+    if (alk, no3) != (2.0, 0.5):                 # sinon : eau neuve par défaut du moteur
+        top["makeup"] = {"ALK": alk, "O2": 7.0, "DIC": 5.0 * alk, "NO3": no3, "SO4": 0.0}
+    evap = float(fiche.get("evaporation_mm") or 0.0)
+    if evap > 0.0:
+        sec.setdefault("env", {}).update(
+            evap_rate_d=evap / 1000.0 / float(top["depth_m"]), makeup_alk=alk, makeup_dic=5.0 * alk,
+            makeup_no3=no3, makeup_o2=7.0)
+
+
+# ------------------------------------------------------- ce que le plan doit dire à l'éleveur
+O2_PANNE = 1.0                  # mg/L : sous ce niveau, les poissons sont en danger tout de suite
+DENSITE_HAUTE = 40.0            # kg/m³ : au-delà, bassin très chargé (repère prudent)
+PROBIOTIQUE_G_M3 = 3.0          # dose de produit par rappel (défaut du tableau de bord)
+# Trois cas de marge : écarts choisis par l'app pour montrer l'incertitude, pas des mesures.
+CAS_MARGE = (("prudent", 0.85, 1.10, 0.90), ("prévu", 1.0, 1.0, 1.0), ("bon", 1.05, 0.95, 1.05))
+CAS_MARGE_TEXTE = ("Cas prudent : récolte −15 %, aliment +10 %, prix de vente −10 %. Bon cas : récolte "
+                   "+5 %, aliment −5 %, prix +5 %. Ces écarts sont des exemples, pas des mesures.")
+
+
+def autonomie_min(data: Mapping[str, Any], jour0: float, jour1: float) -> float | None:
+    """Minutes avant que l'O₂ tombe à ``O2_PANNE`` si l'aération s'arrête, à la pire heure entre
+    ``jour0`` et ``jour1``. Consommation supposée constante : un peu plus court que la réalité."""
+    g, t = data.get("gas") or {}, np.asarray(data["t"], dtype=float)
+    if "o2_cons" not in g or len(g["o2_cons"]) != len(t):
+        return None
+    o2, conso = np.asarray(data["frame"]["o2"], dtype=float), np.asarray(g["o2_cons"], dtype=float)
+    m = (t >= jour0) & (t <= jour1) & (conso > 0.0)
+    if not m.any():
+        return None
+    return float(np.min(np.maximum(0.0, o2[m] - O2_PANNE) / conso[m]) * 1440.0)
+
+
+def _duree_texte(minutes: float) -> str:
+    if minutes < 90.0:
+        return f"environ {max(5, int(5 * round(minutes / 5.0)))} minutes"
+    return f"environ {minutes / 60.0:.0f} heures"
+
+
+GAIN_HAUT = 4.5                 # g/j par poisson, moyenne du cycle ; repère du projet, non publié
+
+
+def avertissements_plan(data: Mapping[str, Any], contenu: Mapping[str, Any],
+                        fiche: Mapping[str, Any]) -> list[dict[str, str]]:
+    """Ce que les chiffres du plan ne disent pas seuls : ``[{cle, niveau, titre, texte}]``."""
+    out: list[dict[str, str]] = []
+
+    def dire(cle: str, niveau: str, titre: str, texte: str) -> None:
+        out.append({"cle": cle, "niveau": niveau, "titre": titre, "texte": texte})
+
+    def pic(serie: str, sens: Any = max) -> tuple[float, int]:
+        v = [(x, j) for j, x in enumerate(contenu["series"][serie]) if x is not None]
+        return sens(v) if v else (float("nan"), 0)
+    duree = int(contenu["duree_d"])
+    debut, fin = autonomie_min(data, 0, min(7, duree)), autonomie_min(data, duree - 7, duree)
+    if fin is not None:
+        t = f"Si le courant s'arrête, l'oxygène tombe sous 1 mg/L en {_duree_texte(fin)} en fin de cycle"
+        if debut is not None and debut > 1.5 * fin:
+            t += f" ({_duree_texte(debut)} au début)"
+        dire("panne", "important", "Coupure de courant",
+             t + ". Prévoyez un groupe électrogène ou de l'oxygène de secours, avec une alarme, et un "
+             "aérateur de réserve. Le plan suppose qu'il n'y a aucune coupure.")
+    o2, j = pic("o2", min)
+    if o2 < 3.0:
+        dire("aeration", "important", "Aérateur trop juste",
+             f"L'oxygène prévu descend à {o2:.1f} mg/L vers le jour {j}. Ajoutez de l'aération ou "
+             "mettez moins de poissons.".replace(".", ",", 1))
+    if fiche.get("eau_depart") == "neuve":
+        (no2, j2), (tan, j1) = pic("no2"), pic("tan")
+        dire("eau", "important", "Eau neuve : premières semaines à risque",
+             f"L'ammoniac (TAN) monte à {tan:.0f} mg/L vers le jour {j1}, puis le nitrite à {no2:.0f} "
+             f"mg/L vers le jour {j2}. Mesurez-les tous les jours. Pour réduire le risque : versez de "
+             "l'eau d'un bassin mûr, commencez avec peu de poissons, donnez peu d'aliment.")
+    else:
+        dire("eau", "info", "Floc supposé déjà mûr",
+             "Ce plan suppose que l'eau contient déjà un floc qui travaille. En eau neuve, "
+             "l'ammoniac et le nitrite montent les premières semaines et des poissons peuvent mourir : "
+             "choisissez alors « Eau neuve » dans la fiche.")
+    no3, j = pic("no3")
+    if no3 > terrain.REPERES["no3"][1]:
+        dire("nitrate", "important", "Nitrate élevé",
+             f"Le nitrate prévu atteint {no3:.0f} mg/L au jour {j}. Au-delà de 500, la croissance du "
+             "tilapia baisse, et le modèle ne compte pas cet effet. Activez le renouvellement d'eau.")
+    if not any(c.get("carbone_kg") for c in contenu["consignes"]):
+        dire("carbone", "info", "Aucun apport de carbone prévu",
+             "L'ammoniac prévu reste sous le seuil : la source de carbone et le rapport C:N de la fiche "
+             "ne changent rien à ce plan. Gardez quand même de la mélasse en réserve.")
+    dens = float(contenu["series"]["biomasse"][-1] or 0.0) / max(1e-9, float(fiche.get("volume_m3") or 0.0))
+    if dens > DENSITE_HAUTE:
+        dire("densite", "important", "Bassin très chargé",
+             f"{dens:.0f} kg de poisson par m³ à la récolte. Le modèle n'a pas été vérifié à cette "
+             "charge, et la moindre panne y est grave.")
+    poids = [x for x in contenu["series"]["poids_moyen"] if x is not None]
+    gain = (poids[-1] - poids[0]) / max(1, duree) if poids else 0.0
+    if gain > GAIN_HAUT:
+        dire("croissance", "important", "Croissance trop belle",
+             f"Le plan prévoit {gain:.1f} g par jour et par poisson en moyenne. C'est au-delà de ce que "
+             "nous savons vérifier : comptez sur un poids plus faible.")
+    pa, pv = float(fiche.get("prix_aliment") or 0.0), float(fiche.get("prix_poisson") or 0.0)
+    if pv > 0.0 and pa >= pv:
+        dire("prix", "important", "Prix à vérifier",
+             "L'aliment est aussi cher que le poisson. Avez-vous mis le prix du sac au lieu du prix au "
+             "kilo ?")
+    dire("survie", "info", "Survie optimiste",
+         "Le modèle ne connaît ni les maladies, ni les coupures, ni les erreurs de conduite. Vos "
+         "propres pertes des cycles passés sont un meilleur repère.")
+    fixes = float(fiche.get("charges_fixes") or 0.0)
+    oublis = ([] if fixes > 0.0 else ["la main-d'œuvre et les charges fixes (0 dans la fiche)"]) + (
+        [] if float(fiche.get("prix_probiotique") or 0.0) > 0.0 else ["le probiotique (prix 0)"])
+    dire("couts", "info", "Pas compté dans la marge",
+         ", ".join([*oublis, "l'usure du matériel", "le transport", "les analyses",
+                    "l'électricité des pompes"]).capitalize() + ".")
+    return out
+
+
+def _completer_plan(data: Mapping[str, Any], contenu: dict[str, Any], fiche: Mapping[str, Any],
+                    volume_m3: float) -> dict[str, Any]:
+    """Ajoute au plan les pertes de départ, le probiotique, les trois marges et les avertissements ;
+    renvoie l'économie corrigée (pour le journal économique)."""
+    duree, res = int(contenu["duree_d"]), contenu["resume"]
+    vif = 1.0 - float(fiche.get("pertes_depart_pct") or 0.0) / 100.0
+    if vif < 1.0:
+        s = contenu["series"]["survie"]
+        contenu["series"]["survie"] = [None if x is None else round(x * vif, 3) for x in s]
+        res["survie_pct"] = contenu["series"]["survie"][-1]
+    eco = dict(data.get("eco") or {})
+    if "revenue" in eco:
+        kg = (math.ceil(duree / rythme_probiotique(fiche)) * PROBIOTIQUE_G_M3 * volume_m3 / 1000.0)
+        prix = float(fiche.get("prix_probiotique") or 0.0)
+        eco["inputs"] = {**eco["inputs"], "probiotic_kg": kg, "probiotic_used": True,
+                         "probiotic_unit_price": prix}
+        eco["costs"] = {**eco["costs"], "probiotic": kg * prix}
+        eco["total_cost"] += kg * prix
+        eco["net_margin"] -= kg * prix
+        r, a = float(eco["revenue"]), float(eco["costs"]["feed"])
+        autres = float(eco["total_cost"]) - a
+        res["marge"] = _num(eco["net_margin"], 0)
+        res["marges"] = {nom: _num(r * rec * pv - a * al - autres, 0) for nom, rec, al, pv in CAS_MARGE}
+        res["marges_texte"] = CAS_MARGE_TEXTE
+    contenu["avertissements"] = avertissements_plan(data, contenu, fiche)
+    return eco
 
 
 # --------------------------------------------------------------------------- bassins
@@ -729,7 +937,7 @@ PROTOCOLE = {
     "si_fait": ("carbone", "bicarbonate", "purge_m3", "echange_m3", "curage_m3", "sel_kg",
                 "phosphore_g", "probiotique_g"),
 }
-HEURE = {"o2": "le matin, avant le premier repas (valeur la plus basse)",
+HEURE = {"o2": "le matin, avant le premier repas ; une fois par semaine, avant l'aube (valeur la plus basse)",
          "temp": "le matin, avec l'oxygène", "ph": "le matin",
          "aliment": "total distribué dans la journée", "morts": "le soir"}
 
@@ -978,6 +1186,7 @@ def calculer(job: Mapping[str, Any], rapport: Rapport) -> dict[str, Any]:
         nom_c = dict(_choix_carbone()).get(fiche.get("carbone", ""), fiche.get("carbone", ""))
         rapport(0.9, "consignes jour par jour")
         contenu = construire_plan(data, int(r["duree_d"]), repas, nom_c, float(cfg.volume_m3))
+        data = {**data, "eco": _completer_plan(data, contenu, fiche, float(cfg.volume_m3))}
     except Exception as exc:
         with _Db() as con:
             con.execute("UPDATE plans SET statut = 'echec', message = ? WHERE id = ?",
@@ -1015,6 +1224,9 @@ def _synchroniser(r: Any, path: Path | None) -> dict[str, Any]:
             p["statut"], p["message"] = "echec", msg
         else:
             p["progression"] = float(j.get("progression") or 0.0)
+            attente = jobs.message_attente(j, path)
+            if attente:
+                p["message"] = attente
     return p
 
 

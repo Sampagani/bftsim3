@@ -6,11 +6,11 @@ import { Comparaison, ConsigneQuantite, ErreurApi, Journee, MesureSchema, Resume
 import { useLecture, useReperes } from '@/lecture';
 import { reponsesLocales, saisieLocale } from '@/lib/journal';
 import { avecUnite, dateLongue, nombre, quand } from '@/lib/format';
-import { chuteDuFloc, depassements, flocParJour, nh3Libre } from '@/lib/seuils';
+import { chuteDuFloc, depassements, flocParJour, mesuresParJour, nh3Libre, sauts } from '@/lib/seuils';
 import { lireMesures } from '@/lib/validation';
 import { useSession } from '@/session';
 import { texte } from '@/theme';
-import { Button, Card, Chargement, DayNav, Discret, Field, Filet, Info, MessageCard, Section, Toast, Urgence, ValueGrid, Vigilance } from '@/ui/composants';
+import { Button, Card, Chargement, Confirmer, DayNav, Discret, Field, Filet, Info, MessageCard, Section, Toast, Urgence, ValueGrid, Vigilance } from '@/ui/composants';
 import { useCouleurs } from '@/ui/theme';
 
 const CONSIGNES: [ConsigneQuantite, string, string][] = [
@@ -39,6 +39,7 @@ export function OngletJour({ info, j, setJ }: { info: ResumeBassin; j: number; s
   const [remarque, setRemarque] = useState('');
   const [retour, setRetour] = useState<{ genre: 'ok' | 'attente' | 'erreur'; texte: string } | null>(null);
   const [envoi, setEnvoi] = useState(false);
+  const [doutes, setDoutes] = useState<string[]>([]);
   // Formulaire rempli une fois, à la première réponse (ou au cache) ; une saisie du journal pas
   // encore acceptée l'emporte sur ce que le serveur connaît. (Mise à jour d'état pendant le rendu,
   // gardée par `rempli` : motif « état dérivé » de React.)
@@ -56,11 +57,18 @@ export function OngletJour({ info, j, setJ }: { info: ResumeBassin; j: number; s
 
   if (!d) return echec ? <Urgence titre="Chargement impossible">{echec}</Urgence> : <Chargement />;
 
-  const enregistrer = async () => {
+  const enregistrer = async (sur = false) => {
     if (!cfg) return;
+    setDoutes([]);
     const { valeurs, fautes } = lireMesures(d.prelevements, saisie);
     if (fautes.length) {
       setRetour({ genre: 'erreur', texte: fautes.join('\n') });
+      return;
+    }
+    // Valeur très loin de la mesure d'avant : faute de frappe ? On demande avant de l'enregistrer.
+    const etranges = sur || !reel ? [] : sauts(valeurs, mesuresParJour(reel as Record<string, [number, number][]>), d.j);
+    if (etranges.length) {
+      setDoutes(etranges);
       return;
     }
     setEnvoi(true);
@@ -213,7 +221,10 @@ export function OngletJour({ info, j, setJ }: { info: ResumeBassin; j: number; s
               <Urgence titre="Seuil dépassé">{alertes.map((a) => a.texte).join('\n') + '\nAgissez sans attendre l’envoi : renforcez l’aération ou suivez la consigne d’alerte.'}</Urgence>
             </View>
           ) : null}
-          <Button titre="Enregistrer" onPress={enregistrer} chargement={envoi} testID="jour-enregistrer" />
+          <Button titre="Enregistrer" onPress={() => void enregistrer()} chargement={envoi} testID="jour-enregistrer" />
+          <Confirmer visible={doutes.length > 0} testID="jour-doute" titre="Êtes-vous sûr ?" confirmer="Oui, enregistrer" annuler="Corriger" onConfirmer={() => void enregistrer(true)} onAnnuler={() => setDoutes([])}>
+            {`Très différent de la mesure d’avant :\n${doutes.join('\n').replace(/(\d)\.(\d)/g, '$1,$2')}`}
+          </Confirmer>
         </View>
       ) : null}
     </>

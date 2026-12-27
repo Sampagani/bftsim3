@@ -7,6 +7,7 @@ import { useLecture } from '@/lecture';
 import { nombre } from '@/lib/format';
 import { chiffresFinCycle, semaineDuJour, semaines } from '@/lib/resumePlan';
 import { texte } from '@/theme';
+import { AvertissementsPlan } from '@/ui/bassin/AvertissementsPlan';
 import { Button, Card, Chargement, Discret, Filet, Info, Section, ValueGrid } from '@/ui/composants';
 import { useCouleurs } from '@/ui/theme';
 
@@ -51,6 +52,7 @@ export function OngletPlan({ bassin, jour }: { bassin: string; jour: number }) {
         </Discret>
         <Button genre="secondaire" titre="Voir le résultat prévu" testID="plan-resultat" onPress={() => router.push({ pathname: '/bassin/[id]/resultat', params: { id: bassin } })} />
       </View>
+      <AvertissementsPlan contenu={r.contenu} seulementImportants />
       <View style={{ gap: 8 }}>
         <Section>Semaine par semaine</Section>
         <Card style={{ paddingHorizontal: 0 }}>

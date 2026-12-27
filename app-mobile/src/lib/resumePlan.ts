@@ -5,17 +5,29 @@ import { avecUnite, dateLongue, nombre } from './format';
 export type ResumeFinCycle = {
   survie_pct?: number | null; fcr?: number | null; poids_final_g?: number | null; biomasse_finale_kg?: number | null;
   aliment_total_kg?: number | null; marge?: number | null; libelle_marge?: string | null; monnaie?: string | null;
+  marges?: Record<string, number | null> | null; marges_texte?: string | null;
 };
+
+/** Une phrase sur ce que les trois marges comparent (vide pour un plan d'avant). */
+export function texteMarges(s: ResumeFinCycle): string {
+  return s.marges?.prudent != null ? s.marges_texte ?? '' : '';
+}
 
 /** Grands chiffres (survie, FCR) et lignes détaillées de la prévision de fin de cycle. */
 export function chiffresFinCycle(s: ResumeFinCycle): { grands: [string, string][]; lignes: [string, string][] } {
+  const argent = (v: number | null | undefined) => nombre(v, 0) + (s.monnaie ? '\u202f' + s.monnaie : '');
+  const m = s.marges;
+  const marge = s.libelle_marge || 'Marge';
+  const marges: [string, string][] = m?.prudent != null
+    ? [[`${marge}, cas prudent`, argent(m.prudent)], [`${marge}, cas prévu`, argent(s.marge)], [`${marge}, bon cas`, argent(m.bon)]]
+    : [[marge, argent(s.marge)]];
   return {
     grands: [['Survie', nombre(s.survie_pct, 1) + '\u202f%'], ['FCR', nombre(s.fcr, 2)]],
     lignes: [
       ['Poids moyen final', avecUnite(s.poids_final_g, 'g', 0)],
       ['Biomasse finale', avecUnite(s.biomasse_finale_kg, 'kg', 0)],
-      ['Aliment total', avecUnite(s.aliment_total_kg, 'kg', 0)],
-      [s.libelle_marge || 'Marge', nombre(s.marge, 0) + (s.monnaie ? '\u202f' + s.monnaie : '')],
+      ['Aliment à distribuer', avecUnite(s.aliment_total_kg, 'kg', 0)],
+      ...marges,
     ],
   };
 }
@@ -69,7 +81,10 @@ export function hypotheses(schema: readonly ChampHypothese[], fiche: Readonly<Re
     if (!ch || v === undefined || v === null) continue;
     let t: string;
     if (ch.type === 'booleen') t = v ? 'Oui' : 'Non';
-    else if (ch.type === 'choix') t = ch.choix?.find(([k]) => k === String(v))?.[1] ?? String(v);
+    else if (ch.type === 'choix') {
+      const nom = ch.choix?.find(([k]) => k === String(v))?.[1] ?? String(v);
+      t = nom.length > 30 ? nom.split(/ \(| :/)[0] : nom;  // sans la précision quand elle est trop longue
+    }
     else if (ch.type === 'date' && typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) t = `${dateLongue(v)} ${v.slice(0, 4)}`;
     else if (typeof v === 'number') t = avecUnite(v, ch.unite, ch.type === 'entier' ? 0 : Number.isInteger(v) ? 0 : 2);
     else t = String(v) + (ch.unite ? '\u202f' + ch.unite : '');

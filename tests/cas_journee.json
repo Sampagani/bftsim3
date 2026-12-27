@@ -8,10 +8,10 @@
    "reference": 1,
    "calcul_id": 1,
    "duree_d": 30,
-   "cree_le": "2026-12-27T19:32:56+00:00",
-   "pret_le": "2026-12-27T19:32:58+00:00",
+   "cree_le": "2026-12-27T19:47:29+00:00",
+   "pret_le": "2026-12-27T19:47:30+00:00",
    "message": "",
-   "empreinte_modele": "6ae8cdefd65c",
+   "empreinte_modele": "4e3a5a84c3d4",
    "fiche_calage": null,
    "version": 1
   },
@@ -3922,8 +3922,46 @@
     "survie_pct": 98.724,
     "marge": 23.0,
     "libelle_marge": "Marge sur coûts variables",
+    "marges": {
+     "prudent": -30.0,
+     "prévu": 23.0,
+     "bon": 46.0
+    },
+    "marges_texte": "Cas prudent : récolte −15 %, aliment +10 %, prix de vente −10 %. Bon cas : récolte +5 %, aliment −5 %, prix +5 %. Ces écarts sont des exemples, pas des mesures.",
     "monnaie": ""
    },
+   "avertissements": [
+    {
+     "cle": "panne",
+     "niveau": "important",
+     "titre": "Coupure de courant",
+     "texte": "Si le courant s'arrête, l'oxygène tombe sous 1 mg/L en environ 2 heures en fin de cycle. Prévoyez un groupe électrogène ou de l'oxygène de secours, avec une alarme, et un aérateur de réserve. Le plan suppose qu'il n'y a aucune coupure."
+    },
+    {
+     "cle": "eau",
+     "niveau": "info",
+     "titre": "Floc supposé déjà mûr",
+     "texte": "Ce plan suppose que l'eau contient déjà un floc qui travaille. En eau neuve, l'ammoniac et le nitrite montent les premières semaines et des poissons peuvent mourir : choisissez alors « Eau neuve » dans la fiche."
+    },
+    {
+     "cle": "carbone",
+     "niveau": "info",
+     "titre": "Aucun apport de carbone prévu",
+     "texte": "L'ammoniac prévu reste sous le seuil : la source de carbone et le rapport C:N de la fiche ne changent rien à ce plan. Gardez quand même de la mélasse en réserve."
+    },
+    {
+     "cle": "survie",
+     "niveau": "info",
+     "titre": "Survie optimiste",
+     "texte": "Le modèle ne connaît ni les maladies, ni les coupures, ni les erreurs de conduite. Vos propres pertes des cycles passés sont un meilleur repère."
+    },
+    {
+     "cle": "couts",
+     "niveau": "info",
+     "titre": "Pas compté dans la marge",
+     "texte": "La main-d'œuvre et les charges fixes (0 dans la fiche), le probiotique (prix 0), l'usure du matériel, le transport, les analyses, l'électricité des pompes."
+    }
+   ],
    "o2_horaire": [
     [
      6.0,

@@ -192,7 +192,24 @@ prudentes et réglables.
     Algérie inconnu. La page Stratégie prend 1 500 DA/kg comme hypothèse, à remplacer par un
     devis.
 
+22. **Nitrate** : Monsees et al. 2017, pas plus de 500 mg/L de NO₃-N pour le tilapia du Nil
+    (résumé : https://thefishsite.com/articles/chronic-exposure-to-high-nitrate-concentration-reduces-growth-and-affects-health-of-juvenile-nile-tilapia-in-ras).
+    Stress chronique dès 300 mg/L selon une revue de 2025
+    (https://link.springer.com/article/10.1007/s10499-025-02379-w). Alerte à 300.
+23. **NH₃ libre** : 75 jours, juvéniles de tilapia du Nil : aucun effet à 0,068 mg N/L, croissance
+    réduite à 0,144 (résumé : https://agris.fao.org/search/en/records/65dfd33c4c5aef494fe5d140).
+    Alerte à 0,08.
+24. **Oxygène et appétit** : Tran-Duy et al. 2012 (résumé) : l'appétit des poissons de moins de
+    100 g plafonne vers 3 mg/L ; au-dessus de 200 g il augmente encore jusqu'à 6 mg/L.
+25. **Sans oxygène** : FAO AC168E (https://www.fao.org/4/ac168e/ac168e00.htm) : d'autres espèces
+    de tilapia meurent en 1 à 2 h sans accès à l'air. Rien de chiffré trouvé pour le tilapia du
+    Nil : la vitesse retenue (`fish.Z_anoxie_max`) est un ordre de grandeur.
+26. **Démarrage du floc** : environ 30 jours (https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7241270/).
+
 ## Ce que ces sources ne disent pas
+
+- **Nitrite, alcalinité, pH, phosphate, MES, Imhoff, CO₂** : les seuils d'alerte sont des choix
+  prudents du projet. Aucune limite publiée n'a été trouvée pour les justifier un par un.
 
 - **« Une fois par semaine »** : aucune des sources trouvées n'en fait une règle. C'est
   peut-être une pratique de terrain liée à l'état du floc. Il faudrait une source ou des

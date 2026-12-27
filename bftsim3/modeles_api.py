@@ -176,6 +176,14 @@ class Consigne(_Ouvert):
     carbone_source: Optional[str] = None
 
 
+class Avertissement(_Ferme):
+    """Ce que les chiffres du plan ne disent pas seuls (coupure, eau neuve, coûts oubliés…)."""
+    cle: str
+    niveau: Literal["important", "info"]
+    titre: str
+    texte: str
+
+
 class ResumePlan(_Ouvert):
     aliment_total_kg: Optional[Nombre] = None
     biomasse_finale_kg: Optional[Nombre] = None
@@ -184,6 +192,8 @@ class ResumePlan(_Ouvert):
     survie_pct: Optional[Nombre] = None
     marge: Optional[Nombre] = None
     libelle_marge: Optional[str] = None
+    marges: dict[str, Optional[Nombre]] = {}       # prudent, prévu, bon
+    marges_texte: str = ""
     monnaie: Optional[str] = None
 
 
@@ -239,6 +249,7 @@ class ContenuPlan(_Ouvert):
     series: Series
     unites: Unites
     resume: ResumePlan
+    avertissements: list[Avertissement] = []
     o2_horaire: list[list[Optional[float]]] = []   # R11 : 24 valeurs par jour (plans récents)
 
 

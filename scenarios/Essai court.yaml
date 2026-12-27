@@ -1,6 +1,6 @@
 schema: bftsim3-dashboard/1
 name: Essai court
-saved_at: '2026-12-27T19:34:31'
+saved_at: '2026-12-27T20:05:55'
 params:
   yaml: scenario_bftsim.yaml
   top:
