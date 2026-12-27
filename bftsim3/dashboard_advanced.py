@@ -261,12 +261,17 @@ def _simulate(params: dict[str, Any], yaml_path: str,
     w = np.asarray(res.w_mean_ts, dtype=float) if res.w_mean_ts is not None else None
     n = np.asarray(res.n_ts, dtype=float) if res.n_ts is not None else None
     feed_cum = np.asarray(res.feed_ts, dtype=float) / 1000.0 if res.feed_ts is not None else None
-    biomass = fcr = feed_rate = density = survival = None
+    ration_cum = (np.asarray(res.ration_ts, dtype=float) / 1000.0
+                  if res.ration_ts is not None else None)      # aliment distribué, perdu compris
+    biomass = fcr = fcr_dist = feed_rate = density = survival = None
     if w is not None and n is not None and feed_cum is not None:
         biomass = n * w / 1000.0
         gain = biomass - biomass[0]
         fcr = np.full_like(gain, np.nan)
         np.divide(feed_cum, gain, out=fcr, where=gain > 1e-6)
+        if ration_cum is not None:
+            fcr_dist = np.full_like(gain, np.nan)
+            np.divide(ration_cum, gain, out=fcr_dist, where=gain > 1e-6)
         dt = np.diff(t, prepend=t[0] - (t[1] - t[0] if len(t) > 1 else 1.0))
         feed_rate = np.diff(feed_cum, prepend=feed_cum[0]) / np.maximum(dt, 1e-9)
         density = biomass / max(1e-9, cfg.volume_m3)
@@ -298,6 +303,7 @@ def _simulate(params: dict[str, Any], yaml_path: str,
     frame["probiotic"] = prob
     for key, arr in (("w", w), ("biomass", biomass), ("n", n), ("density", density),
                      ("feed", feed_cum), ("fcr", fcr), ("feed_rate", feed_rate),
+                     ("ration", ration_cum), ("fcr_dist", fcr_dist),
                      ("surv", survival)):
         if arr is not None:
             frame[key] = arr
@@ -305,6 +311,7 @@ def _simulate(params: dict[str, Any], yaml_path: str,
     data = {
         "t": t, "frame": frame, "ph": frame["ph"], "w": w, "n": n,
         "biomass": biomass, "feed_kg": feed_cum, "fcr": fcr, "feed_rate": feed_rate,
+        "ration_kg": ration_cum, "fcr_dist": fcr_dist,
         "density": density, "tss": tss, "uia": uia, "h2s_free": h2s_free,
         "xsed_ms_m2": xsed_ms_m2, "o2sat": o2sat, "co2sat": co2sat,
         "co2free": co2free, "tn": tn, "states": states,
@@ -681,6 +688,7 @@ def _widget_defaults(base: ScenarioConfig, saved: dict[str, Any] | None) -> dict
         "cp_scale": _clamp(base.fish.cp_scale, 0.85, 1.15),
         "floc_cap": int(round(100.0 * _clamp(base.fish.f_floc_diet_max, 0.0, 1.0) / 5.0) * 5),
         "ration_ft": bool(base.fish.ration_ft_on),
+        "ration_app": bool(base.fish.ration_appetit_on),
         "ne_on": bool(base.fish.ne_on),
         "ed_inc": (0.0 if base.fish.ed_inc_const <= 0.0
                    else round(_clamp(base.fish.ed_inc_const, 6.0, 6.8), 1)),
@@ -873,6 +881,7 @@ def _params_curseurs(v: dict[str, Any], yaml_path: str, base: ScenarioConfig) ->
                      "ne_on": bool(v["ne_on"]),
                      "ed_inc_const": float(v["ed_inc"]),
                      "ration_ft_on": bool(v["ration_ft"]),
+                     "ration_appetit_on": bool(v["ration_app"]),
                      "f_floc_diet_max": float(v["floc_cap"]) / 100.0,
                      # Sans probiotique, le niveau reste au fond (efficacité 0) : sans effet.
                      "probiotic_uia_protection": float(v["prob_prot"]) / 100.0,
@@ -930,7 +939,7 @@ def _params_aliments(v: dict[str, Any], base: ScenarioConfig) -> dict[str, Any]:
 
 # Réglages réservés aux rôles « chercheur » et « admin » (sections Système, Eau, Expert).
 _CLES_EXPERTES = (
-    "kla", "sae", "alpha", "alpha_tss", "cp_scale", "floc_cap", "ration_ft", "ne_on", "ed_inc", "exch_on", "exch_no3",
+    "kla", "sae", "alpha", "alpha_tss", "cp_scale", "floc_cap", "ration_ft", "ration_app", "ne_on", "ed_inc", "exch_on", "exch_no3",
     "exch_int", "salt_on", "salt_ratio", "alk_on", "alk_min", "po4_on", "po4_min", "drain_on", "drain_mode",
     "drain_load_ms", "drain_load_cod", "drain_int", "outages", "probiotic", "prob_prot", "prob_dig", "prob_stress", "prob_g_m3", "prob_int_j",
     "precision", "dt_max", "record", "pilot_on", "ff_min", "hypoxia", "uia_alert", "fcr_max",
@@ -1482,6 +1491,12 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                         help="Coché : les poissons mangent moins quand l'eau est froide ou "
                              'trop chaude. Décoché : la table est suivie quelle que soit la '
                              'température.')
+                    v["ration_app"] = st.checkbox("Arrêter de nourrir quand ils ne mangent plus "
+                                                  "(ration_appetit_on)", dv["ration_app"],
+                        help="Coché : la ration ne dépasse pas ce que les poissons peuvent manger "
+                             "(eau froide, trop chaude, ou bassin très chargé) : moins d'aliment "
+                             "perdu, eau plus propre, mais croissance plus lente, car l'aliment "
+                             "perdu nourrit aussi le floc. Décoché : la table est donnée en entier.")
                     v["ed_inc"] = st.select_slider(
                         "Énergie du gain (kJ/g)", [0.0] + [round(6.0 + 0.1 * i, 1) for i in range(9)],
                         dv["ed_inc"],
@@ -1847,8 +1862,10 @@ def _kpis(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
         _metric("Biomasse", _fmt(s.get("biomass_kg"), " kg"),
                 help="Effectif × poids moyen", spark=_spark(frame.get("biomass")))
     with cols[2]:
-        _metric("FCR ingéré", _fmt(s.get("fcr_eaten"), "", 3),
-                help="Aliment ingéré / gain de biomasse", spark=_spark(frame.get("fcr")))
+        _metric("FCR", _fmt(s.get("fcr_nominal"), "", 3),
+                help="Aliment distribué (perte comprise) / gain de biomasse. Sur le seul aliment "
+                     f"mangé : {_fmt(s.get('fcr_eaten'), '', 3)}.",
+                spark=_spark(frame.get("fcr_dist", frame.get("fcr"))))
     with cols[3]:
         _metric("Survie", _fmt(s.get("survival_pct"), " %"),
                 help="Effectif final / effectif initial", spark=_spark(frame.get("surv")))
@@ -1899,18 +1916,27 @@ def _overview(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
     zone = st.container()     # un graphique par ligne, pleine largeur
     with zone:
         if d["feed_kg"] is not None:
-            _chart(frame, [("Ingéré cumulé (kg)", "feed")], "Aliment distribué",
-                   ylabel="kg cumulés", height=300,
-                   alt="Aliment ingéré cumulé sur le cycle")
+            _chart(frame, _series_presentes(frame, ("Distribué cumulé (kg)", "ration"),
+                                            ("Ingéré cumulé (kg)", "feed")),
+                   "Aliment distribué et ingéré", ylabel="kg cumulés", height=300,
+                   caption="L'écart entre les deux courbes est l'aliment perdu.",
+                   alt="Aliment distribué et aliment ingéré cumulés sur le cycle")
     with zone:
         if d["fcr"] is not None:
             cible = float((cfgp.get("pilot") or {}).get("fcr_target_max", 1.30))
-            _chart(frame, [("FCR cumulé (kg/kg)", "fcr")], "Évolution du FCR",
-                   caption="Ingéré cumulé / gain de biomasse depuis le début.",
+            _chart(frame, _series_presentes(frame, ("FCR distribué", "fcr_dist"),
+                                            ("FCR ingéré", "fcr")), "Évolution du FCR",
+                   caption="Aliment cumulé / gain de biomasse depuis le début. La cible est celle "
+                           "du pilote, sur l'aliment ingéré.",
                    ylabel="kg aliment / kg gain",
                    thresholds=((cible, f"cible {cible:.2f}"),), height=300,
                    alt=f"FCR cumulé, comparé à la cible de {cible:.2f}")
     _bilans_block(d, cfgp)
+
+
+def _series_presentes(frame: pd.DataFrame, *series: tuple[str, str]) -> list[tuple[str, str]]:
+    """Séries dont la colonne existe (un ancien résultat enregistré n'a pas l'aliment distribué)."""
+    return [(lab, col) for lab, col in series if col in frame]
 
 
 def _bilans_block(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
@@ -2036,8 +2062,9 @@ def _production(d: dict[str, Any]) -> None:
         _chart(frame, [("Ingéré (kg/j)", "feed_rate")], "Ingéré journalier",
                ylabel="kg/j", area=True, height=300, fmt="%,.3f")
     with zone:
-        _chart(frame, [("FCR cumulé", "fcr")], "FCR cumulé", ylabel="kg/kg",
-               thresholds=((s.get("fcr_eaten", float("nan")), "FCR final"),),
+        _chart(frame, _series_presentes(frame, ("FCR distribué", "fcr_dist"),
+                                        ("FCR ingéré", "fcr")), "FCR cumulé", ylabel="kg/kg",
+               thresholds=((s.get("fcr_nominal", float("nan")), "FCR distribué final"),),
                height=300)
 
     zone = st.container()     # un graphique par ligne, pleine largeur
@@ -2049,11 +2076,11 @@ def _production(d: dict[str, Any]) -> None:
                    height=300, alt="Besoin protéique du plateau comparé au CP servi")
     with zone:
         rows = {"Poids final (g)": s.get("w_mean_g"), "Biomasse (kg)": s.get("biomass_kg"),
-                "Ingéré nominal (kg)": s.get("feed_nominal_kg"),
-                "Ingéré réel (kg)": s.get("feed_kg"),
+                "Aliment distribué (kg)": s.get("feed_nominal_kg"),
+                "Aliment ingéré (kg)": s.get("feed_kg"),
                 "Brouté (kg MS)": s.get("grazed_ms_kg"), "Morts (kg)": s.get("dead_kg"),
                 "FCR bio": s.get("fcr_bio"), "FCR ingéré": s.get("fcr_eaten"),
-                "FCR nominal": s.get("fcr_nominal")}
+                "FCR distribué": s.get("fcr_nominal")}
         with _panel("Indicateurs de production"):
             st.dataframe(pd.DataFrame({"Indicateur": list(rows),
                                        "Valeur": [_fmt(v, "", 3) for v in rows.values()]}),
@@ -2388,6 +2415,7 @@ def _sans_pilote(d: dict[str, Any], params: dict[str, Any]) -> None:
         lignes = [
             ("Poids final (g)", s1.get("w_mean_g"), s2.get("w_mean_g"), 1),
             ("Survie (%)", s1.get("survival_pct"), s2.get("survival_pct"), 1),
+            ("FCR distribué", s1.get("fcr_nominal"), s2.get("fcr_nominal"), 3),
             ("FCR ingéré", s1.get("fcr_eaten"), s2.get("fcr_eaten"), 3),
             ("Aliment ingéré (kg)", s1.get("feed_kg"), s2.get("feed_kg"), 0),
             ("O₂ minimum (mg/L)", (d.get("diag") or {}).get("min_o2"),
@@ -2679,8 +2707,10 @@ def _csv_columns(d: dict[str, Any]) -> dict[str, Any]:
     for key, name in (("w", "Poids moyen (g)"), ("biomass", "Biomasse (kg)"),
                       ("n", "Nombre de poissons"), ("feed_kg", "Aliment ingéré cumulé (kg)"),
                       ("fcr", "FCR cumulé"), ("feed_rate", "Aliment ingéré (kg/j)"),
+                      ("ration_kg", "Aliment distribué cumulé (kg)"),
+                      ("fcr_dist", "FCR distribué cumulé"),
                       ("density", "Densité (kg/m³)")):
-        if d[key] is not None:
+        if d.get(key) is not None:          # absent d'un ancien résultat enregistré
             cols[name] = d[key]
     if d.get("probiotic") is not None:
         cols["Probiotique (UFC/mL)"] = d["probiotic"]
@@ -2726,6 +2756,7 @@ def _md_bytes(d: dict[str, Any], cfgp: dict[str, Any]) -> str:
              f"| Poids final | {_fmt(s.get('w_mean_g'), ' g')} |",
              f"| Biomasse | {_fmt(s.get('biomass_kg'), ' kg')} |",
              f"| Survie | {_fmt(s.get('survival_pct'), ' %')} |",
+             f"| FCR distribué | {_fmt(s.get('fcr_nominal'), '', 3)} |",
              f"| FCR ingéré | {_fmt(s.get('fcr_eaten'), '', 3)} |",
              f"| CP servi / plateau | {_fmt(s.get('cp_feed_mean_pct'), ' %')} / "
              f"{_fmt(s.get('cp_plateau_pct'), ' %')} |", "",
@@ -3282,7 +3313,7 @@ def _resultats_page() -> None:
     df = pd.DataFrame([{
         "n°": r["id"], "Nom": r["nom"], "Date (UTC)": r["cree_le"][:16].replace("T", " "),
         "Auteur": r["cree_par"], "Durée (j)": r["duree_d"],
-        "Poids final (g)": r["indicateurs"].get("w_final"), "FCR": r["indicateurs"].get("fcr"),
+        "Poids final (g)": r["indicateurs"].get("w_final"), "FCR distribué": r["indicateurs"].get("fcr_dist"),
         "Survie (%)": r["indicateurs"].get("survie"), "Marge": r["indicateurs"].get("marge"),
         "Monnaie": r.get("monnaie") or "—",
         "O₂ min (mg/L)": r["indicateurs"].get("o2_min"),
@@ -3291,7 +3322,7 @@ def _resultats_page() -> None:
     choix = st.dataframe(df, hide_index=True, width="stretch", on_select="rerun",
                          selection_mode="multi-row", key="res_table", column_config={
                              "Poids final (g)": st.column_config.NumberColumn(format="%.1f"),
-                             "FCR": st.column_config.NumberColumn(format="%.3f"),
+                             "FCR distribué": st.column_config.NumberColumn(format="%.3f"),
                              "Survie (%)": st.column_config.NumberColumn(format="%.1f"),
                              "Marge": st.column_config.NumberColumn(format="%.0f"),
                              "O₂ min (mg/L)": st.column_config.NumberColumn(format="%.2f")})

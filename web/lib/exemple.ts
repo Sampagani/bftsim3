@@ -36,6 +36,7 @@ function comparaison(q: URLSearchParams): Comparaison {
   const lignes: [string, string, string, number, 1 | -1 | 0, (c: Cas) => number][] = [
     ['w_final', 'Poids final', 'g', 0, 1, fin],
     ['biomasse', 'Biomasse finale', 'kg', 0, 1, (c) => (fin(c) * c.densite * 0.93) / 1000],
+    ['fcr_dist', 'FCR (aliment distribué)', '', 3, -1, (c) => 1.6 / c.pousse ** 0.6],
     ['fcr', 'FCR ingéré', '', 3, -1, (c) => 1.52 / c.pousse ** 0.6],
     ['survie', 'Survie', '%', 1, 1, (c) => 88 + 6 * c.pousse],
     ['marge', 'Marge', 'DZD', 0, 1, (c) => fin(c) * c.densite * 0.12 - c.densite * 28],

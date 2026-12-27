@@ -171,7 +171,7 @@ def etat_bassin(b: Mapping[str, Any], aujourd_hui: date | None = None,
     # Alertes sur les mesures d'aujourd'hui ou d'hier
     for j in (j_cur, j_cur - 1):
         if j in par_jour:
-            for a in terrain.alertes(par_jour[j]):
+            for a in terrain.alertes(par_jour[j], ferme.reperes_bassin(fiche)):
                 rouges.append(f"j{j} : {a}")
             break
 

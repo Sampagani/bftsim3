@@ -14,8 +14,9 @@ import io
 import math
 import re
 import unicodedata
+from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -118,28 +119,39 @@ REPERES = {
     "po4": ("<", 0.05, "phosphore limitant (seuil du pilote)"),
     "co2": (">", 20.0, "CO₂ élevé : gêne respiratoire, renforcez l'aération ou le dégazage"),
     "nh3_libre": (">", 0.08, "NH₃ libre toxique (seuil du pilote)"),
+    # Tilapia du Nil : pas plus de 500 mg N/L (Monsees et al. 2017) ; stress chronique au-delà de
+    # 300 mg N/L. On prévient à 300, pour avoir le temps de renouveler l'eau.
+    "no3": (">", 300.0, "nitrate accumulé : stress chronique, 500 au plus pour le tilapia"),
 }
 PH_PLAGE = (6.5, 8.5)                    # pH hors de cette plage : alerte (seuils du pilote)
+TEMP_PLAGE = (23.0, 32.0)                # °C : plage de température des plans de ferme
+# Repères de plage : hors de [bas ; haut], alerte.
+PLAGES = {
+    "ph": (*PH_PLAGE, "hors de 6,5–8,5 (seuils du pilote)"),
+    "temp": (*TEMP_PLAGE, "hors de 23–32 °C (plage du plan pour le tilapia)"),
+}
 # D'où vient chaque seuil (montré à l'éleveur et au chercheur à côté de la valeur).
 SOURCES_REPERES = {
     "o2": "pilote (advisor.PilotConfig)", "no2": "pilote (advisor.PilotConfig)",
     "alk": "pilote (advisor.PilotConfig)", "po4": "pilote (advisor.PilotConfig)",
     "nh3_libre": "pilote (advisor.PilotConfig)", "ph": "pilote (advisor.PilotConfig)",
+    "no3": "Monsees et al. 2017 (tilapia du Nil)", "temp": "plage de température de la fiche",
     "tss": "terrain (seuil prudent)", "imhoff": "audit terrain", "co2": "terrain (aquaculture)",
 }
 
 
 def reperes() -> dict[str, dict[str, Any]]:
     """Repères d'alerte pour l'app (bande des courbes, alerte avant envoi) : une seule source,
-    ``REPERES`` et ``PH_PLAGE``, celle de ``alertes``."""
+    ``REPERES`` et ``PLAGES``, celle de ``alertes``."""
     out: dict[str, dict[str, Any]] = {}
     for cle, (sens, seuil, texte) in REPERES.items():
         m = PAR_CLE.get(cle)
         out[cle] = {"libelle": m.libelle if m else "NH₃ libre", "unite": m.unite if m else "mg N/L",
                     "bas": seuil if sens == "<" else None, "haut": seuil if sens == ">" else None,
                     "texte": texte, "source": SOURCES_REPERES[cle]}
-    out["ph"] = {"libelle": "pH", "unite": "", "bas": PH_PLAGE[0], "haut": PH_PLAGE[1],
-                 "texte": "hors de 6,5–8,5 (seuils du pilote)", "source": SOURCES_REPERES["ph"]}
+    for cle, (bas, haut, texte) in PLAGES.items():
+        out[cle] = {"libelle": PAR_CLE[cle].libelle, "unite": PAR_CLE[cle].unite, "bas": bas,
+                    "haut": haut, "texte": texte, "source": SOURCES_REPERES[cle]}
     return out
 
 _SCHEMA = """
@@ -212,50 +224,72 @@ def controler(valeurs: dict[str, float | None]) -> tuple[dict[str, float], list[
     return propres, alertes(propres)
 
 
-def alertes(v: dict[str, float]) -> list[str]:
-    """Messages d'alerte d'une journée de mesures (repères du pilote)."""
+def alertes(v: dict[str, float],
+            du_bassin: Mapping[str, Mapping[str, Any]] | None = None) -> list[str]:
+    """Messages d'alerte d'une journée de mesures. ``du_bassin`` : repères propres au bassin
+    (``ferme.reperes_bassin``), de même forme que ``reperes()``, qui remplacent les généraux."""
+    du_bassin = du_bassin or {}
     out: list[str] = []
     vals = dict(v)
     if {"tan", "ph", "temp"} <= vals.keys():
         vals["nh3_libre"] = nh3_libre(vals["tan"], vals["ph"], vals["temp"])
     for cle, (sens, seuil, texte) in REPERES.items():
-        if cle not in vals:
+        if cle not in vals or cle in du_bassin:
             continue
         x = vals[cle]
         if (sens == "<" and x < seuil) or (sens == ">" and x > seuil):
             lib = PAR_CLE[cle].libelle if cle in PAR_CLE else "NH₃ libre"
             unite = PAR_CLE[cle].unite if cle in PAR_CLE else "mg N/L"
             out.append(f"{lib} {x:.3g} {unite} {sens} {seuil:.3g} : {texte}")
-    if "ph" in vals and not (PH_PLAGE[0] <= vals["ph"] <= PH_PLAGE[1]):
-        out.append(f"pH {vals['ph']:.2f} hors de 6,5–8,5 (seuils du pilote)")
+    for cle, r in du_bassin.items():
+        if cle in vals and vals[cle] > r["haut"]:
+            out.append(f"{r['libelle']} {vals[cle]:.3g} {r['unite']} > {r['haut']:.3g} : {r['texte']}")
+    for cle, (bas, haut, texte) in PLAGES.items():
+        if cle in vals and not (bas <= vals[cle] <= haut):
+            m = PAR_CLE[cle]
+            u = f" {m.unite}" if m.unite else ""
+            out.append(f"{m.libelle} {vals[cle]:.2f}{u} {texte}")
     if "n_peses" in vals and "poids_moyen" in vals and vals["n_peses"] < 30:
         out.append(f"Seulement {vals['n_peses']:.0f} poissons pesés : moyenne peu fiable (≥ 30 conseillé)")
     return out
 
 
 # --------------------------------------------------------------------------- stockage
+def note_le(age_s: float | None) -> str:
+    """Heure de la saisie, à l'horloge du serveur : maintenant moins ``age_s`` (secondes écoulées
+    depuis la saisie, comptées par le téléphone). Une horloge de téléphone fausse ne gêne pas."""
+    age = max(0.0, float(age_s)) if age_s is not None and math.isfinite(float(age_s)) else 0.0
+    return (datetime.now(timezone.utc) - timedelta(seconds=min(age, 400 * 86400.0))
+            ).isoformat(timespec="seconds")
+
+
 def enregistrer(bassin: str, jour: date, valeurs: dict[str, float], *, par: str,
-                source: str = "formulaire", remarque: str = "",
+                source: str = "formulaire", remarque: str = "", note_le: str | None = None,
                 path: Path | None = None) -> int:
-    """Enregistre (ou remplace) les valeurs d'une journée ; renvoie le nombre de valeurs écrites."""
+    """Enregistre (ou remplace) les valeurs d'une journée ; renvoie le nombre de valeurs écrites.
+
+    ``note_le`` : heure de la saisie (UTC). Une saisie notée avant celle déjà enregistrée (téléphone
+    resté sans réseau) ne la remplace pas : la plus récemment notée gagne, pas la dernière arrivée."""
     b = bassin.strip()
     if not b:
         raise ValueError("nom de bassin vide")
     propres, _ = controler(valeurs)
-    j, now = jour.isoformat(), _maintenant()
+    j, now = jour.isoformat(), note_le or _maintenant()
     with _Db(path) as con:
         con.execute("INSERT OR IGNORE INTO bassins (bassin) VALUES (?)", (b,))
-        con.executemany(
+        ecrites = con.executemany(
             "INSERT INTO mesures (bassin, jour, cle, valeur, saisi_par, saisi_le, source) "
             "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(bassin, jour, cle) DO UPDATE SET "
             "valeur = excluded.valeur, saisi_par = excluded.saisi_par, "
-            "saisi_le = excluded.saisi_le, source = excluded.source",
-            [(b, j, k, v, par, now, source) for k, v in propres.items()])
+            "saisi_le = excluded.saisi_le, source = excluded.source "
+            "WHERE excluded.saisi_le >= mesures.saisi_le",
+            [(b, j, k, v, par, now, source) for k, v in propres.items()]).rowcount if propres else 0
         if remarque.strip():
             con.execute("INSERT INTO remarques VALUES (?, ?, ?, ?, ?) ON CONFLICT(bassin, jour) "
                         "DO UPDATE SET texte = excluded.texte, saisi_par = excluded.saisi_par, "
-                        "saisi_le = excluded.saisi_le", (b, j, remarque.strip(), par, now))
-    return len(propres)
+                        "saisi_le = excluded.saisi_le WHERE excluded.saisi_le >= remarques.saisi_le",
+                        (b, j, remarque.strip(), par, now))
+    return int(ecrites)
 
 
 def supprimer_jour(bassin: str, jour: date, path: Path | None = None) -> int:

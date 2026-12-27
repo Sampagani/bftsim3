@@ -172,6 +172,9 @@ class FishParams:
     b_T: float = 4.0
     b_T_high: float = 4.0
     ration_ft_on: bool = False       # False = ration table fixe (historique) ; True = modulée par f_T
+    # True : l'éleveur arrête de nourrir quand les poissons ne mangent plus (la ration ne dépasse
+    # pas ce qu'ils peuvent manger, perte normale comprise). False : table donnée en entier.
+    ration_appetit_on: bool = False
     q10_maint: float = 1.0
     t_ref_maint: float = 28.0
     e_maint_ft_on: bool = False
@@ -478,6 +481,8 @@ class CohortsL0:
             if mm > 0.0 and (o2 > p.DO_crit or imposee):
                 ration = ration_table * mm
                 gut_cap_rate = max(0.0, self.N * p.R_stom_max * self.W - self.gut_feed_g) / max(1e-9, dt_macro)
+                if p.ration_appetit_on and not imposee:
+                    ration = min(ration, min(appetite * mm, gut_cap_rate) / (1.0 - f_waste_eff))
                 eaten = (min(appetite * mm, ration * (1.0 - f_waste_eff), gut_cap_rate)
                          if o2 > p.DO_crit else 0.0)
             else:

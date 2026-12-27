@@ -113,12 +113,12 @@ export default function Bilan() {
           <Text testID="bilan-deja" style={[texte.bodyLg, { color: c.onSecondaryContainer }]}>
             Bilan déjà noté à {quandHeure(deja[0].quand)}{deja[0].morts != null ? ` : ${deja[0].morts} mort${deja[0].morts > 1 ? 's' : ''}` : ''}.
           </Text>
-          <Text style={[texte.bodyMd, { color: c.onSecondaryContainer }]}>Un nouveau bilan s’ajoute à celui-ci, sans l’effacer.</Text>
+          <Text style={[texte.bodyMd, { color: c.onSecondaryContainer }]}>Si vous en notez un autre, écrivez le total des morts de la journée : il remplace ce nombre. Vos observations s’ajoutent.</Text>
         </Card>
       ) : null}
 
       <Field
-        testID="bilan-morts" libelle="Poissons morts aujourd’hui" aide="0 si aucun" nombreSaisi keyboardType="number-pad"
+        testID="bilan-morts" libelle="Poissons morts aujourd’hui" aide="Total de la journée, 0 si aucun. Retirez-les du bassin." nombreSaisi keyboardType="number-pad"
         value={b.morts} onChangeText={(t) => changer({ morts: t })} erreur={fauteM}
       />
 

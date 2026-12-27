@@ -318,12 +318,15 @@ def suite_message(bassin: str, mid: int, s: Suite,
 class Saisie(BaseModel):
     valeurs: dict[str, float | None] = Field(default_factory=dict)
     remarque: str = Field(default="", max_length=1000)
+    # Secondes écoulées depuis la saisie sur le téléphone (0 ou absent : à l'instant).
+    age_s: float | None = Field(default=None, ge=0)
 
 
 @app.put("/api/bassins/{bassin}/jour/{j}", response_model=M.JourneeEnregistree, **_TEL_QUEL)
 def saisir(bassin: str, j: int, s: Saisie, a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
     b = _bassin(bassin, a)
-    res = ferme.enregistrer_journee(b, j, s.valeurs, par=_par(a), remarque=s.remarque)
+    res = ferme.enregistrer_journee(b, j, s.valeurs, par=_par(a), remarque=s.remarque,
+                                    age_s=s.age_s)
     store.journaliser(_par(a), "mesures (mobile)", f"{bassin} j{j} : {res['enregistrees']}")
     return res
 
@@ -349,6 +352,7 @@ class EntreeJournal(BaseModel):
     bassin: str = Field(default="", max_length=200)
     jour: int | None = None
     corps: dict[str, Any] = Field(default_factory=dict)
+    age_s: float | None = Field(default=None, ge=0)     # secondes écoulées depuis la saisie
 
 
 class LotJournal(BaseModel):

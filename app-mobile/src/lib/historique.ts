@@ -20,7 +20,7 @@ const TITRES_FIXES: Record<string, string> = {
   'mesures-matin': 'Mesures du matin', pesee: 'Pesée', 'releve-soir': 'Relevé du soir',
   'apport-carbone_kg': 'Carbone', 'apport-bicarbonate_kg': 'Bicarbonate',
   'apport-purge_m3': 'Purge des boues', 'apport-echange_m3': 'Renouvellement d’eau',
-  'apport-curage_boues_kg': 'Curage du fond', 'apport-sel_kg': 'Sel', 'apport-phosphore_g': 'Phosphore', 'apport-probiotique': 'Probiotique',
+  'apport-curage_m3': 'Curage du fond', 'apport-curage_boues_kg': 'Curage du fond', 'apport-sel_kg': 'Sel', 'apport-phosphore_g': 'Phosphore', 'apport-probiotique': 'Probiotique',
 };
 
 export function titreTache(id: string): string {

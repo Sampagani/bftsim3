@@ -1,5 +1,5 @@
 {
- "date": "2026-12-23",
+ "date": "2026-12-27",
  "source": "bftsim3.terrain.reperes()",
  "reperes": {
   "o2": {
@@ -66,6 +66,14 @@
    "texte": "NH₃ libre toxique (seuil du pilote)",
    "source": "pilote (advisor.PilotConfig)"
   },
+  "no3": {
+   "libelle": "Nitrate",
+   "unite": "mg N/L",
+   "bas": null,
+   "haut": 300.0,
+   "texte": "nitrate accumulé : stress chronique, 500 au plus pour le tilapia",
+   "source": "Monsees et al. 2017 (tilapia du Nil)"
+  },
   "ph": {
    "libelle": "pH",
    "unite": "",
@@ -73,6 +81,14 @@
    "haut": 8.5,
    "texte": "hors de 6,5–8,5 (seuils du pilote)",
    "source": "pilote (advisor.PilotConfig)"
+  },
+  "temp": {
+   "libelle": "Température",
+   "unite": "°C",
+   "bas": 23.0,
+   "haut": 32.0,
+   "texte": "hors de 23–32 °C (plage du plan pour le tilapia)",
+   "source": "plage de température de la fiche"
   }
  }
 }

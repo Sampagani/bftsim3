@@ -578,6 +578,7 @@ def params_depuis_fiche(fiche: Mapping[str, Any], precision: str = "Standard") -
     dv["duration"] = int(fiche["duree_j"])
     dv["precision"] = precision
     dv["alk_on"], dv["alk_min"] = True, ALCALINITE_MIN_PLAN
+    dv["ration_app"] = True          # on ne demande pas à l'éleveur de jeter de l'aliment
     dv["monnaie"] = str(fiche.get("monnaie") or "")
     al = fiche.get("aliments")                  # programme copié à la création du bassin
     if al:
@@ -824,12 +825,17 @@ def construire_plan(data: Mapping[str, Any], duree: int, repas: tuple[float, ...
     fr = data["frame"]
     t = np.asarray(data["t"], dtype=float)
     n = len(t)
+    fin = float(t[-1]) if n else 0.0
+    if int((data.get("meta") or {}).get("nan") or 0) > 0 or fin < duree - 0.5:
+        raise ValueError(f"le calcul s'est arrêté au jour {fin:.0f} sur {duree} : plan refusé. "
+                         "Relancez-le ; si cela se répète, vérifiez les valeurs de la fiche.")
     idx = [int(min(n - 1, np.searchsorted(t, j - 1e-9))) for j in range(duree + 1)]
     # Valeurs prévues à l'heure où l'on mesure : eau à 7 h ; oxygène = minimum du jour (on
     # demande la mesure du matin avant le repas, la plus basse) ; poissons en début de journée.
     matin = [int(min(n - 1, np.searchsorted(t, j + HEURE_MESURE_H / 24.0 - 1e-9)))
              for j in range(duree + 1)]
-    feed = np.asarray(data["feed_kg"], dtype=float)
+    # Aliment à distribuer : la ration offerte (perte comprise), pas seulement la part mangée.
+    feed = np.asarray(data["ration_kg"], dtype=float)
     series: dict[str, list[float | None]] = {"j": list(range(duree + 1))}
     for cle, col, _, _ in SERIES:
         v = np.asarray(fr[col], dtype=float)
@@ -865,6 +871,7 @@ def construire_plan(data: Mapping[str, Any], duree: int, repas: tuple[float, ...
         elif k == "exchange":
             d["echange_m3"] = d.get("echange_m3", 0.0) + float(a.get("amount_m3", 0.0))
         elif k == "sludge_drain":
+            d["curage_m3"] = d.get("curage_m3", 0.0) + float(a.get("amount_m3", 0.0))
             d["curage_boues_kg"] = d.get("curage_boues_kg", 0.0) + float(a.get("amount_kg_ms", 0.0))
         elif k == "salt":
             d["sel_kg"] = d.get("sel_kg", 0.0) + float(a.get("amount_kg", 0.0))
@@ -903,7 +910,7 @@ def construire_plan(data: Mapping[str, Any], duree: int, repas: tuple[float, ...
         "poids_final_g": series["poids_moyen"][-1], "biomasse_finale_kg": series["biomasse"][-1],
         "survie_pct": series["survie"][-1],
         "aliment_total_kg": _num(feed[idx[-1]] - feed[idx[0]], 1),
-        "fcr": _num(np.asarray(data["fcr"], dtype=float)[idx[-1]], 3),
+        "fcr": _num(np.asarray(data["fcr_dist"], dtype=float)[idx[-1]], 3),    # sur le distribué
         "marge": _num(eco.get("net_margin", float("nan")), 0),
         "libelle_marge": eco.get("margin_label", ""),
         "monnaie": str((data.get("meta") or {}).get("monnaie") or ""),
@@ -1046,6 +1053,9 @@ def plans_du_bassin(bassin: str, path: Path | None = None) -> list[dict[str, Any
     return [_synchroniser(r, path) for r in rows]
 
 
+BOUE_KG_MS_M3 = 20.0            # boue du fond : 20 kg de matière sèche par m³ (défaut du moteur)
+
+
 def contenu_plan(plan_id: int, path: Path | None = None, *,
                  avec_taches: bool = True) -> dict[str, Any] | None:
     """Contenu d'un plan prêt, avec ``taches[j]`` dérivées des consignes (voir :func:`taches`)."""
@@ -1055,9 +1065,14 @@ def contenu_plan(plan_id: int, path: Path | None = None, *,
     if not r:
         return None
     contenu = json.loads(r["contenu"])
+    for c in contenu["consignes"]:            # plan d'avant : curage connu en matière sèche seulement
+        if c.get("curage_boues_kg") and "curage_m3" not in c:
+            c["curage_m3"] = round(float(c["curage_boues_kg"]) / BOUE_KG_MS_M3, 3)
     if not avec_taches:
         return contenu
-    tous_les = rythme_probiotique(json.loads(r["fiche"]))
+    fiche = json.loads(r["fiche"])
+    tous_les = rythme_probiotique(fiche)
+    contenu["reperes"] = reperes_bassin(fiche)
     contenu["taches"] = [taches(j, c, tous_les) for j, c in enumerate(contenu["consignes"])]
     contenu["protocole"] = protocole(len(contenu["consignes"]), tous_les)
     return contenu
@@ -1094,7 +1109,7 @@ CONSIGNES_LIBELLES = {
     "bicarbonate_kg": ("Bicarbonate à ajouter", "kg"),
     "purge_m3": ("Purge des boues (eau retirée)", "m³"),
     "echange_m3": ("Renouvellement d'eau", "m³"),
-    "curage_boues_kg": ("Curage du fond (matière sèche)", "kg"),
+    "curage_m3": ("Curage du fond (boue à retirer)", "m³"),
     "sel_kg": ("Sel à ajouter", "kg"),
     "phosphore_g": ("Phosphore à ajouter", "g P"),
 }
@@ -1112,7 +1127,7 @@ POURQUOI = {
     "purge_m3": "Les matières en suspension prévues dépassent la cible : purger évite le "
                 "colmatage des branchies.",
     "echange_m3": "Le nitrate prévu dépasse la cible : un renouvellement d'eau le fait baisser.",
-    "curage_boues_kg": "La boue prévue au fond dépasse la cible : la retirer évite qu'elle "
+    "curage_m3": "La boue prévue au fond dépasse la cible : la retirer évite qu'elle "
                        "consomme l'oxygène.",
     "sel_kg": "Le nitrite prévu est haut : le chlorure du sel protège les poissons.",
     "phosphore_g": "Le phosphate prévu passe sous le minimum : les bactéries du floc en manquent.",
@@ -1127,7 +1142,7 @@ APPORTS = (("carbone_kg", "Ajouter le carbone", "kg", "carbone"),
            ("bicarbonate_kg", "Ajouter le bicarbonate", "kg", "bicarbonate"),
            ("purge_m3", "Purger les boues", "m³", "purge_m3"),
            ("echange_m3", "Renouveler l'eau", "m³", "echange_m3"),
-           ("curage_boues_kg", "Curer le fond", "kg MS", "curage_m3"),
+           ("curage_m3", "Curer le fond", "m³", "curage_m3"),
            ("sel_kg", "Ajouter le sel", "kg", "sel_kg"),
            ("phosphore_g", "Ajouter le phosphore", "g P", "phosphore_g"))
 _PESEE = ("poids_moyen", "n_peses")
@@ -1234,6 +1249,44 @@ def rappels_du_jour(bassin: str, jour: date, path: Path | None = None
     return [], []
 
 
+# Alerte de mortalité : part du stock mis en charge qui meurt en un jour. Repère de ferme (chaque
+# élevage fixe le sien, aucun seuil publié ne fait référence) ; 5 poissons au moins.
+MORTS_ALERTE_PCT_J = 0.5
+MORTS_ALERTE_MIN = 5
+MES_ALERTE_FACTEUR = 1.2                 # la purge se déclenche à la cible : on alerte au-dessus
+
+
+def reperes_bassin(fiche: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """Repères d'alerte qui dépendent du bassin (même forme que ``terrain.reperes``) : morts du
+    jour selon le stock, MES selon la cible de purge choisie dans la fiche."""
+    morts = max(MORTS_ALERTE_MIN,
+                math.ceil(MORTS_ALERTE_PCT_J / 100.0 * float(fiche.get("n_poissons") or 0.0)))
+    general = terrain.reperes()["tss"]
+    mes = max(float(general["haut"]), MES_ALERTE_FACTEUR * float(fiche.get("mes_cible") or 0.0))
+    return {
+        "tss": {**general, "haut": round(mes)},
+        "morts": {"libelle": "Morts", "unite": "poissons", "bas": None, "haut": morts,
+                  "texte": "mortalité anormale pour un jour",
+                  "source": "repère de ferme : 0,5 % du stock par jour"},
+    }
+
+
+# Conduite à tenir devant une alerte ; mêmes textes que l'app (``planLocal.ts``).
+ACTION_MORTS = ("Mortalité anormale : mesurez tout de suite l'oxygène, le TAN, le nitrite et le pH, "
+                "retirez les morts et prévenez votre conseiller ou un vétérinaire.")
+ACTION_FROID = ("Eau trop froide : les poissons mangent et digèrent mal. Réduisez la ration et "
+                "protégez ou chauffez le bassin.")
+ACTION_CHAUD = ("Eau trop chaude : elle tient moins d'oxygène. Renforcez l'aération, ombragez le "
+                "bassin et réduisez la ration.")
+ACTION_NITRATE = ("Nitrate haut : renouvelez une partie de l'eau avec une eau saine, à la même "
+                  "température, et mesurez de nouveau dans quelques jours.")
+# Un pH haut rend l'ammoniac plus toxique : le bicarbonate est le remède du pH bas seulement.
+ACTION_PH_BAS = "Alcalinité ou pH bas : ajoutez du bicarbonate de sodium, en plusieurs petites doses."
+ACTION_PH_HAUT = ("pH trop haut : n'ajoutez ni bicarbonate ni chaux. Mesurez le TAN (l'ammoniac est "
+                  "plus toxique à pH haut), réduisez la ration et mesurez de nouveau le pH demain "
+                  "matin.")
+
+
 def journee(b: Mapping[str, Any], j: int, path: Path | None = None) -> dict[str, Any]:
     """Consignes, prélèvements, valeurs prévues et saisies, alertes pour le jour ``j``."""
     debut = date.fromisoformat(b["fiche"]["mise_en_eau"])
@@ -1250,7 +1303,8 @@ def journee(b: Mapping[str, Any], j: int, path: Path | None = None) -> dict[str,
         if j < duree:
             consignes = contenu["consignes"][j]
     saisi = _mesures_du_jour(b["bassin"], jour, path)
-    alertes = terrain.alertes(saisi)
+    du_bassin = reperes_bassin(b["fiche"])
+    alertes = terrain.alertes(saisi, du_bassin)
     actions_alerte = []
     tous_les = rythme_probiotique(b["fiche"])
     chute = chute_du_floc(_floc_recent(b["bassin"], debut, j, path), j)
@@ -1262,13 +1316,26 @@ def journee(b: Mapping[str, Any], j: int, path: Path | None = None) -> dict[str,
     if any(a.startswith("Oxygène") for a in alertes):
         actions_alerte.append("Oxygène bas : renforcez l'aération tout de suite et réduisez ou "
                               "sautez le prochain repas, quoi que dise le plan.")
+    if any(a.startswith("Morts") for a in alertes):
+        actions_alerte.append(ACTION_MORTS)
     if any(a.startswith(("Nitrite", "NH₃")) for a in alertes):
         actions_alerte.append("Azote toxique : réduisez la ration, vérifiez l'apport de carbone ; "
                               "un renouvellement d'eau partiel est possible.")
+    temp = saisi.get("temp")
+    if temp is not None and temp < terrain.TEMP_PLAGE[0]:
+        actions_alerte.append(ACTION_FROID)
+    if temp is not None and temp > terrain.TEMP_PLAGE[1]:
+        actions_alerte.append(ACTION_CHAUD)
     if any(a.startswith("Matières") for a in alertes):
         actions_alerte.append("MES hautes : purgez le décanteur aujourd'hui.")
-    if any(a.startswith(("Alcalinité", "pH")) for a in alertes):
-        actions_alerte.append("Alcalinité ou pH hors plage : ajoutez du bicarbonate.")
+    ph = saisi.get("ph")
+    if any(a.startswith("Alcalinité") for a in alertes) or (ph is not None
+                                                             and ph < terrain.PH_PLAGE[0]):
+        actions_alerte.append(ACTION_PH_BAS)
+    if ph is not None and ph > terrain.PH_PLAGE[1]:
+        actions_alerte.append(ACTION_PH_HAUT)
+    if any(a.startswith("Nitrate") for a in alertes):
+        actions_alerte.append(ACTION_NITRATE)
     return {"j": j, "date": jour.isoformat(), "duree_d": duree,
             "hors_cycle": not (0 <= j < duree),
             "plan": None if ref is None else {k: ref[k] for k in ("id", "statut", "message",
@@ -1278,7 +1345,7 @@ def journee(b: Mapping[str, Any], j: int, path: Path | None = None) -> dict[str,
             "taches": taches(j, consignes, tous_les) if 0 <= j < duree else [],
             "o2_horaire": (contenu.get("o2_horaire") or [[]] * duree)[j] if contenu and 0 <= j < duree else [],
             "prevu": prevu, "saisi": saisi, "alertes": alertes,
-            "actions_alerte": actions_alerte, "rappels": rappels}
+            "actions_alerte": actions_alerte, "rappels": rappels, "reperes": du_bassin}
 
 
 def comparaison(b: Mapping[str, Any], path: Path | None = None) -> dict[str, Any]:
@@ -1303,12 +1370,15 @@ def comparaison(b: Mapping[str, Any], path: Path | None = None) -> dict[str, Any
     return {"plan": None if ref is None else {k: ref[k] for k in ("id", "statut")},
             "prevu": contenu["series"] if contenu else None,
             "unites": contenu["unites"] if contenu else {c: (lib, u) for c, _, lib, u in SERIES},
-            "resume": contenu["resume"] if contenu else None, "reel": reel}
+            "resume": contenu["resume"] if contenu else None, "reel": reel,
+            "reperes": reperes_bassin(b["fiche"])}
 
 
 def enregistrer_journee(b: Mapping[str, Any], j: int, valeurs: Mapping[str, Any], *, par: str,
-                        remarque: str = "", path: Path | None = None) -> dict[str, Any]:
-    """Mesures et actions réelles du jour ``j`` (mêmes tables que la saisie terrain)."""
+                        remarque: str = "", age_s: float | None = None,
+                        path: Path | None = None) -> dict[str, Any]:
+    """Mesures et actions réelles du jour ``j`` (mêmes tables que la saisie terrain).
+    ``age_s`` : temps écoulé depuis la saisie sur le téléphone (voir ``terrain.note_le``)."""
     duree = int(b["fiche"]["duree_j"])
     if not (0 <= j <= duree + 30):
         raise ValueError(f"jour {j} hors du cycle (0 à {duree})")
@@ -1318,5 +1388,5 @@ def enregistrer_journee(b: Mapping[str, Any], j: int, valeurs: Mapping[str, Any]
         raise ValueError("impossible de saisir des mesures pour un jour futur")
     propres = {k: (None if v in (None, "") else float(v)) for k, v in valeurs.items()}
     n = terrain.enregistrer(b["bassin"], jour, propres, par=par, source="mobile",
-                            remarque=remarque, path=path)
+                            remarque=remarque, note_le=terrain.note_le(age_s), path=path)
     return {"enregistrees": n, **journee(b, j, path)}

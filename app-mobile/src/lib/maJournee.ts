@@ -85,7 +85,7 @@ const APPORTS: { cle: ConsigneQuantite; mesure: string; titre: string; unite: st
   { cle: 'bicarbonate_kg', mesure: 'bicarbonate', titre: 'Ajouter le bicarbonate', unite: 'kg' },
   { cle: 'purge_m3', mesure: 'purge_m3', titre: 'Purger les boues', unite: 'm³' },
   { cle: 'echange_m3', mesure: 'echange_m3', titre: 'Renouveler l’eau', unite: 'm³' },
-  { cle: 'curage_boues_kg', mesure: 'curage_m3', titre: 'Curer le fond', unite: 'kg de matière sèche' },
+  { cle: 'curage_m3', mesure: 'curage_m3', titre: 'Curer le fond', unite: 'm³' },
   { cle: 'sel_kg', mesure: 'sel_kg', titre: 'Ajouter le sel', unite: 'kg' },
   { cle: 'phosphore_g', mesure: 'phosphore_g', titre: 'Ajouter le phosphore', unite: 'g P' },
 ];

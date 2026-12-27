@@ -426,6 +426,14 @@
             "title": "Reel",
             "type": "object"
           },
+          "reperes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Repere"
+            },
+            "default": {},
+            "title": "Reperes",
+            "type": "object"
+          },
           "resume": {
             "anyOf": [
               {
@@ -608,6 +616,14 @@
               }
             ]
           },
+          "reperes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Repere"
+            },
+            "default": {},
+            "title": "Reperes",
+            "type": "object"
+          },
           "resume": {
             "$ref": "#/components/schemas/ResumePlan"
           },
@@ -774,6 +790,18 @@
       },
       "EntreeJournal": {
         "properties": {
+          "age_s": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S"
+          },
           "bassin": {
             "default": "",
             "maxLength": 200,
@@ -1195,6 +1223,14 @@
             "title": "Rappels",
             "type": "array"
           },
+          "reperes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Repere"
+            },
+            "default": {},
+            "title": "Reperes",
+            "type": "object"
+          },
           "saisi": {
             "additionalProperties": {
               "anyOf": [
@@ -1369,6 +1405,14 @@
             },
             "title": "Rappels",
             "type": "array"
+          },
+          "reperes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Repere"
+            },
+            "default": {},
+            "title": "Reperes",
+            "type": "object"
           },
           "saisi": {
             "additionalProperties": {
@@ -2949,6 +2993,18 @@
       },
       "Saisie": {
         "properties": {
+          "age_s": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S"
+          },
           "remarque": {
             "default": "",
             "maxLength": 1000,

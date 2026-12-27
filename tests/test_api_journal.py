@@ -207,8 +207,9 @@ def test_mesures_avec_seuils_et_source(db):
                                 "source": "pilote (advisor.PilotConfig)"}
     assert m["ph"]["seuil"]["bas"] == 6.5 and m["ph"]["seuil"]["haut"] == 8.5
     assert m["imhoff"]["seuil"]["source"] == "audit terrain"
-    assert "seuil" not in m["temp"]                             # pas de repère : pas de clé
-    assert set(terrain.SOURCES_REPERES) == set(terrain.REPERES) | {"ph"}
+    assert m["temp"]["seuil"]["bas"] == 23.0 and m["no3"]["seuil"]["haut"] == 300.0
+    assert "seuil" not in m["tan"]                              # pas de repère : pas de clé
+    assert set(terrain.SOURCES_REPERES) == set(terrain.REPERES) | set(terrain.PLAGES)
 
 
 # --------------------------------------------------------------------------- étape 9 (J02, J08)
@@ -315,3 +316,37 @@ def test_seuil_du_recalage(db):
     d2 = cl.post(f"/api/bassins/{b}/recalage", headers=h).json()
     assert d1["demande_le"] and d1["demande_le"] == d2["demande_le"]
     assert [d["bassin"] for d in ferme.demandes_recalage()] == [b]
+
+
+# --------------------------------------------------------------------------- point 83
+def test_une_vieille_saisie_hors_ligne_n_ecrase_pas_la_recente(db):
+    """Deux téléphones, même bassin, même jour : la saisie notée en dernier gagne, quel que soit
+    l'ordre d'arrivée ; les observations des deux bilans restent."""
+    cl = _client()
+    h, b = _ferme(cl, "Ferme V", calculer=False)
+
+    def bilan(uid, morts, obs, age):
+        r = cl.post("/api/journal", headers=h, json={"entrees": [
+            {"uuid": uid, "type": "bilan", "bassin": b, "jour": 2, "age_s": age,
+             "corps": {"morts": morts, "observations": obs}}]}).json()
+        assert r["acceptees"] == [uid]
+
+    def saisi():
+        return cl.get(f"/api/bassins/{b}/jour/2", headers=h).json()["saisi"]
+    bilan("recent", 5, "calmes", 60)
+    bilan("vieux", 2, "nerveux", 7200)                     # noté 2 h avant, arrivé après
+    assert saisi()["morts"] == 5
+    bilan("nouveau", 7, "calmes le soir", 0)
+    assert saisi()["morts"] == 7
+    remarque = terrain.tableau(b)["remarque"].iloc[0]
+    assert all(x in remarque for x in ("nerveux", "calmes", "calmes le soir"))
+
+    def mesure(o2, age):
+        r = cl.put(f"/api/bassins/{b}/jour/2", headers=h,
+                   json={"valeurs": {"o2": o2}, "remarque": "", "age_s": age})
+        assert r.status_code == 200
+        return r.json()
+    assert mesure(5.5, 30)["enregistrees"] == 1
+    r = mesure(4.0, 3600)
+    assert r["enregistrees"] == 0 and r["saisi"]["o2"] == 5.5
+    assert mesure(6.0, None)["saisi"]["o2"] == 6.0         # ancienne app, sans age_s : comme avant

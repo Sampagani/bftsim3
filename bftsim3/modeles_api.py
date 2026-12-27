@@ -235,6 +235,7 @@ class ContenuPlan(_Ouvert):
     consignes: list[Consigne]
     taches: list[list[Tache]] = []
     protocole: Optional[Protocole] = None
+    reperes: dict[str, Repere] = {}                # seuils propres au bassin (morts, MES)
     series: Series
     unites: Unites
     resume: ResumePlan
@@ -285,6 +286,7 @@ class Journee(_Ferme):
     alertes: list[str]
     actions_alerte: list[str]
     rappels: list[str]
+    reperes: dict[str, Repere] = {}                # seuils propres au bassin (morts, MES)
     messages: list[Message] = []
 
 
@@ -304,6 +306,7 @@ class Comparaison(_Ferme):
     unites: Unites
     resume: Optional[ResumePlan] = None
     reel: dict[str, list[tuple[Nombre, Nombre]]]   # [jour, valeur]
+    reperes: dict[str, Repere] = {}                # seuils propres au bassin (morts, MES)
 
 
 # --------------------------------------------------------------------------- ferme et journal

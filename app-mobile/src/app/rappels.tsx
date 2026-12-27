@@ -96,6 +96,8 @@ export default function Rappels() {
         <Vide titre="Plus de rappel aujourd’hui">Les tâches restantes sont faites, passées ou leurs rappels sont coupés.</Vide>
       )}
 
+      <Discret>Les rappels des 3 jours suivants sont déjà programmés. Ouvrez l’app au moins une fois tous les 3 jours pour programmer la suite.</Discret>
+
       <Section>Quels rappels</Section>
       <Card style={{ gap: 4 }}>
         {TYPES_RAPPEL.map((t) => (

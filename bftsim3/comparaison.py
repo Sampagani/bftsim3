@@ -19,6 +19,7 @@ from bftsim3 import libelles
 INDICATEURS: tuple[tuple[str, str, str, int, int], ...] = (
     ("w_final", "Poids final", "g", 0, +1),
     ("biomasse", "Biomasse finale", "kg", 0, +1),
+    ("fcr_dist", "FCR (aliment distribué)", "", 3, -1),
     ("fcr", "FCR ingéré", "", 3, -1),
     ("survie", "Survie", "%", 1, +1),
     ("aliment", "Aliment distribué", "kg", 0, 0),
@@ -59,7 +60,8 @@ def unite(unite_brute: str, monnaie: str | None) -> str:
 
 # Courbes proposées : colonne de data["frame"] -> libellé avec unité
 COURBES: dict[str, str] = {
-    "w": "Poids moyen (g)", "biomass": "Biomasse (kg)", "fcr": "FCR cumulé",
+    "w": "Poids moyen (g)", "biomass": "Biomasse (kg)", "fcr_dist": "FCR cumulé (distribué)",
+    "fcr": "FCR cumulé (ingéré)",
     "surv": "Survie (%)", "density": "Densité (kg/m³)", "o2": "O₂ (mg/L)",
     "tan": "TAN (mg N/L)", "nh3": "NH₃ libre (mg N/L)", "no2": "Nitrite (mg N/L)",
     "no3": "Nitrate (mg N/L)", "ph": "pH", "alk_caco3": "Alcalinité titrée (mg CaCO₃/L)",
@@ -108,6 +110,7 @@ def indicateurs(data: Mapping[str, Any], cfgp: Mapping[str, Any]) -> dict[str, f
     return {
         "w_final": _f(s.get("w_mean_g")),
         "biomasse": _f(s.get("biomass_kg")),
+        "fcr_dist": _f(s.get("fcr_nominal")),
         "fcr": _f(s.get("fcr_eaten")),
         "survie": _f(s.get("survival_pct")),
         # Distribué (ration), pas mangé ; anciens résultats sans ce total : l'aliment mangé.
@@ -304,6 +307,7 @@ _AUTRES_LIBELLES = {
     "sections.fish.ne_on": "Besoin énergétique détaillé (énergie nette)",
     "sections.fish.ed_inc_const": "Énergie digestible : valeur fixe (kJ/g)",
     "sections.fish.ration_ft_on": "Ration corrigée par la température",
+    "sections.fish.ration_appetit_on": "Ration limitée à l'appétit",
     "sections.fish.probiotic_uia_protection": "Probiotique : protection contre l'ammoniac",
     "sections.fish.probiotic_adc_gain": "Probiotique : gain de digestibilité",
     "sections.fish.probiotic_stress_protection": "Probiotique : protection contre le stress",

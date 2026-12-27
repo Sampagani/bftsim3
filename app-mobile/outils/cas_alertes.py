@@ -27,8 +27,9 @@ SECOURS = RACINE / "app-mobile" / "src" / "lib" / "reperesSecours.json"
 
 
 def _cle_du_message(msg: str) -> str:
-    if msg.startswith("pH "):
-        return "ph"
+    for cle in terrain.PLAGES:
+        if msg.startswith(terrain.PAR_CLE[cle].libelle + " "):
+            return cle
     for cle in terrain.REPERES:
         lib = terrain.PAR_CLE[cle].libelle if cle in terrain.PAR_CLE else "NH₃ libre"
         if msg.startswith(lib + " "):
@@ -42,6 +43,7 @@ def _journees() -> list[dict[str, float]]:
         {}, {"o2": 3.0}, {"o2": 2.99}, {"o2": 5.5}, {"no2": 2.0}, {"no2": 2.01},
         {"tss": 550}, {"tss": 551}, {"imhoff": 50}, {"imhoff": 60}, {"alk": 79}, {"alk": 81},
         {"po4": 0.05}, {"po4": 0.04}, {"co2": 25}, {"co2": 20},
+        {"no3": 300}, {"no3": 301}, {"temp": 23}, {"temp": 22.9}, {"temp": 32}, {"temp": 32.1},
         {"ph": 6.5}, {"ph": 6.49}, {"ph": 8.5}, {"ph": 8.51},
         {"tan": 2.5, "ph": 8.2, "temp": 30}, {"tan": 0.5, "ph": 7.0, "temp": 25},
         {"tan": 1.0, "ph": 8.0, "temp": 28}, {"tan": 3.0, "ph": 7.5}, {"tan": 4.0, "ph": 7.8, "temp": 31},

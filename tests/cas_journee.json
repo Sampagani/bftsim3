@@ -8,10 +8,10 @@
    "reference": 1,
    "calcul_id": 1,
    "duree_d": 30,
-   "cree_le": "2026-12-27T18:51:57+00:00",
-   "pret_le": "2026-12-27T18:51:58+00:00",
+   "cree_le": "2026-12-27T19:32:56+00:00",
+   "pret_le": "2026-12-27T19:32:58+00:00",
    "message": "",
-   "empreinte_modele": "799dcf3668c2",
+   "empreinte_modele": "6ae8cdefd65c",
    "fiche_calage": null,
    "version": 1
   },
@@ -20,17 +20,6 @@
    "consignes": [
     {
      "j": 0,
-     "aliment_kg": 0.8,
-     "repas": 3,
-     "aliment_par_repas_kg": 0.27,
-     "heures_repas": [
-      "08:00",
-      "12:30",
-      "17:00"
-     ]
-    },
-    {
-     "j": 1,
      "aliment_kg": 0.83,
      "repas": 3,
      "aliment_par_repas_kg": 0.28,
@@ -41,8 +30,8 @@
      ]
     },
     {
-     "j": 2,
-     "aliment_kg": 0.87,
+     "j": 1,
+     "aliment_kg": 0.86,
      "repas": 3,
      "aliment_par_repas_kg": 0.29,
      "heures_repas": [
@@ -52,8 +41,8 @@
      ]
     },
     {
-     "j": 3,
-     "aliment_kg": 0.9,
+     "j": 2,
+     "aliment_kg": 0.89,
      "repas": 3,
      "aliment_par_repas_kg": 0.3,
      "heures_repas": [
@@ -63,7 +52,7 @@
      ]
     },
     {
-     "j": 4,
+     "j": 3,
      "aliment_kg": 0.93,
      "repas": 3,
      "aliment_par_repas_kg": 0.31,
@@ -74,8 +63,8 @@
      ]
     },
     {
-     "j": 5,
-     "aliment_kg": 0.97,
+     "j": 4,
+     "aliment_kg": 0.96,
      "repas": 3,
      "aliment_par_repas_kg": 0.32,
      "heures_repas": [
@@ -85,8 +74,8 @@
      ]
     },
     {
-     "j": 6,
-     "aliment_kg": 1.0,
+     "j": 5,
+     "aliment_kg": 0.99,
      "repas": 3,
      "aliment_par_repas_kg": 0.33,
      "heures_repas": [
@@ -96,10 +85,21 @@
      ]
     },
     {
-     "j": 7,
+     "j": 6,
      "aliment_kg": 1.03,
      "repas": 3,
      "aliment_par_repas_kg": 0.34,
+     "heures_repas": [
+      "08:00",
+      "12:30",
+      "17:00"
+     ]
+    },
+    {
+     "j": 7,
+     "aliment_kg": 1.07,
+     "repas": 3,
+     "aliment_par_repas_kg": 0.36,
      "heures_repas": [
       "08:00",
       "12:30",
@@ -109,9 +109,9 @@
     },
     {
      "j": 8,
-     "aliment_kg": 1.07,
+     "aliment_kg": 1.1,
      "repas": 3,
-     "aliment_par_repas_kg": 0.36,
+     "aliment_par_repas_kg": 0.37,
      "heures_repas": [
       "08:00",
       "12:30",
@@ -120,9 +120,9 @@
     },
     {
      "j": 9,
-     "aliment_kg": 1.1,
+     "aliment_kg": 1.14,
      "repas": 3,
-     "aliment_par_repas_kg": 0.37,
+     "aliment_par_repas_kg": 0.38,
      "heures_repas": [
       "08:00",
       "12:30",
@@ -132,9 +132,9 @@
     },
     {
      "j": 10,
-     "aliment_kg": 1.14,
+     "aliment_kg": 1.17,
      "repas": 3,
-     "aliment_par_repas_kg": 0.38,
+     "aliment_par_repas_kg": 0.39,
      "heures_repas": [
       "08:00",
       "12:30",
@@ -143,9 +143,9 @@
     },
     {
      "j": 11,
-     "aliment_kg": 1.17,
+     "aliment_kg": 1.21,
      "repas": 3,
-     "aliment_par_repas_kg": 0.39,
+     "aliment_par_repas_kg": 0.4,
      "heures_repas": [
       "08:00",
       "12:30",
@@ -155,17 +155,6 @@
     },
     {
      "j": 12,
-     "aliment_kg": 1.21,
-     "repas": 3,
-     "aliment_par_repas_kg": 0.4,
-     "heures_repas": [
-      "08:00",
-      "12:30",
-      "17:00"
-     ]
-    },
-    {
-     "j": 13,
      "aliment_kg": 1.24,
      "repas": 3,
      "aliment_par_repas_kg": 0.41,
@@ -176,10 +165,21 @@
      ]
     },
     {
-     "j": 14,
+     "j": 13,
      "aliment_kg": 1.28,
      "repas": 3,
      "aliment_par_repas_kg": 0.43,
+     "heures_repas": [
+      "08:00",
+      "12:30",
+      "17:00"
+     ]
+    },
+    {
+     "j": 14,
+     "aliment_kg": 1.32,
+     "repas": 3,
+     "aliment_par_repas_kg": 0.44,
      "heures_repas": [
       "08:00",
       "12:30",
@@ -189,17 +189,6 @@
     },
     {
      "j": 15,
-     "aliment_kg": 1.32,
-     "repas": 3,
-     "aliment_par_repas_kg": 0.44,
-     "heures_repas": [
-      "08:00",
-      "12:30",
-      "17:00"
-     ]
-    },
-    {
-     "j": 16,
      "aliment_kg": 1.37,
      "repas": 3,
      "aliment_par_repas_kg": 0.46,
@@ -210,10 +199,21 @@
      ]
     },
     {
-     "j": 17,
+     "j": 16,
      "aliment_kg": 1.42,
      "repas": 3,
      "aliment_par_repas_kg": 0.47,
+     "heures_repas": [
+      "08:00",
+      "12:30",
+      "17:00"
+     ]
+    },
+    {
+     "j": 17,
+     "aliment_kg": 1.47,
+     "repas": 3,
+     "aliment_par_repas_kg": 0.49,
      "heures_repas": [
       "08:00",
       "12:30",
@@ -223,17 +223,6 @@
     },
     {
      "j": 18,
-     "aliment_kg": 1.47,
-     "repas": 3,
-     "aliment_par_repas_kg": 0.49,
-     "heures_repas": [
-      "08:00",
-      "12:30",
-      "17:00"
-     ]
-    },
-    {
-     "j": 19,
      "aliment_kg": 1.52,
      "repas": 3,
      "aliment_par_repas_kg": 0.51,
@@ -244,7 +233,7 @@
      ]
     },
     {
-     "j": 20,
+     "j": 19,
      "aliment_kg": 1.57,
      "repas": 3,
      "aliment_par_repas_kg": 0.52,
@@ -255,10 +244,21 @@
      ]
     },
     {
-     "j": 21,
+     "j": 20,
      "aliment_kg": 1.62,
      "repas": 3,
      "aliment_par_repas_kg": 0.54,
+     "heures_repas": [
+      "08:00",
+      "12:30",
+      "17:00"
+     ]
+    },
+    {
+     "j": 21,
+     "aliment_kg": 1.67,
+     "repas": 3,
+     "aliment_par_repas_kg": 0.56,
      "heures_repas": [
       "08:00",
       "12:30",
@@ -268,17 +268,6 @@
     },
     {
      "j": 22,
-     "aliment_kg": 1.68,
-     "repas": 3,
-     "aliment_par_repas_kg": 0.56,
-     "heures_repas": [
-      "08:00",
-      "12:30",
-      "17:00"
-     ]
-    },
-    {
-     "j": 23,
      "aliment_kg": 1.73,
      "repas": 3,
      "aliment_par_repas_kg": 0.58,
@@ -289,7 +278,7 @@
      ]
     },
     {
-     "j": 24,
+     "j": 23,
      "aliment_kg": 1.78,
      "repas": 3,
      "aliment_par_repas_kg": 0.59,
@@ -300,10 +289,21 @@
      ]
     },
     {
-     "j": 25,
+     "j": 24,
      "aliment_kg": 1.84,
      "repas": 3,
      "aliment_par_repas_kg": 0.61,
+     "heures_repas": [
+      "08:00",
+      "12:30",
+      "17:00"
+     ]
+    },
+    {
+     "j": 25,
+     "aliment_kg": 1.9,
+     "repas": 3,
+     "aliment_par_repas_kg": 0.63,
      "heures_repas": [
       "08:00",
       "12:30",
@@ -313,17 +313,6 @@
     },
     {
      "j": 26,
-     "aliment_kg": 1.89,
-     "repas": 3,
-     "aliment_par_repas_kg": 0.63,
-     "heures_repas": [
-      "08:00",
-      "12:30",
-      "17:00"
-     ]
-    },
-    {
-     "j": 27,
      "aliment_kg": 1.95,
      "repas": 3,
      "aliment_par_repas_kg": 0.65,
@@ -334,8 +323,8 @@
      ]
     },
     {
-     "j": 28,
-     "aliment_kg": 2.0,
+     "j": 27,
+     "aliment_kg": 2.01,
      "repas": 3,
      "aliment_par_repas_kg": 0.67,
      "heures_repas": [
@@ -345,10 +334,21 @@
      ]
     },
     {
-     "j": 29,
+     "j": 28,
      "aliment_kg": 2.06,
      "repas": 3,
      "aliment_par_repas_kg": 0.69,
+     "heures_repas": [
+      "08:00",
+      "12:30",
+      "17:00"
+     ]
+    },
+    {
+     "j": 29,
+     "aliment_kg": 2.12,
+     "repas": 3,
+     "aliment_par_repas_kg": 0.71,
      "heures_repas": [
       "08:00",
       "12:30",
@@ -401,7 +401,7 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.27,
+      "quantite": 0.28,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -412,7 +412,7 @@
       "heure": "12:30",
       "type": "repas",
       "titre": "Repas de 12:30",
-      "quantite": 0.27,
+      "quantite": 0.28,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -423,7 +423,7 @@
       "heure": "17:00",
       "type": "repas",
       "titre": "Repas de 17:00",
-      "quantite": 0.27,
+      "quantite": 0.28,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -478,7 +478,7 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.28,
+      "quantite": 0.29,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -489,7 +489,7 @@
       "heure": "12:30",
       "type": "repas",
       "titre": "Repas de 12:30",
-      "quantite": 0.28,
+      "quantite": 0.29,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -500,7 +500,7 @@
       "heure": "17:00",
       "type": "repas",
       "titre": "Repas de 17:00",
-      "quantite": 0.28,
+      "quantite": 0.29,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -544,7 +544,7 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.29,
+      "quantite": 0.3,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -555,7 +555,7 @@
       "heure": "12:30",
       "type": "repas",
       "titre": "Repas de 12:30",
-      "quantite": 0.29,
+      "quantite": 0.3,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -566,7 +566,7 @@
       "heure": "17:00",
       "type": "repas",
       "titre": "Repas de 17:00",
-      "quantite": 0.29,
+      "quantite": 0.3,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -611,7 +611,7 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.3,
+      "quantite": 0.31,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -622,7 +622,7 @@
       "heure": "12:30",
       "type": "repas",
       "titre": "Repas de 12:30",
-      "quantite": 0.3,
+      "quantite": 0.31,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -633,7 +633,7 @@
       "heure": "17:00",
       "type": "repas",
       "titre": "Repas de 17:00",
-      "quantite": 0.3,
+      "quantite": 0.31,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -677,70 +677,6 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.31,
-      "unite": "kg",
-      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
-      "cles": []
-     },
-     {
-      "id": "repas-12:30",
-      "moment": "midi",
-      "heure": "12:30",
-      "type": "repas",
-      "titre": "Repas de 12:30",
-      "quantite": 0.31,
-      "unite": "kg",
-      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
-      "cles": []
-     },
-     {
-      "id": "repas-17:00",
-      "moment": "soir",
-      "heure": "17:00",
-      "type": "repas",
-      "titre": "Repas de 17:00",
-      "quantite": 0.31,
-      "unite": "kg",
-      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
-      "cles": []
-     },
-     {
-      "id": "releve-soir",
-      "moment": "soir",
-      "heure": null,
-      "type": "releve",
-      "titre": "Relevé du soir",
-      "quantite": null,
-      "unite": "",
-      "pourquoi": "Relevé du soir : morts du jour et aliment réellement distribué.",
-      "cles": [
-       "aliment",
-       "morts"
-      ]
-     }
-    ],
-    [
-     {
-      "id": "mesures-matin",
-      "moment": "matin",
-      "heure": null,
-      "type": "mesures",
-      "titre": "Mesures du matin",
-      "quantite": null,
-      "unite": "",
-      "pourquoi": "Protocole de suivi : ces mesures comparent le bassin au plan et déclenchent les alertes.",
-      "cles": [
-       "temp",
-       "o2",
-       "ph"
-      ]
-     },
-     {
-      "id": "repas-08:00",
-      "moment": "matin",
-      "heure": "08:00",
-      "type": "repas",
-      "titre": "Repas de 08:00",
       "quantite": 0.32,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
@@ -828,6 +764,70 @@
       "type": "repas",
       "titre": "Repas de 17:00",
       "quantite": 0.33,
+      "unite": "kg",
+      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
+      "cles": []
+     },
+     {
+      "id": "releve-soir",
+      "moment": "soir",
+      "heure": null,
+      "type": "releve",
+      "titre": "Relevé du soir",
+      "quantite": null,
+      "unite": "",
+      "pourquoi": "Relevé du soir : morts du jour et aliment réellement distribué.",
+      "cles": [
+       "aliment",
+       "morts"
+      ]
+     }
+    ],
+    [
+     {
+      "id": "mesures-matin",
+      "moment": "matin",
+      "heure": null,
+      "type": "mesures",
+      "titre": "Mesures du matin",
+      "quantite": null,
+      "unite": "",
+      "pourquoi": "Protocole de suivi : ces mesures comparent le bassin au plan et déclenchent les alertes.",
+      "cles": [
+       "temp",
+       "o2",
+       "ph"
+      ]
+     },
+     {
+      "id": "repas-08:00",
+      "moment": "matin",
+      "heure": "08:00",
+      "type": "repas",
+      "titre": "Repas de 08:00",
+      "quantite": 0.34,
+      "unite": "kg",
+      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
+      "cles": []
+     },
+     {
+      "id": "repas-12:30",
+      "moment": "midi",
+      "heure": "12:30",
+      "type": "repas",
+      "titre": "Repas de 12:30",
+      "quantite": 0.34,
+      "unite": "kg",
+      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
+      "cles": []
+     },
+     {
+      "id": "repas-17:00",
+      "moment": "soir",
+      "heure": "17:00",
+      "type": "repas",
+      "titre": "Repas de 17:00",
+      "quantite": 0.34,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -876,7 +876,7 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.34,
+      "quantite": 0.36,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -887,7 +887,7 @@
       "heure": "12:30",
       "type": "repas",
       "titre": "Repas de 12:30",
-      "quantite": 0.34,
+      "quantite": 0.36,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -898,7 +898,7 @@
       "heure": "17:00",
       "type": "repas",
       "titre": "Repas de 17:00",
-      "quantite": 0.34,
+      "quantite": 0.36,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -966,7 +966,7 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.36,
+      "quantite": 0.37,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -977,7 +977,7 @@
       "heure": "12:30",
       "type": "repas",
       "titre": "Repas de 12:30",
-      "quantite": 0.36,
+      "quantite": 0.37,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -988,7 +988,7 @@
       "heure": "17:00",
       "type": "repas",
       "titre": "Repas de 17:00",
-      "quantite": 0.36,
+      "quantite": 0.37,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1032,7 +1032,7 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.37,
+      "quantite": 0.38,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1043,7 +1043,7 @@
       "heure": "12:30",
       "type": "repas",
       "titre": "Repas de 12:30",
-      "quantite": 0.37,
+      "quantite": 0.38,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1054,7 +1054,7 @@
       "heure": "17:00",
       "type": "repas",
       "titre": "Repas de 17:00",
-      "quantite": 0.37,
+      "quantite": 0.38,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1112,7 +1112,7 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.38,
+      "quantite": 0.39,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1123,7 +1123,7 @@
       "heure": "12:30",
       "type": "repas",
       "titre": "Repas de 12:30",
-      "quantite": 0.38,
+      "quantite": 0.39,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1134,7 +1134,7 @@
       "heure": "17:00",
       "type": "repas",
       "titre": "Repas de 17:00",
-      "quantite": 0.38,
+      "quantite": 0.39,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1178,7 +1178,7 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.39,
+      "quantite": 0.4,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1189,7 +1189,7 @@
       "heure": "12:30",
       "type": "repas",
       "titre": "Repas de 12:30",
-      "quantite": 0.39,
+      "quantite": 0.4,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1200,7 +1200,7 @@
       "heure": "17:00",
       "type": "repas",
       "titre": "Repas de 17:00",
-      "quantite": 0.39,
+      "quantite": 0.4,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1255,7 +1255,7 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.4,
+      "quantite": 0.41,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1266,7 +1266,7 @@
       "heure": "12:30",
       "type": "repas",
       "titre": "Repas de 12:30",
-      "quantite": 0.4,
+      "quantite": 0.41,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1277,7 +1277,7 @@
       "heure": "17:00",
       "type": "repas",
       "titre": "Repas de 17:00",
-      "quantite": 0.4,
+      "quantite": 0.41,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1319,7 +1319,7 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.41,
+      "quantite": 0.43,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1330,7 +1330,7 @@
       "heure": "12:30",
       "type": "repas",
       "titre": "Repas de 12:30",
-      "quantite": 0.41,
+      "quantite": 0.43,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1341,7 +1341,7 @@
       "heure": "17:00",
       "type": "repas",
       "titre": "Repas de 17:00",
-      "quantite": 0.41,
+      "quantite": 0.43,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1404,7 +1404,7 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.43,
+      "quantite": 0.44,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1415,7 +1415,7 @@
       "heure": "12:30",
       "type": "repas",
       "titre": "Repas de 12:30",
-      "quantite": 0.43,
+      "quantite": 0.44,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1426,7 +1426,7 @@
       "heure": "17:00",
       "type": "repas",
       "titre": "Repas de 17:00",
-      "quantite": 0.43,
+      "quantite": 0.44,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1494,7 +1494,7 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.44,
+      "quantite": 0.46,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1505,7 +1505,7 @@
       "heure": "12:30",
       "type": "repas",
       "titre": "Repas de 12:30",
-      "quantite": 0.44,
+      "quantite": 0.46,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1516,7 +1516,7 @@
       "heure": "17:00",
       "type": "repas",
       "titre": "Repas de 17:00",
-      "quantite": 0.44,
+      "quantite": 0.46,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1560,7 +1560,7 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.46,
+      "quantite": 0.47,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1571,7 +1571,7 @@
       "heure": "12:30",
       "type": "repas",
       "titre": "Repas de 12:30",
-      "quantite": 0.46,
+      "quantite": 0.47,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1582,7 +1582,7 @@
       "heure": "17:00",
       "type": "repas",
       "titre": "Repas de 17:00",
-      "quantite": 0.46,
+      "quantite": 0.47,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1627,7 +1627,7 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.47,
+      "quantite": 0.49,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1638,7 +1638,7 @@
       "heure": "12:30",
       "type": "repas",
       "titre": "Repas de 12:30",
-      "quantite": 0.47,
+      "quantite": 0.49,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1649,7 +1649,7 @@
       "heure": "17:00",
       "type": "repas",
       "titre": "Repas de 17:00",
-      "quantite": 0.47,
+      "quantite": 0.49,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1706,70 +1706,6 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.49,
-      "unite": "kg",
-      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
-      "cles": []
-     },
-     {
-      "id": "repas-12:30",
-      "moment": "midi",
-      "heure": "12:30",
-      "type": "repas",
-      "titre": "Repas de 12:30",
-      "quantite": 0.49,
-      "unite": "kg",
-      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
-      "cles": []
-     },
-     {
-      "id": "repas-17:00",
-      "moment": "soir",
-      "heure": "17:00",
-      "type": "repas",
-      "titre": "Repas de 17:00",
-      "quantite": 0.49,
-      "unite": "kg",
-      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
-      "cles": []
-     },
-     {
-      "id": "releve-soir",
-      "moment": "soir",
-      "heure": null,
-      "type": "releve",
-      "titre": "Relevé du soir",
-      "quantite": null,
-      "unite": "",
-      "pourquoi": "Relevé du soir : morts du jour et aliment réellement distribué.",
-      "cles": [
-       "aliment",
-       "morts"
-      ]
-     }
-    ],
-    [
-     {
-      "id": "mesures-matin",
-      "moment": "matin",
-      "heure": null,
-      "type": "mesures",
-      "titre": "Mesures du matin",
-      "quantite": null,
-      "unite": "",
-      "pourquoi": "Protocole de suivi : ces mesures comparent le bassin au plan et déclenchent les alertes.",
-      "cles": [
-       "temp",
-       "o2",
-       "ph"
-      ]
-     },
-     {
-      "id": "repas-08:00",
-      "moment": "matin",
-      "heure": "08:00",
-      "type": "repas",
-      "titre": "Repas de 08:00",
       "quantite": 0.51,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
@@ -1857,6 +1793,70 @@
       "type": "repas",
       "titre": "Repas de 17:00",
       "quantite": 0.52,
+      "unite": "kg",
+      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
+      "cles": []
+     },
+     {
+      "id": "releve-soir",
+      "moment": "soir",
+      "heure": null,
+      "type": "releve",
+      "titre": "Relevé du soir",
+      "quantite": null,
+      "unite": "",
+      "pourquoi": "Relevé du soir : morts du jour et aliment réellement distribué.",
+      "cles": [
+       "aliment",
+       "morts"
+      ]
+     }
+    ],
+    [
+     {
+      "id": "mesures-matin",
+      "moment": "matin",
+      "heure": null,
+      "type": "mesures",
+      "titre": "Mesures du matin",
+      "quantite": null,
+      "unite": "",
+      "pourquoi": "Protocole de suivi : ces mesures comparent le bassin au plan et déclenchent les alertes.",
+      "cles": [
+       "temp",
+       "o2",
+       "ph"
+      ]
+     },
+     {
+      "id": "repas-08:00",
+      "moment": "matin",
+      "heure": "08:00",
+      "type": "repas",
+      "titre": "Repas de 08:00",
+      "quantite": 0.54,
+      "unite": "kg",
+      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
+      "cles": []
+     },
+     {
+      "id": "repas-12:30",
+      "moment": "midi",
+      "heure": "12:30",
+      "type": "repas",
+      "titre": "Repas de 12:30",
+      "quantite": 0.54,
+      "unite": "kg",
+      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
+      "cles": []
+     },
+     {
+      "id": "repas-17:00",
+      "moment": "soir",
+      "heure": "17:00",
+      "type": "repas",
+      "titre": "Repas de 17:00",
+      "quantite": 0.54,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1905,7 +1905,7 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.54,
+      "quantite": 0.56,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1916,7 +1916,7 @@
       "heure": "12:30",
       "type": "repas",
       "titre": "Repas de 12:30",
-      "quantite": 0.54,
+      "quantite": 0.56,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1927,7 +1927,7 @@
       "heure": "17:00",
       "type": "repas",
       "titre": "Repas de 17:00",
-      "quantite": 0.54,
+      "quantite": 0.56,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -1995,7 +1995,7 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.56,
+      "quantite": 0.58,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -2006,7 +2006,7 @@
       "heure": "12:30",
       "type": "repas",
       "titre": "Repas de 12:30",
-      "quantite": 0.56,
+      "quantite": 0.58,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -2017,7 +2017,7 @@
       "heure": "17:00",
       "type": "repas",
       "titre": "Repas de 17:00",
-      "quantite": 0.56,
+      "quantite": 0.58,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -2061,7 +2061,7 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.58,
+      "quantite": 0.59,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -2072,7 +2072,7 @@
       "heure": "12:30",
       "type": "repas",
       "titre": "Repas de 12:30",
-      "quantite": 0.58,
+      "quantite": 0.59,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -2083,7 +2083,7 @@
       "heure": "17:00",
       "type": "repas",
       "titre": "Repas de 17:00",
-      "quantite": 0.58,
+      "quantite": 0.59,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -2128,7 +2128,7 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.59,
+      "quantite": 0.61,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -2139,7 +2139,7 @@
       "heure": "12:30",
       "type": "repas",
       "titre": "Repas de 12:30",
-      "quantite": 0.59,
+      "quantite": 0.61,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -2150,7 +2150,7 @@
       "heure": "17:00",
       "type": "repas",
       "titre": "Repas de 17:00",
-      "quantite": 0.59,
+      "quantite": 0.61,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -2194,7 +2194,7 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.61,
+      "quantite": 0.63,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -2205,7 +2205,7 @@
       "heure": "12:30",
       "type": "repas",
       "titre": "Repas de 12:30",
-      "quantite": 0.61,
+      "quantite": 0.63,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -2216,7 +2216,7 @@
       "heure": "17:00",
       "type": "repas",
       "titre": "Repas de 17:00",
-      "quantite": 0.61,
+      "quantite": 0.63,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -2271,7 +2271,7 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.63,
+      "quantite": 0.65,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -2282,7 +2282,7 @@
       "heure": "12:30",
       "type": "repas",
       "titre": "Repas de 12:30",
-      "quantite": 0.63,
+      "quantite": 0.65,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -2293,7 +2293,7 @@
       "heure": "17:00",
       "type": "repas",
       "titre": "Repas de 17:00",
-      "quantite": 0.63,
+      "quantite": 0.65,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -2335,7 +2335,7 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.65,
+      "quantite": 0.67,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -2346,7 +2346,7 @@
       "heure": "12:30",
       "type": "repas",
       "titre": "Repas de 12:30",
-      "quantite": 0.65,
+      "quantite": 0.67,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -2357,7 +2357,7 @@
       "heure": "17:00",
       "type": "repas",
       "titre": "Repas de 17:00",
-      "quantite": 0.65,
+      "quantite": 0.67,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -2420,7 +2420,7 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.67,
+      "quantite": 0.69,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -2431,7 +2431,7 @@
       "heure": "12:30",
       "type": "repas",
       "titre": "Repas de 12:30",
-      "quantite": 0.67,
+      "quantite": 0.69,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -2442,7 +2442,7 @@
       "heure": "17:00",
       "type": "repas",
       "titre": "Repas de 17:00",
-      "quantite": 0.67,
+      "quantite": 0.69,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -2497,7 +2497,7 @@
       "heure": "08:00",
       "type": "repas",
       "titre": "Repas de 08:00",
-      "quantite": 0.69,
+      "quantite": 0.71,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -2508,7 +2508,7 @@
       "heure": "12:30",
       "type": "repas",
       "titre": "Repas de 12:30",
-      "quantite": 0.69,
+      "quantite": 0.71,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -2519,7 +2519,7 @@
       "heure": "17:00",
       "type": "repas",
       "titre": "Repas de 17:00",
-      "quantite": 0.69,
+      "quantite": 0.71,
       "unite": "kg",
       "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
       "cles": []
@@ -3345,6 +3345,24 @@
     "quand_rappel": "à faire aujourd'hui : rappel du probiotique (réensemencer le floc). Notez la quantité versée",
     "rappel": "Rappel : donnez le probiotique aujourd'hui pour entretenir et réensemencer le floc (tous les 7 jours)."
    },
+   "reperes": {
+    "tss": {
+     "libelle": "Matières en suspension (MES)",
+     "unite": "mg/L",
+     "bas": null,
+     "haut": 660,
+     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
+     "source": "terrain (seuil prudent)"
+    },
+    "morts": {
+     "libelle": "Morts",
+     "unite": "poissons",
+     "bas": null,
+     "haut": 10,
+     "texte": "mortalité anormale pour un jour",
+     "source": "repère de ferme : 0,5 % du stock par jour"
+    }
+   },
    "series": {
     "j": [
      0,
@@ -3809,36 +3827,36 @@
      0.009
     ],
     "aliment_kg": [
-     0.802,
-     0.833,
-     0.866,
-     0.899,
-     0.932,
-     0.966,
-     0.999,
-     1.034,
-     1.068,
-     1.102,
-     1.137,
-     1.171,
-     1.206,
-     1.24,
+     0.827,
+     0.859,
+     0.892,
+     0.926,
+     0.961,
+     0.995,
+     1.03,
+     1.066,
+     1.101,
+     1.136,
+     1.172,
+     1.208,
+     1.243,
      1.279,
-     1.325,
-     1.372,
-     1.421,
-     1.47,
-     1.521,
-     1.572,
-     1.624,
-     1.676,
-     1.73,
-     1.784,
-     1.838,
-     1.893,
-     1.948,
-     2.003,
-     2.059,
+     1.318,
+     1.366,
+     1.415,
+     1.465,
+     1.516,
+     1.568,
+     1.62,
+     1.674,
+     1.728,
+     1.783,
+     1.839,
+     1.895,
+     1.951,
+     2.008,
+     2.065,
+     2.123,
      null
     ]
    },
@@ -3897,9 +3915,9 @@
     ]
    },
    "resume": {
-    "aliment_total_kg": 40.8,
+    "aliment_total_kg": 42.0,
     "biomasse_finale_kg": 73.035,
-    "fcr": 0.769,
+    "fcr": 0.792,
     "poids_final_g": 36.99,
     "survie_pct": 98.724,
     "marge": 23.0,
@@ -4704,6 +4722,10 @@
   ],
   "tss": [
    [
+    5,
+    640.0
+   ],
+   [
     7,
     410.0
    ],
@@ -4714,6 +4736,10 @@
    [
     14,
     900.0
+   ],
+   [
+    20,
+    670.0
    ]
   ]
  },
@@ -4731,9 +4757,9 @@
    },
    "consignes": {
     "j": 0,
-    "aliment_kg": 0.8,
+    "aliment_kg": 0.83,
     "repas": 3,
-    "aliment_par_repas_kg": 0.27,
+    "aliment_par_repas_kg": 0.28,
     "heures_repas": [
      "08:00",
      "12:30",
@@ -5049,7 +5075,7 @@
      "heure": "08:00",
      "type": "repas",
      "titre": "Repas de 08:00",
-     "quantite": 0.27,
+     "quantite": 0.28,
      "unite": "kg",
      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
      "cles": []
@@ -5060,7 +5086,7 @@
      "heure": "12:30",
      "type": "repas",
      "titre": "Repas de 12:30",
-     "quantite": 0.27,
+     "quantite": 0.28,
      "unite": "kg",
      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
      "cles": []
@@ -5071,7 +5097,7 @@
      "heure": "17:00",
      "type": "repas",
      "titre": "Repas de 17:00",
-     "quantite": 0.27,
+     "quantite": 0.28,
      "unite": "kg",
      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
      "cles": []
@@ -5150,7 +5176,25 @@
    "actions_alerte": [],
    "rappels": [
     "Rappel : donnez le probiotique aujourd'hui pour entretenir et réensemencer le floc (tous les 7 jours)."
-   ]
+   ],
+   "reperes": {
+    "tss": {
+     "libelle": "Matières en suspension (MES)",
+     "unite": "mg/L",
+     "bas": null,
+     "haut": 660,
+     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
+     "source": "terrain (seuil prudent)"
+    },
+    "morts": {
+     "libelle": "Morts",
+     "unite": "poissons",
+     "bas": null,
+     "haut": 10,
+     "texte": "mortalité anormale pour un jour",
+     "source": "repère de ferme : 0,5 % du stock par jour"
+    }
+   }
   },
   {
    "j": 3,
@@ -5165,9 +5209,9 @@
    },
    "consignes": {
     "j": 3,
-    "aliment_kg": 0.9,
+    "aliment_kg": 0.93,
     "repas": 3,
-    "aliment_par_repas_kg": 0.3,
+    "aliment_par_repas_kg": 0.31,
     "heures_repas": [
      "08:00",
      "12:30",
@@ -5393,7 +5437,7 @@
      "heure": "08:00",
      "type": "repas",
      "titre": "Repas de 08:00",
-     "quantite": 0.3,
+     "quantite": 0.31,
      "unite": "kg",
      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
      "cles": []
@@ -5404,7 +5448,7 @@
      "heure": "12:30",
      "type": "repas",
      "titre": "Repas de 12:30",
-     "quantite": 0.3,
+     "quantite": 0.31,
      "unite": "kg",
      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
      "cles": []
@@ -5415,7 +5459,7 @@
      "heure": "17:00",
      "type": "repas",
      "titre": "Repas de 17:00",
-     "quantite": 0.3,
+     "quantite": 0.31,
      "unite": "kg",
      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
      "cles": []
@@ -5491,13 +5535,31 @@
    "actions_alerte": [
     "Oxygène bas : renforcez l'aération tout de suite et réduisez ou sautez le prochain repas, quoi que dise le plan.",
     "Azote toxique : réduisez la ration, vérifiez l'apport de carbone ; un renouvellement d'eau partiel est possible.",
-    "Alcalinité ou pH hors plage : ajoutez du bicarbonate."
+    "pH trop haut : n'ajoutez ni bicarbonate ni chaux. Mesurez le TAN (l'ammoniac est plus toxique à pH haut), réduisez la ration et mesurez de nouveau le pH demain matin."
    ],
-   "rappels": []
+   "rappels": [],
+   "reperes": {
+    "tss": {
+     "libelle": "Matières en suspension (MES)",
+     "unite": "mg/L",
+     "bas": null,
+     "haut": 660,
+     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
+     "source": "terrain (seuil prudent)"
+    },
+    "morts": {
+     "libelle": "Morts",
+     "unite": "poissons",
+     "bas": null,
+     "haut": 10,
+     "texte": "mortalité anormale pour un jour",
+     "source": "repère de ferme : 0,5 % du stock par jour"
+    }
+   }
   },
   {
-   "j": 6,
-   "date": "2026-01-11",
+   "j": 5,
+   "date": "2026-01-10",
    "duree_d": 30,
    "hors_cycle": false,
    "plan": {
@@ -5507,8 +5569,8 @@
     "version": 1
    },
    "consignes": {
-    "j": 6,
-    "aliment_kg": 1.0,
+    "j": 5,
+    "aliment_kg": 0.99,
     "repas": 3,
     "aliment_par_repas_kg": 0.33,
     "heures_repas": [
@@ -5740,6 +5802,327 @@
     }
    ],
    "o2_horaire": [
+    7.39,
+    7.42,
+    7.46,
+    7.41,
+    7.44,
+    7.46,
+    7.48,
+    7.45,
+    7.41,
+    7.42,
+    7.42,
+    7.41,
+    7.28,
+    7.29,
+    7.31,
+    7.33,
+    7.35,
+    7.36,
+    7.37,
+    7.38,
+    7.39,
+    7.4,
+    7.41,
+    7.41
+   ],
+   "prevu": {
+    "poids_moyen": 13.083,
+    "biomasse": 26.096,
+    "survie": 99.731,
+    "temp": 28.0,
+    "o2": 7.282,
+    "ph": 8.3,
+    "tan": 0.058,
+    "no2": 0.019,
+    "no3": 24.857,
+    "po4": 5.224,
+    "alk": 120.685,
+    "tss": 317.186,
+    "nh3_libre": 0.007
+   },
+   "saisi": {
+    "temp": 21.0,
+    "ph": 6.1,
+    "tss": 640.0,
+    "morts": 11.0
+   },
+   "alertes": [
+    "Morts 11 poissons > 10 : mortalité anormale pour un jour",
+    "pH 6.10 hors de 6,5–8,5 (seuils du pilote)",
+    "Température 21.00 °C hors de 23–32 °C (plage du plan pour le tilapia)"
+   ],
+   "actions_alerte": [
+    "Mortalité anormale : mesurez tout de suite l'oxygène, le TAN, le nitrite et le pH, retirez les morts et prévenez votre conseiller ou un vétérinaire.",
+    "Eau trop froide : les poissons mangent et digèrent mal. Réduisez la ration et protégez ou chauffez le bassin.",
+    "Alcalinité ou pH bas : ajoutez du bicarbonate de sodium, en plusieurs petites doses."
+   ],
+   "rappels": [],
+   "reperes": {
+    "tss": {
+     "libelle": "Matières en suspension (MES)",
+     "unite": "mg/L",
+     "bas": null,
+     "haut": 660,
+     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
+     "source": "terrain (seuil prudent)"
+    },
+    "morts": {
+     "libelle": "Morts",
+     "unite": "poissons",
+     "bas": null,
+     "haut": 10,
+     "texte": "mortalité anormale pour un jour",
+     "source": "repère de ferme : 0,5 % du stock par jour"
+    }
+   }
+  },
+  {
+   "j": 6,
+   "date": "2026-01-11",
+   "duree_d": 30,
+   "hors_cycle": false,
+   "plan": {
+    "id": 1,
+    "statut": "pret",
+    "message": "",
+    "version": 1
+   },
+   "consignes": {
+    "j": 6,
+    "aliment_kg": 1.03,
+    "repas": 3,
+    "aliment_par_repas_kg": 0.34,
+    "heures_repas": [
+     "08:00",
+     "12:30",
+     "17:00"
+    ]
+   },
+   "prelevements": [
+    {
+     "cle": "temp",
+     "libelle": "Température",
+     "unite": "°C",
+     "quand": "le matin, avec l'oxygène",
+     "si_fait": false,
+     "rappel": false,
+     "aide": "",
+     "mini": 5.0,
+     "maxi": 45.0,
+     "pas": 0.1
+    },
+    {
+     "cle": "o2",
+     "libelle": "Oxygène dissous",
+     "unite": "mg/L",
+     "quand": "le matin, avant le premier repas (valeur la plus basse)",
+     "si_fait": false,
+     "rappel": false,
+     "aide": "Mesure du matin avant aération renforcée = la plus basse de la journée.",
+     "mini": 0.0,
+     "maxi": 25.0,
+     "pas": 0.1
+    },
+    {
+     "cle": "ph",
+     "libelle": "pH",
+     "unite": "",
+     "quand": "le matin",
+     "si_fait": false,
+     "rappel": false,
+     "aide": "",
+     "mini": 3.0,
+     "maxi": 11.0,
+     "pas": 0.01
+    },
+    {
+     "cle": "aliment",
+     "libelle": "Aliment distribué",
+     "unite": "kg",
+     "quand": "total distribué dans la journée",
+     "si_fait": false,
+     "rappel": false,
+     "aide": "",
+     "mini": 0.0,
+     "maxi": 100000.0,
+     "pas": 0.1
+    },
+    {
+     "cle": "morts",
+     "libelle": "Morts du jour",
+     "unite": "nombre",
+     "quand": "le soir",
+     "si_fait": false,
+     "rappel": false,
+     "aide": "",
+     "mini": 0.0,
+     "maxi": 1000000.0,
+     "pas": 1.0
+    },
+    {
+     "cle": "carbone",
+     "libelle": "Carbone ajouté (mélasse…)",
+     "unite": "kg",
+     "quand": "si fait aujourd'hui : quantité totale de la journée",
+     "si_fait": true,
+     "rappel": false,
+     "aide": "",
+     "mini": 0.0,
+     "maxi": 100000.0,
+     "pas": 0.1
+    },
+    {
+     "cle": "bicarbonate",
+     "libelle": "Bicarbonate ajouté",
+     "unite": "kg",
+     "quand": "si fait aujourd'hui : quantité totale de la journée",
+     "si_fait": true,
+     "rappel": false,
+     "aide": "",
+     "mini": 0.0,
+     "maxi": 100000.0,
+     "pas": 0.1
+    },
+    {
+     "cle": "purge_m3",
+     "libelle": "Purge des boues (eau retirée)",
+     "unite": "m³",
+     "quand": "si fait aujourd'hui : quantité totale de la journée",
+     "si_fait": true,
+     "rappel": false,
+     "aide": "Volume d'eau sorti avec les boues du décanteur ou du fond.",
+     "mini": 0.0,
+     "maxi": 10000.0,
+     "pas": 0.1
+    },
+    {
+     "cle": "echange_m3",
+     "libelle": "Renouvellement d'eau",
+     "unite": "m³",
+     "quand": "si fait aujourd'hui : quantité totale de la journée",
+     "si_fait": true,
+     "rappel": false,
+     "aide": "Eau neuve ajoutée pour remplacer de l'eau du bassin (hors appoint d'évaporation).",
+     "mini": 0.0,
+     "maxi": 10000.0,
+     "pas": 0.1
+    },
+    {
+     "cle": "curage_m3",
+     "libelle": "Curage du fond (boue retirée)",
+     "unite": "m³",
+     "quand": "si fait aujourd'hui : quantité totale de la journée",
+     "si_fait": true,
+     "rappel": false,
+     "aide": "Volume de boue pompée ou vidangée du fond du bassin.",
+     "mini": 0.0,
+     "maxi": 10000.0,
+     "pas": 0.1
+    },
+    {
+     "cle": "sel_kg",
+     "libelle": "Sel ajouté (NaCl)",
+     "unite": "kg",
+     "quand": "si fait aujourd'hui : quantité totale de la journée",
+     "si_fait": true,
+     "rappel": false,
+     "aide": "",
+     "mini": 0.0,
+     "maxi": 100000.0,
+     "pas": 0.1
+    },
+    {
+     "cle": "phosphore_g",
+     "libelle": "Phosphore ajouté",
+     "unite": "g P",
+     "quand": "si fait aujourd'hui : quantité totale de la journée",
+     "si_fait": true,
+     "rappel": false,
+     "aide": "En phosphore (P), pas en produit.",
+     "mini": 0.0,
+     "maxi": 1000000.0,
+     "pas": 1.0
+    },
+    {
+     "cle": "probiotique_g",
+     "libelle": "Probiotique ajouté (produit)",
+     "unite": "g",
+     "quand": "si fait aujourd'hui : quantité totale de la journée",
+     "si_fait": true,
+     "rappel": false,
+     "aide": "Pour le cahier d'élevage : le modèle ne le rejoue pas (il suppose l'effet du probiotique entretenu tout le cycle).",
+     "mini": 0.0,
+     "maxi": 100000.0,
+     "pas": 1.0
+    }
+   ],
+   "taches": [
+    {
+     "id": "mesures-matin",
+     "moment": "matin",
+     "heure": null,
+     "type": "mesures",
+     "titre": "Mesures du matin",
+     "quantite": null,
+     "unite": "",
+     "pourquoi": "Protocole de suivi : ces mesures comparent le bassin au plan et déclenchent les alertes.",
+     "cles": [
+      "temp",
+      "o2",
+      "ph"
+     ]
+    },
+    {
+     "id": "repas-08:00",
+     "moment": "matin",
+     "heure": "08:00",
+     "type": "repas",
+     "titre": "Repas de 08:00",
+     "quantite": 0.34,
+     "unite": "kg",
+     "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
+     "cles": []
+    },
+    {
+     "id": "repas-12:30",
+     "moment": "midi",
+     "heure": "12:30",
+     "type": "repas",
+     "titre": "Repas de 12:30",
+     "quantite": 0.34,
+     "unite": "kg",
+     "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
+     "cles": []
+    },
+    {
+     "id": "repas-17:00",
+     "moment": "soir",
+     "heure": "17:00",
+     "type": "repas",
+     "titre": "Repas de 17:00",
+     "quantite": 0.34,
+     "unite": "kg",
+     "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
+     "cles": []
+    },
+    {
+     "id": "releve-soir",
+     "moment": "soir",
+     "heure": null,
+     "type": "releve",
+     "titre": "Relevé du soir",
+     "quantite": null,
+     "unite": "",
+     "pourquoi": "Relevé du soir : morts du jour et aliment réellement distribué.",
+     "cles": [
+      "aliment",
+      "morts"
+     ]
+    }
+   ],
+   "o2_horaire": [
     7.42,
     7.45,
     7.49,
@@ -5783,7 +6166,25 @@
    "saisi": {},
    "alertes": [],
    "actions_alerte": [],
-   "rappels": []
+   "rappels": [],
+   "reperes": {
+    "tss": {
+     "libelle": "Matières en suspension (MES)",
+     "unite": "mg/L",
+     "bas": null,
+     "haut": 660,
+     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
+     "source": "terrain (seuil prudent)"
+    },
+    "morts": {
+     "libelle": "Morts",
+     "unite": "poissons",
+     "bas": null,
+     "haut": 10,
+     "texte": "mortalité anormale pour un jour",
+     "source": "repère de ferme : 0,5 % du stock par jour"
+    }
+   }
   },
   {
    "j": 7,
@@ -5798,9 +6199,9 @@
    },
    "consignes": {
     "j": 7,
-    "aliment_kg": 1.03,
+    "aliment_kg": 1.07,
     "repas": 3,
-    "aliment_par_repas_kg": 0.34,
+    "aliment_par_repas_kg": 0.36,
     "heures_repas": [
      "08:00",
      "12:30",
@@ -6079,7 +6480,7 @@
      "heure": "08:00",
      "type": "repas",
      "titre": "Repas de 08:00",
-     "quantite": 0.34,
+     "quantite": 0.36,
      "unite": "kg",
      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
      "cles": []
@@ -6090,7 +6491,7 @@
      "heure": "12:30",
      "type": "repas",
      "titre": "Repas de 12:30",
-     "quantite": 0.34,
+     "quantite": 0.36,
      "unite": "kg",
      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
      "cles": []
@@ -6101,7 +6502,7 @@
      "heure": "17:00",
      "type": "repas",
      "titre": "Repas de 17:00",
-     "quantite": 0.34,
+     "quantite": 0.36,
      "unite": "kg",
      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
      "cles": []
@@ -6199,7 +6600,25 @@
    "actions_alerte": [],
    "rappels": [
     "Rappel : donnez le probiotique aujourd'hui pour entretenir et réensemencer le floc (tous les 7 jours)."
-   ]
+   ],
+   "reperes": {
+    "tss": {
+     "libelle": "Matières en suspension (MES)",
+     "unite": "mg/L",
+     "bas": null,
+     "haut": 660,
+     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
+     "source": "terrain (seuil prudent)"
+    },
+    "morts": {
+     "libelle": "Morts",
+     "unite": "poissons",
+     "bas": null,
+     "haut": 10,
+     "texte": "mortalité anormale pour un jour",
+     "source": "repère de ferme : 0,5 % du stock par jour"
+    }
+   }
   },
   {
    "j": 10,
@@ -6214,9 +6633,9 @@
    },
    "consignes": {
     "j": 10,
-    "aliment_kg": 1.14,
+    "aliment_kg": 1.17,
     "repas": 3,
-    "aliment_par_repas_kg": 0.38,
+    "aliment_par_repas_kg": 0.39,
     "heures_repas": [
      "08:00",
      "12:30",
@@ -6442,7 +6861,7 @@
      "heure": "08:00",
      "type": "repas",
      "titre": "Repas de 08:00",
-     "quantite": 0.38,
+     "quantite": 0.39,
      "unite": "kg",
      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
      "cles": []
@@ -6453,7 +6872,7 @@
      "heure": "12:30",
      "type": "repas",
      "titre": "Repas de 12:30",
-     "quantite": 0.38,
+     "quantite": 0.39,
      "unite": "kg",
      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
      "cles": []
@@ -6464,7 +6883,7 @@
      "heure": "17:00",
      "type": "repas",
      "titre": "Repas de 17:00",
-     "quantite": 0.38,
+     "quantite": 0.39,
      "unite": "kg",
      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
      "cles": []
@@ -6534,7 +6953,25 @@
    "actions_alerte": [
     "Le floc s'effondre (Imhoff 30 → 12 mL/L) : donnez le probiotique et la source de carbone aujourd'hui pour réensemencer, sans attendre le rappel."
    ],
-   "rappels": []
+   "rappels": [],
+   "reperes": {
+    "tss": {
+     "libelle": "Matières en suspension (MES)",
+     "unite": "mg/L",
+     "bas": null,
+     "haut": 660,
+     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
+     "source": "terrain (seuil prudent)"
+    },
+    "morts": {
+     "libelle": "Morts",
+     "unite": "poissons",
+     "bas": null,
+     "haut": 10,
+     "texte": "mortalité anormale pour un jour",
+     "source": "repère de ferme : 0,5 % du stock par jour"
+    }
+   }
   },
   {
    "j": 14,
@@ -6549,9 +6986,9 @@
    },
    "consignes": {
     "j": 14,
-    "aliment_kg": 1.28,
+    "aliment_kg": 1.32,
     "repas": 3,
-    "aliment_par_repas_kg": 0.43,
+    "aliment_par_repas_kg": 0.44,
     "heures_repas": [
      "08:00",
      "12:30",
@@ -6868,7 +7305,7 @@
      "heure": "08:00",
      "type": "repas",
      "titre": "Repas de 08:00",
-     "quantite": 0.43,
+     "quantite": 0.44,
      "unite": "kg",
      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
      "cles": []
@@ -6879,7 +7316,7 @@
      "heure": "12:30",
      "type": "repas",
      "titre": "Repas de 12:30",
-     "quantite": 0.43,
+     "quantite": 0.44,
      "unite": "kg",
      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
      "cles": []
@@ -6890,7 +7327,7 @@
      "heure": "17:00",
      "type": "repas",
      "titre": "Repas de 17:00",
-     "quantite": 0.43,
+     "quantite": 0.44,
      "unite": "kg",
      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
      "cles": []
@@ -6982,16 +7419,34 @@
     "tss": 900.0
    },
    "alertes": [
-    "Matières en suspension (MES) 900 mg/L > 550 : approche du colmatage des branchies (seuil prudent de terrain)",
-    "Alcalinité titrée 40 mg CaCO₃/L < 80.1 : alcalinité basse : tamponner (seuil du pilote)"
+    "Alcalinité titrée 40 mg CaCO₃/L < 80.1 : alcalinité basse : tamponner (seuil du pilote)",
+    "Matières en suspension (MES) 900 mg/L > 660 : approche du colmatage des branchies (seuil prudent de terrain)"
    ],
    "actions_alerte": [
     "MES hautes : purgez le décanteur aujourd'hui.",
-    "Alcalinité ou pH hors plage : ajoutez du bicarbonate."
+    "Alcalinité ou pH bas : ajoutez du bicarbonate de sodium, en plusieurs petites doses."
    ],
    "rappels": [
     "Rappel : donnez le probiotique aujourd'hui pour entretenir et réensemencer le floc (tous les 7 jours)."
-   ]
+   ],
+   "reperes": {
+    "tss": {
+     "libelle": "Matières en suspension (MES)",
+     "unite": "mg/L",
+     "bas": null,
+     "haut": 660,
+     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
+     "source": "terrain (seuil prudent)"
+    },
+    "morts": {
+     "libelle": "Morts",
+     "unite": "poissons",
+     "bas": null,
+     "haut": 10,
+     "texte": "mortalité anormale pour un jour",
+     "source": "repère de ferme : 0,5 % du stock par jour"
+    }
+   }
   },
   {
    "j": 17,
@@ -7006,9 +7461,9 @@
    },
    "consignes": {
     "j": 17,
-    "aliment_kg": 1.42,
+    "aliment_kg": 1.47,
     "repas": 3,
-    "aliment_par_repas_kg": 0.47,
+    "aliment_par_repas_kg": 0.49,
     "heures_repas": [
      "08:00",
      "12:30",
@@ -7235,7 +7690,7 @@
      "heure": "08:00",
      "type": "repas",
      "titre": "Repas de 08:00",
-     "quantite": 0.47,
+     "quantite": 0.49,
      "unite": "kg",
      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
      "cles": []
@@ -7246,7 +7701,7 @@
      "heure": "12:30",
      "type": "repas",
      "titre": "Repas de 12:30",
-     "quantite": 0.47,
+     "quantite": 0.49,
      "unite": "kg",
      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
      "cles": []
@@ -7257,7 +7712,7 @@
      "heure": "17:00",
      "type": "repas",
      "titre": "Repas de 17:00",
-     "quantite": 0.47,
+     "quantite": 0.49,
      "unite": "kg",
      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
      "cles": []
@@ -7334,7 +7789,346 @@
    "saisi": {},
    "alertes": [],
    "actions_alerte": [],
-   "rappels": []
+   "rappels": [],
+   "reperes": {
+    "tss": {
+     "libelle": "Matières en suspension (MES)",
+     "unite": "mg/L",
+     "bas": null,
+     "haut": 660,
+     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
+     "source": "terrain (seuil prudent)"
+    },
+    "morts": {
+     "libelle": "Morts",
+     "unite": "poissons",
+     "bas": null,
+     "haut": 10,
+     "texte": "mortalité anormale pour un jour",
+     "source": "repère de ferme : 0,5 % du stock par jour"
+    }
+   }
+  },
+  {
+   "j": 20,
+   "date": "2026-01-25",
+   "duree_d": 30,
+   "hors_cycle": false,
+   "plan": {
+    "id": 1,
+    "statut": "pret",
+    "message": "",
+    "version": 1
+   },
+   "consignes": {
+    "j": 20,
+    "aliment_kg": 1.62,
+    "repas": 3,
+    "aliment_par_repas_kg": 0.54,
+    "heures_repas": [
+     "08:00",
+     "12:30",
+     "17:00"
+    ]
+   },
+   "prelevements": [
+    {
+     "cle": "temp",
+     "libelle": "Température",
+     "unite": "°C",
+     "quand": "le matin, avec l'oxygène",
+     "si_fait": false,
+     "rappel": false,
+     "aide": "",
+     "mini": 5.0,
+     "maxi": 45.0,
+     "pas": 0.1
+    },
+    {
+     "cle": "o2",
+     "libelle": "Oxygène dissous",
+     "unite": "mg/L",
+     "quand": "le matin, avant le premier repas (valeur la plus basse)",
+     "si_fait": false,
+     "rappel": false,
+     "aide": "Mesure du matin avant aération renforcée = la plus basse de la journée.",
+     "mini": 0.0,
+     "maxi": 25.0,
+     "pas": 0.1
+    },
+    {
+     "cle": "ph",
+     "libelle": "pH",
+     "unite": "",
+     "quand": "le matin",
+     "si_fait": false,
+     "rappel": false,
+     "aide": "",
+     "mini": 3.0,
+     "maxi": 11.0,
+     "pas": 0.01
+    },
+    {
+     "cle": "aliment",
+     "libelle": "Aliment distribué",
+     "unite": "kg",
+     "quand": "total distribué dans la journée",
+     "si_fait": false,
+     "rappel": false,
+     "aide": "",
+     "mini": 0.0,
+     "maxi": 100000.0,
+     "pas": 0.1
+    },
+    {
+     "cle": "morts",
+     "libelle": "Morts du jour",
+     "unite": "nombre",
+     "quand": "le soir",
+     "si_fait": false,
+     "rappel": false,
+     "aide": "",
+     "mini": 0.0,
+     "maxi": 1000000.0,
+     "pas": 1.0
+    },
+    {
+     "cle": "carbone",
+     "libelle": "Carbone ajouté (mélasse…)",
+     "unite": "kg",
+     "quand": "si fait aujourd'hui : quantité totale de la journée",
+     "si_fait": true,
+     "rappel": false,
+     "aide": "",
+     "mini": 0.0,
+     "maxi": 100000.0,
+     "pas": 0.1
+    },
+    {
+     "cle": "bicarbonate",
+     "libelle": "Bicarbonate ajouté",
+     "unite": "kg",
+     "quand": "si fait aujourd'hui : quantité totale de la journée",
+     "si_fait": true,
+     "rappel": false,
+     "aide": "",
+     "mini": 0.0,
+     "maxi": 100000.0,
+     "pas": 0.1
+    },
+    {
+     "cle": "purge_m3",
+     "libelle": "Purge des boues (eau retirée)",
+     "unite": "m³",
+     "quand": "si fait aujourd'hui : quantité totale de la journée",
+     "si_fait": true,
+     "rappel": false,
+     "aide": "Volume d'eau sorti avec les boues du décanteur ou du fond.",
+     "mini": 0.0,
+     "maxi": 10000.0,
+     "pas": 0.1
+    },
+    {
+     "cle": "echange_m3",
+     "libelle": "Renouvellement d'eau",
+     "unite": "m³",
+     "quand": "si fait aujourd'hui : quantité totale de la journée",
+     "si_fait": true,
+     "rappel": false,
+     "aide": "Eau neuve ajoutée pour remplacer de l'eau du bassin (hors appoint d'évaporation).",
+     "mini": 0.0,
+     "maxi": 10000.0,
+     "pas": 0.1
+    },
+    {
+     "cle": "curage_m3",
+     "libelle": "Curage du fond (boue retirée)",
+     "unite": "m³",
+     "quand": "si fait aujourd'hui : quantité totale de la journée",
+     "si_fait": true,
+     "rappel": false,
+     "aide": "Volume de boue pompée ou vidangée du fond du bassin.",
+     "mini": 0.0,
+     "maxi": 10000.0,
+     "pas": 0.1
+    },
+    {
+     "cle": "sel_kg",
+     "libelle": "Sel ajouté (NaCl)",
+     "unite": "kg",
+     "quand": "si fait aujourd'hui : quantité totale de la journée",
+     "si_fait": true,
+     "rappel": false,
+     "aide": "",
+     "mini": 0.0,
+     "maxi": 100000.0,
+     "pas": 0.1
+    },
+    {
+     "cle": "phosphore_g",
+     "libelle": "Phosphore ajouté",
+     "unite": "g P",
+     "quand": "si fait aujourd'hui : quantité totale de la journée",
+     "si_fait": true,
+     "rappel": false,
+     "aide": "En phosphore (P), pas en produit.",
+     "mini": 0.0,
+     "maxi": 1000000.0,
+     "pas": 1.0
+    },
+    {
+     "cle": "probiotique_g",
+     "libelle": "Probiotique ajouté (produit)",
+     "unite": "g",
+     "quand": "si fait aujourd'hui : quantité totale de la journée",
+     "si_fait": true,
+     "rappel": false,
+     "aide": "Pour le cahier d'élevage : le modèle ne le rejoue pas (il suppose l'effet du probiotique entretenu tout le cycle).",
+     "mini": 0.0,
+     "maxi": 100000.0,
+     "pas": 1.0
+    }
+   ],
+   "taches": [
+    {
+     "id": "mesures-matin",
+     "moment": "matin",
+     "heure": null,
+     "type": "mesures",
+     "titre": "Mesures du matin",
+     "quantite": null,
+     "unite": "",
+     "pourquoi": "Protocole de suivi : ces mesures comparent le bassin au plan et déclenchent les alertes.",
+     "cles": [
+      "temp",
+      "o2",
+      "ph"
+     ]
+    },
+    {
+     "id": "repas-08:00",
+     "moment": "matin",
+     "heure": "08:00",
+     "type": "repas",
+     "titre": "Repas de 08:00",
+     "quantite": 0.54,
+     "unite": "kg",
+     "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
+     "cles": []
+    },
+    {
+     "id": "repas-12:30",
+     "moment": "midi",
+     "heure": "12:30",
+     "type": "repas",
+     "titre": "Repas de 12:30",
+     "quantite": 0.54,
+     "unite": "kg",
+     "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
+     "cles": []
+    },
+    {
+     "id": "repas-17:00",
+     "moment": "soir",
+     "heure": "17:00",
+     "type": "repas",
+     "titre": "Repas de 17:00",
+     "quantite": 0.54,
+     "unite": "kg",
+     "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
+     "cles": []
+    },
+    {
+     "id": "releve-soir",
+     "moment": "soir",
+     "heure": null,
+     "type": "releve",
+     "titre": "Relevé du soir",
+     "quantite": null,
+     "unite": "",
+     "pourquoi": "Relevé du soir : morts du jour et aliment réellement distribué.",
+     "cles": [
+      "aliment",
+      "morts"
+     ]
+    }
+   ],
+   "o2_horaire": [
+    7.6,
+    7.64,
+    7.67,
+    7.56,
+    7.6,
+    7.62,
+    7.64,
+    7.6,
+    7.53,
+    7.55,
+    7.57,
+    7.57,
+    7.4,
+    7.41,
+    7.45,
+    7.48,
+    7.51,
+    7.53,
+    7.55,
+    7.56,
+    7.58,
+    7.59,
+    7.59,
+    7.6
+   ],
+   "prevu": {
+    "poids_moyen": 25.742,
+    "biomasse": 51.008,
+    "survie": 99.074,
+    "temp": 28.0,
+    "o2": 7.399,
+    "ph": 8.313,
+    "tan": 0.077,
+    "no2": 0.029,
+    "no3": 55.134,
+    "po4": 11.193,
+    "alk": 107.809,
+    "tss": 130.385,
+    "nh3_libre": 0.01
+   },
+   "saisi": {
+    "temp": 33.5,
+    "no3": 320.0,
+    "tss": 670.0,
+    "morts": 10.0
+   },
+   "alertes": [
+    "Nitrate 320 mg N/L > 300 : nitrate accumulé : stress chronique, 500 au plus pour le tilapia",
+    "Matières en suspension (MES) 670 mg/L > 660 : approche du colmatage des branchies (seuil prudent de terrain)",
+    "Température 33.50 °C hors de 23–32 °C (plage du plan pour le tilapia)"
+   ],
+   "actions_alerte": [
+    "Eau trop chaude : elle tient moins d'oxygène. Renforcez l'aération, ombragez le bassin et réduisez la ration.",
+    "MES hautes : purgez le décanteur aujourd'hui.",
+    "Nitrate haut : renouvelez une partie de l'eau avec une eau saine, à la même température, et mesurez de nouveau dans quelques jours."
+   ],
+   "rappels": [],
+   "reperes": {
+    "tss": {
+     "libelle": "Matières en suspension (MES)",
+     "unite": "mg/L",
+     "bas": null,
+     "haut": 660,
+     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
+     "source": "terrain (seuil prudent)"
+    },
+    "morts": {
+     "libelle": "Morts",
+     "unite": "poissons",
+     "bas": null,
+     "haut": 10,
+     "texte": "mortalité anormale pour un jour",
+     "source": "repère de ferme : 0,5 % du stock par jour"
+    }
+   }
   },
   {
    "j": 29,
@@ -7349,9 +8143,9 @@
    },
    "consignes": {
     "j": 29,
-    "aliment_kg": 2.06,
+    "aliment_kg": 2.12,
     "repas": 3,
-    "aliment_par_repas_kg": 0.69,
+    "aliment_par_repas_kg": 0.71,
     "heures_repas": [
      "08:00",
      "12:30",
@@ -7539,7 +8333,7 @@
      "heure": "08:00",
      "type": "repas",
      "titre": "Repas de 08:00",
-     "quantite": 0.69,
+     "quantite": 0.71,
      "unite": "kg",
      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
      "cles": []
@@ -7550,7 +8344,7 @@
      "heure": "12:30",
      "type": "repas",
      "titre": "Repas de 12:30",
-     "quantite": 0.69,
+     "quantite": 0.71,
      "unite": "kg",
      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
      "cles": []
@@ -7561,7 +8355,7 @@
      "heure": "17:00",
      "type": "repas",
      "titre": "Repas de 17:00",
-     "quantite": 0.69,
+     "quantite": 0.71,
      "unite": "kg",
      "pourquoi": "Ration du plan : le pilote l'ajuste au poids des poissons, à la température et à l'oxygène prévus.",
      "cles": []
@@ -7638,7 +8432,25 @@
    "saisi": {},
    "alertes": [],
    "actions_alerte": [],
-   "rappels": []
+   "rappels": [],
+   "reperes": {
+    "tss": {
+     "libelle": "Matières en suspension (MES)",
+     "unite": "mg/L",
+     "bas": null,
+     "haut": 660,
+     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
+     "source": "terrain (seuil prudent)"
+    },
+    "morts": {
+     "libelle": "Morts",
+     "unite": "poissons",
+     "bas": null,
+     "haut": 10,
+     "texte": "mortalité anormale pour un jour",
+     "source": "repère de ferme : 0,5 % du stock par jour"
+    }
+   }
   },
   {
    "j": 30,
@@ -7673,7 +8485,25 @@
    "saisi": {},
    "alertes": [],
    "actions_alerte": [],
-   "rappels": []
+   "rappels": [],
+   "reperes": {
+    "tss": {
+     "libelle": "Matières en suspension (MES)",
+     "unite": "mg/L",
+     "bas": null,
+     "haut": 660,
+     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
+     "source": "terrain (seuil prudent)"
+    },
+    "morts": {
+     "libelle": "Morts",
+     "unite": "poissons",
+     "bas": null,
+     "haut": 10,
+     "texte": "mortalité anormale pour un jour",
+     "source": "repère de ferme : 0,5 % du stock par jour"
+    }
+   }
   },
   {
    "j": 35,
@@ -7694,7 +8524,25 @@
    "saisi": {},
    "alertes": [],
    "actions_alerte": [],
-   "rappels": []
+   "rappels": [],
+   "reperes": {
+    "tss": {
+     "libelle": "Matières en suspension (MES)",
+     "unite": "mg/L",
+     "bas": null,
+     "haut": 660,
+     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
+     "source": "terrain (seuil prudent)"
+    },
+    "morts": {
+     "libelle": "Morts",
+     "unite": "poissons",
+     "bas": null,
+     "haut": 10,
+     "texte": "mortalité anormale pour un jour",
+     "source": "repère de ferme : 0,5 % du stock par jour"
+    }
+   }
   }
  ]
 }

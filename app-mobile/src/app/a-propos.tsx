@@ -68,7 +68,7 @@ export default function APropos() {
         pas encore validé sur votre ferme : vos mesures servent à le vérifier et à le recaler. En cas de doute, une mesure
         réelle et l’avis de votre conseiller passent avant le plan.
       </Info>
-      <T>Les seuils d’alerte (oxygène, ammoniac, nitrite, pH, température) viennent des références publiées sur le tilapia en biofloc.</T>
+      <T>Des alertes suivent vos mesures : oxygène, ammoniac, nitrite, nitrate, pH, alcalinité, température, MES et morts du jour. Les seuils sont prudents ; celui des morts (0,5 % du stock en un jour) est un repère de ferme.</T>
       <Button testID="apropos-references" genre="secondaire" titre="Sources scientifiques" onPress={() => router.push('/references')} />
 
       <Section>Vos données</Section>

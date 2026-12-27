@@ -7,7 +7,7 @@
 import type { Journee, Plan, Prelevement } from '@/api';
 
 import type { BaseSql } from './journal';
-import { chuteDuFloc, depassements, type Repere } from './seuils';
+import { chuteDuFloc, depassements, type Depassement, type Repere } from './seuils';
 
 /** Plan gardé : seul un plan prêt, avec son contenu, sert à construire une journée. */
 export type PlanGarde = { bassin: string; version: number; plan: Plan; garde_le: number };
@@ -37,11 +37,23 @@ function dateDuJour(miseEnEau: string, j: number): string {
   return new Date(Date.UTC(a, m - 1, d + j)).toISOString().slice(0, 10);
 }
 
-const ACTIONS: [(cle: string) => boolean, string][] = [
-  [(c) => c === 'o2', "Oxygène bas : renforcez l'aération tout de suite et réduisez ou sautez le prochain repas, quoi que dise le plan."],
-  [(c) => c === 'no2' || c === 'nh3_libre', "Azote toxique : réduisez la ration, vérifiez l'apport de carbone ; un renouvellement d'eau partiel est possible."],
-  [(c) => c === 'tss', "MES hautes : purgez le décanteur aujourd'hui."],
-  [(c) => c === 'alk' || c === 'ph', 'Alcalinité ou pH hors plage : ajoutez du bicarbonate.'],
+/** `ferme.ACTION_PH_BAS`, `ferme.ACTION_PH_HAUT` : le bicarbonate est le remède du pH bas seulement. */
+const PH_BAS = 'Alcalinité ou pH bas : ajoutez du bicarbonate de sodium, en plusieurs petites doses.';
+const PH_HAUT = "pH trop haut : n'ajoutez ni bicarbonate ni chaux. Mesurez le TAN (l'ammoniac est plus toxique à pH haut), réduisez la ration et mesurez de nouveau le pH demain matin.";
+
+const temp = (sens: 'bas' | 'haut') => (d: Depassement) => d.cle === 'temp' && d.sens === sens;
+
+/** Conduites à tenir, dans l'ordre et avec les mots du serveur (`ferme.journee`). */
+const ACTIONS: [(d: Depassement) => boolean, string][] = [
+  [({ cle: c }) => c === 'o2', "Oxygène bas : renforcez l'aération tout de suite et réduisez ou sautez le prochain repas, quoi que dise le plan."],
+  [({ cle: c }) => c === 'morts', "Mortalité anormale : mesurez tout de suite l'oxygène, le TAN, le nitrite et le pH, retirez les morts et prévenez votre conseiller ou un vétérinaire."],
+  [({ cle: c }) => c === 'no2' || c === 'nh3_libre', "Azote toxique : réduisez la ration, vérifiez l'apport de carbone ; un renouvellement d'eau partiel est possible."],
+  [temp('bas'), 'Eau trop froide : les poissons mangent et digèrent mal. Réduisez la ration et protégez ou chauffez le bassin.'],
+  [temp('haut'), "Eau trop chaude : elle tient moins d'oxygène. Renforcez l'aération, ombragez le bassin et réduisez la ration."],
+  [({ cle: c }) => c === 'tss', "MES hautes : purgez le décanteur aujourd'hui."],
+  [({ cle: c, sens }) => c === 'alk' || (c === 'ph' && sens === 'bas'), PH_BAS],
+  [({ cle: c, sens }) => c === 'ph' && sens === 'haut', PH_HAUT],
+  [({ cle: c }) => c === 'no3', "Nitrate haut : renouvelez une partie de l'eau avec une eau saine, à la même température, et mesurez de nouveau dans quelques jours."],
 ];
 
 /** Repères dépassés et conduite à tenir (`ferme.journee` : chute du floc d'abord, puis par grandeur). */
@@ -57,7 +69,7 @@ export function alertesDuJour(
     alertes.push(`Seulement ${saisi.n_peses.toFixed(0)} poissons pesés : moyenne peu fiable (≥ 30 conseillé)`);
   const chute = chuteDuFloc(floc, j);
   const actions = chute ? [chute] : [];
-  for (const [touche, texte] of ACTIONS) if (dep.some((d) => touche(d.cle))) actions.push(texte);
+  for (const [touche, texte] of ACTIONS) if (dep.some(touche)) actions.push(texte);
   return { alertes, actions, chute };
 }
 
@@ -83,7 +95,9 @@ export function journeeLocale(
         return cle === 'probiotique_g' && rappel ? { ...m, quand: p.quand_rappel, rappel: true } : m;
       })
     : [];
-  const { alertes, actions, chute } = alertesDuJour(saisi, reperes, floc, j);
+  // Seuils propres au bassin (morts selon le stock, MES selon la cible) : ils remplacent les généraux.
+  const duBassin = c?.reperes ?? {};
+  const { alertes, actions, chute } = alertesDuJour(saisi, { ...reperes, ...(duBassin as Record<string, Repere>) }, floc, j);
   return {
     j,
     date: dateDuJour(miseEnEau, j),
@@ -99,6 +113,7 @@ export function journeeLocale(
     alertes,
     actions_alerte: actions,
     rappels: !chute && dansCycle && rappel && p ? [p.rappel] : [],
+    reperes: duBassin,
     messages: [],
   };
 }

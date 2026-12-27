@@ -717,6 +717,13 @@ export interface components {
                     number
                 ][];
             };
+            /**
+             * Reperes
+             * @default {}
+             */
+            reperes: {
+                [key: string]: components["schemas"]["Repere"];
+            };
             resume?: components["schemas"]["ResumePlan"] | null;
             /** Unites */
             unites: {
@@ -774,6 +781,13 @@ export interface components {
              */
             o2_horaire: (number | null)[][];
             protocole?: components["schemas"]["Protocole"] | null;
+            /**
+             * Reperes
+             * @default {}
+             */
+            reperes: {
+                [key: string]: components["schemas"]["Repere"];
+            };
             resume: components["schemas"]["ResumePlan"];
             /** Series */
             series: {
@@ -833,6 +847,8 @@ export interface components {
         };
         /** EntreeJournal */
         EntreeJournal: {
+            /** Age S */
+            age_s?: number | null;
             /**
              * Bassin
              * @default
@@ -978,6 +994,13 @@ export interface components {
             };
             /** Rappels */
             rappels: string[];
+            /**
+             * Reperes
+             * @default {}
+             */
+            reperes: {
+                [key: string]: components["schemas"]["Repere"];
+            };
             /** Saisi */
             saisi: {
                 [key: string]: number | null;
@@ -1032,6 +1055,13 @@ export interface components {
             };
             /** Rappels */
             rappels: string[];
+            /**
+             * Reperes
+             * @default {}
+             */
+            reperes: {
+                [key: string]: components["schemas"]["Repere"];
+            };
             /** Saisi */
             saisi: {
                 [key: string]: number | null;
@@ -1494,6 +1524,8 @@ export interface components {
         };
         /** Saisie */
         Saisie: {
+            /** Age S */
+            age_s?: number | null;
             /**
              * Remarque
              * @default

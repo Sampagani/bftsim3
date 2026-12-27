@@ -6,7 +6,7 @@ import { GraphiqueCourbe } from './courbe';
 import { LETTRES, type Places } from './resultats';
 
 const GROUPES: [string, string[]][] = [
-  ['Croissance', ['w_final', 'biomasse', 'fcr', 'survie', 'aliment']],
+  ['Croissance', ['w_final', 'biomasse', 'fcr_dist', 'fcr', 'survie', 'aliment']],
   ['Économie', ['marge', 'cout_kg', 'kwh_kg']],
   ['Qualité de l’eau', ['o2_min', 'nh3_max', 'no2_max', 'no3_final', 'tss_moy', 'alk_min']],
   ['Apports et rejets', ['carbone', 'bicarbonate', 'eau', 'purges']],

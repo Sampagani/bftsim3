@@ -14,6 +14,7 @@ import { toutAnnuler } from './notifications';
 import { etapesStockage } from './lib/cles';
 import {
   aEnvoyer, annulation, compter, corpsServeur, marqueTache, CorpsBilan, CorpsMesures, CorpsTache, Depot, Entree, envoyerJournal as envoyerDepot, Issue, IssueLot, nouveauBilan, nouvelleSaisie, refusees, suiteMessage,
+  ageSecondes, corpsMesures,
 } from './lib/journal';
 import { migrerStockage } from './lib/versionStockage';
 import { ecouterReseau } from './reseau';
@@ -211,7 +212,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (e.type === 'mesures') {
           await appel(c, `/bassins/${encodeURIComponent(e.bassin)}/jour/${e.jour}`, {
             method: 'PUT',
-            body: e.corps,
+            body: JSON.stringify({ ...corpsMesures(e), age_s: ageSecondes(e, Date.now()) }),
             headers: { 'Idempotency-Key': e.uuid }, // R05 : le serveur pourra écarter un doublon
           });
           return { ok: true };
@@ -228,7 +229,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       try {
         const r = await appel<ReponseJournal>(c, '/journal', {
           method: 'POST',
-          body: JSON.stringify({ entrees: lot.map((e) => ({ uuid: e.uuid, type: e.type, bassin: e.bassin, jour: e.jour, corps: corpsServeur(e) })) }),
+          body: JSON.stringify({ entrees: lot.map((e) => ({ uuid: e.uuid, type: e.type, bassin: e.bassin, jour: e.jour, corps: corpsServeur(e), age_s: ageSecondes(e, Date.now()) })) }),
         });
         return { refus: Object.fromEntries(r.refusees.map((x) => [x.uuid, x.motif])) };
       } catch (err) {

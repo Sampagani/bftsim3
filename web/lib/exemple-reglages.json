@@ -950,6 +950,18 @@
      "si": []
     },
     {
+     "cle": "ration_app",
+     "libelle": "Arrêter de nourrir quand ils ne mangent plus",
+     "unite": "",
+     "genre": "oui_non",
+     "aide": "Coché : la ration ne dépasse pas ce que les poissons peuvent manger (eau froide, trop chaude, ou bassin très chargé) : moins d'aliment perdu, eau plus propre, mais croissance plus lente, car l'aliment perdu nourrit aussi le floc. Décoché : la table est donnée en entier.",
+     "mini": 0.0,
+     "maxi": 0.0,
+     "pas": 0.0,
+     "choix": [],
+     "si": []
+    },
+    {
      "cle": "ed_inc",
      "libelle": "Énergie du gain",
      "unite": "kJ/g",
@@ -1173,6 +1185,7 @@
   "cp_scale": 1,
   "floc_cap": 40,
   "ration_ft": true,
+  "ration_app": false,
   "ed_inc": 6.5,
   "ne_on": true,
   "outages": [],

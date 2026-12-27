@@ -466,9 +466,120 @@ def test_petites_doses_de_bicarbonate_reportees():
     import pandas as pd
     t = np.arange(0, 4.01, 0.25)
     colonnes = {col for _, col, _, _ in ferme.SERIES}
-    data = {"t": t, "feed_kg": t, "fcr": t, "eco": {}, "meta": {},
+    data = {"t": t, "ration_kg": t, "fcr_dist": t, "eco": {}, "meta": {},
             "frame": pd.DataFrame({c: np.ones(len(t)) for c in colonnes}),
             "actions": [{"t_d": j + 0.5, "kind": "bicarbonate", "amount_kg": kg}
                         for j, kg in enumerate((0.1, 0.2, 0.3, 2.0))]}
     plan = ferme.construire_plan(data, 4, (8.0,), "Mélasse", 100.0)      # seuil : 0,5 kg
     assert [c.get("bicarbonate_kg") for c in plan["consignes"]] == [None, None, 0.6, 2.0]
+
+
+def test_plan_donne_l_aliment_distribue(db):
+    """Point 97 : les kilos du plan sont ceux que le modèle distribue (et fait payer) ; les
+    redonner jour par jour au modèle rend le poids annoncé."""
+    from bftsim3 import dashboard_advanced as d
+    f = ferme.valider_fiche({**_fiche(duree=40), "temperature_c": 24, "n_poissons": 5000,
+                             "poids_initial_g": 60})
+    params = ferme.params_depuis_fiche(f, "Rapide")
+    data, _ = d._simulate(params, params["yaml"])
+    plan = ferme.construire_plan(data, 40, (8.0, 12.5, 17.0), "Mélasse", 50.0)
+    s, r = data["stats"], plan["resume"]
+    assert s["feed_nominal_kg"] > 1.02 * s["feed_kg"]                  # il y a bien une perte
+    assert r["aliment_total_kg"] == pytest.approx(s["feed_nominal_kg"], abs=0.1)
+    assert r["aliment_total_kg"] == pytest.approx(data["eco"]["inputs"]["feed_kg"], abs=0.1)
+    assert r["fcr"] == pytest.approx(s["fcr_nominal"], abs=0.002)
+    params["engine_opts"]["ration_imposee_kg_j"] = [c["aliment_kg"] for c in plan["consignes"]]
+    rejoue, _ = d._simulate(params, params["yaml"])
+    assert rejoue["stats"]["w_mean_g"] == pytest.approx(s["w_mean_g"], rel=0.02)
+
+
+def test_plan_ne_demande_pas_plus_que_l_appetit(db):
+    """Point 3 : eau froide ou bassin chargé, la ration s'arrête à ce que les poissons mangent ;
+    l'aliment perdu revient à la perte normale et l'eau est plus propre (la croissance baisse :
+    dans le modèle, l'aliment perdu nourrit aussi le floc)."""
+    from bftsim3 import dashboard_advanced as d
+    f = ferme.valider_fiche({**_fiche(duree=40), "temperature_c": 23, "n_poissons": 5000,
+                             "poids_initial_g": 60})
+    params = ferme.params_depuis_fiche(f, "Rapide")
+    assert params["sections"]["fish"]["ration_appetit_on"] is True
+    avec, _ = d._simulate(params, params["yaml"])
+    params["sections"]["fish"]["ration_appetit_on"] = False
+    sans, _ = d._simulate(params, params["yaml"])
+    a, s = avec["stats"], sans["stats"]
+    assert 0.8 * s["w_mean_g"] < a["w_mean_g"] < s["w_mean_g"]
+    assert avec["frame"]["o2"].min() > sans["frame"]["o2"].min()
+    assert 1.0 - a["feed_kg"] / a["feed_nominal_kg"] < 0.12
+    assert a["feed_nominal_kg"] < 0.9 * s["feed_nominal_kg"]
+
+
+@pytest.mark.parametrize(("mesures", "attendu", "interdit"), [
+    ({"ph": 8.9}, "pH trop haut : n'ajoutez ni bicarbonate", "pH bas"),            # point 95
+    ({"ph": 6.1}, "pH bas : ajoutez du bicarbonate", "pH trop haut"),
+    ({"alk": 40.0}, "pH bas : ajoutez du bicarbonate", "pH trop haut"),
+    ({"morts": 400.0}, "Mortalité anormale", None),                                # point 92
+    ({"temp": 15.0}, "Eau trop froide", "Eau trop chaude"),
+    ({"temp": 38.0}, "Eau trop chaude", "Eau trop froide"),
+    ({"no3": 800.0}, "Nitrate haut", None),                                        # point 30
+    ({"tss": 700.0}, "MES hautes", None),
+    ({"morts": 10.0, "temp": 28.0, "no3": 250.0, "ph": 7.4, "tss": 600.0}, None, None),  # normal
+])
+def test_alertes_et_conseils_du_jour(db, mesures, attendu, interdit):
+    fid = ferme.creer_ferme("Ferme A")
+    b = ferme.creer_bassin(fid, _fiche())                             # 2 000 poissons, MES visées 550
+    terrain.enregistrer(b, date.today(), mesures, par="t")
+    d = ferme.journee(ferme.bassin_de_ferme(b, fid), 3)
+    if attendu is None:
+        assert d["alertes"] == [] and d["actions_alerte"] == []
+    else:
+        assert d["alertes"] and any(attendu in a for a in d["actions_alerte"])
+        assert interdit is None or not any(interdit in a for a in d["actions_alerte"])
+
+
+def test_seuils_propres_au_bassin():
+    """Point 93 : l'alerte MES reste au-dessus de la cible de purge choisie dans la fiche."""
+    r = ferme.reperes_bassin({"n_poissons": 2000, "mes_cible": 650})
+    assert r["tss"]["haut"] == 780 and r["morts"]["haut"] == 10
+    r = ferme.reperes_bassin({"n_poissons": 100, "mes_cible": 300})
+    assert r["tss"]["haut"] == 550 and r["morts"]["haut"] == 5
+
+
+def _donnees(jours_calcules, duree=4, **meta):
+    import numpy as np
+    import pandas as pd
+    t = np.arange(0, jours_calcules + 0.01, 0.25)
+    return {"t": t, "ration_kg": t, "fcr_dist": t, "eco": {}, "meta": meta,
+            "frame": pd.DataFrame({c: np.ones(len(t)) for c in {x[1] for x in ferme.SERIES}}),
+            "actions": [{"t_d": 1.0, "kind": "sludge_drain", "amount_m3": 0.4, "amount_kg_ms": 8.0}]}
+
+
+def test_plan_incomplet_refuse(db, monkeypatch):
+    """Point 64 : un calcul arrêté avant la fin ne devient jamais un plan prêt."""
+    with pytest.raises(ValueError, match="arrêté au jour 2 sur 4"):
+        ferme.construire_plan(_donnees(2), 4, (8.0,), "Mélasse")
+    with pytest.raises(ValueError, match="plan refusé"):
+        ferme.construire_plan(_donnees(4, nan=3), 4, (8.0,), "Mélasse")
+    from bftsim3 import dashboard_advanced as d
+    b = ferme.creer_bassin(ferme.creer_ferme("Ferme A"), _fiche())
+    ferme.demander_plan(b, par="t", precision="Rapide")
+    monkeypatch.setattr(d, "_simulate", lambda *a, **k: (_donnees(12), {}))
+    with pytest.raises(SystemExit):                          # le processus de calcul finit en échec
+        _calculer(b)
+    ref = ferme.plan_reference(b)
+    assert ref["statut"] == "echec" and "arrêté au jour 12 sur 30" in ref["message"]
+
+
+def test_curage_demande_en_m3_comme_il_est_note(db):
+    """Point 94 : même unité pour la consigne et la mesure ; un ancien plan est converti."""
+    import json
+    plan = ferme.construire_plan(_donnees(4), 4, (8.0,), "Mélasse")
+    c = plan["consignes"][1]
+    assert c["curage_m3"] == 0.4 and c["curage_boues_kg"] == 8.0
+    t = next(x for x in ferme.taches(1, c) if x["id"] == "apport-curage_m3")
+    assert t["quantite"] == 0.4 and t["unite"] == terrain.PAR_CLE["curage_m3"].unite == "m³"
+    b = ferme.creer_bassin(ferme.creer_ferme("Ferme A"), _fiche(duree=30))
+    pid = ferme.demander_plan(b, par="t")
+    del c["curage_m3"]                                       # plan calculé par une version d'avant
+    with ferme._Db(None) as con:
+        con.execute("UPDATE plans SET statut = 'pret', contenu = ? WHERE id = ?",
+                    (json.dumps(plan), pid))
+    assert ferme.contenu_plan(pid)["consignes"][1]["curage_m3"] == 0.4

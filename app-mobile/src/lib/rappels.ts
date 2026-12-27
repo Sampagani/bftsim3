@@ -196,15 +196,43 @@ export function rappelsDuJour(mj: Pick<MaJournee, 'taches' | 'urgences' | 'o2Nui
     });
   }
 
-  // Urgences du serveur (oxygène bas…) : tout de suite, canal « Urgences » (K09), une fois par jour et par bassin.
+  // Urgences du serveur (oxygène bas…) : tout de suite, canal « Urgences » (K09). Une même urgence sonne une
+  // fois par jour et par bassin ; une urgence différente (l'oxygène après les morts) sonne aussi.
   for (const u of mj.urgences) {
     out.push({
-      id: `${PREFIXE}urgence-${cleJour(maintenant.getTime())}-${u.bassin}`,
+      id: `${PREFIXE}urgence-${cleJour(maintenant.getTime())}-${u.bassin}-${code(u.texte)}`,
       type: 'urgence', quand: maintenant.getTime(), titre: `Urgence · ${u.nom}`, corps: u.texte,
       url: `/bassin/${encodeURIComponent(u.bassin)}`, canal: 'urgences',
     });
   }
   return out.sort((a, b) => a.quand - b.quand || a.id.localeCompare(b.id));
+}
+
+/** Jours suivants dont les rappels sont planifiés d'avance : ils sonnent même si l'app n'est pas ouverte. */
+export const JOURS_D_AVANCE = 3;
+/** iOS ne garde que 64 notifications planifiées par application : on laisse un peu de marge. */
+export const RAPPELS_MAX = 60;
+
+/** Rappels d'aujourd'hui, puis ceux des jours suivants (`prochains[0]` = demain), les plus proches d'abord. */
+export function rappelsAVenir(
+  aujourdhui: Parameters<typeof rappelsDuJour>[0],
+  prochains: readonly Pick<MaJournee, 'taches' | 'o2Nuit'>[],
+  reglages: Reglages,
+  maintenant: Date,
+): Rappel[] {
+  const out = rappelsDuJour(aujourdhui, reglages, maintenant);
+  prochains.slice(0, JOURS_D_AVANCE).forEach((mj, i) => {
+    const jour = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate() + i + 1);
+    out.push(...rappelsDuJour({ ...mj, urgences: [] }, reglages, jour));
+  });
+  return out.slice(0, RAPPELS_MAX);
+}
+
+/** Petite empreinte d'un texte, pour distinguer deux urgences du même bassin le même jour. */
+function code(t: string): string {
+  let h = 0;
+  for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0;
+  return h.toString(36);
 }
 
 /** Empreinte d'un rappel (heure et texte), gardée dans la notification pour savoir s'il a changé. */

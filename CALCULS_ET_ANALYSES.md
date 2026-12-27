@@ -225,7 +225,7 @@ manque (Monod), et un arrêt total de la nitrification à 42 °C.
 | Analyse | Où | Question à laquelle elle répond |
 |---|---|---|
 | **Simulation** (9 onglets : Synthèse, Production, Oxygène, Eau & azote, Floc & solides, Actions, Audit, Terrain, Export) | page Simulation | Que se passe-t-il dans ce bassin avec cette conduite ? |
-| **Comparer des scénarios** | Comparer | Quel réglage donne la meilleure marge, le meilleur FCR, la plus forte biomasse ? Le tableau met en couleur le meilleur sur 18 indicateurs, superpose les courbes et liste les réglages qui diffèrent. |
+| **Comparer des scénarios** | Comparer | Quel réglage donne la meilleure marge, le meilleur FCR, la plus forte biomasse ? Le tableau met en couleur le meilleur sur 20 indicateurs, superpose les courbes et liste les réglages qui diffèrent. |
 | **Sensibilité (tornade)** | Sensibilité | Quel paramètre pèse le plus sur un résultat ? Chaque paramètre est mis au bas puis au haut de sa plage, un à la fois. |
 | **Optimisation** | Optimisation | Quels ration, O₂ visé et MES cible maximisent la marge, sans dépasser les limites sanitaires (O₂ ≥ 3,5, NH₃ ≤ 0,08, NO₂ ≤ 2, H₂S, densité ≤ 35 kg/m³) ? Elle peut partir de plusieurs points de départ. |
 | **Calage par blocs** | Calage | Quelles valeurs de paramètres font coller le modèle à vos mesures ? Trois blocs : croissance, nitrification, solides. Le résultat donne l'écart (RMSE) par grandeur et les courbes « modèle contre mesures ». |

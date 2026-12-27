@@ -293,6 +293,11 @@ SECTIONS: tuple[Section, ...] = (
         Champ("ration_ft", "Ration selon la température", "", "oui_non",
               "Coché : les poissons mangent moins quand l'eau est froide ou trop chaude. Décoché : "
               "la table est suivie quelle que soit la température."),
+        Champ("ration_app", "Arrêter de nourrir quand ils ne mangent plus", "", "oui_non",
+              "Coché : la ration ne dépasse pas ce que les poissons peuvent manger (eau froide, trop "
+              "chaude, ou bassin très chargé) : moins d'aliment perdu, eau plus propre, mais croissance "
+              "plus lente, car l'aliment perdu nourrit aussi le floc. Décoché : la table est donnée "
+              "en entier."),
         Champ("ed_inc", "Énergie du gain", "kJ/g", "choix",
               "Énergie stockée par gramme de poisson gagné (ed_inc_const). Plage de la littérature "
               ": 6,0 (Xie et al. 1997) à 6,8 (Lupatsch et al. 2010) ; défaut 6,5. Le contrôle "

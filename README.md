@@ -130,7 +130,7 @@ Page **Comparer des scénarios** (chercheur et administrateur) : jusqu'à 4 scé
 
 - La comparaison lit les résultats enregistrés et ne recalcule rien. S'il en manque un, la page le dit ; il n'est calculé que sur demande.
 - Durée et précision du solveur communes, au choix, pour comparer à conditions égales.
-- Tableau de 18 indicateurs (poids, FCR, survie, marge, coût/kg, kWh/kg, O₂ min, NH₃ libre max, NO₂ max, NO₃ final, alcalinité min, intrants, eau), écart en % au premier scénario et scénario le meilleur par indicateur ; export CSV.
+- Tableau de 20 indicateurs (poids, FCR distribué et ingéré, survie, marge, coût/kg, kWh/kg, O₂ min, NH₃ libre max, NO₂ max, NO₃ final, alcalinité min, intrants, eau), écart en % au premier scénario et scénario le meilleur par indicateur ; export CSV.
 - Courbes superposées, en moyenne par jour (désactivable pour voir les minima de nuit).
 - Liste des réglages qui diffèrent, pour vérifier que la comparaison ne mélange pas plusieurs effets.
 
@@ -147,7 +147,7 @@ python -m bftsim3.jobs travailleur
 N'utiliser qu'un seul des deux : au démarrage, un travailleur marque en échec les calculs restés « en cours » (serveur arrêté pendant un calcul).
 
 - **Sensibilité** : chaque paramètre au bas puis au haut de sa plage, les autres au scénario (1 + 2 × n simulations). Par défaut les 13 paramètres de l'étude de sensibilité, avec ses plages ; on peut ajouter n'importe lequel des ~300 paramètres numériques du catalogue et modifier les bornes. Résultat : graphique « tornade » pour l'indicateur choisi, tableau, CSV. Les paramètres liés sont changés ensemble (ration du pilote et du poisson, O₂ visé du pilote et de l'aération, MES cible du pilote et de la purge).
-- **Optimisation** : `optimize_management` (ration, O₂ visé, MES cible ; marge maximale sous limites O₂, NH₃ libre, nitrite, densité), depuis 1 à 4 points de départ. Résultat : réglages trouvés, scénario contre optimum (18 indicateurs), marge à chaque évaluation, avertissement si la recherche n'a pas convergé ; l'optimum peut être enregistré comme scénario. L'optimiseur tient compte désormais des options du scénario (précision, amplitude thermique, alevins, frais fixes).
+- **Optimisation** : `optimize_management` (ration, O₂ visé, MES cible ; marge maximale sous limites O₂, NH₃ libre, nitrite, densité), depuis 1 à 4 points de départ. Résultat : réglages trouvés, scénario contre optimum (20 indicateurs), marge à chaque évaluation, avertissement si la recherche n'a pas convergé ; l'optimum peut être enregistré comme scénario. L'optimiseur tient compte désormais des options du scénario (précision, amplitude thermique, alevins, frais fixes).
 - **Calculs** : progression en direct, durée, erreurs détaillées, annulation, lien vers le résultat.
 
 **Attention, `fish.f_floc_diet_max = 0` signifie « pas de plafond » (floc illimité), pas « pas de floc ».** Le curseur affiche maintenant « sans plafond » à 0, et les plages d'étude commencent à 5 %.

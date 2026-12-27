@@ -37,7 +37,7 @@ export const estActive = (s: { statut: StatutCalcul }) => s.statut === 'en_atten
 export const terminees = <T extends { statut: StatutCalcul }>(l: readonly T[]) => l.filter((s) => s.statut === 'termine');
 
 /** Indicateurs montrés en premier sur un résultat (les autres sont dans « Tous les indicateurs »). */
-export const INDICATEURS_CLES = ['w_final', 'biomasse', 'survie', 'fcr', 'o2_min', 'nh3_max', 'marge', 'cout_kg'] as const;
+export const INDICATEURS_CLES = ['w_final', 'biomasse', 'survie', 'fcr_dist', 'fcr', 'o2_min', 'nh3_max', 'marge', 'cout_kg'] as const;
 
 export function valeur(v: number | null | undefined, chiffres: number, unite: string): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return '—';

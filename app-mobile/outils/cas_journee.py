@@ -19,7 +19,7 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RACINE))
 SORTIE = RACINE / "tests" / "cas_journee.json"
-JOURS = (0, 3, 6, 7, 10, 14, 17, 29, 30, 35)
+JOURS = (0, 3, 5, 6, 7, 10, 14, 17, 20, 29, 30, 35)
 
 
 def main() -> None:
@@ -44,6 +44,8 @@ def main() -> None:
             7: {"temp": 28.0, "o2": 5.5, "ph": 7.3, "imhoff": 30.0, "tss": 410.0},
             10: {"imhoff": 12.0, "tss": 380.0, "o2": 5.0},
             14: {"tss": 900.0, "alk": 40.0},
+            5: {"morts": 11.0, "temp": 21.0, "ph": 6.1, "tss": 640.0},   # tss : sous 1,2 × la cible
+            20: {"morts": 10.0, "temp": 33.5, "no3": 320.0, "tss": 670.0},
         }
         for j, v in mesures.items():
             terrain.enregistrer(b, debut + timedelta(days=j), v, par="cas")

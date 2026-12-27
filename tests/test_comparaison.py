@@ -47,7 +47,7 @@ def test_meilleur_et_egalites():
     best = cmp.meilleur([("A", a), ("B", b)])
     assert best == {"w_final": "B", "fcr": "B"}                  # égalités : pas de gagnant
     assert math.isnan(cmp.tableau_indicateurs([("A", dict(a, marge=0.0)),
-                                               ("B", b)]).iloc[5]["écart B (%)"])
+                                               ("B", b)]).iloc[6]["écart B (%)"])
 
 
 def test_page_comparer(db):

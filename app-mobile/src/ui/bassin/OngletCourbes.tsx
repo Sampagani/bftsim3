@@ -37,7 +37,7 @@ export function OngletCourbes({ bassin, jour }: { bassin: string; jour: number }
   const fin = Math.max(jour, ...reelTout.map(([j]) => j));
   const vue = fenetre(r.prevu ? r.prevu[choix] ?? null : null, reelTout, periode, fin);
   const prevu = vue.prevu, reel = vue.reel;
-  const rep = reperes[choix];
+  const rep = r.reperes?.[choix] ?? reperes[choix];
   const u = UNITES[choix];
   let ecart: string | null = null;
   if (prevu && reel.length) {

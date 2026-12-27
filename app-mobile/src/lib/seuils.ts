@@ -13,7 +13,8 @@ export function nh3Libre(tan: number, ph: number, tempC: number): number {
 
 export type Repere = { libelle: string; unite: string; bas?: number | null; haut?: number | null; texte: string };
 
-export type Depassement = { cle: string; valeur: number; texte: string };
+/** `sens` : la valeur est sous le repère (« bas ») ou au-dessus (« haut »). */
+export type Depassement = { cle: string; valeur: number; sens: 'bas' | 'haut'; texte: string };
 
 /** Valeurs hors repères (même règle que `terrain.alertes`) ; NH₃ libre calculé si TAN, pH et T sont là. */
 export function depassements(valeurs: Readonly<Record<string, number>>, reperes: Readonly<Record<string, Repere>>): Depassement[] {
@@ -28,7 +29,7 @@ export function depassements(valeurs: Readonly<Record<string, number>>, reperes:
     if (!sous && !dessus) continue;
     const u = r.unite ? `\u202f${r.unite}` : '';
     const borne = bas !== null && haut !== null ? `hors de ${fr(bas)}–${fr(haut)}` : sous ? `< ${fr(bas!)}` : `> ${fr(haut!)}`;
-    out.push({ cle, valeur: x, texte: `${r.libelle} ${fr(x)}${u} ${borne} : ${r.texte}` });
+    out.push({ cle, valeur: x, sens: sous ? 'bas' : 'haut', texte: `${r.libelle} ${fr(x)}${u} ${borne} : ${r.texte}` });
   }
   return out;
 }

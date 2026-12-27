@@ -162,6 +162,12 @@ export function tachesFaites(entrees: Entree[], bassin: string, jour: number): S
 
 /** Corps envoyé au serveur (POST /api/journal) : la forme de l'étape 6 devient un `etat`, le bilan
  * porte ses observations en une phrase (remarque du jour au serveur). */
+/** Secondes écoulées depuis la saisie, à l'horloge du téléphone. Le serveur en déduit l'heure de la
+ * saisie avec sa propre horloge : une saisie restée hors ligne n'écrase pas une plus récente. */
+export function ageSecondes(e: Pick<Entree, 'cree_le'>, maintenant: number): number {
+  return Math.max(0, Math.round((maintenant - e.cree_le) / 1000));
+}
+
 export function corpsServeur(e: Entree): Record<string, unknown> {
   let c: Record<string, unknown>;
   try {

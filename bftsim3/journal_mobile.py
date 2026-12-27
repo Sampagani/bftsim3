@@ -126,6 +126,7 @@ def _appliquer(e: Mapping[str, Any], b: Mapping[str, Any], par: str, path: Path 
             raise Refus("message introuvable pour ce bassin") from None
         return
     jour = _date_du_jour(b, _jour(e))
+    quand = terrain.note_le(e.get("age_s"))
     if t == "tache":
         if not str(corps.get("tache") or "").strip():
             raise Refus("tâche : identifiant manquant")
@@ -139,7 +140,7 @@ def _appliquer(e: Mapping[str, Any], b: Mapping[str, Any], par: str, path: Path 
         propres = {str(k): _nombre(v, str(k)) for k, v in valeurs.items()}
         remarque = str(corps.get("remarque") or "").strip()[:1000]
         terrain.enregistrer(b["bassin"], jour, propres, par=par, source="mobile",
-                            remarque=remarque, path=path)
+                            remarque=remarque, note_le=quand, path=path)
         return
     # bilan du soir
     morts = _nombre(corps.get("morts"), "morts")
@@ -147,8 +148,12 @@ def _appliquer(e: Mapping[str, Any], b: Mapping[str, Any], par: str, path: Path 
     if morts is None and not obs:
         raise Refus("bilan vide : ni morts ni observations")
     remarque = _ajouter_remarque(b["bassin"], jour, f"Bilan du soir : {obs}", path) if obs else ""
-    terrain.enregistrer(b["bassin"], jour, {} if morts is None else {"morts": morts}, par=par,
-                        source="mobile", remarque=remarque, path=path)
+    if morts is not None:                       # total du jour : le bilan noté en dernier l'emporte
+        terrain.enregistrer(b["bassin"], jour, {"morts": morts}, par=par, source="mobile",
+                            note_le=quand, path=path)
+    if remarque:                                # observations : toujours ajoutées, jamais effacées
+        terrain.enregistrer(b["bassin"], jour, {}, par=par, source="mobile", remarque=remarque,
+                            path=path)
 
 
 def recevoir(ferme_id: int, entrees: list[Mapping[str, Any]], *, par: str,

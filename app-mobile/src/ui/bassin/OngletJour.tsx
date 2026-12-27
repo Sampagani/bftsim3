@@ -16,7 +16,7 @@ import { useCouleurs } from '@/ui/theme';
 const CONSIGNES: [ConsigneQuantite, string, string][] = [
   ['carbone_kg', 'Carbone à ajouter', 'kg'], ['bicarbonate_kg', 'Bicarbonate à ajouter', 'kg'],
   ['purge_m3', 'Purge des boues', 'm³'],
-  ['echange_m3', 'Renouvellement d’eau', 'm³'], ['curage_boues_kg', 'Curage du fond', 'kg'],
+  ['echange_m3', 'Renouvellement d’eau', 'm³'], ['curage_m3', 'Curage du fond', 'm³'],
   ['sel_kg', 'Sel à ajouter', 'kg'], ['phosphore_g', 'Phosphore à ajouter', 'g P'],
 ];
 const PREVUS: [string, string, string, number][] = [
@@ -102,7 +102,7 @@ export function OngletJour({ info, j, setJ }: { info: ResumeBassin; j: number; s
   const lues = lireMesures(d.prelevements, saisie).valeurs;
   const nh3 = lues.tan !== undefined && lues.ph !== undefined && lues.temp !== undefined ? nh3Libre(lues.tan, lues.ph, lues.temp) : null;
   const groupeNh3 = groupeDe.get('tan') ?? null;
-  const alertes = depassements(lues, reperes);
+  const alertes = depassements(lues, { ...reperes, ...(d.reperes ?? {}) });
   // K10 : chute du floc d'après la semaine passée et la saisie en cours ; pas en double si le serveur l'a déjà dite.
   const chute = reel ? chuteDuFloc(flocParJour(reel, d.j, lues), d.j) : null;
   const dejaDite = chute !== null && [...d.actions_alerte, ...(d.rappels ?? []), ...d.alertes].some((t) => t.includes('floc s’effondre') || t.includes("floc s'effondre"));

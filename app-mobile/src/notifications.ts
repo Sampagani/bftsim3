@@ -30,7 +30,7 @@ function creerCanaux(): Promise<unknown> {
     }),
     Notifications.setNotificationChannelAsync('urgences', {
       name: 'Urgences',
-      description: 'Oxygène bas, ammoniac, floc qui s’effondre',
+      description: 'Oxygène bas, ammoniac, mortalité, température, floc qui s’effondre',
       // eslint-disable-next-line import/namespace -- idem
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 400, 200, 400],
