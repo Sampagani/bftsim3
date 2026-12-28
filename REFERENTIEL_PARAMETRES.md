@@ -8,10 +8,10 @@ Ce document liste **tout ce qui entre dans le calcul** de BFTSim : 389 paramètr
 
 | Signe | Sens | Nombre |
 |---|---|---|
-| ✅ | Dans la plage publiée | 73 |
-| 🟡 | Proche, ou preuve partielle | 68 |
+| ✅ | Dans la plage publiée | 74 |
+| 🟡 | Proche, ou preuve partielle | 69 |
 | ❌ | Hors de la plage publiée | 13 |
-| ⬜ | Aucune référence trouvée | 80 |
+| ⬜ | Aucune référence trouvée | 78 |
 | ⚙️ | Réglage, saisie ou choix | 141 |
 | 📐 | Constante ou convention | 14 |
 
@@ -19,11 +19,11 @@ Ce document liste **tout ce qui entre dans le calcul** de BFTSim : 389 paramètr
 
 - **Plage publiée** : chiffre venu d'un **résumé de recherche web**, pas de l'article lu. Avant de changer une valeur, il faut ouvrir l'article et vérifier le chiffre et son unité.
 - **Articles lus** : 16 articles fournis en décembre 2026. Les méthodes et les tableaux utiles ont été lus directement (les trois revues, 14 à 16, par passages). C'est la preuve la plus sûre de ce document.
-- **Livre, thèses et article lus** : le guide d'Avnimelech, la thèse d'Ekasari et le mémoire de Fougeray (17 à 19), lus par passages, et un article d'Avnimelech de 2012 (20), lu en entier. Le mémoire porte sur le sandre, pas sur le tilapia.
+- **Livre, thèses et article lus** : le guide d'Avnimelech, la thèse d'Ekasari et le mémoire de Fougeray (17 à 19), lus par passages, un article d'Avnimelech de 2012 (20), lu en entier, et Maas 2021 (21), méthodes, résultats et tableaux. Le mémoire porte sur le sandre, pas sur le tilapia.
 - **Référentiel consolidé** : formules et tableaux de la version 5.3 du référentiel du projet, preuve notée A à D. Voir la partie 2.7.
 - **Référentiel du projet** : l'export « Dashboard administrateur » d'une version antérieure de BFTSim (356 paramètres). Preuve notée de A (forte) à D (faible) par ce référentiel. Ses sources n'ont pas été rouvertes ici.
 
-Parmi les paramètres ⬜, 13 n'ont **aucune source du tout**, ni sur internet, ni dans les documents fournis : `racine.sludge_conc_gMS_m3`, `bio.b_EPS`, `bio.T_opt_alg_hi`, `bio.T_max_alg`, `env.f_sed_denit`, `fish.f_waste_dens`, `fish.starch_frac_nfe`, `fish.ADC_Starch`, `fish.edibilite_ALG`, `fish.K_refuge_ALG`, `fish.ADC_DM_EPS`, `fish.ADC_E_EPS`, `fish.ADC_P_EPS`. Leur valeur est à mesurer ou à caler.
+Parmi les paramètres ⬜, 11 n'ont **aucune source du tout**, ni sur internet, ni dans les documents fournis : `racine.sludge_conc_gMS_m3`, `bio.b_EPS`, `bio.T_opt_alg_hi`, `bio.T_max_alg`, `env.f_sed_denit`, `fish.f_waste_dens`, `fish.edibilite_ALG`, `fish.K_refuge_ALG`, `fish.ADC_DM_EPS`, `fish.ADC_E_EPS`, `fish.ADC_P_EPS`. Leur valeur est à mesurer ou à caler.
 
 Le signe ✅ 🟡 ❌ dépend seulement de la plage trouvée sur internet. Il ne dit pas si le référentiel du projet est d'accord : voir la partie 2.3.
 
@@ -47,7 +47,7 @@ Le signe ✅ 🟡 ❌ dépend seulement de la plage trouvée sur internet. Il ne
 | `bio.k_H_XF` | 5,2 | 0,11 à 0,15 /j (boues d'écloserie, sans oxygène) ; autres substrats 0,06–0,36 | 4,6 % |
 | `bio.K_I_FNA` | 0,03 | 0,22 à 2,8 mg/L | 0,0 % |
 | `bio.K_N_ALG` | 0,5 | 0,001 à 0,15 mg/L | 0,0 % |
-| `fish.ADC_phos` | 0,75 | 0,47 (soja) à 0,49 (farine de poisson) | 0,2 % |
+| `fish.ADC_phos` | 0,75 | 0,41 à 0,49 sans phytase ; 0,64 à 0,65 avec phytase | 0,2 % |
 | `fish.q10_maint` | 1 | 1,5 à 2,6 entre 20 et 35 °C (résumé de recherche seulement) | 0,0 % |
 | `fish.TSS_gill_crit` | 600 | conseillé 200–500 mg/L ; risque pour les branchies dès 220–250 selon Hargreaves cité par une revue ; bons résultats jusqu'à 600 chez l'alevin | 0,0 % |
 | `fish.TSS_gill_scale` | 500 | conseillé 200–500 mg/L ; risque pour les branchies dès 220–250 selon Hargreaves cité par une revue ; bons résultats jusqu'à 600 chez l'alevin | 0,0 % |
@@ -241,6 +241,17 @@ Le référentiel consolidé du projet (formules, version 5.3) a été lu en enti
 | Probiotique, digestion | +4 % à pleine dose | 0 par défaut, 1 à 3 % au plus | Compte seulement si le probiotique est donné |
 
 **Une mesure pour départager l'eau filtrée.** Dans la thèse d'Ekasari (article 18), un tilapia de 9,6 g seul dans 2 L a mangé tout le floc au 2e jour. Il faut pour cela filtrer au moins 1 L par jour. Le code en permet 11, le référentiel 0,23. La formule par jour du référentiel ne peut donc pas être reprise telle quelle. L'essai ne prouve pas la valeur exacte du code : poisson à jeun depuis 24 h, en eau de mer, sans granulés, sur 4 jours.
+
+**L'efficacité de la protéine, vérifiée sur Maas 2021 (article 21).** Calcul à la main avec les formules du code, app non lancée. Entrées : protéine digérée mesurée dans l'essai, poisson de 60 à 63 g (poids moyen).
+
+| Aliment | Croissance mesurée | Formule protéine du code, `k_p` 0,54 | `k_p` qui correspond à l'essai |
+|---|---|---|---|
+| Témoin | 1,27 g/j | 1,41 | 0,50 |
+| Probiotique | 1,34 | 1,40 | 0,53 |
+| Enzymes | 1,52 | 1,40 | 0,61 |
+| Enzymes et probiotique | 1,52 | 1,38 | 0,60 |
+
+`k_p` = 0,54 est donc plausible en eau claire, avec un écart de −9 à +11 % sur la croissance. L'essai ne donne pas de raison de descendre à 0,47. L'énergie d'entretien mesurée (0,30 à 0,34) est au-dessus de l'app (0,20), mais ici c'est la protéine qui limite la croissance dans les formules, pas l'énergie.
 
 **Modules du référentiel absents du code :** zooplancton, photopériode, dureté de l'eau et calcaire sur les diffuseurs, fer, lésions des branchies, maladies, reproduction des femelles, acides aminés, Comammox. Le référentiel conseille lui-même d'attendre la validation sur des fermes pilotes avant d'utiliser la plupart d'entre eux (annexe E).
 
@@ -2361,6 +2372,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Valeur dans l'app :** 0,5 ; plage de l'app : 0,25 à 0,75 (exploratoire ×0,5–×1,5 (non validée))
 - **Plage publiée :** 35 min avec 4 repas par jour ; 70 min avec 2 repas (résumé de recherche seulement)
 - **Référence :** [Fréquence des repas du tilapia du Nil, mémoire NMBU](https://nmbu.brage.unit.no/nmbu-xmlui/handle/11250/227029)
+- **Livre, thèses et article lus :** moins de 1 h par repas, 2 repas par jour ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0,25) :** aucun effet visible
 - **Au maximum (0,75) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:251` ; utilisé `fish.py:486`
@@ -2476,6 +2488,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Plage publiée :** maïs 0,76 ; amidon 0,71 ; sons 0,45
 - **Référence :** [Digestibilité, SciELO (maïs, son, amidon)](https://www.scielo.br/j/pab/a/MHfXYzCYQ5xWnsTBSjjf5xf/?format=html&lang=en&ilang=en)
 - **Articles lus :** matière sèche digérée à 78,5–82,3 % ([article 10](https://doi.org/10.3390/ani10101724))
+- **Livre, thèses et article lus :** matière sèche digérée à 67,5–72,3 % (aliment riche en fibres) ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Référentiel du projet :** 0,78 fraction ; plage [0,7 ; 0,85] fraction ; littérature, preuve B. Source : R2 M2 — Van Trung (2011)
 - **Au minimum (0,39) :** poids final 624 g (+25 %) ; FCR 1,05 ; O₂ minimum 5 mg/L ; nitrite max 0,218 ; nitrate final 324 ; MES moyennes 447 ; bicarbonate 321 kg ; électricité 4,39 kWh/kg ; eau 91,5 m³ ; marge 3643
 - **Au maximum (1) :** poids final 374 g (−25 %) ; FCR 1,38 ; MES moyennes 146 ; électricité 7,4 kWh/kg ; marge 629
@@ -2489,6 +2502,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Plage publiée :** 0,84 à 0,91 (soja 0,87–0,91 ; maïs 0,84)
 - **Référence :** [Digestibilité des ingrédients, tilapia du Nil](https://www.sciencedirect.com/science/article/abs/pii/S0044848604007148) ; [Digestibilité, SciELO (sources de protéines)](https://www.scielo.br/j/rbz/a/dkf6DQRy7KYNWWzNMQtn6bd/?format=html&lang=en&ilang=en)
 - **Articles lus :** protéine digérée à 88,0–91,6 % (mesures de 85,5 à 92,8) ([article 10](https://doi.org/10.3390/ani10101724))
+- **Livre, thèses et article lus :** protéine digérée à 89,0–89,7 % ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Référentiel du projet :** 0,88 fraction ; plage [0,85 ; 0,92] fraction ; littérature, preuve B. Source : R2 M2 — Van Trung (2011) ; digestibilité protéique
 - **Au minimum (0,82) :** poids final 448 g (−10 %) ; FCR 1,23 ; électricité 6,16 kWh/kg ; marge 1534
 - **Au maximum (0,94) :** poids final 546 g (+9,5 %) ; FCR 1,12 ; électricité 5,07 kWh/kg ; marge 2643
@@ -2498,13 +2512,13 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 
 - **À quoi il sert :** Part du phosphore de l'aliment que le poisson digère.
 - **Valeur dans l'app :** 0,75 ; plage de l'app : 0,375 à 1 (exploratoire ×0,5–×1,5 (non validée))
-- **Plage publiée :** 0,47 (soja) à 0,49 (farine de poisson)
+- **Plage publiée :** 0,41 à 0,49 sans phytase ; 0,64 à 0,65 avec phytase
 - **Référence :** [Digestibilité, SciELO (sources de protéines)](https://www.scielo.br/j/rbz/a/dkf6DQRy7KYNWWzNMQtn6bd/?format=html&lang=en&ilang=en)
-- **Livre, thèses et article lus :** le poisson garde 13 à 64 % du phosphore de l'aliment selon l'espèce (31 % chez le tilapia du Nil). C'est la part gardée, pas la part digérée (article 18)
+- **Livre, thèses et article lus :** le poisson garde 13 à 64 % du phosphore de l'aliment selon l'espèce (31 % chez le tilapia du Nil). C'est la part gardée, pas la part digérée. phosphore digéré à 41–44 % sans phytase, 64–65 % avec phytase : l'app est au-dessus des deux (21) (article 18 ; [article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0,375) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:147` ; utilisé `fish.py:657`
-- **À savoir :** Le modèle suppose un phosphore bien mieux digéré que publié. Effet attendu : trop de PO₄ dissous, pas assez dans les fèces.
+- **À savoir :** L'app suppose un phosphore mieux digéré que mesuré. Effet attendu : trop de PO₄ dissous, pas assez dans les fèces.
 
 #### `fish.P_excr_alk_eq_mol` ⚙️
 
@@ -2520,6 +2534,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **À quoi il sert :** Énergie digestible de l'aliment (kJ/g).
 - **Valeur dans l'app :** 14,2 ; plage de l'app : 7,1 à 21,3 (exploratoire ×0,5–×1,5 (non validée))
 - **Référence :** aucune trouvée sur internet.
+- **Livre, thèses et article lus :** 15,0 à 15,8 kJ/g de matière sèche, soit environ 13,7 à 14,5 par g d'aliment (calcul fait ici) ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Référentiel du projet :** 14,2 kJ/g MS ; plage [13,5 ; 15] kJ/g MS ; littérature, preuve B. Source : R2 M2 — Van Trung (2011) ; énergie digestible du granulé
 - **Au minimum (7,1) :** poids final 140 g (−72 %) ; survie 94,5 % ; FCR 2,13 ; O₂ minimum 5,4 mg/L ; nitrate final 594 ; MES moyennes 182 ; bicarbonate 354 kg ; électricité 19,8 kWh/kg ; marge −1356
 - **Au maximum (21,3) :** poids final 535 g (+7,3 %) ; FCR 1,14 ; électricité 5,17 kWh/kg ; marge 2503
@@ -2606,23 +2621,27 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Au maximum (1,35) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:190` ; utilisé `fish.py:127`, `570`, `engine.py:1022`
 
-#### `fish.starch_frac_nfe` ⬜
+#### `fish.starch_frac_nfe` 🟡
 
 - **À quoi il sert :** Part d'amidon dans l'extractif non azoté.
 - **Valeur dans l'app :** 0,68 ; plage de l'app : 0,34 à 1 (exploratoire ×0,5–×1,5 (non validée))
-- **Référence :** aucune trouvée sur internet. Valeur du projet.
+- **Plage publiée :** 0,39 à 0,41 dans un aliment riche en fibres (article lu)
+- **Livre, thèses et article lus :** amidon et sucres = 39 à 41 % des glucides, dans un aliment choisi très riche en fibres. Un aliment courant en contient plus ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0,34) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:191` ; utilisé `fish.py:124`, `565`, `engine.py:1018`
+- **À savoir :** À calculer avec la composition de votre aliment. Sert seulement en mode énergie nette.
 
-#### `fish.ADC_Starch` ⬜
+#### `fish.ADC_Starch` ✅
 
 - **À quoi il sert :** Digestibilité de l'amidon.
 - **Valeur dans l'app :** 0,962 ; plage de l'app : 0,481 à 1 (exploratoire ×0,5–×1,5 (non validée))
-- **Référence :** aucune trouvée sur internet. Valeur du projet.
+- **Plage publiée :** 98 % (article lu)
+- **Livre, thèses et article lus :** amidon digéré à 98,1–98,5 % ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0,481) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:192` ; utilisé `fish.py:126`, `569`, `engine.py:1021`
+- **À savoir :** Sert seulement en mode énergie nette.
 
 #### `fish.ADC_NSP` ✅
 
@@ -2630,6 +2649,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Valeur dans l'app :** 0,243 ; plage de l'app : 0,1215 à 0,3645 (exploratoire ×0,5–×1,5 (non validée))
 - **Plage publiée :** 24,3 % en moyenne sur 95 cas ; 23 à 73 % dans un essai (résumé de recherche seulement)
 - **Référence :** [Glucides chez le tilapia, méta-analyse](https://agris.fao.org/search/en/records/64746aec2d3f560f80a86628) ; [Amidon ou fibres chez le tilapia du Nil, Wageningen](https://research.wur.nl/en/publications/the-effect-of-type-of-carbohydrate-starch-vs-nonstarch-polysaccha)
+- **Livre, thèses et article lus :** fibres digérées à 27,3–28,6 % ; 33,6–38,4 % avec enzymes ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0,1215) :** aucun effet visible
 - **Au maximum (0,3645) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:193` ; utilisé `fish.py:127`, `570`, `engine.py:1022`
@@ -2677,6 +2697,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Plage publiée :** énergie du maïs digérée à 0,86 ; matière sèche de l'amidon 0,71
 - **Référence :** [Digestibilité, SciELO (maïs, son, amidon)](https://www.scielo.br/j/pab/a/MHfXYzCYQ5xWnsTBSjjf5xf/?format=html&lang=en&ilang=en)
 - **Articles lus :** lipides digérés à 92,4–93,7 % ([article 10](https://doi.org/10.3390/ani10101724))
+- **Livre, thèses et article lus :** lipides digérés à 87,1–91,6 % ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0,45) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:201` ; utilisé `fish.py:457`, `engine.py:1016`, `1020`
@@ -2689,6 +2710,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Plage publiée :** énergie du maïs digérée à 0,86 ; matière sèche de l'amidon 0,71
 - **Référence :** [Digestibilité, SciELO (maïs, son, amidon)](https://www.scielo.br/j/pab/a/MHfXYzCYQ5xWnsTBSjjf5xf/?format=html&lang=en&ilang=en)
 - **Articles lus :** glucides digérés à 72,5 % ([article 10](https://doi.org/10.3390/ani10101724))
+- **Livre, thèses et article lus :** glucides digérés à 55,9–61,7 % (aliment riche en fibres) ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0,365) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:202` ; utilisé `fish.py:458`, `engine.py:1017`
@@ -2700,6 +2722,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Valeur dans l'app :** 0,04 ; plage de l'app : 0 à 0,3 (curseur du tableau de bord)
 - **Plage publiée :** effets positifs mais variables
 - **Référence :** [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016)
+- **Livre, thèses et article lus :** *Bacillus* : lipides mieux digérés (87,1 → 89,8 %), protéine non (89,1 → 89,0 %) ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0) :** aucun effet visible
 - **Au maximum (0,3) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:235` ; utilisé `fish.py:468`
@@ -2737,6 +2760,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Valeur dans l'app :** 0,2 ; plage de l'app : 0,1 à 0,3 (exploratoire ×0,5–×1,5 (non validée))
 - **Plage publiée :** 54,7 à 64,1 kJ/kg⁰·⁸/j (trois études) ; 55,5 ; 79,1 (étude 2021)
 - **Référence :** [Aquaculture 533 (2021), énergie d'entretien](https://edepot.wur.nl/537365) ; [Modèle bioénergétique factoriel du tilapia](https://www.researchgate.net/publication/319991622_Bioenergetics-Based_Factorial_Model_to_Determine_Feed_Requirement_and_Waste_Output_of_Tilapia_Produced_under_Commercial_Conditions)
+- **Livre, thèses et article lus :** 75,0 à 86,3 kJ/kg⁰·⁸/j selon l'aliment, moyenne 79,1, soit 0,30 à 0,34 dans l'unité de l'app ; autres études citées : 54,7 à 64,1, et jusqu'à 103 avec beaucoup de fibres. Mesuré sur l'énergie métabolisable, l'app compte sur l'énergie digestible ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Référentiel du projet :** 0,24 kJ/g^b_e/j ; plage [0,18 ; 0,24] kJ/g^b_e/j ; littérature, preuve D. Source : R2 M1 — Van Trung (2011) ; maintenance energetique (valeur source, pas de calibrage)
 - **Au minimum (0,1) :** poids final 538 g (+7,9 %) ; FCR 1,13 ; électricité 5,15 kWh/kg ; marge 2548
 - **Au maximum (0,3) :** poids final 413 g (−17 %) ; FCR 1,29 ; électricité 6,67 kWh/kg ; marge 1142
@@ -2807,6 +2831,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Valeur dans l'app :** 0,54 ; plage de l'app : 0,27 à 0,81 (exploratoire ×0,5–×1,5 (non validée))
 - **Plage publiée :** 0,35 ; 0,47 ; 0,52 (0,33 à 0,80 selon le rapport protéine/énergie)
 - **Référence :** [Modèle bioénergétique factoriel du tilapia](https://www.researchgate.net/publication/319991622_Bioenergetics-Based_Factorial_Model_to_Determine_Feed_Requirement_and_Waste_Output_of_Tilapia_Produced_under_Commercial_Conditions) ; [Israeli J. Aquaculture, besoins du tilapia](https://ija.scholasticahq.com/article/20354.pdf) ; [Modèle nutritionnel, énergie et protéines du tilapia](https://www.researchgate.net/publication/251502754_Development_of_a_nutritional_model_to_define_the_energy_and_protein_requirements_of_tilapia_Oreochromis_niloticus)
+- **Livre, thèses et article lus :** 0,50 et 0,53 sans enzymes, 0,60 et 0,61 avec, calculé ici avec l'entretien de l'app (`a_P`). Azote gardé / azote digéré, entretien compris : 41 à 49 % ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Référentiel du projet :** 0,47 fraction ; plage [0,4 ; 0,55] fraction ; littérature, preuve B. Source : R2 M1 — Van Trung (2011) ; rendement DP→gain
 - **Référentiel consolidé :** 0,47 ; plage [0,40 ; 0,55], preuve B (tableau 1.3), mais **0,53 en biofloc** (§ 2.3 ter)
 - **Au minimum (0,27) :** poids final 158 g (−68 %) ; survie 94,7 % ; FCR 2,03 ; O₂ minimum 5,1 mg/L ; nitrate final 624 ; MES moyennes 187 ; bicarbonate 376 kg ; électricité 17,5 kWh/kg ; marge −1256
@@ -2844,6 +2869,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Plage publiée :** 0,138 + 0,000037 × poids (g) ; 0,149–0,163 ; 0,167
 - **Référence :** [Composition du tilapia en cages selon le poids](https://www.researchgate.net/publication/276156794_Length-weight_relationship_and_prediction_equations_of_body_composition_for_growing-finishing_cage-farmed_Nile_tilapia) ; [Israeli J. Aquaculture, besoins du tilapia](https://ija.scholasticahq.com/article/20354.pdf)
 - **Articles lus :** 50 à 55 % de protéines dans la matière sèche, 67 à 73 % d'eau, soit environ 15 à 18 % du poids frais (calcul fait ici) ([article 11](https://doi.org/10.1155/anu/5868806))
+- **Livre, thèses et article lus :** 15,1 à 15,3 % de protéines dans le poisson frais ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Référentiel du projet :** 0,16 g protéine/g ; plage [0,15 ; 0,18] g protéine/g ; littérature, preuve B. Source : R2 M1 — Lupatsch (2010) ; teneur protéines poids vif
 - **Référentiel consolidé :** 0,16 ; plage [0,15 ; 0,18], preuve B (tableau 1.3), mais **0,15 en biofloc** (§ 2.3 ter)
 - **Au minimum (0,0745) :** poids final 664 g (+33 %) ; FCR 1,03 ; nitrate final 993 ; MES moyennes 284 ; bicarbonate 709 kg ; électricité 4,2 kWh/kg ; eau 26,2 m³ ; marge 3779
@@ -2906,6 +2932,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Valeur dans l'app :** 6,5 ; plage de l'app : 6 à 6,8 (littérature (Xie et al. 1997 ; Lupatsch et al. 2010))
 - **Plage publiée :** 6,7 kJ/g en moyenne
 - **Référence :** [Israeli J. Aquaculture, besoins du tilapia](https://ija.scholasticahq.com/article/20354.pdf)
+- **Livre, thèses et article lus :** 7,2 à 8,1 kJ gardés par g de croissance (calcul fait ici) : plus que l'app ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (6) :** poids final 506 g (+1,5 %)
 - **Au maximum (6,8) :** poids final 492 g (−1,3 %)
 - **Place dans le code :** défini `fish.py:184` ; utilisé `fish.py:582`, `engine.py:1027`
@@ -3495,6 +3522,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **À quoi il sert :** Énergie digestible de l'aliment (kJ/g).
 - **Valeur dans l'app :** 14,2 ; plage de l'app : 7,1 à 21,3 (exploratoire ×0,5–×1,5 (non validée))
 - **Référence :** aucune trouvée sur internet.
+- **Livre, thèses et article lus :** 15,0 à 15,8 kJ/g de matière sèche, soit environ 13,7 à 14,5 par g d'aliment (calcul fait ici) ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Référentiel consolidé :** 14,2 kJ/g ; plage [13,5 ; 15], preuve B. Source : Van Trung 2011
 - **Au minimum / au maximum :** même rôle que `fish.DE_pellet_sp` ; voir sa fiche
 - **Place dans le code :** défini `fish.py:72` ; utilisé `fish.py:104`, `346`, `461`
@@ -3534,6 +3562,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Plage publiée :** maïs 0,76 ; amidon 0,71 ; sons 0,45
 - **Référence :** [Digestibilité, SciELO (maïs, son, amidon)](https://www.scielo.br/j/pab/a/MHfXYzCYQ5xWnsTBSjjf5xf/?format=html&lang=en&ilang=en)
 - **Articles lus :** matière sèche digérée à 78,5–82,3 % ([article 10](https://doi.org/10.3390/ani10101724))
+- **Livre, thèses et article lus :** matière sèche digérée à 67,5–72,3 % (aliment riche en fibres) ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum / au maximum :** même rôle que `fish.ADC_DM_feed` ; voir sa fiche
 - **Place dans le code :** défini `fish.py:76` ; utilisé `fish.py:461`
 
@@ -3544,6 +3573,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Plage publiée :** 0,84 à 0,91 (soja 0,87–0,91 ; maïs 0,84)
 - **Référence :** [Digestibilité des ingrédients, tilapia du Nil](https://www.sciencedirect.com/science/article/abs/pii/S0044848604007148) ; [Digestibilité, SciELO (sources de protéines)](https://www.scielo.br/j/rbz/a/dkf6DQRy7KYNWWzNMQtn6bd/?format=html&lang=en&ilang=en)
 - **Articles lus :** protéine digérée à 88,0–91,6 % (mesures de 85,5 à 92,8) ([article 10](https://doi.org/10.3390/ani10101724))
+- **Livre, thèses et article lus :** protéine digérée à 89,0–89,7 % ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum / au maximum :** même rôle que `fish.ADC_P_pellet` ; voir sa fiche
 - **Place dans le code :** défini `fish.py:77` ; utilisé `fish.py:110`, `114`, `461`
 
@@ -3599,6 +3629,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Plage publiée :** énergie du maïs digérée à 0,86 ; matière sèche de l'amidon 0,71
 - **Référence :** [Digestibilité, SciELO (maïs, son, amidon)](https://www.scielo.br/j/pab/a/MHfXYzCYQ5xWnsTBSjjf5xf/?format=html&lang=en&ilang=en)
 - **Articles lus :** lipides digérés à 92,4–93,7 % ([article 10](https://doi.org/10.3390/ani10101724))
+- **Livre, thèses et article lus :** lipides digérés à 87,1–91,6 % ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum / au maximum :** même rôle que `fish.ADC_Fat_pellet` ; voir sa fiche
 - **Place dans le code :** défini `fish.py:84` ; utilisé `fish.py:110`, `117`, `464`
 - **À savoir :** Comparaison indirecte : pas de coefficient publié trouvé pour un aliment complet.
@@ -3610,6 +3641,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Plage publiée :** énergie du maïs digérée à 0,86 ; matière sèche de l'amidon 0,71
 - **Référence :** [Digestibilité, SciELO (maïs, son, amidon)](https://www.scielo.br/j/pab/a/MHfXYzCYQ5xWnsTBSjjf5xf/?format=html&lang=en&ilang=en)
 - **Articles lus :** glucides digérés à 72,5 % ([article 10](https://doi.org/10.3390/ani10101724))
+- **Livre, thèses et article lus :** glucides digérés à 55,9–61,7 % (aliment riche en fibres) ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum / au maximum :** même rôle que `fish.ADC_Carb_pellet` ; voir sa fiche
 - **Place dans le code :** défini `fish.py:85` ; utilisé `fish.py:111`, `120`, `464`
 - **À savoir :** Comparaison indirecte : pas de coefficient publié trouvé pour un aliment complet.
@@ -4561,6 +4593,7 @@ Ce que l'éleveur saisit. Hors de ces bornes, l'app refuse la valeur.
 16. [Biofloc : ce qui marche, ce qui échoue, revue 2024](https://doi.org/10.1155/2024/7496572)
 17. Avnimelech, Biofloc Technology: A Practical Guide Book, 3e édition (texte numérisé, quelques chiffres mal lus)
 18. Ekasari 2014, thèse, université de Gand, ISBN 978-90-5989-738-0
+21. [Maas et al. 2021, enzymes et probiotique chez le tilapia du Nil, 39 à 103 g, 42 jours à 27,5 °C, eau claire](https://doi.org/10.1016/j.aquaculture.2020.736226)
 20. [Avnimelech 2012, azote 15, Global Aquaculture Advocate](https://www.globalseafood.org/advocate/nitrogen-isotope-evaluating-protein-uptake-biofloc-systems/)
 19. [Fougeray 2026, mémoire sur le sandre en biofloc (eau à 22,5 °C)](https://dumas.ccsd.cnrs.fr/dumas-05899695)
 
