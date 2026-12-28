@@ -240,6 +240,8 @@ Le référentiel consolidé du projet (formules, version 5.3) a été lu en enti
 | CO₂ du poisson | quotient fixe 0,83 | selon glucides, protéines et lipides | Faible |
 | Probiotique, digestion | +4 % à pleine dose | 0 par défaut, 1 à 3 % au plus | Compte seulement si le probiotique est donné |
 
+**Une mesure pour départager l'eau filtrée.** Dans la thèse d'Ekasari (article 18), un tilapia de 9,6 g seul dans 2 L a mangé tout le floc au 2e jour. Il faut pour cela filtrer au moins 1 L par jour. Le code en permet 11, le référentiel 0,23. La formule par jour du référentiel ne peut donc pas être reprise telle quelle. L'essai ne prouve pas la valeur exacte du code : poisson à jeun depuis 24 h, en eau de mer, sans granulés, sur 4 jours.
+
 **Modules du référentiel absents du code :** zooplancton, photopériode, dureté de l'eau et calcaire sur les diffuseurs, fer, lésions des branchies, maladies, reproduction des femelles, acides aminés, Comammox. Le référentiel conseille lui-même d'attendre la validation sur des fermes pilotes avant d'utiliser la plupart d'entre eux (annexe E).
 
 **Une critique du référentiel à ne pas suivre.** Il dit que `Z_0` = 0,0015 donne 76 % de survie à 180 jours. C'est vrai pour un poisson qui resterait à 1 g. Le code et l'équation 7.1 baissent cette mortalité quand le poids monte : à poids constant, la survie serait de 90 % à 10 g et 95 % à 50 g.
@@ -2981,7 +2983,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Valeur dans l'app :** 0,08 ; plage de l'app : 0,06 à 0,1 (étude de sensibilité)
 - **Plage publiée :** 641 mg C/kg/h à 26 mg C/L, soit environ 25 L/kg/h
 - **Référence :** [Bilan d'énergie du tilapia filtrant des algues](https://www.researchgate.net/publication/230088487_Can_fish_survive_by_filter-feeding_on_microparticles_Energy_balance_in_tilapia_grazing_on_algal_suspensions)
-- **Livre et thèses lus :** floc mangé en 4 jours : au moins 39 à 117 g de MES par kg de tilapia ; tout était fini le 2e jour, donc la vraie quantité peut être plus grande (article 18)
+- **Livre et thèses lus :** un tilapia de 9,6 g, seul dans 2 L brassés et sans granulés, a mangé tout le floc (0,20 à 0,58 g/L) au 2e jour. Calcul fait ici : il a filtré au moins 1 L par jour, plutôt 2,5 à 3. L'app permet 11 L par jour pour ce poids, le référentiel consolidé 0,23 : **la valeur par jour du référentiel est trop petite** (article 18)
 - **Référentiel du projet :** 0,08 L/g^b_pump/j ; plage [0,02 ; 0,08] L/g^b_pump/j ; hypothèse, preuve D. Source : R2 M2-BIS, règle d'or de calibration (I_floc/I_pellet≈0,18)
 - **Référentiel consolidé :** 0,04 L/**jour** ; plage [0,02 ; 0,08], preuve D. Le code compte par **heure** (voir 2.7)
 - **Au minimum (0,06) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
@@ -3113,7 +3115,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Plage publiée :** 15,4 kJ/g avec 15 % de cendres, soit 18,1 kJ/g de matière organique
 - **Référence :** [Composition du biofloc en élevage de tilapia](https://www.researchgate.net/publication/330100413_Microeukaryote_community_and_the_nutritional_composition_of_the_biofloc_during_Nile_tilapia_culture_in_water-reusing_biofloc_systems)
 - **Articles lus :** composition du floc : protéines 30 %, lipides 5 à 17 %, cendres 35 % ; ailleurs lipides 3 à 7 %, cendres 17 à 25 % ([article 1](https://doi.org/10.1590/0001-3765202620250607) ; [article 4](https://doi.org/10.1038/s41598-025-28812-x))
-- **Livre et thèses lus :** floc : protéines 25 %, lipides 7,2 % (article 18)
+- **Livre et thèses lus :** floc : protéines 25 %, lipides 7,2 % (6,0 à 7,5 % selon la taille) (article 18)
 - **Référentiel du projet :** 20,2 kJ/g MS ; plage [18 ; 22] kJ/g MS ; littérature, preuve A. Source : R2 M2-BIS — Al-Souti (2025) ; énergie brute du floc
 - **Au minimum (10,1) :** poids final 464 g (−7 %) ; électricité 5,95 kWh/kg ; marge 1756. Avec carbone quotidien : poids final 580 g (−11 %) ; FCR 1,08 ; électricité 4,9 kWh/kg ; marge 1998
 - **Au maximum (30,3) :** poids final 523 g (+4,9 %) ; marge 2358. Avec carbone quotidien : poids final 696 g (+7,1 %) ; électricité 4,11 kWh/kg ; marge 3249
@@ -3127,7 +3129,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Valeur dans l'app :** 0,9 ; plage de l'app : 0,45 à 1 (exploratoire ×0,5–×1,5 (non validée))
 - **Référence :** [Farine de biofloc pour tilapia et carpe](https://www.researchgate.net/publication/324090835_Utilization_of_biofloc_meal_as_a_feed_ingredient_for_Nile_tilapia_and_common_carp)
 - **Articles lus :** floc à 22–34 % de protéines selon le milieu ; 29,9 à 30,3 % en grossissement ; 26 à 45 % chez l'alevin ([article 4](https://doi.org/10.1038/s41598-025-28812-x) ; [article 1](https://doi.org/10.1590/0001-3765202620250607) ; [article 6](https://doi.org/10.22092/ISFJ.2021.124698))
-- **Livre et thèses lus :** floc à 25 % de protéines, 17 à 28 % selon la taille (18) ; 25 à 30 % en ferme de tilapia (17). Cela donne la teneur, pas la part assimilable (article 18 ; article 17)
+- **Livre et thèses lus :** floc à 25 % de protéines, 17,2 % sous 48 µm, 23,4 % de 48 à 100 µm, 27,8 % au-dessus de 100 µm (18) ; 25 à 30 % en ferme de tilapia (17). Cela donne la teneur, pas la part assimilable (article 18 ; article 17)
 - **Au minimum (0,45) :** poids final 422 g (−15 %) ; FCR 1,26 ; électricité 6,53 kWh/kg ; marge 1284. Avec carbone quotidien : poids final 517 g (−20 %) ; FCR 1,14 ; nitrate final 201 ; électricité 5,48 kWh/kg ; marge 1283
 - **Au maximum (1) :** poids final 513 g (+2,9 %) ; marge 2265. Avec carbone quotidien : poids final 670 g (+3,2 %) ; marge 2960
 - **Place dans le code :** défini `fish.py:271` ; utilisé `fish.py:593`
@@ -3224,6 +3226,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **À quoi il sert :** Digestibilité des protéines des bactéries.
 - **Valeur dans l'app :** 0,7 ; plage de l'app : 0,35 à 1 (exploratoire ×0,5–×1,5 (non validée))
 - **Référence :** [Farine de biofloc pour tilapia et carpe](https://www.researchgate.net/publication/324090835_Utilization_of_biofloc_meal_as_a_feed_ingredient_for_Nile_tilapia_and_common_carp)
+- **Livre et thèses lus :** azote du floc gardé par le tilapia en 4 jours : 32 % (floc entier), 29 % (48–100 µm), 66 % (> 100 µm). La valeur de 245 % sous 48 µm est impossible, l'auteure le dit. La part digérée est au moins égale à la part gardée (article 18)
 - **Référentiel du projet (`ADC_P_floc`) :** 0,5 fraction ; plage [0,32 ; 0,72] fraction ; hypothèse, preuve B. Source : R2 M2-BIS (médiane ADC_P,floc 0,32–0,72)
 - **Au minimum (0,35) :** poids final 435 g (−13 %) ; FCR 1,25 ; électricité 6,34 kWh/kg ; marge 1409. Avec carbone quotidien : poids final 534 g (−18 %) ; FCR 1,12 ; nitrate final 197 ; électricité 5,31 kWh/kg ; marge 1454
 - **Au maximum (1) :** poids final 531 g (+6,5 %) ; FCR 1,14 ; électricité 5,21 kWh/kg ; marge 2472. Avec carbone quotidien : poids final 694 g (+6,7 %) ; électricité 4,12 kWh/kg ; marge 3218
