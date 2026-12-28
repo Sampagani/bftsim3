@@ -117,7 +117,7 @@ def test_tan_le_pilote_freine_le_carbone(cfg):
     c = replace(cfg, duration_d=1.0, purge_tss_cible=None, init={**cfg.init, S.TAN: 6.0})
     kw = dict(carbon_mode="tan", carbon_heure_h=7.0, carbon_tan_seuil=2.0)
     libre = _carbone(run_from_config(replace(c, pilot=replace(c.pilot, enabled=False)), **kw))[0]
-    bas = replace(c, pilot=replace(c.pilot, tss_cible=250.0))
+    bas = replace(c, pilot=replace(c.pilot, tss_cible=470.0))
     frein = _carbone(run_from_config(bas, **kw))[0]
     dose = lambda a: a["amount_gCOD"] / a["tan_mg_l"]          # noqa: E731
     assert 0.0 < dose(frein) < 0.95 * dose(libre)

@@ -144,7 +144,7 @@ class FishParams:
     beta_COD_feces: float = 1.15
     ADC_DM_feed: float = 0.78
     ADC_P_pellet: float = 0.88
-    ADC_phos: float = 0.75           # digestibilité du phosphore de l'aliment (P fécal = (1 - ADC) x P)
+    ADC_phos: float = 0.45           # digestibilité du phosphore de l'aliment (P fécal = (1 - ADC) x P) ; 0,41 à 0,49 sans phytase, 0,65 avec
     P_excr_alk_eq_mol: float = 1.0   # eq ALK par mol de P dissous libéré : H2PO4- compensé par un cation
                                      # (0 = libéré comme H3PO4, comportement v3 d'origine qui acidifie l'eau)
     DE_pellet_sp: float = 14.2
@@ -211,7 +211,7 @@ class FishParams:
     K_CL_NO2: float = 50.0           # mg Cl-/L doublant la tolérance aux nitrites (0 = off)
     cl_from_sal_frac: float = 0.55   # part Cl- dans SAL si S.CL n'est pas initialisé
     K_I_H2S: float = 0.04            # mg S/L H2S libre
-    TSS_gill_crit: float = 600.0     # g MS/m³
+    TSS_gill_crit: float = 500.0     # g MS/m³ ; 200 à 500 conseillés : Hargreaves 2013, SRAC 4503
     TSS_gill_scale: float = 500.0
     n_hill_tox: float = 2.0
     # Mortalité basale + stress
@@ -258,14 +258,14 @@ class FishParams:
     # Broutage M2-BIS réaliste
     V_filt_max: float = 0.08         # eau filtrée pour brouter le floc, par HEURE (L/h/g^b_pump) : 29 L/kg/h à 100 g ; mesuré ~25 ; sans effet mesuré
     b_pump: float = 0.78
-    a_ES: float = 124.0
-    b_ES: float = 0.20
+    a_ES: float = 40.0               # écartement des branchiospines (µm) ; environ 0,04 mm publié, unités à confirmer
+    b_ES: float = 0.0                # écartement des branchiospines : exposant du poids ; presque fixe selon la même étude
     k_sieving: float = 0.035
-    d_floc_um: float = 400.0
+    d_floc_um: float = 74.0          # taille des flocs (µm) ; moyenne mesurée : Ekasari et al. 2014
     eta_mucus: float = 0.28
     eta_max_vis: float = 0.50
-    W_vis: float = 100.0
-    R_stom_max: float = 0.06
+    W_vis: float = 25.0              # poids où la capture visuelle s'efface (g) ; l'adulte ne chasse plus à vue : Northcott 1988, Zoologia 2015
+    R_stom_max: float = 0.02         # capacité de l'estomac (g d'aliment/g de poisson) ; 0,0127 à 0,0196 de 200 à 10 g : Nawwab 1987
     f_floc_diet_max: float = 0.40
     edibilite_ALG: float = 0.7
     K_refuge_ALG: float = 10.0

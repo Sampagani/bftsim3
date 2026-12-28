@@ -122,8 +122,8 @@ class BioParams:
     pH_hi_nit: float = 9.0
     # Algues (Beer-Lambert actif)
     mu_max_ALG: float = 1.50
-    K_N_ALG: float = 0.50
-    K_CO2_ALG: float = 0.50
+    K_N_ALG: float = 0.02           # affinité des algues pour l'azote (mg N/L) ; 0,01 à 0,045 : manuel de Cornell, ch. 12
+    K_CO2_ALG: float = 0.03         # affinité des algues pour le CO2 (g C/m³) ; Chlorella 2,5 µmol/L : Ji et al. 2017
     K_I_ALG: float = 100.0
     K_PO4_alg: float = 0.02
     Q_10_ALG: float = 2.0
@@ -131,7 +131,7 @@ class BioParams:
     T_max_alg: float = 40.0         # arrêt total de la croissance algale à 40 °C
     b_ALG: float = 0.10
     k_light_bg: float = 0.50
-    k_light_tss: float = 0.005
+    k_light_tss: float = 0.174      # atténuation de la lumière par les MES (m²/g) ; matière organique, QUAL2K : Montana DEQ 2013
     # Contrôle alcalinité & carbone
     pH_cible: float = 7.3
     gain_alk_ph: float = 2.0

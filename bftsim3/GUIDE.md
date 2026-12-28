@@ -267,7 +267,7 @@ Les seuils d'alerte de l'application :
 | Oxygène (O2) | pas sous 3 mg/L | Renforcer l'aération, réduire l'aliment |
 | Nitrite (NO2) | pas au-dessus de 2 mg N/L | Réduire l'aliment, saler |
 | Ammoniac libre (NH3) | pas au-dessus de 0,08 mg N/L | Couper la ration, ajouter du carbone, surveiller le pH |
-| MES | pas au-dessus de 550 mg/L (colmatage des branchies vers 600, ligne de la courbe MES) | Purger |
+| MES | pas au-dessus de 550 mg/L (branchies gênées au-delà de 500, ligne de la courbe MES) | Purger |
 | Cône Imhoff | pas au-dessus de 50 mL/L | Purger |
 | Alcalinité | pas sous 80 mg CaCO3/L | Ajouter du bicarbonate |
 | Phosphate (PO4) | pas sous 0,05 mg P/L (ligne de la courbe « Phosphate et chlorures ») | Ajouter du phosphore |

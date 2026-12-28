@@ -77,7 +77,7 @@ trentaine de seuils réglables : hypoxie, NH₃, NO₂, MES, densité de poisson
 H₂S, CO₂, etc.
 
 Réglage par défaut (corrigé en décembre 2026) : il ne baisse plus la ration quand le floc est
-riche, coupe la ration au-delà de 700 g MS/m³ de MES (et non plus 550, la cible de purge) et ne
+riche, coupe la ration au-delà de 500 g MS/m³ de MES (ou 1,2 × la MES cible si elle est plus haute) et ne
 freine le carbone qu'au-delà de la MES cible. Avant, ces trois règles cumulées coûtaient
 environ 80 g par poisson sur 180 jours.
 

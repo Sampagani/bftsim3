@@ -76,7 +76,7 @@ SECTIONS: tuple[Section, ...] = (
     Section("pilote", "Pilotage automatique", ("pilot_on", "ration", "do"), (
         Champ("pilot_on", "Pilote automatique", "", "oui_non",
               "Un « éleveur automatique » qui surveille l'eau pendant le cycle : il baisse la "
-              "ration quand l'O₂, l'ammoniac, le nitrite, le H₂S ou les MES (au-delà de 700) "
+              "ration quand l'O₂, l'ammoniac, le nitrite, le H₂S ou les MES (au-delà de 500) "
               "deviennent dangereux, freine le carbone quand la purge ne suffit plus à tenir la MES"
               " visée et augmente l'O₂ visé quand la biomasse grossit. Décoché : ration fixe, "
               "carbone sans frein."),

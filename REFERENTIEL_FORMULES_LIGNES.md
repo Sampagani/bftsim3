@@ -1,6 +1,6 @@
 # Lignes de calcul du code, une par une
 
-Annexe de `REFERENTIEL_FORMULES.md`. Ce fichier est **extrait automatiquement** du code Python de BFTSim : 1534 lignes de calcul dans 40 fichiers. Le code est copié tel quel.
+Annexe de `REFERENTIEL_FORMULES.md`. Ce fichier est **extrait automatiquement** du code Python de BFTSim : 1535 lignes de calcul dans 40 fichiers. Le code est copié tel quel.
 
 - **Ligne** : numéro dans le fichier, au 28 décembre 2026.
 - **N°** : numéro de la formule expliquée dans `REFERENTIEL_FORMULES.md`. « gestion » = texte, date, compteur ou affichage.
@@ -17,7 +17,7 @@ Annexe de `REFERENTIEL_FORMULES.md`. Ce fichier est **extrait automatiquement** 
 | [`fish.py`](#fishpy) | 271 |
 | [`engine.py`](#enginepy) | 244 |
 | [`solver.py`](#solverpy) | 29 |
-| [`advisor.py`](#advisorpy) | 66 |
+| [`advisor.py`](#advisorpy) | 67 |
 | [`economics.py`](#economicspy) | 25 |
 | [`scenario.py`](#scenariopy) | 12 |
 | [`calib.py`](#calibpy) | 20 |
@@ -1316,12 +1316,13 @@ Annexe de `REFERENTIEL_FORMULES.md`. Ce fichier est **extrait automatiquement** 
 | 202 | H3 | `stress_cut = min(stress_cut, max(cfg.uia_cut_floor, 1.0 - (uia - cfg.uia_alert) / cfg.uia_cut_slope))` |
 | 204 | H3 | `stress_cut = min(stress_cut, max(0.3, 1.0 - (no2 - cfg.no2_cut_thresh) / 10.0))` |
 | 206 | H3 | `stress_cut = min(stress_cut, 0.3)` |
-| 208 | H3 | `stress_cut = min(stress_cut, max(0.5, 1.0 - (tss - cfg.tss_gill_alert) / 300.0))` |
+| 207 | H3 | `if tss > (mes_max := max(cfg.tss_gill_alert, 1.2 * cfg.tss_cible)):` |
+| 208 | H3 | `stress_cut = min(stress_cut, max(0.5, 1.0 - (tss - mes_max) / 300.0))` |
 | 210 | H3 | `floc_rich = (y[S.XH] + y[S.XALG] + y[S.XEPS]) * self.bio_p.conv_COD_VSS` |
 | 214 | H3 | `nominal = max(cfg.feed_frac_min, cfg.feed_frac_base - bonus_graz)` |
 | 215 | H3 | `feed_frac = nominal * stress_cut` |
 | 221 | H4 | `debut = cfg.carbon_tss_cutoff * max(1.0, cfg.tss_cible)` |
-| 222 | H4 | `fin = max(debut + 1.0, cfg.tss_gill_alert)` |
+| 222 | H4 | `fin = max(debut + 1.0, mes_max)` |
 | 228 | H4 | `carbon_scale = (fin - tss) / (fin - debut)` |
 | 231 | H5 | `ff_boost = cfg.ff_boost * min(1.0, bio_kg_m3 / cfg.bio_ref_kg_m3)` |
 | 232 | H5 | `do_cible = cfg.target_do + ff_boost` |
@@ -2411,19 +2412,19 @@ Annexe de `REFERENTIEL_FORMULES.md`. Ce fichier est **extrait automatiquement** 
 
 | Ligne | N° | Code |
 |---|---|---|
-| 594 | P5 | `effet += f" ; {sens[4]}"` |
+| 603 | P5 | `effet += f" ; {sens[4]}"` |
 
 **`entrees`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 738 | P5 | `y0 = run_v2(duration_d=1.0 / 24.0, record_min=60.0, n_fish=0).y[0]` |
+| 747 | P5 | `y0 = run_v2(duration_d=1.0 / 24.0, record_min=60.0, n_fish=0).y[0]` |
 
 **`_export`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 798 | P5 | `print(f"{nom:12s} : {len(lignes):4d} lignes -> {d / f'catalogue_{nom}.csv'}")` |
+| 807 | P5 | `print(f"{nom:12s} : {len(lignes):4d} lignes -> {d / f'catalogue_{nom}.csv'}")` |
 
 ## calculatrices.py
 

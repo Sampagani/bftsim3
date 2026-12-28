@@ -277,7 +277,7 @@ def run_v2(
     pilot_cfg: PilotConfig | None = None,
     n_fish: float = 5600.0,            # défaut 5600 -> ~27 kg/m³ à 180 j (498 g, survie 96 %)
     w0_g: float = 10.0,                # défaut 10 g ; FCR >= 0.93 pour 10-100 g en 180 j
-    purge_tss_cible: float | None = 550.0,
+    purge_tss_cible: float | None = 400.0,
     purge_c_conc: float = 4.5,
     purge_interval_d: float = 1.0,
     exchange_no3_cible: float | None = None,

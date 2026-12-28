@@ -1637,7 +1637,7 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                     v["pilot_on"] = st.checkbox("Pilote adaptatif", dv["pilot_on"],
                         help="Un « éleveur automatique » qui surveille l'eau pendant le cycle "
                              ": il baisse la ration quand l'O₂, l'ammoniac, le nitrite, le H₂S"
-                             ' ou les MES (au-delà de 700) deviennent dangereux, freine le '
+                             ' ou les MES (au-delà de 500) deviennent dangereux, freine le '
                              'carbone quand la purge ne suffit plus à tenir la MES visée et '
                              "augmente l'O₂ visé quand la biomasse grossit. Décoché : ration fixe, carbone sans frein. "
                              "Comparez les deux dans l'onglet Actions (« Calculer sans le pilote »).")
@@ -2280,7 +2280,7 @@ def _floc(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
     _chart(frame, [("TSS (g MS/m³)", "tss")], "Solides en suspension",
            ylabel="g MS/m³",
            thresholds=tuple([(float(cible), f"cible {float(cible):.0f}")] if cible else [])
-           + ((600.0, "colmatage 600"),), height=320,
+           + ((500.0, "branchies 500"),), height=320,
            alt="TSS du bassin, cible de purge et seuil de colmatage")
     _chart(frame, [("Hétérotrophes", "xh"), ("Substrat", "xs"), ("Algues", "xalg"),
                    ("EPS", "xeps"), ("Inertes", "xi")],

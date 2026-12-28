@@ -110,7 +110,7 @@ SENSIBILITE: dict[str, tuple[float, float, float, float, str]] = {
                              "marge 869 → 2263 ; NO2 max +80 % ; NaHCO3 +57 %"),
     "pilot.target_do": (4.0, 6.0, 498.6, 492.8, "kWh/kg +7 %"),
     "racine.purge_tss_cible": (400.0, 650.0, 504.9, 330.2,
-                               "au-dessus de 700 le pilote coupe la ration (tss_gill_alert)"),
+                               "mesuré avec l'alerte à 700 ; elle est maintenant à 500"),
     "bio.carbon_ratio": (12.0, 20.0, 497.9, 492.3, "carbone 485 → 592 kg"),
     "bio.pH_cible": (7.0, 7.6, 497.9, 497.5, "NO2 max 0,20 → 0,17 ; NaHCO3 +8 %"),
     "fish.cp_scale": (0.85, 1.15, 401.7, 576.3, "FCR 1,31 → 1,04 ; NO3 final 405 → 543 ; NaHCO3 ×1,7"),
@@ -157,6 +157,15 @@ PLAGES_LITTERATURE: dict[str, tuple[float, float, str]] = {
     "fish.q10_maint": (1.5, 2.0, "littérature (Wageningen 2023 ; J. Therm. Biol. 2022)"),
     # Cellulose avec oxygène : 0,35 à 3,74 /j à 20 °C, ÷ 0,642 (courbe de température) = à 30 °C.
     "bio.k_H_XF": (0.5, 5.8, "littérature (cellulose avec oxygène : Ahmed 2020, Elbahrawi 2021, Kim et al. 2022)"),
+    # Références complètes : REFERENCES.md n° 30.
+    "bio.K_N_ALG": (0.01, 0.045, "littérature (manuel de Cornell, chapitre 12)"),
+    "bio.K_CO2_ALG": (0.012, 0.15, "littérature (Ji et al. 2017)"),
+    "bio.k_light_tss": (0.008, 0.2, "littérature (Montana DEQ 2013 ; modèle de Chlorella)"),
+    "fish.ADC_phos": (0.41, 0.65, "littérature (sans phytase 0,41 à 0,49 ; avec phytase 0,65)"),
+    "fish.TSS_gill_crit": (200.0, 500.0, "littérature (Hargreaves 2013, SRAC 4503)"),
+    "pilot.tss_gill_alert": (300.0, 500.0, "littérature (Hargreaves 2013, SRAC 4503)"),
+    "fish.R_stom_max": (0.0127, 0.02, "littérature (Nawwab 1987, résumé)"),
+    "fish.d_floc_um": (50.0, 1000.0, "littérature (Ekasari et al. 2014 : moyenne 74 ; revues)"),
 }
 
 # Paramètres à caler sur des mesures (incertains, effet démontré ou non mesuré).
@@ -625,10 +634,10 @@ DISPOSITIFS: list[dict[str, str]] = [
      "interet": "Off = conduite fixe, sert de témoin pour mesurer l'apport du pilote."},
     {"nom": "Ration intelligente (coupures de stress)", "yaml": "pilot: {smart_feed_on: true}",
      "defaut": "on",
-     "effet": "Coupe la ration si O2 bas, NH3, NO2, H2S ou MES > tss_gill_alert (700) ; freine le carbone au-delà de la MES cible.",
+     "effet": "Coupe la ration si O2 bas, NH3, NO2, H2S ou MES > tss_gill_alert (500, ou 1,2 × la MES cible si elle est plus haute) ; freine le carbone au-delà de la MES cible.",
      "interet": "Off = aucune coupure, même en crise : montre l'effet du stress seul."},
-    {"nom": "Purge des boues", "yaml": "purge: {enabled: true, overrides: {TSS_cible: 550, c_conc: 4.5, interval_d: 1}}",
-     "defaut": "on (550)", "effet": "Purge quand les MES dépassent la cible.",
+    {"nom": "Purge des boues", "yaml": "purge: {enabled: true, overrides: {TSS_cible: 400, c_conc: 4.5, interval_d: 1}}",
+     "defaut": "on (400)", "effet": "Purge quand les MES dépassent la cible.",
      "interet": "Off = accumulation libre des MES."},
     {"nom": "Échange d'eau sur NO3", "yaml": "exchange: {enabled: true, NO3_cible: 300, interval_d: 7}",
      "defaut": "off", "effet": "Renouvelle l'eau quand le NO3 dépasse la cible.",

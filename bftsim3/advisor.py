@@ -25,7 +25,7 @@ class PilotConfig:
     target_do: float = 5.0
     do_margin_ff: float = 0.8
     # Carbone adaptatif : réduit sous hypoxie ou à l'approche de TSS_cible
-    tss_cible: float = 500.0
+    tss_cible: float = 400.0          # g MS/m³ ; 200 à 500 conseillés : Hargreaves 2013, SRAC 4503
     carbon_tss_cutoff: float = 1.00    # le carbone baisse au-delà de cette part de tss_cible
     # Co-pilotage ration × broutage
     smart_feed_on: bool = True
@@ -56,8 +56,8 @@ class PilotConfig:
     po4_min_alert: float = 0.05       # mg P/L (risque blocage hétérotrophes/nit.)
     alk_min_alert: float = 1.6        # eq/m³ d'alcalinité TITRÉE (~80 mg CaCO3/L), comparable au terrain
     co2_free_alert_mg_l: float = 20.0 # mg CO2/L
-    tss_gill_alert: float = 700.0     # g MS/m³ (approche colmatage branchial ; 550 = la cible
-                                      # de purge : le pilote coupait la ration en continu)
+    tss_gill_alert: float = 500.0     # g MS/m³ (haut de la plage conseillée : Hargreaves 2013). Le pilote
+                                      # n'agit qu'à 1,2 × la MES cible au moins : sinon ration coupée en continu
     ph_min_alert: float = 6.5
     ph_max_alert: float = 8.5
     ph_swing_alert: float = 0.6       # amplitude pH max
@@ -204,8 +204,8 @@ class AdaptivePilot:
             stress_cut = min(stress_cut, max(0.3, 1.0 - (no2 - cfg.no2_cut_thresh) / 10.0))
         if h2s_free > cfg.h2s_free_alert:
             stress_cut = min(stress_cut, 0.3)
-        if tss > cfg.tss_gill_alert:
-            stress_cut = min(stress_cut, max(0.5, 1.0 - (tss - cfg.tss_gill_alert) / 300.0))
+        if tss > (mes_max := max(cfg.tss_gill_alert, 1.2 * cfg.tss_cible)):
+            stress_cut = min(stress_cut, max(0.5, 1.0 - (tss - mes_max) / 300.0))
 
         floc_rich = (y[S.XH] + y[S.XALG] + y[S.XEPS]) * self.bio_p.conv_COD_VSS
         feed_frac = cfg.feed_frac_base
@@ -219,7 +219,7 @@ class AdaptivePilot:
         # Couper dès 90 % de la cible privait le floc de carbone presque tout le cycle
         # (-80 g/poisson sur 180 j avec le bonus de broutage et l'alerte à 550).
         debut = cfg.carbon_tss_cutoff * max(1.0, cfg.tss_cible)
-        fin = max(debut + 1.0, cfg.tss_gill_alert)
+        fin = max(debut + 1.0, mes_max)
         if tss <= debut:
             carbon_scale = 1.0
         elif tss >= fin:

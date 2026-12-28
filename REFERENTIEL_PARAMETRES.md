@@ -8,9 +8,9 @@ Ce document liste **tout ce qui entre dans le calcul** de BFTSim : 389 paramètr
 
 | Signe | Sens | Nombre |
 |---|---|---|
-| ✅ | Dans la plage publiée | 95 |
-| 🟡 | Proche, ou preuve partielle | 103 |
-| ❌ | Hors de la plage publiée | 13 |
+| ✅ | Dans la plage publiée | 103 |
+| 🟡 | Proche, ou preuve partielle | 106 |
+| ❌ | Hors de la plage publiée | 2 |
 | ⬜ | Aucune référence trouvée | 23 |
 | ⚙️ | Réglage, saisie ou choix | 141 |
 | 📐 | Constante ou convention | 14 |
@@ -44,19 +44,8 @@ Le signe ✅ 🟡 ❌ dépend seulement de la plage trouvée sur internet. Il ne
 
 | Paramètre | Valeur de l'app | Plage publiée | Effet le plus fort sur le poids |
 |---|---|---|---|
-| `bio.K_N_ALG` | 0,5 | 0,001 à 0,15 mg/L | 0,0 % |
-| `fish.ADC_phos` | 0,75 | 0,41 à 0,49 sans phytase ; 0,64 à 0,65 avec phytase | 0,2 % |
-| `fish.TSS_gill_crit` | 600 | conseillé 200–500 mg/L ; risque pour les branchies dès 220–250 selon Hargreaves cité par une revue ; bons résultats jusqu'à 600 chez l'alevin | 0,0 % |
 | `fish.Z_0` | 0,0015 | 2,9/an à 1 g [2,3–3,7], exposant 0,60 [0,45–0,67] (tilapia élevé) ; exposant 0,43 en élevage toutes espèces | 0,1 % |
 | `fish.b_Z` | 0,42 | 2,9/an à 1 g [2,3–3,7], exposant 0,60 [0,45–0,67] (tilapia élevé) ; exposant 0,43 en élevage toutes espèces | 0,3 % |
-| `fish.a_ES` | 124 | écart = 0,035 + 0,000034 × longueur, soit environ 0,04 mm = 40 µm (unités à confirmer) | 0,0 % |
-| `fish.b_ES` | 0,2 | écart = 0,035 + 0,000034 × longueur, soit environ 0,04 mm = 40 µm (unités à confirmer) | 0,0 % |
-| `fish.d_floc_um` | 400 | 74 µm en moyenne (119 µm pour les flocs > 100 µm) | 0,0 % |
-| `fish.W_vis` | 100 | changement vers 60 mm, soit quelques grammes | 0,0 % |
-| `pilot.tss_gill_alert` | 700 | 300–500 mg/L conseillés | 1,7 % |
-| `bio.K_CO2_ALG` | 0,5 | 0,012 à 0,15 g C/m³ | 3,4 % |
-| `bio.k_light_tss` | 0,005 | 0,008 à 0,174 m²/g (matière organique), 0,2 (Chlorella) | 1,1 % |
-| `fish.R_stom_max` | 0,06 | 0,0127 à 0,0196 (plus gros repas) | 0,0 % |
 
 ### 2.2 Essais publiés rejoués dans l'app
 
@@ -339,13 +328,13 @@ L'app recalcule chaque vitesse à la température du moment. « 28 °C = 100 » 
 | Oxydation du H₂S | `env.k_h2s_ox` | Référence à chercher ; calcul coupé par défaut |
 | Bactéries du décanteur | `env.b_clar`, `env.q_clar_den` | Référence à chercher ; décanteur coupé par défaut |
 
-### 2.10 Valeurs hors de la plage : ce qui est proposé
+### 2.10 Valeurs corrigées le 28 décembre 2026
 
-Rien de ce tableau n'est encore changé dans l'app. Les essais se feront une seule fois, sur PC, après toutes les corrections.
+Ces valeurs sont dans le code. Leur effet n'est pas encore mesuré : `outils/controle_croissance.py`, à lancer sur PC. Les effets écrits dans les fiches et dans les autres tableaux de la partie 2 datent d'avant ces corrections.
 
-| Paramètre | Aujourd'hui | Proposé | Pourquoi |
+| Paramètre | Avant | Maintenant | Pourquoi |
 |---|---|---|---|
-| `purge.TSS_cible` et `pilot.tss_cible` | 550 | 400 | 200 à 500 mg/L conseillés (article 29) ; essais publiés entre 356 et 473 |
+| `racine.purge_tss_cible` et `pilot.tss_cible` | 550 | 400 | 200 à 500 mg/L conseillés (article 29) ; essais publiés entre 356 et 473 |
 | `fish.TSS_gill_crit` | 600 | 500 | haut de la plage conseillée |
 | `pilot.tss_gill_alert` | 700 | 500 | haut de la plage conseillée. À baisser avec la purge, sinon la ration est coupée sans arrêt |
 | `bio.k_light_tss` | 0,005 | 0,174 | valeur retenue pour la matière organique dans QUAL2K (Montana DEQ) |
@@ -494,18 +483,18 @@ Ce que vous choisissez ou mesurez chez vous.
 - **Au maximum (15) :** poids final 542 g (+8,6 %) ; nitrate final 803 ; électricité 5,1 kWh/kg ; marge 2388
 - **Place dans le code :** défini `scenario.py:110` ; utilisé `engine.py:401`
 
-#### `racine.purge_tss_cible` 🟡
+#### `racine.purge_tss_cible` ✅
 
 - **À quoi il sert :** MES au-delà desquelles on purge (g MS/m³) ; vide = pas de purge.
-- **Valeur dans l'app :** 550 ; plage de l'app : 250 à 650 (curseur du tableau de bord)
+- **Valeur dans l'app :** 400 (avant : 550)
 - **Plage publiée :** 300–500 mg/L (tilapia) ; 200–400 (Avnimelech)
 - **Référence :** [Hargreaves 2013, SRAC 4503 (biofloc)](https://srac.msstate.edu/pdfs/Fact%20Sheets/4503%20Biofloc%20Production%20Systems%20for%20Aquaculture.pdf) ; [Revue « Water quality in biofloc technology »](https://www.scribd.com/document/789084162/Water-quality-in-biofloc-technology-BFT-an-applied-review-for-an-evolving-aquaculture)
 - **Articles lus :** 356 à 468 mg/L et 409 à 473 mg/L dans deux essais ; 249 à 650 en nurserie (600 voulu au plus) ; revues : 240 à 350, ou souvent moins de 500 ([article 4](https://doi.org/10.1038/s41598-025-28812-x) ; [article 2](https://doi.org/10.1155/are/6748659) ; [article 5](https://doi.org/10.1590/1413-7054202246022321) ; [article 15](https://doi.org/10.3390/ani14101489) ; [article 16](https://doi.org/10.1155/2024/7496572))
 - **Livre, thèses et article lus :** objectif 200 à 500 mg/L (sandre) ([article 19](https://dumas.ccsd.cnrs.fr/dumas-05899695))
-- **Au minimum (250) :** NH₃ max 0,15 ; nitrite max 0,426 ; nitrate final 561 ; MES moyennes 204 ; eau 91,4 m³
-- **Au maximum (650) :** aucun effet visible
+- **Au minimum (250) :** (mesuré avec l'ancien modèle) NH₃ max 0,15 ; nitrite max 0,426 ; nitrate final 561 ; MES moyennes 204 ; eau 91,4 m³
+- **Au maximum (650) :** (mesuré avec l'ancien modèle) aucun effet visible
 - **Place dans le code :** défini `scenario.py:117` ; utilisé `engine.py:366`, `468`, `470`, `474` et 3 autres lignes
-- **À savoir :** 550 et 500 sont au bord haut de la plage.
+- **À savoir :** 400 est au milieu de la plage. Avant : 550.
 
 #### `racine.purge_c_conc` ⚙️
 
@@ -1416,30 +1405,30 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Au maximum (2,25) :** poids final 521 g (+4,5 %) ; MES moyennes 264 ; marge 2316
 - **Place dans le code :** défini `biology.py:124` ; utilisé `biology.py:397`
 
-#### `bio.K_N_ALG` ❌
+#### `bio.K_N_ALG` ✅
 
 - **À quoi il sert :** Affinité des algues pour l'azote (mg N/L).
-- **Valeur dans l'app :** 0,5 ; plage de l'app : 0,25 à 0,75 (exploratoire ×0,5–×1,5 (non validée))
+- **Valeur dans l'app :** 0,02 (avant : 0,5)
 - **Plage publiée :** 0,001 à 0,15 mg/L
 - **Référence :** [Modèle de la rivière Aroostook, Maine DEP 2004](https://www.maine.gov/dep/water/monitoring/rivers_and_streams/modelinganddatareports/aroostook/Aroostook%20River%202004%20Modeling%20Report.pdf) ; [Calage de la croissance des algues, MDPI 2018](https://mdpi.com/2077-1312/6/4/137/htm)
 - **Livre, thèses et article lus :** 0,01 à 0,02 mg N/L ; une autre source du manuel donne 50 à 200 µg NO₃/L, soit 0,01 à 0,045 mg N/L (manuel 28)
 - **Référentiel du projet :** 0,5 g N/m3 ; plage [0,1 ; 2] g N/m3 ; littérature, preuve C. Source : R2 M5-BIS — demi-saturation N (TAN + NO3)
-- **Au minimum (0,25) :** aucun effet visible
-- **Au maximum (0,75) :** aucun effet visible
+- **Au minimum (0,25) :** (mesuré avec l'ancien modèle) aucun effet visible
+- **Au maximum (0,75) :** (mesuré avec l'ancien modèle) aucun effet visible
 - **Place dans le code :** défini `biology.py:125` ; utilisé `biology.py:397`
-- **À savoir :** Sans importance ici : l'azote ne manque jamais.
+- **À savoir :** Avant : 0,5.
 
-#### `bio.K_CO2_ALG` ❌
+#### `bio.K_CO2_ALG` ✅
 
 - **À quoi il sert :** Affinité des algues pour le CO2.
-- **Valeur dans l'app :** 0,5 ; plage de l'app : 0,25 à 0,75 (exploratoire ×0,5–×1,5 (non validée))
+- **Valeur dans l'app :** 0,03 (avant : 0,5)
 - **Plage publiée :** 1 à 12,5 µmol/L de CO₂, soit 0,012 à 0,15 g C/m³ (conversion faite ici) ; Chlorella 2,5 et Scenedesmus 2,0 µmol/L (résumé de recherche seulement)
 - **Référence :** [Ji et al. 2017, algues et CO₂, tableau 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC5853874/table/T2)
 - **Référentiel du projet :** 0,5 g C/m3 ; plage [0,2 ; 1] g C/m3 ; littérature, preuve C. Source : R2 M5-BIS — CO2 libre (spéciation Alk+DIC), pas le DIC total
-- **Au minimum (0,25) :** poids final 515 g (+3,4 %) ; marge 2251
-- **Au maximum (0,75) :** poids final 494 g (−0,92 %)
+- **Au minimum (0,25) :** (mesuré avec l'ancien modèle) poids final 515 g (+3,4 %) ; marge 2251
+- **Au maximum (0,75) :** (mesuré avec l'ancien modèle) poids final 494 g (−0,92 %)
 - **Place dans le code :** défini `biology.py:126` ; utilisé `biology.py:397`
-- **À savoir :** 0,5 est 3 à 40 fois trop haut : dans l'app, les algues manquent de CO₂ trop tôt. À 0,25 le poids monte de 3,4 % ; plus bas, pas essayé.
+- **À savoir :** Avant : 0,5. Changé avec `bio.k_light_tss`.
 
 #### `bio.K_I_ALG` ✅
 
@@ -1523,17 +1512,17 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Place dans le code :** défini `biology.py:133` ; utilisé `biology.py:395`
 - **À savoir :** 0,5 est plus sombre. Aucun effet visible de 0,25 à 0,75.
 
-#### `bio.k_light_tss` ❌
+#### `bio.k_light_tss` 🟡
 
 - **À quoi il sert :** Atténuation de la lumière par les MES (m²/g).
-- **Valeur dans l'app :** 0,005 ; plage de l'app : 0,0025 à 0,0075 (exploratoire ×0,5–×1,5 (non validée))
+- **Valeur dans l'app :** 0,174 (avant : 0,005)
 - **Plage publiée :** matière organique morte : 0,008 à 0,174 m²/g (0,174 retenu) ; particules minérales : 0,019 à 0,137 ; Chlorella : environ 0,2 ; particules en mer : 0,05 à 1,5 (résumé de recherche seulement)
 - **Référence :** [Atténuation de la lumière par les particules (mer)](https://www.vliz.be/imisdocs/publications/ocrd/229784.pdf) ; [Modèle de culture de Chlorella, lumière](https://arxiv.org/pdf/2108.10009) ; [QUAL2K, rivière Yellowstone, Montana DEQ 2013](https://deq.mt.gov/files/Water/WQPB/Standards/PDF/LowerYellowstoneModel2013/WQPBDMSTECH22FinalCombo.pdf)
 - **Référentiel du projet :** 0,005 m2/g MS ; plage [0 ; 0,05] m2/g MS ; hypothèse, preuve C. Source : extinction spécifique des solides en suspension (Kirk 1994 ; Chapra 1997 ; Weiskerger et al. 2018)
-- **Au minimum (0,0025) :** poids final 504 g (+1,1 %)
-- **Au maximum (0,0075) :** poids final 495 g (−0,6 %)
+- **Au minimum (0,0025) :** (mesuré avec l'ancien modèle) poids final 504 g (+1,1 %)
+- **Au maximum (0,0075) :** (mesuré avec l'ancien modèle) poids final 495 g (−0,6 %)
 - **Place dans le code :** défini `biology.py:134` ; utilisé `biology.py:395`
-- **À savoir :** L'app est sous toutes ces plages, environ 35 fois moins que la valeur retenue pour la matière organique : la lumière descend trop loin dans l'eau chargée en floc. À étudier avec `bio.K_CO2_ALG`, qui agit en sens inverse. Aucune mesure trouvée sur du biofloc.
+- **À savoir :** Avant : 0,005. Valeur de rivière, aucune mesure trouvée sur du biofloc. Changé avec `bio.K_CO2_ALG`.
 
 ### 3.6 Carbone, alcalinité et probiotique ajoutés
 
@@ -2436,20 +2425,20 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Au maximum (0,06) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:213` ; utilisé `fish.py:413`
 
-#### `fish.TSS_gill_crit` ❌
+#### `fish.TSS_gill_crit` ✅
 
 - **À quoi il sert :** MES au-delà desquelles les branchies sont gênées et l'appétit baisse (mg/L).
-- **Valeur dans l'app :** 600 ; plage de l'app : 300 à 900 (exploratoire ×0,5–×1,5 (non validée))
+- **Valeur dans l'app :** 500 (avant : 600)
 - **Plage publiée :** conseillé 200–500 mg/L ; risque pour les branchies dès 220–250 selon Hargreaves cité par une revue ; bons résultats jusqu'à 600 chez l'alevin
 - **Référence :** [Hargreaves 2013, SRAC 4503 (biofloc)](https://srac.msstate.edu/pdfs/Fact%20Sheets/4503%20Biofloc%20Production%20Systems%20for%20Aquaculture.pdf) ; [Revue « Water quality in biofloc technology »](https://www.scribd.com/document/789084162/Water-quality-in-biofloc-technology-BFT-an-applied-review-for-an-evolving-aquaculture) ; [Alevins de tilapia en biofloc, solides et densité (2025)](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12560881/)
 - **Articles lus :** 356 à 468 mg/L et 409 à 473 mg/L dans deux essais ; 249 à 650 en nurserie (600 voulu au plus) ; revues : 240 à 350, ou souvent moins de 500 ([article 4](https://doi.org/10.1038/s41598-025-28812-x) ; [article 2](https://doi.org/10.1155/are/6748659) ; [article 5](https://doi.org/10.1590/1413-7054202246022321) ; [article 15](https://doi.org/10.3390/ani14101489) ; [article 16](https://doi.org/10.1155/2024/7496572))
 - **Livre, thèses et article lus :** objectif 200 à 500 mg/L (sandre) ([article 19](https://dumas.ccsd.cnrs.fr/dumas-05899695))
 - **Référentiel du projet (`TSS_app_seuil`) :** 500 g MS/m3 ; plage [200 ; 1200] g MS/m3 ; littérature, preuve B. Source : seuil de gêne branchiale réduisant l'ingestion (Gaona 2017 / Schveitzer 2013) — aucune pénalité sous ce seuil
-- **Au minimum (300) :** aucun effet visible
-- **Au maximum (900) :** aucun effet visible
-- **Essai à 250 :** aucun effet visible. Avec carbone quotidien : poids final 561 g (−14 %) ; FCR 1,17 ; O₂ minimum 4,7 mg/L ; nitrate final 155 ; carbone 2298 kg ; électricité 5,02 kWh/kg ; marge 1715
+- **Au minimum (300) :** (mesuré avec l'ancien modèle) aucun effet visible
+- **Au maximum (900) :** (mesuré avec l'ancien modèle) aucun effet visible
+- **Essai à 250 :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : poids final 561 g (−14 %) ; FCR 1,17 ; O₂ minimum 4,7 mg/L ; nitrate final 155 ; carbone 2298 kg ; électricité 5,02 kWh/kg ; marge 1715
 - **Place dans le code :** défini `fish.py:214` ; utilisé `fish.py:419`, `420`
-- **À savoir :** Le modèle ne gêne le poisson qu'au-delà de 600 : c'est au-dessus de la plage conseillée (300–500).
+- **À savoir :** Avant : 600. 500 est le haut de la plage.
 
 #### `fish.TSS_gill_scale` ⬜
 
@@ -2539,17 +2528,17 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Au maximum (33) :** poids final 513 g (+3 %) ; marge 2291
 - **Place dans le code :** défini `fish.py:257` ; utilisé `fish.py:485`
 
-#### `fish.R_stom_max` ❌
+#### `fish.R_stom_max` 🟡
 
 - **À quoi il sert :** Capacité de l'estomac (g d'aliment/g de poisson).
-- **Valeur dans l'app :** 0,06 ; plage de l'app : 0,03 à 0,09 (exploratoire ×0,5–×1,5 (non validée))
+- **Valeur dans l'app :** 0,02 (avant : 0,06)
 - **Plage publiée :** 0,0127 à 200 g et 0,0196 à 10 g (plus gros repas pris en une fois) (résumé de recherche seulement)
 - **Référence :** [Nawwab 1987, thèse, université de Stirling, prise alimentaire du tilapia du Nil](https://www.storre.stir.ac.uk/handle/1893/31334)
 - **Référentiel du projet :** 0,2 g MS/g/j ; plage [0,15 ; 0,25] g MS/g/j ; littérature, preuve B. Source : R2 M2 — Jobling (1995) ; capacité stomacale journalière
-- **Au minimum (0,03) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Au maximum (0,09) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
+- **Au minimum (0,03) :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
+- **Au maximum (0,09) :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Place dans le code :** défini `fish.py:268` ; utilisé `fish.py:493`, `539`
-- **À savoir :** L'app permet un estomac 3 à 5 fois plus rempli que le plus gros repas mesuré. Sans effet visible sur le poids de 0,03 à 0,09 ; en dessous, pas essayé.
+- **À savoir :** Avant : 0,06. Correct vers 10 g, un peu haut à 200 g. **Sous 17 g environ, avec 3 repas par jour, un repas de la table ne tient plus dans l'estomac** et le reste part dans l'eau (calcul à la main) ; aucune mesure publiée sous 10 g.
 
 #### `fish.feed_plan_on` ⚙️
 
@@ -2645,17 +2634,17 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Au maximum (0,94) :** poids final 546 g (+9,5 %) ; FCR 1,12 ; électricité 5,07 kWh/kg ; marge 2643
 - **Place dans le code :** défini `fish.py:146` ; utilisé `fish.py:454`, `engine.py:1015`, `1019`, `1025`
 
-#### `fish.ADC_phos` ❌
+#### `fish.ADC_phos` ✅
 
 - **À quoi il sert :** Part du phosphore de l'aliment que le poisson digère.
-- **Valeur dans l'app :** 0,75 ; plage de l'app : 0,375 à 1 (exploratoire ×0,5–×1,5 (non validée))
+- **Valeur dans l'app :** 0,45 (avant : 0,75)
 - **Plage publiée :** 0,41 à 0,49 sans phytase ; 0,64 à 0,65 avec phytase
 - **Référence :** [Digestibilité, SciELO (sources de protéines)](https://www.scielo.br/j/rbz/a/dkf6DQRy7KYNWWzNMQtn6bd/?format=html&lang=en&ilang=en)
 - **Livre, thèses et article lus :** le poisson garde 13 à 64 % du phosphore de l'aliment selon l'espèce (31 % chez le tilapia du Nil). C'est la part gardée, pas la part digérée. phosphore digéré à 41–44 % sans phytase, 64–65 % avec phytase : l'app est au-dessus des deux (21) (article 18 ; [article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
-- **Au minimum (0,375) :** aucun effet visible
-- **Au maximum (1) :** aucun effet visible
+- **Au minimum (0,375) :** (mesuré avec l'ancien modèle) aucun effet visible
+- **Au maximum (1) :** (mesuré avec l'ancien modèle) aucun effet visible
 - **Place dans le code :** défini `fish.py:147` ; utilisé `fish.py:663`
-- **À savoir :** L'app suppose un phosphore mieux digéré que mesuré. Effet attendu : trop de PO₄ dissous, pas assez dans les fèces.
+- **À savoir :** Avant : 0,75. Avec un aliment à phytase, mettre 0,65.
 
 #### `fish.P_excr_alk_eq_mol` ⚙️
 
@@ -3133,17 +3122,17 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Place dans le code :** défini `fish.py:260` ; utilisé `fish.py:536`
 - **À savoir :** À 100 g le modèle donne 29 L/kg/h : même ordre. (Conversion faite ici.)
 
-#### `fish.a_ES` ❌
+#### `fish.a_ES` 🟡
 
 - **À quoi il sert :** Écartement des branchiospines : coefficient (µm).
-- **Valeur dans l'app :** 124 ; plage de l'app : 62 à 186 (exploratoire ×0,5–×1,5 (non validée))
+- **Valeur dans l'app :** 40 (avant : 124)
 - **Plage publiée :** écart = 0,035 + 0,000034 × longueur, soit environ 0,04 mm = 40 µm (unités à confirmer)
 - **Référence :** [Appareil filtrant du tilapia du Nil](https://www.researchgate.net/publication/229993766_The_development_and_structure_of_pharyngeal_apparatus_associated_with_filter_feeding_in_tilapias_Oreochromis_niloticus)
 - **Référentiel du projet :** 124 µm/g^b_ES ; plage [100 ; 150] µm/g^b_ES ; littérature, preuve B. Source : R2 M2-BIS — Ibrahim (2015) ; espacement branchiospinal
-- **Au minimum (62) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Au maximum (186) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
+- **Au minimum (62) :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
+- **Au maximum (186) :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Place dans le code :** défini `fish.py:261` ; utilisé `fish.py:530`
-- **À savoir :** Le modèle donne 311 µm à 100 g : très au-dessus. Compensé dans le modèle par une taille de floc trop grande.
+- **À savoir :** Avant : 124. Unités de l’étude à confirmer.
 
 #### `fish.fasting_catab_on` ⚙️
 
@@ -3171,17 +3160,17 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Place dans le code :** défini `fish.py:259` ; utilisé `fish.py:536`
 - **À savoir :** À 100 g le modèle donne 29 L/kg/h : même ordre. (Conversion faite ici.)
 
-#### `fish.b_ES` ❌
+#### `fish.b_ES` 🟡
 
 - **À quoi il sert :** Écartement des branchiospines : exposant du poids.
-- **Valeur dans l'app :** 0,2 ; plage de l'app : 0,1 à 0,3 (exploratoire ×0,5–×1,5 (non validée))
+- **Valeur dans l'app :** 0 (avant : 0,2)
 - **Plage publiée :** écart = 0,035 + 0,000034 × longueur, soit environ 0,04 mm = 40 µm (unités à confirmer)
 - **Référence :** [Appareil filtrant du tilapia du Nil](https://www.researchgate.net/publication/229993766_The_development_and_structure_of_pharyngeal_apparatus_associated_with_filter_feeding_in_tilapias_Oreochromis_niloticus)
 - **Référentiel du projet :** 0,2 ; plage [0,15 ; 0,25] ; littérature, preuve B. Source : R2 M2-BIS — exposant ontogénétique
-- **Au minimum (0,1) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Au maximum (0,3) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
+- **Au minimum (0,1) :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
+- **Au maximum (0,3) :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Place dans le code :** défini `fish.py:262` ; utilisé `fish.py:530`
-- **À savoir :** Le modèle donne 311 µm à 100 g : très au-dessus. Compensé dans le modèle par une taille de floc trop grande.
+- **À savoir :** Avant : 0,2. Unités de l’étude à confirmer.
 
 #### `fish.k_sieving` ⬜
 
@@ -3195,21 +3184,21 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Place dans le code :** défini `fish.py:263` ; utilisé `fish.py:531`
 - **À savoir :** Le tilapia retient des particules dès 11–25 µm même sans branchiospines ; aucun coefficient publié trouvé.
 
-#### `fish.d_floc_um` ❌
+#### `fish.d_floc_um` ✅
 
 - **À quoi il sert :** Taille des flocs (µm).
-- **Valeur dans l'app :** 400 ; plage de l'app : 200 à 600 (exploratoire ×0,5–×1,5 (non validée))
+- **Valeur dans l'app :** 74 (avant : 400)
 - **Plage publiée :** 74 µm en moyenne (119 µm pour les flocs > 100 µm)
 - **Référence :** [Taille des flocs et valeur nutritive](https://www.researchgate.net/publication/260215902_The_size_of_biofloc_determines_the_nutritional_composition_and_the_nitrogen_recovery_by_aquaculture_animals)
 - **Articles lus :** les flocs peuvent atteindre 1000 µm (revue) : c'est un maximum, pas une moyenne ([article 15](https://doi.org/10.3390/ani14101489))
 - **Livre, thèses et article lus :** 73,8 ± 54,3 µm en moyenne (18) ; 100 à 3000 µm (17) (article 18 ; article 17)
 - **Référentiel du projet (`d_floc`) :** 200 µm ; plage [50 ; 600] µm ; littérature, preuve B. Source : R2 M2-BIS — Ekasari (2014) ; diamètre moyen des flocs
-- **Au minimum (200) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Au maximum (600) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Essai à 119 :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Essai à 74 :** aucun effet visible. Avec carbone quotidien : aucun effet visible
+- **Au minimum (200) :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
+- **Au maximum (600) :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
+- **Essai à 119 :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
+- **Essai à 74 :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Place dans le code :** défini `fish.py:264` ; utilisé `fish.py:531`
-- **À savoir :** 400 µm est 3 à 5 fois trop grand. Vu seul, cela gonfle la capture du floc ; voir l'effet mesuré plus haut.
+- **À savoir :** Avant : 400. Changé avec `fish.a_ES`.
 
 #### `fish.eta_mucus` ⬜
 
@@ -3233,17 +3222,17 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Place dans le code :** défini `fish.py:266` ; utilisé `fish.py:532`
 - **À savoir :** Le tilapia retient des particules dès 11–25 µm même sans branchiospines ; aucun coefficient publié trouvé.
 
-#### `fish.W_vis` ❌
+#### `fish.W_vis` 🟡
 
 - **À quoi il sert :** Poids au-delà duquel la capture visuelle disparaît (g).
-- **Valeur dans l'app :** 100 ; plage de l'app : 50 à 150 (exploratoire ×0,5–×1,5 (non validée))
+- **Valeur dans l'app :** 25 (avant : 100)
 - **Plage publiée :** changement vers 60 mm de long, soit quelques grammes ; l’adulte ne chasse plus à vue (résumé de recherche seulement)
 - **Référence :** [Retenue des particules sans branchiospines](https://www.sciencedirect.com/science/article/abs/pii/S0944200613000834) ; [Northcott 1988, thèse, université de Stirling, filtration chez le tilapia](https://www.storre.stir.ac.uk/bitstream/1893/31144/1/Northcott%20-Thesis.pdf.pdf) ; [Capture du zooplancton par le tilapia du Nil, Zoologia 2015](https://doaj.org/article/adbf8b2361fa43f2913dc8032519a7c4)
 - **Référentiel du projet :** 100 g ; plage [80 ; 120] g ; littérature, preuve D. Source : R2 M2-BIS — atténuation de la prédation visuelle avec la taille
-- **Au minimum (50) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Au maximum (150) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
+- **Au minimum (50) :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
+- **Au maximum (150) :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Place dans le code :** défini `fish.py:267` ; utilisé `fish.py:532`
-- **À savoir :** 100 g est trop haut. Le changement n'est pas obligatoire selon la thèse. Aucun effet visible de 50 à 150.
+- **À savoir :** Avant : 100. Les études donnent une longueur ou un stade, pas ce poids : 25 g vient de la taille adulte de la FAO.
 
 #### `fish.f_floc_diet_max` 🟡
 
@@ -3856,19 +3845,19 @@ Ce que le pilote surveille et corrige.
 - **Au maximum (1,2) :** aucun effet visible
 - **Place dans le code :** défini `advisor.py:26` ; utilisé `advisor.py:234`
 
-#### `pilot.tss_cible` 🟡
+#### `pilot.tss_cible` ✅
 
 - **À quoi il sert :** MES visées par le pilote (mg/L).
-- **Valeur dans l'app :** 500 ; plage de l'app : 250 à 650 (curseur du tableau de bord)
+- **Valeur dans l'app :** 400 (avant : 500)
 - **Plage publiée :** 300–500 mg/L (tilapia) ; 200–400 (Avnimelech)
 - **Référence :** [Hargreaves 2013, SRAC 4503 (biofloc)](https://srac.msstate.edu/pdfs/Fact%20Sheets/4503%20Biofloc%20Production%20Systems%20for%20Aquaculture.pdf) ; [Revue « Water quality in biofloc technology »](https://www.scribd.com/document/789084162/Water-quality-in-biofloc-technology-BFT-an-applied-review-for-an-evolving-aquaculture)
 - **Articles lus :** 356 à 468 mg/L et 409 à 473 mg/L dans deux essais ; 249 à 650 en nurserie (600 voulu au plus) ; revues : 240 à 350, ou souvent moins de 500 ([article 4](https://doi.org/10.1038/s41598-025-28812-x) ; [article 2](https://doi.org/10.1155/are/6748659) ; [article 5](https://doi.org/10.1590/1413-7054202246022321) ; [article 15](https://doi.org/10.3390/ani14101489) ; [article 16](https://doi.org/10.1155/2024/7496572))
 - **Livre, thèses et article lus :** objectif 200 à 500 mg/L (sandre) ([article 19](https://dumas.ccsd.cnrs.fr/dumas-05899695)) ; 200 à 500 mg/L suffisent, rester sous 1 000 (guide 29)
 - **Référentiel du projet (`TSS_cible`) :** 500 g MS/m3 ; plage [250 ; 600] g MS/m3 ; littérature, preuve B. Source : R2 M6 (Gaona 2017) — seuil de soutirage ; au-delà seulement, jamais en continu
-- **Au minimum (250) :** NH₃ max 0,15 ; nitrite max 0,426 ; nitrate final 561 ; MES moyennes 204 ; eau 91,4 m³
-- **Au maximum (650) :** aucun effet visible
+- **Au minimum (250) :** (mesuré avec l'ancien modèle) NH₃ max 0,15 ; nitrite max 0,426 ; nitrate final 561 ; MES moyennes 204 ; eau 91,4 m³
+- **Au maximum (650) :** (mesuré avec l'ancien modèle) aucun effet visible
 - **Place dans le code :** défini `advisor.py:28` ; utilisé `advisor.py:221`
-- **À savoir :** 550 et 500 sont au bord haut de la plage.
+- **À savoir :** Suit la cible de purge. Avant : 550 dans le scénario par défaut.
 
 #### `pilot.carbon_tss_cutoff` ⚙️
 
@@ -4103,18 +4092,18 @@ Ce que le pilote surveille et corrige.
 - **Au maximum (30) :** aucun effet visible
 - **Place dans le code :** défini `advisor.py:58` ; utilisé `advisor.py:233`, `294`, `295`
 
-#### `pilot.tss_gill_alert` ❌
+#### `pilot.tss_gill_alert` ✅
 
 - **À quoi il sert :** MES qui font couper la ration et le carbone (mg/L).
-- **Valeur dans l'app :** 700 ; plage de l'app : 350 à 1050 (exploratoire ×0,5–×1,5 (non validée))
+- **Valeur dans l'app :** 500 (avant : 700)
 - **Plage publiée :** 300–500 mg/L conseillés
 - **Référence :** [Hargreaves 2013, SRAC 4503 (biofloc)](https://srac.msstate.edu/pdfs/Fact%20Sheets/4503%20Biofloc%20Production%20Systems%20for%20Aquaculture.pdf) ; [Revue « Water quality in biofloc technology »](https://www.scribd.com/document/789084162/Water-quality-in-biofloc-technology-BFT-an-applied-review-for-an-evolving-aquaculture)
 - **Articles lus :** 356 à 468 mg/L et 409 à 473 mg/L dans deux essais ; 249 à 650 en nurserie (600 voulu au plus) ; revues : 240 à 350, ou souvent moins de 500 ([article 4](https://doi.org/10.1038/s41598-025-28812-x) ; [article 2](https://doi.org/10.1155/are/6748659) ; [article 5](https://doi.org/10.1590/1413-7054202246022321) ; [article 15](https://doi.org/10.3390/ani14101489) ; [article 16](https://doi.org/10.1155/2024/7496572))
 - **Livre, thèses et article lus :** objectif 200 à 500 mg/L (sandre) ([article 19](https://dumas.ccsd.cnrs.fr/dumas-05899695))
-- **Au minimum (350) :** poids final 490 g (−1,7 %)
-- **Au maximum (1050) :** aucun effet visible
+- **Au minimum (350) :** (mesuré avec l'ancien modèle) poids final 490 g (−1,7 %)
+- **Au maximum (1050) :** (mesuré avec l'ancien modèle) aucun effet visible
 - **Place dans le code :** défini `advisor.py:59` ; utilisé `advisor.py:207`, `208`, `222`, `301` et 1 autre ligne
-- **À savoir :** 700 est au-dessus de la plage.
+- **À savoir :** Avant : 700. Le pilote n'agit qu'à 1,2 × la MES cible au moins, pour ne pas couper la ration en continu.
 
 #### `pilot.ph_min_alert` ✅
 

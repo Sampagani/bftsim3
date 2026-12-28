@@ -1,7 +1,7 @@
 """Contrôle de la croissance : essais publiés rejoués et scénario par défaut.
 
-Compare trois réglages de l'entretien du poisson : l'ancien (a_E = 0,20), le nouveau sans effet de
-la température (a_E = 0,28), et les valeurs actuelles du code. Chaque essai
+Compare trois réglages : « Avant » (valeurs d'avant les corrections n° 30 de REFERENCES.md),
+« Estomac 0,06 » (toutes les corrections, sauf l'estomac) et « Actuel » (valeurs du code). Chaque essai
 reçoit la quantité d'aliment réellement donnée par ses auteurs : le poids calculé doit donc
 tomber près du poids mesuré. N'écrit rien dans l'app.
 
@@ -23,8 +23,18 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 warnings.simplefilter("ignore")
 logging.disable(logging.CRITICAL)
 
-# nom : (a_E, q10_maint) ; None = valeur du code
-VERSIONS = {"Ancien": (0.20, 1.0), "Sans temp.": (0.28, 1.0), "Actuel": (None, None)}
+# nom : réglages remis à leur ancienne valeur ; vide = valeurs du code
+VERSIONS: dict[str, dict[str, dict[str, float]]] = {
+    "Avant": {
+        "fish": {"TSS_gill_crit": 600.0, "ADC_phos": 0.75, "R_stom_max": 0.06, "d_floc_um": 400.0,
+                 "a_ES": 124.0, "b_ES": 0.20, "W_vis": 100.0},
+        "bio": {"K_N_ALG": 0.50, "K_CO2_ALG": 0.50, "k_light_tss": 0.005},
+        "pilot": {"tss_gill_alert": 700.0, "tss_cible": 550.0},
+        "top": {"purge_tss_cible": 550.0},
+    },
+    "Estomac 0,06": {"fish": {"R_stom_max": 0.06}},
+    "Actuel": {},
+}
 TEMPERATURES = (23.0, 28.0, 32.0)          # scénario par défaut
 # nom : (poids départ g, poids mesuré g, poissons/m³, jours, survie, FCR publié, °C, protéine, lipides,
 #        cendres, fibres, carbone, aération ×, aliment kg/m³ si le FCR n'est pas publié)
@@ -43,7 +53,7 @@ DEFAUT = "Scénario par défaut"
 def calcule(tache: tuple[str, str, float | None]) -> dict[str, float]:
     """Lance un essai avec la version demandée (température : scénario par défaut seulement)."""
     nom, version, t_c = tache
-    a_e, q10 = VERSIONS[version]
+    anciens = VERSIONS[version]
     from dataclasses import replace
 
     import bftsim3.dashboard_advanced as dash
@@ -53,8 +63,8 @@ def calcule(tache: tuple[str, str, float | None]) -> dict[str, float]:
     jours = 180 if nom == DEFAUT else ESSAIS[nom][3]
     p = dash._params_compares([dash.DEFAULT_SCENARIO], [], jours, None if nom == DEFAUT else "Rapide")[0][1]
     if nom == DEFAUT:
-        if a_e is not None:
-            p["sections"].setdefault("fish", {}).update(a_E=a_e, q10_maint=q10)
+        for bloc, valeurs in anciens.items():
+            (p["top"] if bloc == "top" else p["sections"].setdefault(bloc, {})).update(valeurs)
         p["top"]["t_c"] = t_c
         d, cfgp = dash._simulate(p, p["yaml"])
         from bftsim3 import systemes
@@ -66,8 +76,9 @@ def calcule(tache: tuple[str, str, float | None]) -> dict[str, float]:
     volume = 100.0
     n = dens * volume
     cfg.volume_m3, cfg.n_fish, cfg.w0_g, cfg.t_c, cfg.duration_d = volume, n, w0, temp, float(jours)
-    if a_e is not None:
-        cfg.fish.a_E, cfg.fish.q10_maint = a_e, q10
+    for bloc, valeurs in anciens.items():
+        for cle, valeur in valeurs.items():
+            setattr(cfg if bloc == "top" else getattr(cfg, bloc), cle, valeur)
     cfg.fish.cp_scale = 1.0
     feed = FeedSpec("essai", cp, fat=fat, f_ash=cendres, fiber=fibre)
     cfg.fish.feeds = (replace(feed, DE=feed.de_calc_kj_g()),)

@@ -221,6 +221,20 @@ prudentes et réglables.
     1,14 /j (Kim et al. 2022, https://pubmed.ncbi.nlm.nih.gov/34461471/, résumé) ; 3,74 /j (Ahmed 2020, thèse,
     https://uwo.scholaris.ca/server/api/core/bitstreams/31b5fd4e-d490-4d7e-8e5f-1e6ef2f39344/content).
     Aucune mesure trouvée sur des fèces de tilapia avec oxygène.
+30. **Valeurs ramenées dans la plage publiée** (28 décembre 2026) :
+    - MES (cible 400, gêne et alerte 500) : 200 à 500 mg/L conseillés, Hargreaves 2013, lu (https://srac.msstate.edu/pdfs/Fact%20Sheets/4503%20Biofloc%20Production%20Systems%20for%20Aquaculture.pdf).
+    - Lumière et MES (`bio.k_light_tss` = 0,174) : modèle QUAL2K, Montana DEQ 2013, résumé
+      (https://deq.mt.gov/files/Water/WQPB/Standards/PDF/LowerYellowstoneModel2013/WQPBDMSTECH22FinalCombo.pdf).
+      Valeur de rivière ; aucune mesure trouvée sur du biofloc.
+    - Algues et CO₂ (`bio.K_CO2_ALG` = 0,03) : Chlorella 2,5 µmol/L, Ji et al. 2017, résumé.
+    - Algues et azote (`bio.K_N_ALG` = 0,02) : 0,01 à 0,045 mg N/L, manuel de Cornell, chapitre 12, lu.
+    - Phosphore digéré (`fish.ADC_phos` = 0,45) : 0,41 à 0,49 sans phytase, 0,64 à 0,65 avec.
+    - Estomac (`fish.R_stom_max` = 0,02) : 0,0196 à 10 g et 0,0127 à 200 g, Nawwab 1987, résumé
+      (https://www.storre.stir.ac.uk/handle/1893/31334).
+    - Taille du floc (`fish.d_floc_um` = 74) : Ekasari et al. 2014. Écart des branchiospines (40 µm) :
+      unités de l'étude à confirmer.
+    - Chasse à vue (`fish.W_vis` = 25) : l'adulte ne chasse plus à vue, Northcott 1988 et Zoologia 2015,
+      résumés ; 25 g = taille adulte d'un tableau de la FAO.
 
 ## Ce que ces sources ne disent pas
 

@@ -7,7 +7,7 @@ Ce document donne **toutes les formules que BFTSim utilise**, fichier par fichie
 | Document | Contenu |
 |---|---|
 | `REFERENTIEL_FORMULES.md` (celui-ci) | 252 formules expliquées |
-| `REFERENTIEL_FORMULES_LIGNES.md` | les 1534 lignes de calcul du code Python, copiées une par une, avec le numéro de leur formule |
+| `REFERENTIEL_FORMULES_LIGNES.md` | les 1535 lignes de calcul du code Python, copiées une par une, avec le numéro de leur formule |
 | `REFERENTIEL_PARAMETRES.md` | la valeur, la plage et la référence de chaque paramètre |
 
 ## 1. Comment lire
@@ -607,7 +607,7 @@ Fichier `bftsim3/catalogue.py`
 | N° | Lignes | Ce qui est calculé | Formule | Réf. | Verdict |
 |---|---|---|---|---|---|
 | P4 | 62-69 | Plage d’essai de chaque paramètre | ± 5 °C ; ± 0,5 pH ; sinon × 0,5 à × 1,5 | — | ⚙️ |
-| P5 | 594-798 | Tableaux du catalogue | texte | — | ⚙️ |
+| P5 | 603-807 | Tableaux du catalogue | texte | — | ⚙️ |
 
 Remarques :
 

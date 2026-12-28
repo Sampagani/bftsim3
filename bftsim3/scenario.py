@@ -114,7 +114,7 @@ class ScenarioConfig:
     fish: FishParams = field(default_factory=FishParams)
     pilot: PilotConfig = field(default_factory=PilotConfig)
     eco: EcoParams = field(default_factory=EcoParams)
-    purge_tss_cible: float | None = 550.0
+    purge_tss_cible: float | None = 400.0       # g MS/m³ ; 200 à 500 : Hargreaves 2013
     purge_c_conc: float = 4.5
     purge_interval_d: float = 1.0
     exchange_no3_cible: float | None = None
@@ -404,7 +404,7 @@ def load_scenario_v2(path: str | Path, *, force_smart_pilot: bool = False) -> Sc
     purge = raw.get("purge") or {}
     if purge.get("enabled", False):
         pov = purge.get("overrides") or {}
-        cfg.purge_tss_cible = _pos_finite(pov.get("TSS_cible", 550.0), "TSS_cible")
+        cfg.purge_tss_cible = _pos_finite(pov.get("TSS_cible", 400.0), "TSS_cible")
         cfg.purge_c_conc = _pos_finite(pov.get("c_conc", 4.5), "c_conc")
         cfg.purge_interval_d = _pos_finite(pov.get("interval_d", 1.0), "interval_d")
         cfg.pilot.tss_cible = cfg.purge_tss_cible
