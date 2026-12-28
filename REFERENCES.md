@@ -208,6 +208,8 @@ prudentes et réglables.
     de tilapia meurent en 1 à 2 h sans accès à l'air. Rien de chiffré trouvé pour le tilapia du
     Nil : la vitesse retenue (`fish.Z_anoxie_max`) est un ordre de grandeur.
 26. **Démarrage du floc** : environ 30 jours (https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7241270/).
+27. **Entretien du poisson** (`fish.a_E` = 0,28, soit 70 kJ/kg⁰·⁸/j) : Schrama et al. 2018,
+    8 essais de tilapia, 56 à 89, moyenne 71 (https://doi.org/10.1017/S0007114518000259).
 
 ## Ce que ces sources ne disent pas
 

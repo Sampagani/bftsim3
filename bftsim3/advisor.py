@@ -361,8 +361,8 @@ class AdaptivePilot:
             fish_stats.get("fhp_kj_kg08_d", 0.0) if ne_on
             else fish_stats.get("maint_kj_kg08_d", 0.0),
         )
-        maint_bas = 25.0 if ne_on else 45.0
-        maint_haut = 60.0 if ne_on else 83.0
+        maint_bas = 25.0 if ne_on else 56.0
+        maint_haut = 60.0 if ne_on else 89.0
         if ed_inc > 8.5 or 0.0 < maint < maint_bas:
             recs.append(
                 f"Dette modèle connue (pas un défaut de conduite) : énergie du gain "

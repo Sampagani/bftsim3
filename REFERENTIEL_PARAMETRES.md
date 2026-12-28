@@ -78,7 +78,7 @@ Les deux dernières colonnes utilisent des valeurs du **référentiel du projet*
 - L'app actuelle fait grossir trop vite dans 4 essais sur 5. Le poisson y mange 0,19 à 0,34 g de floc par g d'aliment. Le référentiel du projet vise **0,15 à 0,21** et cite Avnimelech 2007. Mais le résumé de cet article donne plutôt 0,24 à 0,56 (calcul dans la fiche `fish.f_floc_diet_max`) : la source du 0,18 reste à vérifier.
 - La limite `fish.f_floc_diet_max` = 0,40 est donc la première valeur à vérifier : les essais de croissance vont vers 0,18, mais Avnimelech 2007 encadre 0,40. Les autres mesures à l'azote 15 vont dans l'autre sens : 48 % de l'azote du poisson viendrait du floc, 70 % en bacs (article 20). Mais cette méthode est fragile : elle suppose que le poisson n'enrichit pas lui-même son azote 15. Dans le même article, la crevette (7,30) dépasse de loin son aliment (0,59) et le floc (1,30), ce que cette supposition ne permet pas. Ces pourcentages sont donc peut-être trop hauts.
 - Attention : mettre `fish.f_floc_diet_max` à **0 veut dire « sans limite »** dans le code, pas « aucun floc mangé ».
-- `fish.V_filt_max` est en litres par **jour** dans le référentiel du projet, mais le code le compte par **heure**. Le diviser par 24 change le poids de 0 à 8 % (0 à 1 % dans 4 essais sur 5). C'est à clarifier, mais ce n'est pas la cause principale.
+- `fish.V_filt_max` est en litres par **jour** dans le référentiel du projet, mais le code le compte par **heure**. Le diviser par 24 change le poids de 0 à 8 % (0 à 1 % dans 4 essais sur 5). Vérification faite, **le code a raison** : il est proche de la mesure publiée (environ 25 L/kg/h), et 1,5 L par jour ne suffirait pas à un poisson de 100 g pour respirer.
 
 **Essais en eau claire**, où le floc ne doit pas compter :
 
@@ -110,7 +110,7 @@ L'article 13 montre qu'un tilapia peut passer de 30 à 820 g en 171 jours, soit 
 | `fish.R_stom_max` | 0,06 | 0,2 g MS/g/j | [0,15 ; 0,25] g MS/g/j | ❌ hors plage | B |
 | `fish.k_p` | 0,54 | 0,47 fraction | [0,4 ; 0,55] fraction | dans la plage | B |
 | `fish.feed_frac` | 0,82 | 1 | [0 ; 1,5] | dans la plage | D |
-| `fish.a_E` | 0,2 | 0,24 kJ/g^b_e/j | [0,18 ; 0,24] kJ/g^b_e/j | dans la plage | D |
+| `fish.a_E` | 0,28 (0,2 avant) | 0,24 kJ/g^b_e/j | [0,18 ; 0,24] kJ/g^b_e/j | au-dessus, choix appuyé sur l'article 23 | D |
 | `bio.k_La_20` | 6 | 4,5 /h | [2 ; 10] /h | dans la plage | B |
 | `fish.ADC_P_H` | 0,7 | 0,5 fraction (`ADC_P_floc`) | [0,32 ; 0,72] fraction | dans la plage | B |
 | `fish.ADC_E_H` | 0,55 | 0,45 fraction (`ADC_E_floc`) | [0,3 ; 0,6] fraction | dans la plage | D |
@@ -283,7 +283,7 @@ Essais en eau claire, sans floc mangé :
 
 - **La limite du floc mangé est l'erreur la mieux prouvée.** La passer de 40 à 18 % améliore cinq essais en biofloc sur six ; seul l'article 2 devient moins bon. Elle ne change rien en eau claire.
 - **`k_p` est moins sûr.** 0,47 améliore les essais en biofloc, mais pas ceux en eau claire. Et le référentiel écrit 0,47 dans un tableau et 0,53 dans un autre.
-- **Corriger l'unité de `V_filt_max` en plus n'apporte rien** une fois la limite à 18 %. C'est une incohérence à nettoyer, pas une urgence.
+- **`V_filt_max` ne doit pas être « corrigé »** : c'est la valeur par jour du référentiel qui est trop petite, pas celle du code. À 100 g, le code donne 29 L/kg/h et la mesure publiée environ 25 (voir la fiche).
 - Les réglages « biofloc » du référentiel (§ 2.3 ter) sont presque ceux de l'app. Ils gardent donc le même défaut.
 
 **Essai non utilisable.** Luo 2014 (24 à 135 g, 87 jours, 333/m³) était à 22 °C ; l'app commence à 23 °C. Rejoué à 23 °C, le calcul s'emballe : le poisson refuse l'aliment, l'ammoniac monte et presque tout meurt, alors que les auteurs ont eu 100 % de survie. L'app ne sait donc pas représenter une densité aussi forte (45 kg/m³) avec cet aliment.
@@ -296,7 +296,7 @@ Pour Rocha 2022, la survie est supposée de 100 % car le référentiel ne la don
 
 | Paramètre | App | Chiffre lu | Conclusion |
 |---|---|---|---|
-| `fish.a_E` | 0,20 | 0,22 à 0,35, moyenne 0,28 (23) ; 0,38 et 0,44 (24) | **Trop bas.** C'est la preuve la plus solide pour une correction |
+| `fish.a_E` | 0,20, puis **0,28** | 0,22 à 0,35, moyenne 0,28 (23) ; 0,38 et 0,44 (24) | Était trop bas : **corrigé** |
 | `fish.k_g` | 0,64 | 0,645 (24) | Confirmé |
 | `fish.k_p` | 0,54 | 0,53 au mieux, 0,32 avec beaucoup de protéine (24) | Près du maximum |
 | `fish.fhp_ref` | 41 | 44 ± 7 (23) | Confirmé |
@@ -307,7 +307,7 @@ Pour Rocha 2022, la survie est supposée de 100 % car le référentiel ne la don
 | `bio.T_opt_alg_hi` | 35 | 30 ± 5 (26) | Un peu haut |
 | `bio.theta_aer`, `bio.mu_max_ALG`, `bio.K_PO4_alg` | 1,024 ; 1,5 ; 0,02 | mêmes ordres de grandeur (28) | Confirmés |
 
-**Rien n'est changé dans l'app.** Les formules elles-mêmes sont dans `REFERENTIEL_FORMULES.md`.
+**Seul `fish.a_E` a été corrigé dans l'app (0,20 → 0,28).** Tous les poids cités dans ce document, essais publiés compris, ont été calculés avant, avec 0,20 : ils seront plus bas maintenant. Les formules elles-mêmes sont dans `REFERENTIEL_FORMULES.md`.
 
 ## 3. Fiches des paramètres
 
@@ -2795,10 +2795,10 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Au maximum (1,245) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:152` ; utilisé `fish.py:717`
 
-#### `fish.a_E` 🟡
+#### `fish.a_E` ✅
 
 - **À quoi il sert :** Énergie d'entretien : ce que le poisson brûle sans grossir (kJ par g^0,8 et par jour).
-- **Valeur dans l'app :** 0,2 ; plage de l'app : 0,1 à 0,3 (exploratoire ×0,5–×1,5 (non validée))
+- **Valeur dans l'app :** **0,28** ; plage de l'app : 0,22 à 0,35 (littérature). Avant la correction du 28 décembre 2026 : 0,20, plage 0,1 à 0,3
 - **Plage publiée :** 54,7 à 64,1 kJ/kg⁰·⁸/j (trois études) ; 55,5 ; 79,1 (étude 2021) ; 51 à 24 °C et 83 à 32 °C, soit environ 65 à 28 °C (résumé de recherche seulement)
 - **Référence :** [Aquaculture 533 (2021), énergie d'entretien](https://edepot.wur.nl/537365) ; [Modèle bioénergétique factoriel du tilapia](https://www.researchgate.net/publication/319991622_Bioenergetics-Based_Factorial_Model_to_Determine_Feed_Requirement_and_Waste_Output_of_Tilapia_Produced_under_Commercial_Conditions) ; [Température et énergie chez le tilapia du Nil, Wageningen](https://edepot.wur.nl/634101)
 - **Livre, thèses et article lus :** 75,0 à 86,3 kJ/kg⁰·⁸/j selon l'aliment, moyenne 79,1, soit 0,30 à 0,34 dans l'unité de l'app ; autres études citées : 54,7 à 64,1, et jusqu'à 103 avec beaucoup de fibres. Mesuré sur l'énergie métabolisable, l'app compte sur l'énergie digestible ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226)) ; 56 à 89 kJ/kg⁰·⁸/j, moyenne **71**, sur 8 essais de tilapia entre 26,9 et 28,3 °C, soit 0,22 à 0,35 dans l'unité de l'app, moyenne **0,28** ([article 23](https://doi.org/10.1017/S0007114518000259)) ; 96 avec de l'amidon et 110 avec des fibres, à 28 °C (thèse 24). Ces deux sources comptent en énergie digestible, comme l'app : la comparaison est directe
@@ -2809,7 +2809,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Essai à 0,255 :** poids final 457 g (−8,4 %) ; FCR 1,23 ; électricité 6,04 kWh/kg ; marge 1629. Avec carbone quotidien : poids final 599 g (−7,8 %) ; FCR 1,08 ; électricité 4,75 kWh/kg ; marge 2140
 - **Essai à 0,315 :** poids final 397 g (−20 %) ; FCR 1,32 ; électricité 6,94 kWh/kg ; marge 967. Avec carbone quotidien : poids final 533 g (−18 %) ; FCR 1,14 ; nitrite max 0,722 ; nitrate final 188 ; électricité 5,32 kWh/kg ; marge 1392
 - **Place dans le code :** défini `fish.py:153` ; utilisé `fish.py:579`, `engine.py:1054`
-- **À savoir :** 0,2 par g⁰·⁸ = **50 kJ/kg⁰·⁸/j** : sous toutes ces valeurs. L'équivalent publié est 0,22 à 0,26 (jusqu'à 0,315). Le modèle dépense donc trop peu pour l'entretien et grossit un peu trop vite. Une recherche donne aussi 25,9 kJ/kg⁰·⁸/j à 28 °C pour un modèle factoriel du tilapia, bien plus bas que tout le reste : non confirmé, article non lu.
+- **À savoir :** corrigé de 0,20 (50 kJ/kg⁰·⁸/j, sous presque toutes les mesures) à **0,28 (70 kJ/kg⁰·⁸/j)**, tout près de la moyenne de 71 de l'article 23. Les essais ci-dessus sont comparés à l'ancienne valeur 0,20. Une recherche donne aussi 25,9 kJ/kg⁰·⁸/j à 28 °C pour un modèle factoriel du tilapia, bien plus bas que tout le reste : non confirmé, article non lu.
 
 #### `fish.b_e` ✅
 

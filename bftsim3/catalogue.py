@@ -100,7 +100,8 @@ _PLAGES_TABLEAU: dict[str, tuple[float, float]] = {
 }
 
 # Étude de sensibilité (180 j, précision Standard, un paramètre à la fois, scénario par défaut
-# avec énergie du gain fixe 6,5 kJ/g ; référence 498 g / FCR 1,15 / marge 1773) :
+# avec énergie du gain fixe 6,5 kJ/g ; référence 498 g / FCR 1,15 / marge 1773 ; mesurée avec
+# l'ancien entretien a_E = 0,20, à remesurer avec 0,28) :
 # (bas, haut, poids bas g, poids haut g, autre effet notable)
 SENSIBILITE: dict[str, tuple[float, float, float, float, str]] = {
     "racine.n_fish": (4200, 7000, 529.9, 463.3, "marge 1151 → 2199 ; O2 min 5,0 → 4,5"),
@@ -150,6 +151,8 @@ PLAGES_LITTERATURE: dict[str, tuple[float, float, str]] = {
     # Lupatsch et al. 2010 (6,8 kJ/g) ; contrôle interne par la composition corporelle : 6,28.
     "fish.ed_inc_const": (6.0, 6.8, "littérature (Xie et al. 1997 ; Lupatsch et al. 2010)"),
     "fish.f_floc_diet_max": (0.30, 0.60, "littérature (calcul approché, azote 15 sur tilapia)"),
+    # Entretien du tilapia : 56 à 89 kJ/kg^0,8/j sur 8 essais, ÷ 251,2 pour l'unité du code.
+    "fish.a_E": (0.22, 0.35, "littérature (Schrama et al. 2018, 8 essais de tilapia)"),
 }
 
 # Paramètres à caler sur des mesures (incertains, effet démontré ou non mesuré).
@@ -319,7 +322,7 @@ DESCRIPTIONS: dict[str, str] = {
     'fish.ADC_P_pellet': "Digestibilité des protéines de l'aliment",
     'fish.Q_ox': "Énergie par g d'O2 consommé (kJ/g)",
     'fish.RQ': 'Quotient respiratoire (CO2 produit / O2 consommé)',
-    'fish.a_E': "Besoin d'entretien : coefficient (kJ/kg^b_e/j)",
+    'fish.a_E': "Besoin d'entretien : coefficient (kJ/g^b_e/j ; 0,28 = 70 kJ/kg^0,8/j)",
     'fish.b_e': "Besoin d'entretien : exposant du poids",
     'fish.c_pump_maint': "Surcoût d'entretien quand le poisson filtre beaucoup",
     'fish.a_P': "Perte de protéines d'entretien : coefficient",
@@ -386,7 +389,7 @@ DESCRIPTIONS: dict[str, str] = {
     'fish.k_gut_d': "Vitesse de vidange de l'intestin (1/j)",
     'fish.q10_gut': 'Effet de la température sur la digestion (Q10)',
     'fish.t_ref_gut': 'Température de référence de la digestion (°C)',
-    'fish.V_filt_max': "Filtration maximale d'eau pour brouter le floc ; sans effet mesuré",
+    'fish.V_filt_max': "Filtration maximale d'eau pour brouter le floc (L par heure et par g^b_pump) ; sans effet mesuré",
     'fish.b_pump': 'Filtration : exposant du poids',
     'fish.a_ES': 'Écartement des branchiospines : coefficient (µm)',
     'fish.b_ES': 'Écartement des branchiospines : exposant du poids',

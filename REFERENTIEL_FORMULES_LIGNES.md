@@ -2408,19 +2408,19 @@ Annexe de `REFERENTIEL_FORMULES.md`. Ce fichier est **extrait automatiquement** 
 
 | Ligne | N° | Code |
 |---|---|---|
-| 587 | P5 | `effet += f" ; {sens[4]}"` |
+| 590 | P5 | `effet += f" ; {sens[4]}"` |
 
 **`entrees`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 730 | P5 | `y0 = run_v2(duration_d=1.0 / 24.0, record_min=60.0, n_fish=0).y[0]` |
+| 733 | P5 | `y0 = run_v2(duration_d=1.0 / 24.0, record_min=60.0, n_fish=0).y[0]` |
 
 **`_export`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 790 | P5 | `print(f"{nom:12s} : {len(lignes):4d} lignes -> {d / f'catalogue_{nom}.csv'}")` |
+| 793 | P5 | `print(f"{nom:12s} : {len(lignes):4d} lignes -> {d / f'catalogue_{nom}.csv'}")` |
 
 ## calculatrices.py
 
@@ -2785,237 +2785,237 @@ Annexe de `REFERENTIEL_FORMULES.md`. Ce fichier est **extrait automatiquement** 
 
 | Ligne | N° | Code |
 |---|---|---|
-| 3132 | R10 | `pages: dict[str, list[Any]] = { "Bassin": [ st.Page(_simulation_page, title="Simulation", icon=":material/water_drop:", default=True), st.Page(_saisie_page, title="Saisie terrain", icon=":material/edit_note:"), st.Page(_resultats_page, title="Résultats enregistrés", icon=":material/folder_open:"), st.Page(_journal_eco_page, title="Journal économique", icon=":material/receipt_long:"), st.Page(_mesures_page, title="Mesures", icon=":material/monitoring:"), st.Page(_terrain_page, title="Check-list terrain", icon=":material/checklist:"), ], "Recherche": ([ st.Page(_comparer_page, title="Comparer de …` |
+| 3133 | R10 | `pages: dict[str, list[Any]] = { "Bassin": [ st.Page(_simulation_page, title="Simulation", icon=":material/water_drop:", default=True), st.Page(_saisie_page, title="Saisie terrain", icon=":material/edit_note:"), st.Page(_resultats_page, title="Résultats enregistrés", icon=":material/folder_open:"), st.Page(_journal_eco_page, title="Journal économique", icon=":material/receipt_long:"), st.Page(_mesures_page, title="Mesures", icon=":material/monitoring:"), st.Page(_terrain_page, title="Check-list terrain", icon=":material/checklist:"), ], "Recherche": ([ st.Page(_comparer_page, title="Comparer de …` |
 
 **`_resultats_page`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 3380 | R10 | `st.caption("Chaque simulation lancée depuis la page Simulation est enregistrée avec tous ses " "résultats (une seule fois si les réglages sont identiques). Cochez un résultat " "pour le rouvrir sans recalcul, ou 2 à 4 pour les comparer." + (f" {len(liste)} résultat(s), {sims.taille_totale() / 1e6:.1f} Mo." if tous else " Vous voyez vos propres résultats et ceux des bassins de vos fermes.") + " Les bassins créés dans l'app y sont aussi, dès que leur plan est calculé.")` |
-| 3387 | R10 | `restants = {n: b for n, b in _bassins_calcules(email, droits).items() if ferme.AUTEUR_BASSIN + b not in faits}` |
+| 3381 | R10 | `st.caption("Chaque simulation lancée depuis la page Simulation est enregistrée avec tous ses " "résultats (une seule fois si les réglages sont identiques). Cochez un résultat " "pour le rouvrir sans recalcul, ou 2 à 4 pour les comparer." + (f" {len(liste)} résultat(s), {sims.taille_totale() / 1e6:.1f} Mo." if tous else " Vous voyez vos propres résultats et ceux des bassins de vos fermes.") + " Les bassins créés dans l'app y sont aussi, dès que leur plan est calculé.")` |
+| 3388 | R10 | `restants = {n: b for n, b in _bassins_calcules(email, droits).items() if ferme.AUTEUR_BASSIN + b not in faits}` |
 
 **`_params_compares`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 3535 | R10 | `demandes = [(n, n, None, None) for n in choix] + [ (v["nom"], v["base"], v["cle"], v["valeur"]) for v in variantes]` |
+| 3536 | R10 | `demandes = [(n, n, None, None) for n in choix] + [ (v["nom"], v["base"], v["cle"], v["valeur"]) for v in variantes]` |
 
 **`_comparer_page`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 3572 | R10 | `noms = ([DEFAULT_SCENARIO] + [n for n in list_scenarios() if not _is_default_name(n)] + list(bassins))` |
-| 3595 | R10 | `elif len(choix) + len(variantes) >= _MAX_COMPARES:` |
-| 3632 | R10 | `total = len(choix) + len(variantes)` |
-| 3670 | R10 | `gardes = {nom: None if nom in variantes_ else _resultat_garde( params, ferme.AUTEUR_BASSIN + de_bassins[nom] if nom in de_bassins else email, "toutes_fermes" in droits and nom not in de_bassins) for nom, params in demande}` |
-| 3679 | R10 | `secondes = sum(float(p["top"]["duration_d"]) for _, p in manquants) * PRECISIONS[ precision if meme_prec else "Standard"][2]` |
+| 3573 | R10 | `noms = ([DEFAULT_SCENARIO] + [n for n in list_scenarios() if not _is_default_name(n)] + list(bassins))` |
+| 3596 | R10 | `elif len(choix) + len(variantes) >= _MAX_COMPARES:` |
+| 3633 | R10 | `total = len(choix) + len(variantes)` |
+| 3671 | R10 | `gardes = {nom: None if nom in variantes_ else _resultat_garde( params, ferme.AUTEUR_BASSIN + de_bassins[nom] if nom in de_bassins else email, "toutes_fermes" in droits and nom not in de_bassins) for nom, params in demande}` |
+| 3680 | R10 | `secondes = sum(float(p["top"]["duration_d"]) for _, p in manquants) * PRECISIONS[ precision if meme_prec else "Standard"][2]` |
 
 **`_afficher_comparaison`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 3757 | R10 | `if max(durees) - min(durees) > 0.5:` |
-| 3775 | R10 | `st.dataframe(entrees, hide_index=True, width="stretch", column_config={"entrée": st.column_config.TextColumn("Entrée", pinned=True)}, height=36 * (len(entrees) + 1) + 4)` |
-| 3793 | R10 | `st.dataframe(df, hide_index=True, width="stretch", column_config=config, height=36 * (len(df) + 1) + 4)` |
-| 3806 | R10 | `cols = [st.container()] * 2` |
+| 3758 | R10 | `if max(durees) - min(durees) > 0.5:` |
+| 3776 | R10 | `st.dataframe(entrees, hide_index=True, width="stretch", column_config={"entrée": st.column_config.TextColumn("Entrée", pinned=True)}, height=36 * (len(entrees) + 1) + 4)` |
+| 3794 | R10 | `st.dataframe(df, hide_index=True, width="stretch", column_config=config, height=36 * (len(df) + 1) + 4)` |
+| 3807 | R10 | `cols = [st.container()] * 2` |
 
 **`_duree_txt`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 3849 | R10 | `return f"{secondes / 60:.0f} min"` |
-| 3850 | R10 | `return f"{secondes / 3600:.1f} h"` |
+| 3850 | R10 | `return f"{secondes / 60:.0f} min"` |
+| 3851 | R10 | `return f"{secondes / 3600:.1f} h"` |
 
 **`_sensibilite_page`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 3961 | R10 | `n_runs = 1 + 2 * len(retenus)` |
-| 3962 | R10 | `estim = n_runs * duree * PRECISIONS[precision][2]` |
-| 3993 | R10 | `spec = { **ANIMATION, "color": [cmp.PALETTE[0], cmp.PALETTE[1]], "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}, "valueFormatter": "%+,.3g"}, "legend": {"top": 0}, "grid": {"left": 12, "right": 24, "top": 30, "bottom": 10, "containLabel": True}, "xAxis": {"type": "value", "name": "écart à la référence", "nameLocation": "middle", "nameGap": 26}, "yAxis": {"type": "category", "data": noms, "axisLabel": {"fontSize": 11}}, "series": [ {"name": "paramètre au bas", "type": "bar", "barGap": "10%", "barWidth": "38%", "data": [None if not math.isfinite(x["delta_bas"]) else round(x["de …` |
-| 4012 | R10 | `st.echarts_chart(spec, height=max(260, 34 * len(lignes) + 80), alt=f"Tornade de sensibilité sur {_LIB_IND[ind]}")` |
+| 3962 | R10 | `n_runs = 1 + 2 * len(retenus)` |
+| 3963 | R10 | `estim = n_runs * duree * PRECISIONS[precision][2]` |
+| 3994 | R10 | `spec = { **ANIMATION, "color": [cmp.PALETTE[0], cmp.PALETTE[1]], "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}, "valueFormatter": "%+,.3g"}, "legend": {"top": 0}, "grid": {"left": 12, "right": 24, "top": 30, "bottom": 10, "containLabel": True}, "xAxis": {"type": "value", "name": "écart à la référence", "nameLocation": "middle", "nameGap": 26}, "yAxis": {"type": "category", "data": noms, "axisLabel": {"fontSize": 11}}, "series": [ {"name": "paramètre au bas", "type": "bar", "barGap": "10%", "barWidth": "38%", "data": [None if not math.isfinite(x["delta_bas"]) else round(x["de …` |
+| 4013 | R10 | `st.echarts_chart(spec, height=max(260, 34 * len(lignes) + 80), alt=f"Tornade de sensibilité sur {_LIB_IND[ind]}")` |
 
 **`_limites_proches`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 4032 | R10 | `return [f"{nom} {ind[k]:.2f} pour une limite de {lim[c]:g}" for nom, k, c, sens in (("O₂ minimum", "o2_min", "min_o2_limit", 1), ("NH₃ libre", "nh3_max", "max_uia_limit", -1), ("nitrite", "no2_max", "max_no2_limit", -1)) if lim.get(c) and ind.get(k) is not None and sens * (ind[k] - lim[c]) > -0.05 * lim[c] and abs(ind[k] - lim[c]) < 0.05 * lim[c]]` |
+| 4033 | R10 | `return [f"{nom} {ind[k]:.2f} pour une limite de {lim[c]:g}" for nom, k, c, sens in (("O₂ minimum", "o2_min", "min_o2_limit", 1), ("NH₃ libre", "nh3_max", "max_uia_limit", -1), ("nitrite", "no2_max", "max_no2_limit", -1)) if lim.get(c) and ind.get(k) is not None and sens * (ind[k] - lim[c]) > -0.05 * lim[c] and abs(ind[k] - lim[c]) < 0.05 * lim[c]]` |
 
 **`_optimisation_page`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 4073 | R10 | `estim = (max_eval * n_dep + 2) * duree * PRECISIONS[precision][2]` |
-| 4074 | R10 | `st.caption(f"Au plus {max_eval * n_dep + 2} simulations de {duree} j, " f"≈ {_duree_txt(estim)} au maximum (moins si la recherche converge avant).")` |
-| 4095 | R10 | `c1.metric("Ration", f"{best['feed_frac']:.3f}", f"{best['feed_frac'] - dep0[0]:+.3f}", delta_color="off")` |
-| 4097 | R10 | `c2.metric("O₂ visé (mg/L)", f"{best['target_do']:.2f}", f"{best['target_do'] - dep0[1]:+.2f}", delta_color="off")` |
-| 4099 | R10 | `c3.metric("MES cible (mg/L)", f"{best['tss_cible']:.0f}", f"{best['tss_cible'] - dep0[2]:+.0f}", delta_color="off")` |
-| 4101 | R11 | `gain = r["ind_opt"]["marge"] - r["ind_base"]["marge"]` |
-| 4107 | R11 | `non_conv = [i + 1 for i, d in enumerate(r["departs"]) if d["n_eval"] >= d["max_eval"]]` |
-| 4113 | R11 | `en_borne = [f"{noms_b[k]} ({best[k]:g}, borne {'basse' if abs(best[k] - lo) < 1e-6 else 'haute'})" for k, (lo, hi) in etudes.BORNES_OPT.items() if abs(best[k] - lo) < 1e-6 or abs(best[k] - hi) < 1e-6]` |
-| 4138 | R11 | `dep = pd.DataFrame([{"départ": i + 1, "ration départ": d["x0"][0], "O₂ départ": d["x0"][1], "MES départ": d["x0"][2], "ration trouvée": d["feed_frac"], "O₂ trouvé": d["target_do"], "MES trouvée": d["tss_cible"], "marge": d["net_margin"], "limites respectées": not (d["penalty"] and d["penalty"] > 0), "évaluations": d["n_eval"]} for i, d in enumerate(r["departs"])])` |
-| 4149 | R11 | `if len(marges) > 1 and max(marges) - min(marges) > 0.02 * abs(max(marges)):` |
-| 4155 | R11 | `series.append({"name": f"départ {i + 1}", "type": "line", "showSymbol": True, "symbolSize": 5, "data": [[k + 1, round(h["net_margin"], 2)] for k, h in enumerate(d["history"])]})` |
+| 4074 | R10 | `estim = (max_eval * n_dep + 2) * duree * PRECISIONS[precision][2]` |
+| 4075 | R10 | `st.caption(f"Au plus {max_eval * n_dep + 2} simulations de {duree} j, " f"≈ {_duree_txt(estim)} au maximum (moins si la recherche converge avant).")` |
+| 4096 | R10 | `c1.metric("Ration", f"{best['feed_frac']:.3f}", f"{best['feed_frac'] - dep0[0]:+.3f}", delta_color="off")` |
+| 4098 | R10 | `c2.metric("O₂ visé (mg/L)", f"{best['target_do']:.2f}", f"{best['target_do'] - dep0[1]:+.2f}", delta_color="off")` |
+| 4100 | R10 | `c3.metric("MES cible (mg/L)", f"{best['tss_cible']:.0f}", f"{best['tss_cible'] - dep0[2]:+.0f}", delta_color="off")` |
+| 4102 | R11 | `gain = r["ind_opt"]["marge"] - r["ind_base"]["marge"]` |
+| 4108 | R11 | `non_conv = [i + 1 for i, d in enumerate(r["departs"]) if d["n_eval"] >= d["max_eval"]]` |
+| 4114 | R11 | `en_borne = [f"{noms_b[k]} ({best[k]:g}, borne {'basse' if abs(best[k] - lo) < 1e-6 else 'haute'})" for k, (lo, hi) in etudes.BORNES_OPT.items() if abs(best[k] - lo) < 1e-6 or abs(best[k] - hi) < 1e-6]` |
+| 4139 | R11 | `dep = pd.DataFrame([{"départ": i + 1, "ration départ": d["x0"][0], "O₂ départ": d["x0"][1], "MES départ": d["x0"][2], "ration trouvée": d["feed_frac"], "O₂ trouvé": d["target_do"], "MES trouvée": d["tss_cible"], "marge": d["net_margin"], "limites respectées": not (d["penalty"] and d["penalty"] > 0), "évaluations": d["n_eval"]} for i, d in enumerate(r["departs"])])` |
+| 4150 | R11 | `if len(marges) > 1 and max(marges) - min(marges) > 0.02 * abs(max(marges)):` |
+| 4156 | R11 | `series.append({"name": f"départ {i + 1}", "type": "line", "showSymbol": True, "symbolSize": 5, "data": [[k + 1, round(h["net_margin"], 2)] for k, h in enumerate(d["history"])]})` |
 
 **`_estimation`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 4229 | R11 | `n = 2 + len(blocs) * (max_eval + 2)` |
-| 4230 | R11 | `return (f"≈ {n} simulations de {duree_d:.0f} j, " f"{_duree_txt(n * duree_d * PRECISIONS[precision][2])} de calcul au plus")` |
+| 4230 | R11 | `n = 2 + len(blocs) * (max_eval + 2)` |
+| 4231 | R11 | `return (f"≈ {n} simulations de {duree_d:.0f} j, " f"{_duree_txt(n * duree_d * PRECISIONS[precision][2])} de calcul au plus")` |
 
 **`_calage_page`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 4323 | R11 | `n_mes = sum(len(o) - 1 for o in don["observations"])` |
-| 4324 | R11 | `n_pes = sum(1 for o in don["observations"] if "w_mean_g" in o)` |
-| 4340 | R11 | `if don["jours_aliment"] < 0.8 * don["duree_d"]:` |
-| 4450 | R11 | `jm = calage.jumeau(params, vrais, duree_d=int(duree), protocole=proto, graine=int(graine), erreur_aliment=err / 100.0)` |
+| 4324 | R11 | `n_mes = sum(len(o) - 1 for o in don["observations"])` |
+| 4325 | R11 | `n_pes = sum(1 for o in don["observations"] if "w_mean_g" in o)` |
+| 4341 | R11 | `if don["jours_aliment"] < 0.8 * don["duree_d"]:` |
+| 4451 | R11 | `jm = calage.jumeau(params, vrais, duree_d=int(duree), protocole=proto, graine=int(graine), erreur_aliment=err / 100.0)` |
 
 **`_resultat_calage`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 4486 | R11 | `ok = sum(1 for x in r["retrouves"] if x["retrouve"])` |
-| 4491 | R11 | `st.dataframe(pd.DataFrame([{ "paramètre": x["cle"], "valeur cachée": x["vrai"], "valeur calée": x["cale"], "écart (% de la plage)": 100.0 * x["ecart_plage"], "retrouvé": x["retrouve"]} for x in r["retrouves"]]), hide_index=True, width="stretch", column_config={c: st.column_config.NumberColumn(format="%.3g") for c in ("valeur cachée", "valeur calée", "écart (% de la plage)")})` |
-| 4526 | R11 | `err = pd.DataFrame([{"mesure": calage.OBS_LIBELLES.get(k, k), "erreur avant": av.get(k), "erreur après": ap.get(k), "variation (%)": (100.0 * (ap[k] - av[k]) / av[k] if k in ap and av.get(k) else None)} for k in sorted(av)])` |
-| 4547 | R11 | `series = [ {"name": "modèle avant", "type": "line", "showSymbol": False, "lineStyle": {"type": "dashed"}, "data": [[j, round(v, 4)] for j, v in zip(jours, r["courbes_avant"][k])]}, {"name": "modèle calé", "type": "line", "showSymbol": False, "data": [[j, round(v, 4)] for j, v in zip(jours, r["courbes_apres"][k])]}, {"name": "mesures", "type": "scatter", "symbolSize": 7, "data": mes}, ]` |
+| 4487 | R11 | `ok = sum(1 for x in r["retrouves"] if x["retrouve"])` |
+| 4492 | R11 | `st.dataframe(pd.DataFrame([{ "paramètre": x["cle"], "valeur cachée": x["vrai"], "valeur calée": x["cale"], "écart (% de la plage)": 100.0 * x["ecart_plage"], "retrouvé": x["retrouve"]} for x in r["retrouves"]]), hide_index=True, width="stretch", column_config={c: st.column_config.NumberColumn(format="%.3g") for c in ("valeur cachée", "valeur calée", "écart (% de la plage)")})` |
+| 4527 | R11 | `err = pd.DataFrame([{"mesure": calage.OBS_LIBELLES.get(k, k), "erreur avant": av.get(k), "erreur après": ap.get(k), "variation (%)": (100.0 * (ap[k] - av[k]) / av[k] if k in ap and av.get(k) else None)} for k in sorted(av)])` |
+| 4548 | R11 | `series = [ {"name": "modèle avant", "type": "line", "showSymbol": False, "lineStyle": {"type": "dashed"}, "data": [[j, round(v, 4)] for j, v in zip(jours, r["courbes_avant"][k])]}, {"name": "modèle calé", "type": "line", "showSymbol": False, "data": [[j, round(v, 4)] for j, v in zip(jours, r["courbes_apres"][k])]}, {"name": "mesures", "type": "scatter", "symbolSize": 7, "data": mes}, ]` |
 
 **`_choix_fiche`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 4733 | R11 | `txt += " · pas encore validée sur un autre cycle"` |
-| 4735 | R11 | `txt += f" · {etat['texte']}"` |
+| 4734 | R11 | `txt += " · pas encore validée sur un autre cycle"` |
+| 4736 | R11 | `txt += f" · {etat['texte']}"` |
 
 **`_calculs_page`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 4750 | R11 | `st.caption(("Tous les calculs" if admin else "Vos calculs") + " : un à la fois, dans l'ordre d'arrivée" + (f" ({os.environ.get('BFTSIM_PARALLELES', '1')} en parallèle)." if os.environ.get("BFTSIM_PARALLELES", "1") != "1" else ".") + " Fermer la page n'arrête pas un calcul.")` |
+| 4751 | R11 | `st.caption(("Tous les calculs" if admin else "Vos calculs") + " : un à la fois, dans l'ordre d'arrivée" + (f" ({os.environ.get('BFTSIM_PARALLELES', '1')} en parallèle)." if os.environ.get("BFTSIM_PARALLELES", "1") != "1" else ".") + " Fermer la page n'arrête pas un calcul.")` |
 
 **`_calculs_page._liste`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 4795 | R11 | `s = (datetime.fromisoformat(fin) - datetime.fromisoformat(j["debut"])).total_seconds()` |
-| 4797 | R11 | `duree = f" · durée {_duree_txt(max(0.0, s))}"` |
+| 4796 | R11 | `s = (datetime.fromisoformat(fin) - datetime.fromisoformat(j["debut"])).total_seconds()` |
+| 4798 | R11 | `duree = f" · durée {_duree_txt(max(0.0, s))}"` |
 
 **`_choix_bassin`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 4894 | R12 | `options = noms + ([_NOUVEAU_BASSIN] if nouveau else [])` |
+| 4895 | R12 | `options = noms + ([_NOUVEAU_BASSIN] if nouveau else [])` |
 
 **`_saisie_page`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 4950 | R12 | `valeurs[m.cle] = cols[i % 2].number_input( _libelle(m), min_value=m.mini, max_value=m.maxi, step=m.pas, value=None if v0 is None or pd.isna(v0) else float(v0), format="%.2f" if m.pas < 0.1 else ("%.1f" if m.pas < 1 else "%.0f"), help=m.aide or None)` |
-| 4979 | R12 | `deja = {int((r["jour"] - jour).days): { m.cle: float(r[m.cle]) for m in terrain.MESURES if m.cle in r and r[m.cle] == r[m.cle]} for _, r in terrain.tableau(bassin).iterrows()}` |
-| 4984 | R12 | `x = re.sub(r" au jour (-?\d+)$", lambda k: " le " + ( jour + timedelta(days=int(k[1]))).strftime("%d/%m"), x)` |
+| 4951 | R12 | `valeurs[m.cle] = cols[i % 2].number_input( _libelle(m), min_value=m.mini, max_value=m.maxi, step=m.pas, value=None if v0 is None or pd.isna(v0) else float(v0), format="%.2f" if m.pas < 0.1 else ("%.1f" if m.pas < 1 else "%.0f"), help=m.aide or None)` |
+| 4980 | R12 | `deja = {int((r["jour"] - jour).days): { m.cle: float(r[m.cle]) for m in terrain.MESURES if m.cle in r and r[m.cle] == r[m.cle]} for _, r in terrain.tableau(bassin).iterrows()}` |
+| 4985 | R12 | `x = re.sub(r" au jour (-?\d+)$", lambda k: " le " + ( jour + timedelta(days=int(k[1]))).strftime("%d/%m"), x)` |
 
 **`_releves_24h`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 5144 | R12 | `rel = sondes.releves(bassin, datetime.combine(jour, datetime.min.time()), datetime.combine(jour + timedelta(days=1), datetime.min.time()))` |
-| 5146 | R12 | `rel["t"] = (rel["horodatage"].dt.hour + rel["horodatage"].dt.minute / 60.0)` |
-| 5150 | R12 | `k = (jour - debut).days` |
-| 5154 | R12 | `sel = (t >= k) & (t <= k + 1 + 1e-9)` |
-| 5156 | R12 | `modele = pd.DataFrame({"t": (t[sel] - k) * 24.0, **{c: np.asarray(d["frame"][c], dtype=float)[sel] for c in ("o2", "temp", "ph") if c in d["frame"]}})` |
-| 5161 | R12 | `cols = [st.container()] * 3` |
+| 5145 | R12 | `rel = sondes.releves(bassin, datetime.combine(jour, datetime.min.time()), datetime.combine(jour + timedelta(days=1), datetime.min.time()))` |
+| 5147 | R12 | `rel["t"] = (rel["horodatage"].dt.hour + rel["horodatage"].dt.minute / 60.0)` |
+| 5151 | R12 | `k = (jour - debut).days` |
+| 5155 | R12 | `sel = (t >= k) & (t <= k + 1 + 1e-9)` |
+| 5157 | R12 | `modele = pd.DataFrame({"t": (t[sel] - k) * 24.0, **{c: np.asarray(d["frame"][c], dtype=float)[sel] for c in ("o2", "temp", "ph") if c in d["frame"]}})` |
+| 5162 | R12 | `cols = [st.container()] * 3` |
 
 **`_mesures_page`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 5245 | R12 | `df.insert(2, "t", [(j - ref).days for j in df["jour"]])` |
-| 5252 | R12 | `st.metric("Jour du cycle", (date.today() - debut).days)` |
-| 5256 | R12 | `choix = st.multiselect( "Grandeurs à tracer", [m.cle for m in present] + ( ["nh3_libre"] if "nh3_libre" in df.columns and df["nh3_libre"].notna().any() else []), default=[c for c in ("o2", "tan", "no2", "poids_moyen") if c in df.columns], format_func=lambda c: _libelle(terrain.PAR_CLE[c]) if c in terrain.PAR_CLE else "NH₃ libre (mg N/L)")` |
-| 5262 | R12 | `cols = [st.container()] * 2` |
+| 5246 | R12 | `df.insert(2, "t", [(j - ref).days for j in df["jour"]])` |
+| 5253 | R12 | `st.metric("Jour du cycle", (date.today() - debut).days)` |
+| 5257 | R12 | `choix = st.multiselect( "Grandeurs à tracer", [m.cle for m in present] + ( ["nh3_libre"] if "nh3_libre" in df.columns and df["nh3_libre"].notna().any() else []), default=[c for c in ("o2", "tan", "no2", "poids_moyen") if c in df.columns], format_func=lambda c: _libelle(terrain.PAR_CLE[c]) if c in terrain.PAR_CLE else "NH₃ libre (mg N/L)")` |
+| 5263 | R12 | `cols = [st.container()] * 2` |
 
 **`_systemes_page.cellule`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 5424 | R13 | `return f(c_) if abs(hi - lo) < 1e-9 else f"{f(c_)}  ({f(lo)} à {f(hi)})"` |
+| 5425 | R13 | `return f(c_) if abs(hi - lo) < 1e-9 else f"{f(c_)}  ({f(lo)} à {f(hi)})"` |
 
 **`_sn_cartes`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 5519 | R13 | `jauge = (f'<div class="sn-jauge"><i style="width:{max(2, min(100, part * 100)):.0f}%"></i></div>' if part >= 0 else "")` |
-| 5521 | R13 | `morceaux.append(f'<div class="sn-carte" style="animation-delay:{i * 0.07:.2f}s">' f'<div class="sn-lib">{_h.escape(lib)}</div><div class="sn-val">{_h.escape(val)}</div>' f'<div class="sn-det">{_h.escape(det)}</div>{jauge}</div>')` |
-| 5524 | R13 | `st.html(_SN_CSS + '<div class="sn-grille">' + "".join(morceaux) + "</div>")` |
+| 5520 | R13 | `jauge = (f'<div class="sn-jauge"><i style="width:{max(2, min(100, part * 100)):.0f}%"></i></div>' if part >= 0 else "")` |
+| 5522 | R13 | `morceaux.append(f'<div class="sn-carte" style="animation-delay:{i * 0.07:.2f}s">' f'<div class="sn-lib">{_h.escape(lib)}</div><div class="sn-val">{_h.escape(val)}</div>' f'<div class="sn-det">{_h.escape(det)}</div>{jauge}</div>')` |
+| 5525 | R13 | `st.html(_SN_CSS + '<div class="sn-grille">' + "".join(morceaux) + "</div>")` |
 
 **`_strategie_page`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 5564 | R13 | `st.html(_SN_CSS + '<div class="sn-hero"><span class="sn-tag"><span class="sn-live"></span>Administrateur</span>' '<span class="sn-tag">Algérie · eau douce</span><span class="sn-tag">' + maj + '</span>' '<h1>Stratégie nationale de pisciculture</h1>' '<p>Du bassin au pays : combien d\'aliment, d\'alevins, d\'électricité, d\'eau et de dinars ' 'pour atteindre les objectifs. Tout se modifie dans l\'onglet « Modifier les données » ' 'et se recalcule aussitôt.</p>' + _SN_VAGUES + "</div>")` |
-| 5612 | R13 | `dfp = st.data_editor(dfp, key=f"sn_par{v}", hide_index=True, width="stretch", height=(len(dfp) + 1) * 35 + 3, column_order=["Paramètre", "Valeur", "Unité", "Source"], disabled=["Paramètre", "Unité", "Source"], column_config={"Valeur": st.column_config.NumberColumn(min_value=0.0, format="%.2f")})` |
-| 5752 | R13 | `reg = strategie.completer({ **reg, "prix_calcules": {r["cle"]: {"prix": {x: _nombre(r.get(strategie.NOMS[x])) for x in strategie.SYSTEMES}, "statut": _texte(r.get("Statut")) or "hypothèse", "source": _texte(r.get("Source"))} for r in dpc.to_dict("records")}, "intrants": [{"nom": _texte(r.get("Intrant")), "unite": _texte(r.get("Unité")), "prix": _nombre(r.get("Prix (DA par unité)")), "base": inv_base.get(r.get("Quantité donnée"), "par_kg_poisson"), "q": {x: _nombre(r.get(strategie.NOMS[x])) for x in strategie.SYSTEMES}, "statut": _texte(r.get("Statut")) or "hypothèse", "source": _texte(r.get("S …` |
-| 5785 | R13 | `st.session_state.update(sn_base=reg, sn_quand=datetime.now().isoformat(), sn_par=email, sn_v=v + 1)` |
-| 5791 | R13 | `st.session_state["sn_v"] = v + 1` |
-| 5795 | R13 | `st.session_state.update(sn_base=strategie.defaut(), sn_quand="", sn_par="", sn_v=v + 1)` |
-| 5808 | R13 | `ajout_c = max(0.0, p["objectif_court_t"] - p["production_actuelle_t"])` |
-| 5809 | R13 | `ajout_l = max(0.0, p["objectif_long_t"] - p["production_actuelle_t"])` |
-| 5818 | R13 | `choix = st.segmented_control("Stratégie affichée", noms_mix, default=noms_mix[min(1, len(noms_mix) - 1)], key="sn_vue") or noms_mix[0]` |
-| 5823 | R13 | `mx = {c: max(x[c] for x in res.values()) or 1 for c in ("aliment_t", "gwh", "eau_mm3", "surface_ha", "volume_m3", "alevins_m")}` |
-| 5829 | R13 | `_sn_cartes([ ("Production à ajouter", f"{_fr(ajout)} t/an", f"de {_fr(p['production_actuelle_t'])} à {_fr(p['objectif_long_t' if horizon == an_l else 'objectif_court_t'])} t", -1), ("Aliment", f"{_fr(r['aliment_t'])} t/an", f"soit {_fr(r['usines'], 1)} usines de " f"{_fr(p['capacite_usine_t'])} t", r["aliment_t"] / mx["aliment_t"]), ("Alevins", f"{_fr(r['alevins_m'], 1)} millions/an", "poissons à mettre en bassin", r["alevins_m"] / mx["alevins_m"]), ("Électricité", f"{_fr(r['gwh'], 1)} GWh/an", f"{_fr(r['cout_elec_mda'], 2)} milliard de DA", r["gwh"] / mx["gwh"]), ("Eau", f"{_fr(r['eau_mm3'],  …` |
-| 5859 | R13 | `st.echarts_chart({ **ANIMATION, "animationDuration": 2200, "tooltip": {"trigger": "axis", "valueFormatter": "%,.0f t"}, "grid": {"left": 12, "right": 24, "top": 24, "bottom": 8, "containLabel": True}, "xAxis": {"type": "category", "data": [str(a) for a, _ in traj], "boundaryGap": False}, "yAxis": {"type": "value"}, "series": [{"type": "line", "name": "Production visée", "smooth": True, "data": [round(t) for _, t in traj], "symbolSize": 9, "lineStyle": {"width": 4, "color": COULEURS[0]}, "itemStyle": {"color": COULEURS[2]}, "areaStyle": _degrade(COULEURS[0], 0.35), "markPoint": {"data": [{"type …` |
-| 5873 | R13 | `part = pd.DataFrame([{"Système": strategie.NOMS[s], "t": round(x["tonnes"])} for s, x in r["par_systeme"].items()])` |
-| 5886 | R13 | `cout = pd.DataFrame( [{"Poste": "Ventes", "Milliards de DA": round(r["ventes_mda"], 2)}, {"Poste": "Prime de l'État", "Milliards de DA": round(r["prime_mda"], 2)}, {"Poste": "Total des coûts", "Milliards de DA": round(r["cout_total_mda"], 2)}] + [{"Poste": k, "Milliards de DA": round(x, 2)} for k, x in sorted(r["couts_mda"].items(), key=lambda kv: -kv[1]) if x > 0])` |
-| 5908 | R13 | `_sn_cartes([(strategie.NOMS[x], f"{_fr(cpk[x]['total'])} DA/kg", f"vente {_fr(p['prix_vente_da_kg'])} DA/kg : reste {_fr(p['prix_vente_da_kg'] - cpk[x]['total'])} DA", min(1.0, cpk[x]["total"] / max(1.0, p["prix_vente_da_kg"]))) for x in strategie.SYSTEMES])` |
-| 5911 | R13 | `_bar_chart(pd.DataFrame({"Système": [strategie.NOMS[x] for x in strategie.SYSTEMES], "DA par kg": [round(cpk[x]["total"]) for x in strategie.SYSTEMES]}), "Système", "DA par kg", "Coût complet d'un kg de tilapia récolté", caption="Sur les cartes, la jauge montre la part du prix de vente absorbée par les coûts.", horizontal=True, fmt="%,.0f")` |
-| 5920 | R13 | `_bar_chart(pd.DataFrame({"Poste": [k for k, _ in postes], "DA par kg": [round(x, 1) for _, x in postes]}), "Poste", "DA par kg", f"{strategie.NOMS[sys_vu]} : coût de chaque poste par kg récolté", horizontal=True, fmt="%,.1f")` |
-| 5939 | R13 | `ecart = c["invest_base_kg_an"] / rz["da_kg_an"]` |
-| 5955 | R13 | `st.dataframe(pd.DataFrame([{ "Poste": k, "Quantité par kg": (_fr(c["quantites"][k][0], 3) + " " + c["quantites"][k][1]) if k in c["quantites"] else "", "Prix": "" if src.get(k, ("", "", None))[2] is None else f"{_fr(src[k][2], 2)} DA", "DA par kg": round(x, 1), "Part": f"{x / max(1e-9, c['total']):.0%}", "Statut": src.get(k, ("", "", None))[0], "Source": src.get(k, ("", "", None))[1]} for k, x in postes] + [{"Poste": "Total", "Quantité par kg": "", "Prix": "", "DA par kg": round(c["total"], 1), "Part": "100%", "Statut": "", "Source": ""}]), hide_index=True, width="stretch")` |
-| 5966 | R13 | `st.dataframe(pd.DataFrame({"Poste": tous + ["Total"], **{ strategie.NOMS[x]: [round(cpk[x]["postes"].get(k, 0.0), 1) for k in tous] + [round(cpk[x]["total"], 1)] for x in strategie.SYSTEMES}}), hide_index=True, width="stretch")` |
-| 5983 | R13 | `_bar_chart(pd.DataFrame({"Stratégie": noms_mix, metr: [round(res[m][cle], n) for m in noms_mix]}), "Stratégie", metr, f"{metr}, en {an_l}", horizontal=True, fmt="%,.1f")` |
-| 5993 | R13 | `st.dataframe(pd.DataFrame([{ "Système": strategie.NOMS[s], "Indice de conversion": round(u[s]["fcr"], 2), "Aliment kg/kg": round(u[s]["aliment"], 2), "kWh/kg": round(u[s]["kwh"], 2), "Eau m³/kg": round(u[s]["eau"], 2), "kg/m³ par cycle": round(u[s]["kg_m3_cycle"], 2), "Survie": f"{u[s]['survie']:.0%}"} for s in strategie.SYSTEMES]), hide_index=True, width="stretch")` |
-| 6002 | R13 | `st.markdown(f"- **{_h.escape(m)}** : de {_fr(lo)} à {_fr(hi)} t/an, soit " f"{_fr(lo / p['capacite_usine_t'], 1)} à {_fr(hi / p['capacite_usine_t'], 1)} usines")` |
-| 6007 | R13 | `etapes = "".join( f'<div class="sn-etape" style="animation-delay:{i * 0.12:.2f}s"><span class="sn-quand">' f'{_h.escape(e["quand"])}</span><b>{_h.escape(e["phase"])}</b><div>{_h.escape(e["actions"])}</div>' f'<div class="sn-ind">Indicateur : {_h.escape(e["indicateur"])}</div></div>' for i, e in enumerate(reg["feuille"]))` |
-| 6020 | R13 | `cartes = "".join( f'<a href="{_h.escape(s["lien"])}" target="_blank" rel="noopener" style="animation-delay:{i * 0.05:.2f}s">' f'<b>{_h.escape(s["sujet"])}</b><div>{_h.escape(s["info"])}</div><small>{_h.escape(s["lien"])}</small></a>' for i, s in enumerate(reg["sources"]) if s["lien"].startswith(("http://", "https://")))` |
-| 6028 | R13 | `lignes_src = ([{"Poste": strategie.POSTES_CALCULES[k][0], "Statut": x["statut"], "Source": x["source"]} for k, x in reg["prix_calcules"].items()] + [{"Poste": x["nom"], "Statut": x["statut"], "Source": x["source"]} for x in reg["intrants"]] + [{"Poste": f"Investissement et main-d'œuvre : {strategie.NOMS[k]}", "Statut": x["statut"], "Source": x["source"]} for k, x in reg["fixes"].items()] + [{"Poste": x["nom"], "Statut": x["statut"], "Source": x["source"]} for x in reg["autres_invest"]] + [{"Poste": lib, "Statut": "hypothèse" if "ypothèse" in src else "source", "Source": src} for k, (lib, _, _, …` |
-| 6040 | R13 | `n_h = sum(1 for x in lignes_src if x["Statut"] != "source")` |
+| 5566 | R13 | `st.html(_SN_CSS + '<div class="sn-hero"><span class="sn-tag"><span class="sn-live"></span>Administrateur</span>' '<span class="sn-tag">Algérie · eau douce</span><span class="sn-tag">' + maj + '</span>' '<h1>Stratégie nationale de pisciculture</h1>' '<p>Du bassin au pays : combien d\'aliment, d\'alevins, d\'électricité, d\'eau et de dinars ' 'pour atteindre les objectifs. Tout se modifie dans l\'onglet « Modifier les données » ' 'et se recalcule aussitôt.</p>' + _SN_VAGUES + "</div>")` |
+| 5614 | R13 | `dfp = st.data_editor(dfp, key=f"sn_par{v}", hide_index=True, width="stretch", height=(len(dfp) + 1) * 35 + 3, column_order=["Paramètre", "Valeur", "Unité", "Source"], disabled=["Paramètre", "Unité", "Source"], column_config={"Valeur": st.column_config.NumberColumn(min_value=0.0, format="%.2f")})` |
+| 5754 | R13 | `reg = strategie.completer({ **reg, "prix_calcules": {r["cle"]: {"prix": {x: _nombre(r.get(strategie.NOMS[x])) for x in strategie.SYSTEMES}, "statut": _texte(r.get("Statut")) or "hypothèse", "source": _texte(r.get("Source"))} for r in dpc.to_dict("records")}, "intrants": [{"nom": _texte(r.get("Intrant")), "unite": _texte(r.get("Unité")), "prix": _nombre(r.get("Prix (DA par unité)")), "base": inv_base.get(r.get("Quantité donnée"), "par_kg_poisson"), "q": {x: _nombre(r.get(strategie.NOMS[x])) for x in strategie.SYSTEMES}, "statut": _texte(r.get("Statut")) or "hypothèse", "source": _texte(r.get("S …` |
+| 5787 | R13 | `st.session_state.update(sn_base=reg, sn_quand=datetime.now().isoformat(), sn_par=email, sn_v=v + 1)` |
+| 5793 | R13 | `st.session_state["sn_v"] = v + 1` |
+| 5797 | R13 | `st.session_state.update(sn_base=strategie.defaut(), sn_quand="", sn_par="", sn_v=v + 1)` |
+| 5810 | R13 | `ajout_c = max(0.0, p["objectif_court_t"] - p["production_actuelle_t"])` |
+| 5811 | R13 | `ajout_l = max(0.0, p["objectif_long_t"] - p["production_actuelle_t"])` |
+| 5820 | R13 | `choix = st.segmented_control("Stratégie affichée", noms_mix, default=noms_mix[min(1, len(noms_mix) - 1)], key="sn_vue") or noms_mix[0]` |
+| 5825 | R13 | `mx = {c: max(x[c] for x in res.values()) or 1 for c in ("aliment_t", "gwh", "eau_mm3", "surface_ha", "volume_m3", "alevins_m")}` |
+| 5831 | R13 | `_sn_cartes([ ("Production à ajouter", f"{_fr(ajout)} t/an", f"de {_fr(p['production_actuelle_t'])} à {_fr(p['objectif_long_t' if horizon == an_l else 'objectif_court_t'])} t", -1), ("Aliment", f"{_fr(r['aliment_t'])} t/an", f"soit {_fr(r['usines'], 1)} usines de " f"{_fr(p['capacite_usine_t'])} t", r["aliment_t"] / mx["aliment_t"]), ("Alevins", f"{_fr(r['alevins_m'], 1)} millions/an", "poissons à mettre en bassin", r["alevins_m"] / mx["alevins_m"]), ("Électricité", f"{_fr(r['gwh'], 1)} GWh/an", f"{_fr(r['cout_elec_mda'], 2)} milliard de DA", r["gwh"] / mx["gwh"]), ("Eau", f"{_fr(r['eau_mm3'],  …` |
+| 5861 | R13 | `st.echarts_chart({ **ANIMATION, "animationDuration": 2200, "tooltip": {"trigger": "axis", "valueFormatter": "%,.0f t"}, "grid": {"left": 12, "right": 24, "top": 24, "bottom": 8, "containLabel": True}, "xAxis": {"type": "category", "data": [str(a) for a, _ in traj], "boundaryGap": False}, "yAxis": {"type": "value"}, "series": [{"type": "line", "name": "Production visée", "smooth": True, "data": [round(t) for _, t in traj], "symbolSize": 9, "lineStyle": {"width": 4, "color": COULEURS[0]}, "itemStyle": {"color": COULEURS[2]}, "areaStyle": _degrade(COULEURS[0], 0.35), "markPoint": {"data": [{"type …` |
+| 5875 | R13 | `part = pd.DataFrame([{"Système": strategie.NOMS[s], "t": round(x["tonnes"])} for s, x in r["par_systeme"].items()])` |
+| 5888 | R13 | `cout = pd.DataFrame( [{"Poste": "Ventes", "Milliards de DA": round(r["ventes_mda"], 2)}, {"Poste": "Prime de l'État", "Milliards de DA": round(r["prime_mda"], 2)}, {"Poste": "Total des coûts", "Milliards de DA": round(r["cout_total_mda"], 2)}] + [{"Poste": k, "Milliards de DA": round(x, 2)} for k, x in sorted(r["couts_mda"].items(), key=lambda kv: -kv[1]) if x > 0])` |
+| 5910 | R13 | `_sn_cartes([(strategie.NOMS[x], f"{_fr(cpk[x]['total'])} DA/kg", f"vente {_fr(p['prix_vente_da_kg'])} DA/kg : reste {_fr(p['prix_vente_da_kg'] - cpk[x]['total'])} DA", min(1.0, cpk[x]["total"] / max(1.0, p["prix_vente_da_kg"]))) for x in strategie.SYSTEMES])` |
+| 5913 | R13 | `_bar_chart(pd.DataFrame({"Système": [strategie.NOMS[x] for x in strategie.SYSTEMES], "DA par kg": [round(cpk[x]["total"]) for x in strategie.SYSTEMES]}), "Système", "DA par kg", "Coût complet d'un kg de tilapia récolté", caption="Sur les cartes, la jauge montre la part du prix de vente absorbée par les coûts.", horizontal=True, fmt="%,.0f")` |
+| 5922 | R13 | `_bar_chart(pd.DataFrame({"Poste": [k for k, _ in postes], "DA par kg": [round(x, 1) for _, x in postes]}), "Poste", "DA par kg", f"{strategie.NOMS[sys_vu]} : coût de chaque poste par kg récolté", horizontal=True, fmt="%,.1f")` |
+| 5941 | R13 | `ecart = c["invest_base_kg_an"] / rz["da_kg_an"]` |
+| 5957 | R13 | `st.dataframe(pd.DataFrame([{ "Poste": k, "Quantité par kg": (_fr(c["quantites"][k][0], 3) + " " + c["quantites"][k][1]) if k in c["quantites"] else "", "Prix": "" if src.get(k, ("", "", None))[2] is None else f"{_fr(src[k][2], 2)} DA", "DA par kg": round(x, 1), "Part": f"{x / max(1e-9, c['total']):.0%}", "Statut": src.get(k, ("", "", None))[0], "Source": src.get(k, ("", "", None))[1]} for k, x in postes] + [{"Poste": "Total", "Quantité par kg": "", "Prix": "", "DA par kg": round(c["total"], 1), "Part": "100%", "Statut": "", "Source": ""}]), hide_index=True, width="stretch")` |
+| 5968 | R13 | `st.dataframe(pd.DataFrame({"Poste": tous + ["Total"], **{ strategie.NOMS[x]: [round(cpk[x]["postes"].get(k, 0.0), 1) for k in tous] + [round(cpk[x]["total"], 1)] for x in strategie.SYSTEMES}}), hide_index=True, width="stretch")` |
+| 5985 | R13 | `_bar_chart(pd.DataFrame({"Stratégie": noms_mix, metr: [round(res[m][cle], n) for m in noms_mix]}), "Stratégie", metr, f"{metr}, en {an_l}", horizontal=True, fmt="%,.1f")` |
+| 5995 | R13 | `st.dataframe(pd.DataFrame([{ "Système": strategie.NOMS[s], "Indice de conversion": round(u[s]["fcr"], 2), "Aliment kg/kg": round(u[s]["aliment"], 2), "kWh/kg": round(u[s]["kwh"], 2), "Eau m³/kg": round(u[s]["eau"], 2), "kg/m³ par cycle": round(u[s]["kg_m3_cycle"], 2), "Survie": f"{u[s]['survie']:.0%}"} for s in strategie.SYSTEMES]), hide_index=True, width="stretch")` |
+| 6004 | R13 | `st.markdown(f"- **{_h.escape(m)}** : de {_fr(lo)} à {_fr(hi)} t/an, soit " f"{_fr(lo / p['capacite_usine_t'], 1)} à {_fr(hi / p['capacite_usine_t'], 1)} usines")` |
+| 6009 | R13 | `etapes = "".join( f'<div class="sn-etape" style="animation-delay:{i * 0.12:.2f}s"><span class="sn-quand">' f'{_h.escape(e["quand"])}</span><b>{_h.escape(e["phase"])}</b><div>{_h.escape(e["actions"])}</div>' f'<div class="sn-ind">Indicateur : {_h.escape(e["indicateur"])}</div></div>' for i, e in enumerate(reg["feuille"]))` |
+| 6022 | R13 | `cartes = "".join( f'<a href="{_h.escape(s["lien"])}" target="_blank" rel="noopener" style="animation-delay:{i * 0.05:.2f}s">' f'<b>{_h.escape(s["sujet"])}</b><div>{_h.escape(s["info"])}</div><small>{_h.escape(s["lien"])}</small></a>' for i, s in enumerate(reg["sources"]) if s["lien"].startswith(("http://", "https://")))` |
+| 6030 | R13 | `lignes_src = ([{"Poste": strategie.POSTES_CALCULES[k][0], "Statut": x["statut"], "Source": x["source"]} for k, x in reg["prix_calcules"].items()] + [{"Poste": x["nom"], "Statut": x["statut"], "Source": x["source"]} for x in reg["intrants"]] + [{"Poste": f"Investissement et main-d'œuvre : {strategie.NOMS[k]}", "Statut": x["statut"], "Source": x["source"]} for k, x in reg["fixes"].items()] + [{"Poste": x["nom"], "Statut": x["statut"], "Source": x["source"]} for x in reg["autres_invest"]] + [{"Poste": lib, "Statut": "hypothèse" if "ypothèse" in src else "source", "Source": src} for k, (lib, _, _, …` |
+| 6042 | R13 | `n_h = sum(1 for x in lignes_src if x["Statut"] != "source")` |
 
 **`_fiche_bassin`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 6211 | R14 | `st.dataframe(pd.DataFrame(lignes), hide_index=True, width="stretch", height=35 * (len(lignes) + 1) + 3, column_config={ "Groupe": st.column_config.TextColumn(width="small"), "Valeur": st.column_config.TextColumn(width="large")})` |
+| 6213 | R14 | `st.dataframe(pd.DataFrame(lignes), hide_index=True, width="stretch", height=35 * (len(lignes) + 1) + 3, column_config={ "Groupe": st.column_config.TextColumn(width="small"), "Valeur": st.column_config.TextColumn(width="large")})` |
 
 **`_suivi_page`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 6223 | R14 | `st.caption(f"Rouge : une mesure d'aujourd'hui ou d'hier dépasse un seuil d'alerte. Orange : " f"plus de {suivi.JOURS_SANS_SAISIE} jours sans saisie, pesée à plus de " f"±{100 * suivi.ECART_POIDS:.0f} % du plan, aliment à plus de " f"±{100 * suivi.ECART_ALIMENT:.0f} % de la consigne {suivi.JOURS_ECART_ALIMENT} " f"jours de suite, protocole suivi à moins de " f"{100 * suivi.TAUX_PROTOCOLE_MIN:.0f} % sur 7 jours, ou plan en échec.")` |
-| 6238 | R14 | `st.metric(_NIVEAU[niv][0], sum(e["niveau"] == niv for e in etats), border=True)` |
-| 6239 | R14 | `st.metric("Réponses d'éleveurs à lire", sum(e["messages"]["reponses"] for e in etats), border=True)` |
-| 6257 | R14 | `st.caption(f"protocole 7 j : {100 * e['taux_protocole']:.0f} %")` |
+| 6225 | R14 | `st.caption(f"Rouge : une mesure d'aujourd'hui ou d'hier dépasse un seuil d'alerte. Orange : " f"plus de {suivi.JOURS_SANS_SAISIE} jours sans saisie, pesée à plus de " f"±{100 * suivi.ECART_POIDS:.0f} % du plan, aliment à plus de " f"±{100 * suivi.ECART_ALIMENT:.0f} % de la consigne {suivi.JOURS_ECART_ALIMENT} " f"jours de suite, protocole suivi à moins de " f"{100 * suivi.TAUX_PROTOCOLE_MIN:.0f} % sur 7 jours, ou plan en échec.")` |
+| 6240 | R14 | `st.metric(_NIVEAU[niv][0], sum(e["niveau"] == niv for e in etats), border=True)` |
+| 6241 | R14 | `st.metric("Réponses d'éleveurs à lire", sum(e["messages"]["reponses"] for e in etats), border=True)` |
+| 6259 | R14 | `st.caption(f"protocole 7 j : {100 * e['taux_protocole']:.0f} %")` |
 
 **`_dialogue_prix_plan._exemple`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 6408 | R14 | `return x is None or (d is not None and abs(float(x) - float(d)) < 1e-9)` |
+| 6410 | R14 | `return x is None or (d is not None and abs(float(x) - float(d)) < 1e-9)` |
 
 **`_maintenance_page`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 6566 | R14 | `st.metric("Base", f"{e['taille_octets'] / 1e6:.2f} Mo", border=True)` |
-| 6618 | R14 | `` st.error(f"Dernière sauvegarde de nuit il y a {der['age_h'] / 24:.1f} jours " f"(`{der['fichier']}`) : la sauvegarde automatique ne fonctionne plus. Voir " "`/var/log/bftsim-sauvegarde.log` sur le serveur.", icon=":material/error:") `` |
-| 6660 | R14 | `st.success(f"{avant / 1e6:.2f} Mo → {apres / 1e6:.2f} Mo", icon=":material/check:")` |
+| 6568 | R14 | `st.metric("Base", f"{e['taille_octets'] / 1e6:.2f} Mo", border=True)` |
+| 6620 | R14 | `` st.error(f"Dernière sauvegarde de nuit il y a {der['age_h'] / 24:.1f} jours " f"(`{der['fichier']}`) : la sauvegarde automatique ne fonctionne plus. Voir " "`/var/log/bftsim-sauvegarde.log` sur le serveur.", icon=":material/error:") `` |
+| 6662 | R14 | `st.success(f"{avant / 1e6:.2f} Mo → {apres / 1e6:.2f} Mo", icon=":material/check:")` |
 
 **`_selftest`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 6743 | R14 | `print(f"selftest OK : {len(t)} points, {len(frame.columns)} colonnes, " f"drains={data['meta']['drains']}, elapsed={data['meta']['elapsed_s']:.3f}s, " f"CSV {len(csv_b) / 1024:.1f} Ko")` |
+| 6745 | R14 | `print(f"selftest OK : {len(t)} points, {len(frame.columns)} colonnes, " f"drains={data['meta']['drains']}, elapsed={data['meta']['elapsed_s']:.3f}s, " f"CSV {len(csv_b) / 1024:.1f} Ko")` |
 
 ## admin.py
 

@@ -27,6 +27,9 @@ propres prix et son propre programme d'aliments.
 
 ## Résultats attendus
 
+**Chiffres mesurés avant la correction de l'entretien du poisson (`fish.a_E` 0,20 → 0,28)** : les poids et
+les marges sont maintenant plus bas.
+
 Valeurs par défaut, 180 jours. Les marges sont calculées avec les prix par défaut du modèle, à
 comparer entre elles plutôt qu'à lire en valeur absolue.
 

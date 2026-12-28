@@ -2489,7 +2489,7 @@ def _audit(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
         maint = pd.DataFrame({"Indicateur": ["Entretien réel"],
                               "kJ/kg⁰·⁸/j": [maint_val]})
         _bar_chart(maint, "Indicateur", "kJ/kg⁰·⁸/j", "Entretien énergétique",
-                   caption="Repères NE 25 et 60" if ne_on else "Repères DE 45 et 83",
+                   caption="Repères NE 25 et 60" if ne_on else "Repères DE 56 et 89",
                    height=260)
     with zone:
         gain = pd.DataFrame({"Origine": ["ed_inc", "gain attendu"],
@@ -3007,7 +3007,8 @@ def _catalogue_page() -> None:
             {"parametre": k, "bas": v[0], "haut": v[1], "poids_bas_g": v[2], "poids_haut_g": v[3],
              "ecart_g": abs(v[3] - v[2]), "remarque": v[4]}
             for k, v in cat.SENSIBILITE.items()]).sort_values("ecart_g", ascending=False)
-        st.caption("Étude de sensibilité, un paramètre à la fois, 180 j, référence 498 g. "
+        st.caption("Étude de sensibilité, un paramètre à la fois, 180 j, référence 498 g, mesurée avant "
+                   "le passage de l'entretien du poisson de 0,20 à 0,28 (poids plus bas depuis). "
                    "Les paramètres « à caler » pèsent autant que les choix de conduite.")
         _bar_chart(eff, "parametre", "ecart_g", "Écart de poids final entre bas et haut (g)",
                    horizontal=True, height=420, fmt="%,.0f")
@@ -5526,7 +5527,8 @@ def _sn_cartes(cartes: Sequence[tuple[str, str, str, float]]) -> None:
 
 def _sn_reference(reg_ref: str) -> tuple[Any, str]:
     if reg_ref == "defaut":
-        return strategie.REF_DEFAUT, "Scénario par défaut du simulateur (180 j, 10 → 651 g)"
+        return (strategie.REF_DEFAUT, "Scénario par défaut du simulateur (180 j, 10 → "
+                f"{strategie.REF_DEFAUT.poids_final_g:.0f} g)")
     try:
         c = sims.charger(int(reg_ref))
         if c is not None:

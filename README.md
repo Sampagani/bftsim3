@@ -209,6 +209,14 @@ Les tests tournent aussi à chaque push (GitHub Actions, `.github/workflows/test
 
 Effet sur le scénario par défaut (180 j) : poids final 478 → 498 g, FCR 1,21 → 1,15, marge 1452 → 1773. Les chiffres de sensibilité du catalogue ont été remesurés. Un scénario YAML qui fixe `ed_inc_const: 0` garde l'ancien comportement. Avec cette valeur fixe, `a_ED` et `b_ED` n'agissent plus sur la croissance.
 
+## Changement de modèle : entretien du poisson (70 kJ/kg⁰·⁸/j)
+
+`fish.a_E` vaut désormais **0,28** au lieu de 0,20, soit 70 kJ/kg⁰·⁸ par jour au lieu de 50. Source : Schrama et al. 2018 (doi:10.1017/S0007114518000259), 8 essais de tilapia, 56 à 89, moyenne 71. Plage du catalogue : 0,22 à 0,35.
+
+Effet attendu : poids final plus bas (−8 % à 0,255 et −20 % à 0,315 dans l'étude de sensibilité), FCR plus haut, marge plus basse. Les scénarios déjà enregistrés sont signalés « modèle ancien » : les recalculer, et refaire les calages. Les chiffres du catalogue, de `SCENARIOS_EXEMPLES.md` et de la page Stratégie ont été mesurés avant ce changement.
+
+Contrôle sur les essais publiés (ancienne et nouvelle valeur côte à côte) : `python outils/controle_croissance.py`.
+
 ## Changements à connaître pour un scénario existant
 
 - **Pression atmosphérique** : 101,325 kPa par défaut (niveau de la mer). Indiquer l'altitude du site

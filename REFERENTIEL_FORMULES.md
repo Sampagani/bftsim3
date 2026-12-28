@@ -2,7 +2,7 @@
 
 Ce document donne **toutes les formules que BFTSim utilise**, fichier par fichier : ce que chacune calcule, sa forme, ses lignes dans le code, et sa comparaison avec votre référentiel (fichier `REFERENTIEL-BFT.html`, 111 équations).
 
-**Aucun calcul de l'app n'a été changé pour écrire ce document, et aucun essai n'a été lancé.** Les verdicts viennent de la lecture du code et des articles.
+**Un seul calcul a été corrigé après la première version : l'entretien du poisson (`a_E` 0,20 → 0,28, numéro E34).** Aucun essai n'a été lancé. Les verdicts viennent de la lecture du code et des articles.
 
 | Document | Contenu |
 |---|---|
@@ -30,8 +30,8 @@ Ce document donne **toutes les formules que BFTSim utilise**, fichier par fichie
 
 | N° | Sujet | Ce que fait le code | Ce que disent les sources | Effet attendu |
 |---|---|---|---|---|
-| E34 | Énergie d'entretien `a_E` | 0,20, soit **50 kJ/kg⁰·⁸/j** | 56 à 89, moyenne 71, sur 8 essais de tilapia [1] ; 96 et 110 dans une thèse [2]. En unité de l'app : 0,22 à 0,35, moyenne 0,28 | Le poisson simulé grossit trop vite. Essais déjà faits : −8 % de poids à 0,255 et −20 % à 0,315 |
-| E28 | Eau filtrée par le poisson | 0,08 **par heure** | 0,04 **par jour** dans votre référentiel | 48 fois plus d'eau filtrée. Seule la limite de ration retient le floc mangé |
+| E34 | Énergie d'entretien `a_E` | ✅ **corrigé** : 0,28, soit 70 kJ/kg⁰·⁸/j (avant : 0,20, soit 50) | 56 à 89, moyenne 71, sur 8 essais de tilapia [1] ; 96 et 110 dans une thèse [2]. En unité de l'app : 0,22 à 0,35, moyenne 0,28 | Avant, le poisson simulé grossissait trop vite. Effet mesuré : −8 % de poids à 0,255 et −20 % à 0,315 |
+| E28 | Eau filtrée par le poisson | 0,08 **par heure** | 0,04 **par jour** dans votre référentiel | **Le code a raison** : à 100 g il donne 29 L/kg/h, et la mesure publiée environ 25. La valeur du référentiel est trop petite. Rien à corriger |
 | E29 | Limite du floc mangé | 40 % de la ration | 20 à 30 % de la **croissance** vient du floc [3] ; 48 % de l'**azote** dans un essai préliminaire | Les deux mesures ne comptent pas la même chose : à ne pas changer sans mesure de terrain |
 | E38 | Protéine gardée `k_p` | 0,54 fixe | 53 % au mieux, et 32 % quand l'aliment est très riche en protéine [2] | Avec un aliment très protéiné, l'app est trop optimiste |
 | E34 | Température et entretien | aucun effet (`q10_maint` = 1) | Au repos, l'oxygène consommé monte nettement avec la température à 4 g, très peu à 100 g et plus [8] | Compte loin de 28 °C, surtout pour les alevins |
@@ -50,9 +50,8 @@ Ce document donne **toutes les formules que BFTSim utilise**, fichier par fichie
 ### 2.3 Ordre conseillé si vous voulez corriger
 
 1. Site Vite et `app_mobile_expo` : reprendre la formule de carbone du moteur (V2 et V3). C'est une question de sécurité pour les poissons, et cela ne change aucun résultat de simulation.
-2. `a_E` : passer de 0,20 à 0,28 (moyenne de l'étude [1]). Preuve solide, mais **tous les poids finaux baissent**, d'environ 8 à 20 %. Refaire ensuite le calage.
-3. `V_filt_max` : mettre l'unité d'accord avec le référentiel.
-4. Le reste après vos premières pesées réelles.
+2. `a_E` : **fait** (0,20 → 0,28). Les poids finaux baissent ; refaire les calages.
+3. Le reste après vos premières pesées réelles.
 
 ## 3. Les formules, fichier par fichier
 
@@ -293,10 +292,10 @@ Remarques :
 - **E24** : Référentiel : puissance 2/3 du volume de l’estomac et effet du poids. Code : proportionnel au contenu.
 - **E25** : Aucun repas si O₂ ≤ O₂ critique.
 - **E26** : Référentiel : dépend du pH de l’estomac. Code : moyenne selon la composition.
-- **E28** : **Unité à vérifier** : le code compte V_filt par heure (0,08), le référentiel par jour (0,04). Le code filtre donc 48 fois plus d’eau. La limite de ration qui suit cache cet écart.
+- **E28** : **Unités différentes** : le code compte V_filt par heure (0,08), le référentiel par jour (0,04). Le code est proche de la mesure publiée (environ 25 L par kg et par heure) : c’est la valeur du référentiel qui est trop petite.
 - **E29** : Le plafond « part de la ration » n’est pas dans le référentiel. Repères : 20 à 30 % de la croissance vient du floc [3] ; 48 % de l’azote selon un essai préliminaire [7].
 - **E33** : Étude 2018 [1] : NE d’entretien 44 ± 7 kJ/kg^0,8/j ; le code met 41.
-- **E34** : Référentiel : exposant qui change avec le poids. **a_E = 0,20 est sous toutes les mesures lues** (voir partie 2).
+- **E34** : Référentiel : exposant qui change avec le poids. a_E était à 0,20, sous presque toutes les mesures lues ; **corrigé à 0,28** (voir partie 2).
 - **E35** : Dérivée exacte de E = a·W + b·W².
 - **E36** : k_g = 0,64 confirmé : 64,5 % avec l’amidon, 58,4 % avec les fibres [2]. Le 0,85 à jeun est une hypothèse.
 - **E38** : Le référentiel baisse k_p quand la ration approche du maximum (2.5). Une thèse [2] montre 53 % à DP/DE 16,6 g/MJ et 32 % à 27,4 : k_p = 0,54 fixe est près du maximum.
@@ -608,7 +607,7 @@ Fichier `bftsim3/catalogue.py`
 | N° | Lignes | Ce qui est calculé | Formule | Réf. | Verdict |
 |---|---|---|---|---|---|
 | P4 | 62-69 | Plage d’essai de chaque paramètre | ± 5 °C ; ± 0,5 pH ; sinon × 0,5 à × 1,5 | — | ⚙️ |
-| P5 | 587-790 | Tableaux du catalogue | texte | — | ⚙️ |
+| P5 | 590-793 | Tableaux du catalogue | texte | — | ⚙️ |
 
 Remarques :
 
@@ -650,11 +649,11 @@ Fichier `bftsim3/dashboard_advanced.py`
 | R7 | 481-1100 | Couleurs, réglages et saisies | affichage | — | ⚙️ |
 | R8 | 1145-2061 | Prix, temps estimé et résumés | affichage | — | ⚙️ |
 | R9 | 2133-2145 | « Quel aérateur couvre le besoin ? » | besoin kg O₂/h = conso·volume/24 000 ; besoin en eau propre = (conso − production)/(α·e^(−k·MES)·1,024^(T − 20)·(sat − O₂ gardé)/9,09) ; kW = besoin/SAE | 6.2 | ✅ |
-| R10 | 2234-4100 | Affichage des pages Eau, Pilote, Audit, Comparer, Optimisation | moyennes, écarts et temps estimés | — | ⚙️ |
-| R11 | 4101-4797 | Optimisation et calage : gains et temps | gain = marge trouvée − marge d’origine | — | ⚙️ |
-| R12 | 4894-5262 | Saisies, relevés 24 h, mesures | heures et jours | — | ⚙️ |
-| R13 | 5424-6040 | Pages Systèmes et Stratégie | voir parties L et M | — | ⚙️ |
-| R14 | 6211-6743 | Fiche, suivi, maintenance, autocontrôle | affichage | — | ⚙️ |
+| R10 | 2234-4101 | Affichage des pages Eau, Pilote, Audit, Comparer, Optimisation | moyennes, écarts et temps estimés | — | ⚙️ |
+| R11 | 4102-4798 | Optimisation et calage : gains et temps | gain = marge trouvée − marge d’origine | — | ⚙️ |
+| R12 | 4895-5263 | Saisies, relevés 24 h, mesures | heures et jours | — | ⚙️ |
+| R13 | 5425-6042 | Pages Systèmes et Stratégie | voir parties L et M | — | ⚙️ |
+| R14 | 6213-6745 | Fiche, suivi, maintenance, autocontrôle | affichage | — | ⚙️ |
 
 Remarques :
 
@@ -736,7 +735,7 @@ Les résultats de simulation viennent du serveur. Seuls ces petits calculs sont 
 
 - La comparaison est faite **à la lecture**. Les formules n'ont pas été relancées une par une.
 - Les coefficients longs (sel, densité, gaz) sont résumés ici. Les chiffres exacts sont dans `REFERENTIEL_FORMULES_LIGNES.md`.
-- Les numéros de lignes sont ceux du 28 décembre 2026. Ils bougent dès que le code change.
+- Les numéros de lignes sont ceux du 28 décembre 2026, après la correction de `a_E`. Ils bougent dès que le code change.
 - Les verdicts sur les effets (« grossit trop vite »…) viennent des essais déjà notés dans `REFERENTIEL_PARAMETRES.md`.
 
 ## 7. Références

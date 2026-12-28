@@ -150,7 +150,7 @@ class FishParams:
     DE_pellet_sp: float = 14.2
     Q_ox: float = 13.56
     RQ: float = 0.83
-    a_E: float = 0.20
+    a_E: float = 0.28  # Besoin d'entretien (kJ/g^0,8/j), soit 70 kJ/kg^0,8/j ; tilapia : 56 à 89, moyenne 71 (Schrama et al. 2018, doi:10.1017/S0007114518000259)
     b_e: float = 0.80
     c_pump_maint: float = 0.10
     a_P: float = 0.00485
@@ -253,7 +253,7 @@ class FishParams:
     q10_gut: float = 1.9
     t_ref_gut: float = 28.0
     # Broutage M2-BIS réaliste
-    V_filt_max: float = 0.08
+    V_filt_max: float = 0.08         # eau filtrée pour brouter le floc, par HEURE (L/h/g^b_pump) : 29 L/kg/h à 100 g ; mesuré ~25 ; sans effet mesuré
     b_pump: float = 0.78
     a_ES: float = 124.0
     b_ES: float = 0.20
