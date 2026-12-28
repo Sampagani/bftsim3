@@ -19,7 +19,7 @@ Ce document liste **tout ce qui entre dans le calcul** de BFTSim : 389 paramètr
 
 - **Plage publiée** : chiffre venu d'un **résumé de recherche web**, pas de l'article lu. Avant de changer une valeur, il faut ouvrir l'article et vérifier le chiffre et son unité.
 - **Articles lus** : 16 articles fournis en décembre 2026. Les méthodes et les tableaux utiles ont été lus directement (les trois revues, 14 à 16, par passages). C'est la preuve la plus sûre de ce document.
-- **Livre et thèses lus** : le guide d'Avnimelech, la thèse d'Ekasari et le mémoire de Fougeray (17 à 19), lus par passages. Le mémoire porte sur le sandre, pas sur le tilapia.
+- **Livre, thèses et article lus** : le guide d'Avnimelech, la thèse d'Ekasari et le mémoire de Fougeray (17 à 19), lus par passages, et un article d'Avnimelech de 2012 (20), lu en entier. Le mémoire porte sur le sandre, pas sur le tilapia.
 - **Référentiel consolidé** : formules et tableaux de la version 5.3 du référentiel du projet, preuve notée A à D. Voir la partie 2.7.
 - **Référentiel du projet** : l'export « Dashboard administrateur » d'une version antérieure de BFTSim (356 paramètres). Preuve notée de A (forte) à D (faible) par ce référentiel. Ses sources n'ont pas été rouvertes ici.
 
@@ -76,7 +76,7 @@ Les deux dernières colonnes utilisent des valeurs du **référentiel du projet*
 **Ce qu'on en tire**
 
 - L'app actuelle fait grossir trop vite dans 4 essais sur 5. Le poisson y mange 0,19 à 0,34 g de floc par g d'aliment. Le référentiel du projet vise **0,15 à 0,21** (règle d'Avnimelech 2007).
-- La limite `fish.f_floc_diet_max` = 0,40 est donc la première valeur à revoir. D'autres sources, vues en résumé seulement, donnent 29 à 50 % : elles ne vont pas dans le même sens que ces essais.
+- La limite `fish.f_floc_diet_max` = 0,40 est donc la première valeur à revoir. Les mesures à l'azote 15 vont dans l'autre sens : 48 % de l'azote du poisson viendrait du floc, 70 % en bacs (article 20). Mais cette méthode est fragile : elle suppose que le poisson n'enrichit pas lui-même son azote 15. Dans le même article, la crevette (7,30) dépasse de loin son aliment (0,59) et le floc (1,30), ce que cette supposition ne permet pas. Ces pourcentages sont donc peut-être trop hauts.
 - Attention : mettre `fish.f_floc_diet_max` à **0 veut dire « sans limite »** dans le code, pas « aucun floc mangé ».
 - `fish.V_filt_max` est en litres par **jour** dans le référentiel du projet, mais le code le compte par **heure**. Le diviser par 24 change le poids de 0 à 8 % (0 à 1 % dans 4 essais sur 5). C'est à clarifier, mais ce n'est pas la cause principale.
 
@@ -422,7 +422,7 @@ Ce que vous choisissez ou mesurez chez vous.
 - **Plage publiée :** 300–500 mg/L (tilapia) ; 200–400 (Avnimelech)
 - **Référence :** [Hargreaves 2013, SRAC 4503 (biofloc)](https://srac.msstate.edu/pdfs/Fact%20Sheets/4503%20Biofloc%20Production%20Systems%20for%20Aquaculture.pdf) ; [Revue « Water quality in biofloc technology »](https://www.scribd.com/document/789084162/Water-quality-in-biofloc-technology-BFT-an-applied-review-for-an-evolving-aquaculture)
 - **Articles lus :** 356 à 468 mg/L et 409 à 473 mg/L dans deux essais ; 249 à 650 en nurserie (600 voulu au plus) ; revues : 240 à 350, ou souvent moins de 500 ([article 4](https://doi.org/10.1038/s41598-025-28812-x) ; [article 2](https://doi.org/10.1155/are/6748659) ; [article 5](https://doi.org/10.1590/1413-7054202246022321) ; [article 15](https://doi.org/10.3390/ani14101489) ; [article 16](https://doi.org/10.1155/2024/7496572))
-- **Livre et thèses lus :** objectif 200 à 500 mg/L (sandre) ([article 19](https://dumas.ccsd.cnrs.fr/dumas-05899695))
+- **Livre, thèses et article lus :** objectif 200 à 500 mg/L (sandre) ([article 19](https://dumas.ccsd.cnrs.fr/dumas-05899695))
 - **Au minimum (250) :** NH₃ max 0,15 ; nitrite max 0,426 ; nitrate final 561 ; MES moyennes 204 ; eau 91,4 m³
 - **Au maximum (650) :** aucun effet visible
 - **Place dans le code :** défini `scenario.py:117` ; utilisé `engine.py:366`, `468`, `470`, `474` et 3 autres lignes
@@ -548,7 +548,7 @@ Ce que vous choisissez ou mesurez chez vous.
 - **Valeur dans l'app :** —
 - **Plage publiée :** au moins 9 à 10 pour 1 (silure) ; 50–150 dans des cas de tilapia
 - **Référence :** [SRAC 462, nitrite en étang](http://agrilife.org/fisheries/files/2013/09/SRAC-Publication-No.-0462-%E2%80%93-Nitrite-in-Fish-Ponds.pdf) ; [Trois cas d'empoisonnement au nitrite en RAS](https://actavet.vfu.cz/media/pdf/avb_2005074010129.pdf)
-- **Livre et thèses lus :** chlorure 10 à 20 fois plus haut que le nitrite pour protéger (article 17)
+- **Livre, thèses et article lus :** chlorure 10 à 20 fois plus haut que le nitrite pour protéger (article 17)
 - **Au minimum (6) :** aucun effet visible
 - **Au maximum (15) :** aucun effet visible
 - **Place dans le code :** défini `scenario.py:140` ; utilisé `engine.py:370`, `888`, `889`
@@ -585,7 +585,7 @@ Ce que vous choisissez ou mesurez chez vous.
 - **Plage publiée :** 100 à 250 mg CaCO₃/L
 - **Référence :** [SRAC 282, tilapia en bacs](https://aquaculture.mgcafe.uky.edu/sites/aquaculture.ca.uky.edu/files/srac_282_tank_culture_of_tilapia.pdf)
 - **Articles lus :** 100 à 150 mg CaCO₃/L (revue) ; plus de 150 dans un essai ; essais réussis aussi à 60–80 et vers 50 ([article 16](https://doi.org/10.1155/2024/7496572) ; [article 1](https://doi.org/10.1590/0001-3765202620250607) ; [article 5](https://doi.org/10.1590/1413-7054202246022321) ; [article 2](https://doi.org/10.1155/are/6748659))
-- **Livre et thèses lus :** garder au-dessus de 50–100 mg CaCO₃/L (17) ; objectif plus de 100, conseillé 100–150 (19) (article 17 ; [article 19](https://dumas.ccsd.cnrs.fr/dumas-05899695))
+- **Livre, thèses et article lus :** garder au-dessus de 50–100 mg CaCO₃/L (17) ; objectif plus de 100, conseillé 100–150 (19) (article 17 ; [article 19](https://dumas.ccsd.cnrs.fr/dumas-05899695))
 - **Au minimum (60) :** aucun effet visible
 - **Au maximum (150) :** aucun effet visible
 - **Place dans le code :** défini `scenario.py:144` ; utilisé `engine.py:364`, `913`, `915`, `916`
@@ -802,7 +802,7 @@ Elles mangent le carbone et fabriquent le floc.
 - **Valeur dans l'app :** 0,63 ; plage de l'app : 0,315 à 0,945 (exploratoire ×0,5–×1,5 (non validée))
 - **Plage publiée :** 0,63 (ASM3) ; 0,67 (ASM1)
 - **Référence :** [Koch et al. 2000, calage d'ASM3 (Suisse)](https://ethz.ch/content/dam/ethz/special-interest/baug/ifu/water-management-dam/documents/education/Lectures/UWM3/koch_et_al_2000.pdf) ; [Paramètres ASM1, plages de la littérature](https://iwaponline.com/wpt/article/17/1/268/85067/Evaluation-and-optimization-of-ASM1-parameters)
-- **Livre et thèses lus :** 40 à 60 % du carbone consommé devient bactérie (mesure en carbone, pas en DCO) (article 17)
+- **Livre, thèses et article lus :** 40 à 60 % du carbone consommé devient bactérie (mesure en carbone, pas en DCO) (article 17)
 - **Référentiel du projet :** 0,63 g COD/g COD ; plage [0,5 ; 0,71] g COD/g COD ; littérature, preuve C. Source : R2 M5 (mode ASM3 ; Ebeling = 0,708 pour carbone sans N) — substrat azoté -> ASM3 ; ADR-0007
 - **Au minimum (0,315) :** poids final 425 g (−15 %) ; FCR 1,29 ; nitrate final 811 ; MES moyennes 219 ; bicarbonate 529 kg ; électricité 6,5 kWh/kg ; marge 1177. Avec carbone quotidien : poids final 612 g (−5,9 %) ; O₂ minimum 4,1 mg/L ; nitrite max 0,309 ; nitrate final 482 ; MES moyennes 421 ; bicarbonate 383 kg ; électricité 4,73 kWh/kg ; eau 54,1 m³ ; marge 2154
 - **Au maximum (0,945) :** poids final 592 g (+19 %) ; FCR 1,08 ; nitrite max 0,209 ; nitrate final 458 ; MES moyennes 388 ; bicarbonate 380 kg ; électricité 4,66 kWh/kg ; eau 49,7 m³ ; marge 3249. Avec carbone quotidien : poids final 622 g (−4,3 %) ; FCR 1,08 ; O₂ minimum 4,8 mg/L ; NH₃ max 0,0993 ; nitrite max 0,351 ; nitrate final 0,0239 ; MES moyennes 542 ; carbone 2284 kg ; bicarbonate 3,12 kg ; eau 299 m³
@@ -907,7 +907,7 @@ Elles mangent le carbone et fabriquent le floc.
 - **Valeur dans l'app :** 5,2 ; plage de l'app : 2,6 à 7,8 (exploratoire ×0,5–×1,5 (non validée))
 - **Plage publiée :** 3 /j (ASM1) ; boues d'écloserie 0,11–0,15 /j sans oxygène
 - **Référence :** [Hydrolyse des boues d'écloserie (anaérobie)](https://www.researchgate.net/publication/348326367_Biomethane_Potential_of_Sludges_from_a_Brackish_Water_Fish_Hatchery)
-- **Livre et thèses lus :** décomposition de l'aliment : amidon et protéines environ 0,8 /j ; granulés 0,27 /j avec oxygène, 0,07 sans. Mesure différente de l'hydrolyse seule (article 17)
+- **Livre, thèses et article lus :** décomposition de l'aliment : amidon et protéines environ 0,8 /j ; granulés 0,27 /j avec oxygène, 0,07 sans. Mesure différente de l'hydrolyse seule (article 17)
 - **Référentiel du projet :** 5,2 /j ; plage [3 ; 6] /j ; littérature, preuve C. Source : R2 M5 — Henze (2000) ×1,72 ; hydrolyse X_S
 - **Au minimum (2,6) :** poids final 493 g (−1 %)
 - **Au maximum (7,8) :** aucun effet visible
@@ -1127,7 +1127,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Valeur dans l'app :** 0,5 ; plage de l'app : 0,25 à 0,75 (exploratoire ×0,5–×1,5 (non validée))
 - **Plage publiée :** 4,85 en granules
 - **Référence :** [Cinétique AOB/NOB en granules (2009)](https://link.springer.com/article/10.1007/s00253-009-2011-y)
-- **Livre et thèses lus :** 1,3 mg N/L à 20 °C et 2,7 à 25 °C : plus haut que l'app (article 17)
+- **Livre, thèses et article lus :** 1,3 mg N/L à 20 °C et 2,7 à 25 °C : plus haut que l'app (article 17)
 - **Référentiel du projet :** 0,5 g N/m3 ; plage [0,25 ; 0,9] g N/m3 ; littérature, preuve B. Source : R2 tableau M5 — Hargreaves (2006) via R2
 - **Au minimum (0,25) :** aucun effet visible
 - **Au maximum (0,75) :** nitrite max 0,173
@@ -1550,7 +1550,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Plage publiée :** 8,07 g de biomasse et 15,2 g de glucides par g d'azote ; 20 g de produit (REFERENCES.md, source 7)
 - **Référence :** [Ebeling et al. 2006 (stœchiométrie)](https://www.aesweb.org/presentations/biofloc/lasvegas2006/Review%20of%20autotrophic%20and%20heterotrophic%20bacterial%20control%20of%20ammonia-nitrogen%20in%20zero-exchange%20production%20systems-%20stoichiometry%20and%20experimental%20verification.pdf)
 - **Articles lus :** C/N de 10 à 20. À 20, un essai donne moins de poids (276 g contre 315 g à 10) ; différence non significative ([article 1](https://doi.org/10.1590/0001-3765202620250607) ; [article 8](https://doi.org/10.1051/e3sconf/202451604003))
-- **Livre et thèses lus :** C/N total de l'aliment : à 6,5 et 15 le TAN monte vers 1 mg/L, à 17,5 il reste vers 0,4, à 20 et plus il est presque nul (crevettes). Ce C/N total n'est pas le réglage de l'app (article 17)
+- **Livre, thèses et article lus :** C/N total de l'aliment : à 6,5 et 15 le TAN monte vers 1 mg/L, à 17,5 il reste vers 0,4, à 20 et plus il est presque nul (crevettes). Ce C/N total n'est pas le réglage de l'app (article 17)
 - **Référentiel du projet (`ratio`) :** 16,14 g COD/g N ; plage [15 ; 17] g COD/g N ; littérature, preuve A. Source : R2 M5 (Ebeling 2006 : 15,17 g glucides/g N x 1,063 g COD/g) — g COD de melasse par g TAN-N immobilise
 - **Au minimum (8) :** aucun effet visible. Avec carbone quotidien : poids final 604 g (−7,1 %) ; nitrite max 0,238 ; nitrate final 481 ; MES moyennes 409 ; carbone 1273 kg ; bicarbonate 386 kg ; électricité 4,65 kWh/kg ; eau 49,3 m³
 - **Au maximum (25) :** aucun effet visible. Avec carbone quotidien : poids final 561 g (−14 %) ; FCR 1,11 ; NH₃ max 0,149 ; nitrite max 1,08 ; nitrate final 27,7 ; carbone 3584 kg ; bicarbonate 2,95 kg ; électricité 5,02 kWh/kg ; eau 256 m³ ; marge 1459
@@ -1563,7 +1563,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Plage publiée :** carbone : mélasse 23–37,5 %, farine de blé 46 %, sons 43 %
 - **Référence :** [Guide biofloc crevette, Virginia Tech](https://www.pubs.ext.vt.edu/AREC/arec-314-practical-guide-for-rearing-pacific-white-shrimp-penaeus-vannamei-in-biofloc-systems.html)
 - **Articles lus :** la mélasse contient 22 %, 37,5 % ou 40 % de carbone selon l'article : lire l'analyse du produit ([article 1](https://doi.org/10.1590/0001-3765202620250607) ; [article 2](https://doi.org/10.1155/are/6748659) ; [article 8](https://doi.org/10.1051/e3sconf/202451604003))
-- **Livre et thèses lus :** mélasse à 40 % de carbone (17) et 53 % (18) ; amidon et farines environ 50 % (17) (article 17 ; article 18)
+- **Livre, thèses et article lus :** mélasse à 40 % de carbone (17) et 53 % (18) ; amidon et farines environ 50 % (17) (article 17 ; article 18)
 - **Place dans le code :** défini `biology.py:144` ; utilisé `biology.py:186`, `187`, `292`, `293` et 4 autres lignes
 
 #### `bio.DO_min_carbone` ⬜
@@ -1831,7 +1831,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Valeur dans l'app :** 0,65 ; plage de l'app : 0,325 à 0,975 (exploratoire ×0,5–×1,5 (non validée))
 - **Plage publiée :** environ 90 % des solides en 50 minutes
 - **Référence :** [Hargreaves 2013, SRAC 4503 (biofloc)](https://srac.msstate.edu/pdfs/Fact%20Sheets/4503%20Biofloc%20Production%20Systems%20for%20Aquaculture.pdf)
-- **Livre et thèses lus :** des décanteurs ont réduit les MES du bassin de 59 % (crevettes). C'est l'effet sur le bassin, pas l'efficacité du décanteur (article 17)
+- **Livre, thèses et article lus :** des décanteurs ont réduit les MES du bassin de 59 % (crevettes). C'est l'effet sur le bassin, pas l'efficacité du décanteur (article 17)
 - **Référentiel du projet :** 0,65 ; plage [0 ; 1] ; hypothèse, preuve C. Source : efficacité moyenne de capture particulaire du décanteur
 - **Au minimum (0,325) :** aucun effet visible
 - **Au maximum (0,975) :** aucun effet visible
@@ -2119,7 +2119,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Plage publiée :** biomasse finale maximale observée 13 à 37 kg/m³ en biofloc, jusqu'à 45 selon une revue
 - **Référence :** [Densité en biofloc, tilapia du Nil (2021)](https://ui.adsabs.harvard.edu/abs/2021Aquac.53035814M/abstract)
 - **Articles lus :** 12,9 kg/m³ en nurserie, 15,3 en grossissement et jusqu'à 46,4 kg/m³ atteints ; à 200 poissons/m³ le poids final baisse ([article 5](https://doi.org/10.1590/1413-7054202246022321) ; [article 1](https://doi.org/10.1590/0001-3765202620250607) ; [article 4](https://doi.org/10.1038/s41598-025-28812-x))
-- **Livre et thèses lus :** 10 à 50 kg/m³ de tilapia en étang biofloc ; environ 20 dans une ferme (article 17)
+- **Livre, thèses et article lus :** 10 à 50 kg/m³ de tilapia en étang biofloc ; environ 20 dans une ferme (article 17)
 - **Référentiel du projet :** 16,7 kg/m3 ; plage [10 ; 25] kg/m3 ; hypothèse, preuve C. Source : ARS Stuttgart 2018 (Green et al.) : 155 g a 100 poissons/m2 ~ 20 kg/m3, 81 g a 300/m2 ~ 32 kg/m3
 - **Au minimum (17,5) :** poids final 426 g (−15 %) ; FCR 1,34 ; O₂ minimum 4,9 mg/L ; nitrate final 630 ; MES moyennes 303 ; électricité 6,46 kWh/kg ; eau 29,7 m³ ; marge 1105
 - **Au maximum (52,5) :** poids final 502 g (+0,66 %)
@@ -2299,7 +2299,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Plage publiée :** conseillé 200–500 mg/L ; risque pour les branchies dès 220–250 selon Hargreaves cité par une revue ; bons résultats jusqu'à 600 chez l'alevin
 - **Référence :** [Hargreaves 2013, SRAC 4503 (biofloc)](https://srac.msstate.edu/pdfs/Fact%20Sheets/4503%20Biofloc%20Production%20Systems%20for%20Aquaculture.pdf) ; [Revue « Water quality in biofloc technology »](https://www.scribd.com/document/789084162/Water-quality-in-biofloc-technology-BFT-an-applied-review-for-an-evolving-aquaculture) ; [Alevins de tilapia en biofloc, solides et densité (2025)](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12560881/)
 - **Articles lus :** 356 à 468 mg/L et 409 à 473 mg/L dans deux essais ; 249 à 650 en nurserie (600 voulu au plus) ; revues : 240 à 350, ou souvent moins de 500 ([article 4](https://doi.org/10.1038/s41598-025-28812-x) ; [article 2](https://doi.org/10.1155/are/6748659) ; [article 5](https://doi.org/10.1590/1413-7054202246022321) ; [article 15](https://doi.org/10.3390/ani14101489) ; [article 16](https://doi.org/10.1155/2024/7496572))
-- **Livre et thèses lus :** objectif 200 à 500 mg/L (sandre) ([article 19](https://dumas.ccsd.cnrs.fr/dumas-05899695))
+- **Livre, thèses et article lus :** objectif 200 à 500 mg/L (sandre) ([article 19](https://dumas.ccsd.cnrs.fr/dumas-05899695))
 - **Référentiel du projet (`TSS_app_seuil`) :** 500 g MS/m3 ; plage [200 ; 1200] g MS/m3 ; littérature, preuve B. Source : seuil de gêne branchiale réduisant l'ingestion (Gaona 2017 / Schveitzer 2013) — aucune pénalité sous ce seuil
 - **Au minimum (300) :** aucun effet visible
 - **Au maximum (900) :** aucun effet visible
@@ -2500,7 +2500,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Valeur dans l'app :** 0,75 ; plage de l'app : 0,375 à 1 (exploratoire ×0,5–×1,5 (non validée))
 - **Plage publiée :** 0,47 (soja) à 0,49 (farine de poisson)
 - **Référence :** [Digestibilité, SciELO (sources de protéines)](https://www.scielo.br/j/rbz/a/dkf6DQRy7KYNWWzNMQtn6bd/?format=html&lang=en&ilang=en)
-- **Livre et thèses lus :** le poisson garde 13 à 64 % du phosphore de l'aliment selon l'espèce (31 % chez le tilapia du Nil). C'est la part gardée, pas la part digérée (article 18)
+- **Livre, thèses et article lus :** le poisson garde 13 à 64 % du phosphore de l'aliment selon l'espèce (31 % chez le tilapia du Nil). C'est la part gardée, pas la part digérée (article 18)
 - **Au minimum (0,375) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:147` ; utilisé `fish.py:657`
@@ -2983,7 +2983,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Valeur dans l'app :** 0,08 ; plage de l'app : 0,06 à 0,1 (étude de sensibilité)
 - **Plage publiée :** 641 mg C/kg/h à 26 mg C/L, soit environ 25 L/kg/h
 - **Référence :** [Bilan d'énergie du tilapia filtrant des algues](https://www.researchgate.net/publication/230088487_Can_fish_survive_by_filter-feeding_on_microparticles_Energy_balance_in_tilapia_grazing_on_algal_suspensions)
-- **Livre et thèses lus :** un tilapia de 9,6 g, seul dans 2 L brassés et sans granulés, a mangé tout le floc (0,20 à 0,58 g/L) au 2e jour. Calcul fait ici : il a filtré au moins 1 L par jour, plutôt 2,5 à 3. L'app permet 11 L par jour pour ce poids, le référentiel consolidé 0,23 : **la valeur par jour du référentiel est trop petite** (article 18)
+- **Livre, thèses et article lus :** un tilapia de 9,6 g, seul dans 2 L brassés et sans granulés, a mangé tout le floc (0,20 à 0,58 g/L) au 2e jour. Calcul fait ici : il a filtré au moins 1 L par jour, plutôt 2,5 à 3. L'app permet 11 L par jour pour ce poids, le référentiel consolidé 0,23 : **la valeur par jour du référentiel est trop petite** (article 18)
 - **Référentiel du projet :** 0,08 L/g^b_pump/j ; plage [0,02 ; 0,08] L/g^b_pump/j ; hypothèse, preuve D. Source : R2 M2-BIS, règle d'or de calibration (I_floc/I_pellet≈0,18)
 - **Référentiel consolidé :** 0,04 L/**jour** ; plage [0,02 ; 0,08], preuve D. Le code compte par **heure** (voir 2.7)
 - **Au minimum (0,06) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
@@ -3008,7 +3008,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **À quoi il sert :** Netteté du tamisage du floc par les branchies.
 - **Valeur dans l'app :** 0,035 ; plage de l'app : 0,0175 à 0,0525 (exploratoire ×0,5–×1,5 (non validée))
 - **Référence :** [Retenue des particules sans branchiospines](https://www.sciencedirect.com/science/article/abs/pii/S0944200613000834)
-- **Livre et thèses lus :** le tilapia de 1 à 10 g environ mange toutes les tailles, même sous 48 µm (article 18)
+- **Livre, thèses et article lus :** le tilapia de 1 à 10 g environ mange toutes les tailles, même sous 48 µm (article 18)
 - **Référentiel du projet :** 0,035 1/µm ; plage [0,02 ; 0,05] 1/µm ; littérature, preuve D. Source : R2 M2-BIS — raideur de sélectivité du tamis
 - **Au minimum (0,0175) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (0,0525) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
@@ -3022,7 +3022,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Plage publiée :** 74 µm en moyenne (119 µm pour les flocs > 100 µm)
 - **Référence :** [Taille des flocs et valeur nutritive](https://www.researchgate.net/publication/260215902_The_size_of_biofloc_determines_the_nutritional_composition_and_the_nitrogen_recovery_by_aquaculture_animals)
 - **Articles lus :** les flocs peuvent atteindre 1000 µm (revue) : c'est un maximum, pas une moyenne ([article 15](https://doi.org/10.3390/ani14101489))
-- **Livre et thèses lus :** 73,8 ± 54,3 µm en moyenne (18) ; 100 à 3000 µm (17) (article 18 ; article 17)
+- **Livre, thèses et article lus :** 73,8 ± 54,3 µm en moyenne (18) ; 100 à 3000 µm (17) (article 18 ; article 17)
 - **Référentiel du projet (`d_floc`) :** 200 µm ; plage [50 ; 600] µm ; littérature, preuve B. Source : R2 M2-BIS — Ekasari (2014) ; diamètre moyen des flocs
 - **Au minimum (200) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (600) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
@@ -3068,17 +3068,17 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 
 - **À quoi il sert :** Floc mangé au maximum, en part de la ration du jour (0,4 = 40 %).
 - **Valeur dans l'app :** 0,4 ; plage de l'app : 0,3 à 0,6 (littérature (calcul approché, azote 15 sur tilapia))
-- **Plage publiée :** part du floc : 29 % à presque 50 % de l'aliment ou de la protéine
+- **Plage publiée :** part de l'azote ou de la protéine du poisson venue du floc : 25 à 50 %, jusqu'à 70 % dans un essai. **Ce n'est pas la même unité que ce réglage** (floc mangé / ration)
 - **Référence :** [Avnimelech 2007, floc mangé par le tilapia](https://www.researchgate.net/publication/248341155_Feeding_with_microbial_floc_by_tilapia_in_minimal_discharge_bioflocs_technology_ponds) ; [Azote 15 et part du floc](https://www.globalseafood.org/advocate/nitrogen-isotope-evaluating-protein-uptake-biofloc-systems/)
 - **Articles lus :** jusqu'à 20 % d'aliment économisé (revue). Un essai ne montre aucun gain de poids avec mélasse par rapport au bac sans mélasse à eau renouvelée (315 et 276 g contre 317 g) ([article 16](https://doi.org/10.1155/2024/7496572) ; [article 1](https://doi.org/10.1590/0001-3765202620250607))
-- **Livre et thèses lus :** protéine nette tirée du floc = 25 à 50 % de celle d'un aliment classique ; dans des fermes, aliment réduit de 20 %. Attention : la première mesure porte sur la protéine, la limite de l'app sur la ration (article 17)
+- **Livre, thèses et article lus :** protéine nette tirée du floc = 25 à 50 % de celle d'un aliment classique ; dans des fermes, aliment réduit de 20 %. Attention : la première mesure porte sur la protéine, la limite de l'app sur la ration. Azote 15 naturel (20) : 48 % de l'azote du poisson viendrait du floc en étang, 70 % en bacs ; résultats préliminaires, sans correction de l'enrichissement propre au poisson (article 17 ; [article 20](https://www.globalseafood.org/advocate/nitrogen-isotope-evaluating-protein-uptake-biofloc-systems/))
 - **Référentiel du projet (`f_floc_pellet`) :** 0,18 g MS/g MS ; plage [0,15 ; 0,21] g MS/g MS ; littérature, preuve B. Source : R2 §3,4 (règle d'or Avnimelech 2007, δ15N) — cible de validation I_floc/I_pellet (0,15–0,21) ; la filtration M2-BIS est pilotée par V_filt, pas par cette fraction constante
 - **Au minimum (0,3) :** poids final 476 g (−4,5 %) ; MES moyennes 269 ; marge 1875. Avec carbone quotidien : poids final 573 g (−12 %) ; FCR 1,09 ; carbone 2274 kg ; électricité 4,92 kWh/kg ; marge 2091
 - **Au maximum (0,6) :** poids final 524 g (+5,2 %) ; MES moyennes 210 ; marge 2365. Avec carbone quotidien : poids final 789 g (+21 %) ; FCR 1 ; nitrite max 0,788 ; carbone 3361 kg ; électricité 3,73 kWh/kg ; marge 3805
 - **Essai à 0,1 :** poids final 393 g (−21 %) ; FCR 1,29 ; nitrate final 586 ; MES moyennes 399 ; bicarbonate 417 kg ; électricité 7,01 kWh/kg ; eau 26,1 m³ ; marge 1039. Avec carbone quotidien : poids final 406 g (−38 %) ; survie 95,8 % ; FCR 1,27 ; O₂ minimum 4,6 mg/L ; nitrite max 0,381 ; nitrate final 158 ; carbone 1473 kg ; électricité 6,83 kWh/kg ; marge 650
 - **Essai à 0,2 :** poids final 443 g (−11 %) ; FCR 1,23 ; MES moyennes 317 ; électricité 6,23 kWh/kg ; marge 1539. Avec carbone quotidien : poids final 492 g (−24 %) ; FCR 1,16 ; nitrite max 0,444 ; nitrate final 187 ; carbone 1883 kg ; électricité 5,68 kWh/kg ; marge 1392
 - **Place dans le code :** défini `fish.py:266` ; utilisé `fish.py:538`
-- **À savoir :** 0,40 est au milieu des mesures vues en résumé, mais au double de la cible du référentiel du projet. Les essais publiés rejoués (partie 2.2) vont vers 0,18. Mettre 0 veut dire « sans limite ».
+- **À savoir :** 0,40 est le double de la cible du référentiel du projet. Avec un aliment à 23–30 % de protéines, 0,40 donne environ 21 à 26 % de l'azote digéré venu du floc, et 0,18 environ 11 à 14 % (calcul fait ici). Les essais publiés rejoués (partie 2.2) vont vers 0,18. Mettre 0 veut dire « sans limite ».
 
 #### `fish.edibilite_ALG` ⬜
 
@@ -3115,7 +3115,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Plage publiée :** 15,4 kJ/g avec 15 % de cendres, soit 18,1 kJ/g de matière organique
 - **Référence :** [Composition du biofloc en élevage de tilapia](https://www.researchgate.net/publication/330100413_Microeukaryote_community_and_the_nutritional_composition_of_the_biofloc_during_Nile_tilapia_culture_in_water-reusing_biofloc_systems)
 - **Articles lus :** composition du floc : protéines 30 %, lipides 5 à 17 %, cendres 35 % ; ailleurs lipides 3 à 7 %, cendres 17 à 25 % ([article 1](https://doi.org/10.1590/0001-3765202620250607) ; [article 4](https://doi.org/10.1038/s41598-025-28812-x))
-- **Livre et thèses lus :** floc : protéines 25 %, lipides 7,2 % (6,0 à 7,5 % selon la taille) (article 18)
+- **Livre, thèses et article lus :** floc : protéines 25 %, lipides 7,2 % (6,0 à 7,5 % selon la taille) (article 18)
 - **Référentiel du projet :** 20,2 kJ/g MS ; plage [18 ; 22] kJ/g MS ; littérature, preuve A. Source : R2 M2-BIS — Al-Souti (2025) ; énergie brute du floc
 - **Au minimum (10,1) :** poids final 464 g (−7 %) ; électricité 5,95 kWh/kg ; marge 1756. Avec carbone quotidien : poids final 580 g (−11 %) ; FCR 1,08 ; électricité 4,9 kWh/kg ; marge 1998
 - **Au maximum (30,3) :** poids final 523 g (+4,9 %) ; marge 2358. Avec carbone quotidien : poids final 696 g (+7,1 %) ; électricité 4,11 kWh/kg ; marge 3249
@@ -3129,7 +3129,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Valeur dans l'app :** 0,9 ; plage de l'app : 0,45 à 1 (exploratoire ×0,5–×1,5 (non validée))
 - **Référence :** [Farine de biofloc pour tilapia et carpe](https://www.researchgate.net/publication/324090835_Utilization_of_biofloc_meal_as_a_feed_ingredient_for_Nile_tilapia_and_common_carp)
 - **Articles lus :** floc à 22–34 % de protéines selon le milieu ; 29,9 à 30,3 % en grossissement ; 26 à 45 % chez l'alevin ([article 4](https://doi.org/10.1038/s41598-025-28812-x) ; [article 1](https://doi.org/10.1590/0001-3765202620250607) ; [article 6](https://doi.org/10.22092/ISFJ.2021.124698))
-- **Livre et thèses lus :** floc à 25 % de protéines, 17,2 % sous 48 µm, 23,4 % de 48 à 100 µm, 27,8 % au-dessus de 100 µm (18) ; 25 à 30 % en ferme de tilapia (17). Cela donne la teneur, pas la part assimilable (article 18 ; article 17)
+- **Livre, thèses et article lus :** floc à 25 % de protéines, 17,2 % sous 48 µm, 23,4 % de 48 à 100 µm, 27,8 % au-dessus de 100 µm (18) ; 25 à 30 % en ferme de tilapia (17). Cela donne la teneur, pas la part assimilable (article 18 ; article 17)
 - **Au minimum (0,45) :** poids final 422 g (−15 %) ; FCR 1,26 ; électricité 6,53 kWh/kg ; marge 1284. Avec carbone quotidien : poids final 517 g (−20 %) ; FCR 1,14 ; nitrate final 201 ; électricité 5,48 kWh/kg ; marge 1283
 - **Au maximum (1) :** poids final 513 g (+2,9 %) ; marge 2265. Avec carbone quotidien : poids final 670 g (+3,2 %) ; marge 2960
 - **Place dans le code :** défini `fish.py:271` ; utilisé `fish.py:593`
@@ -3226,7 +3226,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **À quoi il sert :** Digestibilité des protéines des bactéries.
 - **Valeur dans l'app :** 0,7 ; plage de l'app : 0,35 à 1 (exploratoire ×0,5–×1,5 (non validée))
 - **Référence :** [Farine de biofloc pour tilapia et carpe](https://www.researchgate.net/publication/324090835_Utilization_of_biofloc_meal_as_a_feed_ingredient_for_Nile_tilapia_and_common_carp)
-- **Livre et thèses lus :** azote du floc gardé par le tilapia en 4 jours : 32 % (floc entier), 29 % (48–100 µm), 66 % (> 100 µm). La valeur de 245 % sous 48 µm est impossible, l'auteure le dit. La part digérée est au moins égale à la part gardée (article 18)
+- **Livre, thèses et article lus :** azote du floc gardé par le tilapia en 4 jours : 32 % (floc entier), 29 % (48–100 µm), 66 % (> 100 µm). La valeur de 245 % sous 48 µm est impossible, l'auteure le dit. La part digérée est au moins égale à la part gardée (article 18)
 - **Référentiel du projet (`ADC_P_floc`) :** 0,5 fraction ; plage [0,32 ; 0,72] fraction ; hypothèse, preuve B. Source : R2 M2-BIS (médiane ADC_P,floc 0,32–0,72)
 - **Au minimum (0,35) :** poids final 435 g (−13 %) ; FCR 1,25 ; électricité 6,34 kWh/kg ; marge 1409. Avec carbone quotidien : poids final 534 g (−18 %) ; FCR 1,12 ; nitrate final 197 ; électricité 5,31 kWh/kg ; marge 1454
 - **Au maximum (1) :** poids final 531 g (+6,5 %) ; FCR 1,14 ; électricité 5,21 kWh/kg ; marge 2472. Avec carbone quotidien : poids final 694 g (+6,7 %) ; électricité 4,12 kWh/kg ; marge 3218
@@ -3439,7 +3439,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Valeur dans l'app :** 0,12 ; plage de l'app : 0,06 à 0,18 (exploratoire ×0,5–×1,5 (non validée))
 - **Plage publiée :** urée 34 % de l'azote en eau très alcaline ; × 3 à 5 en excès d'ammoniac
 - **Référence :** [Excrétion de l'azote et urée, tilapia d'eau douce](https://www.journals.uchicago.edu/doi/abs/10.1086/physzool.66.6.30163745) ; [Tilapia du Nil en eau alcaline](https://www.researchgate.net/publication/338350567_Transcriptome_changes_for_Nile_tilapia_Oreochromis_niloticus_in_response_to_alkalinity_stress)
-- **Livre et thèses lus :** urée = 5 à 15 % de l'azote rejeté (article 18)
+- **Livre, thèses et article lus :** urée = 5 à 15 % de l'azote rejeté (article 18)
 - **Référentiel du projet :** 0,12 fraction N_diss ; plage [0,1 ; 0,15] fraction N_diss ; littérature, preuve B. Source : R2 M3 éq. 3,4 — Timmons & Ebeling (2010) ; le tableau M3 donne 0,10
 - **Au minimum (0,06) :** aucun effet visible
 - **Au maximum (0,18) :** aucun effet visible
@@ -3505,7 +3505,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **À quoi il sert :** Phosphore (g/g d'aliment).
 - **Valeur dans l'app :** 0,01 ; plage de l'app : 0,005 à 0,015 (exploratoire ×0,5–×1,5 (non validée))
 - **Référence :** aucune trouvée sur internet.
-- **Livre et thèses lus :** 0,4 à 2,1 % de phosphore dans les aliments (article 18)
+- **Livre, thèses et article lus :** 0,4 à 2,1 % de phosphore dans les aliments (article 18)
 - **Référentiel consolidé :** 0,011 g/g ; plage [0,008 ; 0,015], preuve B. Source : Lupatsch 2010
 - **Au minimum / au maximum :** même rôle que `fish.P_feed` ; voir sa fiche
 - **Place dans le code :** défini `fish.py:73` ; utilisé `fish.py:462`
@@ -3657,7 +3657,7 @@ Ce que le pilote surveille et corrige.
 - **Plage publiée :** 300–500 mg/L (tilapia) ; 200–400 (Avnimelech)
 - **Référence :** [Hargreaves 2013, SRAC 4503 (biofloc)](https://srac.msstate.edu/pdfs/Fact%20Sheets/4503%20Biofloc%20Production%20Systems%20for%20Aquaculture.pdf) ; [Revue « Water quality in biofloc technology »](https://www.scribd.com/document/789084162/Water-quality-in-biofloc-technology-BFT-an-applied-review-for-an-evolving-aquaculture)
 - **Articles lus :** 356 à 468 mg/L et 409 à 473 mg/L dans deux essais ; 249 à 650 en nurserie (600 voulu au plus) ; revues : 240 à 350, ou souvent moins de 500 ([article 4](https://doi.org/10.1038/s41598-025-28812-x) ; [article 2](https://doi.org/10.1155/are/6748659) ; [article 5](https://doi.org/10.1590/1413-7054202246022321) ; [article 15](https://doi.org/10.3390/ani14101489) ; [article 16](https://doi.org/10.1155/2024/7496572))
-- **Livre et thèses lus :** objectif 200 à 500 mg/L (sandre) ([article 19](https://dumas.ccsd.cnrs.fr/dumas-05899695))
+- **Livre, thèses et article lus :** objectif 200 à 500 mg/L (sandre) ([article 19](https://dumas.ccsd.cnrs.fr/dumas-05899695))
 - **Référentiel du projet (`TSS_cible`) :** 500 g MS/m3 ; plage [250 ; 600] g MS/m3 ; littérature, preuve B. Source : R2 M6 (Gaona 2017) — seuil de soutirage ; au-delà seulement, jamais en continu
 - **Au minimum (250) :** NH₃ max 0,15 ; nitrite max 0,426 ; nitrate final 561 ; MES moyennes 204 ; eau 91,4 m³
 - **Au maximum (650) :** aucun effet visible
@@ -3826,7 +3826,7 @@ Ce que le pilote surveille et corrige.
 - **Valeur dans l'app :** 2 ; plage de l'app : 1 à 3 (exploratoire ×0,5–×1,5 (non validée))
 - **Plage publiée :** LC50 à 96 h de 8 mg N/L (poisson de 91 g)
 - **Référence :** [Atwood et al. 2001, nitrite, taille et chlorure](https://www.researchgate.net/publication/232847781_Toxicity_of_Nitrite_to_Nile_Tilapia_Effect_of_Fish_Size_and_Environmental_Chloride)
-- **Livre et thèses lus :** objectif moins de 1 mg/L (sandre) ([article 19](https://dumas.ccsd.cnrs.fr/dumas-05899695))
+- **Livre, thèses et article lus :** objectif moins de 1 mg/L (sandre) ([article 19](https://dumas.ccsd.cnrs.fr/dumas-05899695))
 - **Au minimum (1) :** aucun effet visible
 - **Au maximum (3) :** aucun effet visible
 - **Place dans le code :** défini `advisor.py:52` ; utilisé `advisor.py:178`, `276`
@@ -3849,7 +3849,7 @@ Ce que le pilote surveille et corrige.
 - **Valeur dans l'app :** 6 ; plage de l'app : 3 à 9 (exploratoire ×0,5–×1,5 (non validée))
 - **Plage publiée :** au moins 9 à 10 pour 1 (silure) ; 50–150 dans des cas de tilapia
 - **Référence :** [SRAC 462, nitrite en étang](http://agrilife.org/fisheries/files/2013/09/SRAC-Publication-No.-0462-%E2%80%93-Nitrite-in-Fish-Ponds.pdf) ; [Trois cas d'empoisonnement au nitrite en RAS](https://actavet.vfu.cz/media/pdf/avb_2005074010129.pdf)
-- **Livre et thèses lus :** chlorure 10 à 20 fois plus haut que le nitrite pour protéger (article 17)
+- **Livre, thèses et article lus :** chlorure 10 à 20 fois plus haut que le nitrite pour protéger (article 17)
 - **Au minimum (3) :** aucun effet visible
 - **Au maximum (9) :** aucun effet visible
 - **Place dans le code :** défini `advisor.py:54` ; utilisé `advisor.py:278`, `279`, `calculatrices.py:41`
@@ -3881,7 +3881,7 @@ Ce que le pilote surveille et corrige.
 - **Plage publiée :** 100 à 250 mg CaCO₃/L
 - **Référence :** [SRAC 282, tilapia en bacs](https://aquaculture.mgcafe.uky.edu/sites/aquaculture.ca.uky.edu/files/srac_282_tank_culture_of_tilapia.pdf)
 - **Articles lus :** 100 à 150 mg CaCO₃/L (revue) ; plus de 150 dans un essai ; essais réussis aussi à 60–80 et vers 50 ([article 16](https://doi.org/10.1155/2024/7496572) ; [article 1](https://doi.org/10.1590/0001-3765202620250607) ; [article 5](https://doi.org/10.1590/1413-7054202246022321) ; [article 2](https://doi.org/10.1155/are/6748659))
-- **Livre et thèses lus :** garder au-dessus de 50–100 mg CaCO₃/L (17) ; objectif plus de 100, conseillé 100–150 (19) (article 17 ; [article 19](https://dumas.ccsd.cnrs.fr/dumas-05899695))
+- **Livre, thèses et article lus :** garder au-dessus de 50–100 mg CaCO₃/L (17) ; objectif plus de 100, conseillé 100–150 (19) (article 17 ; [article 19](https://dumas.ccsd.cnrs.fr/dumas-05899695))
 - **Au minimum (0,8) :** aucun effet visible
 - **Au maximum (2,4) :** aucun effet visible
 - **Place dans le code :** défini `advisor.py:57` ; utilisé `advisor.py:288`, `289`
@@ -3904,7 +3904,7 @@ Ce que le pilote surveille et corrige.
 - **Plage publiée :** 300–500 mg/L conseillés
 - **Référence :** [Hargreaves 2013, SRAC 4503 (biofloc)](https://srac.msstate.edu/pdfs/Fact%20Sheets/4503%20Biofloc%20Production%20Systems%20for%20Aquaculture.pdf) ; [Revue « Water quality in biofloc technology »](https://www.scribd.com/document/789084162/Water-quality-in-biofloc-technology-BFT-an-applied-review-for-an-evolving-aquaculture)
 - **Articles lus :** 356 à 468 mg/L et 409 à 473 mg/L dans deux essais ; 249 à 650 en nurserie (600 voulu au plus) ; revues : 240 à 350, ou souvent moins de 500 ([article 4](https://doi.org/10.1038/s41598-025-28812-x) ; [article 2](https://doi.org/10.1155/are/6748659) ; [article 5](https://doi.org/10.1590/1413-7054202246022321) ; [article 15](https://doi.org/10.3390/ani14101489) ; [article 16](https://doi.org/10.1155/2024/7496572))
-- **Livre et thèses lus :** objectif 200 à 500 mg/L (sandre) ([article 19](https://dumas.ccsd.cnrs.fr/dumas-05899695))
+- **Livre, thèses et article lus :** objectif 200 à 500 mg/L (sandre) ([article 19](https://dumas.ccsd.cnrs.fr/dumas-05899695))
 - **Au minimum (350) :** poids final 490 g (−1,7 %)
 - **Au maximum (1050) :** aucun effet visible
 - **Place dans le code :** défini `advisor.py:59` ; utilisé `advisor.py:207`, `208`, `222`, `301` et 1 autre ligne
@@ -4146,7 +4146,7 @@ Aucun effet sur la simulation : ces réponses servent aux conseils.
 - **Valeur dans l'app :** —
 - **Plage publiée :** 25 à 50 mL/L (tilapia)
 - **Référence :** [Hargreaves 2013, SRAC 4503 (biofloc)](https://srac.msstate.edu/pdfs/Fact%20Sheets/4503%20Biofloc%20Production%20Systems%20for%20Aquaculture.pdf)
-- **Livre et thèses lus :** pour le poisson : ajouter du carbone sous 5 mL/L ; plus de 25 peut être trop ; jusqu'à 100 observé (article 17)
+- **Livre, thèses et article lus :** pour le poisson : ajouter du carbone sous 5 mL/L ; plus de 25 peut être trop ; jusqu'à 100 observé (article 17)
 - **Effet :** aucun sur le calcul. Sert à choisir les conseils affichés
 - **Place dans le code :** défini `advisor.py:94` ; utilisé `advisor.py:406`, `407`
 
@@ -4561,6 +4561,7 @@ Ce que l'éleveur saisit. Hors de ces bornes, l'app refuse la valeur.
 16. [Biofloc : ce qui marche, ce qui échoue, revue 2024](https://doi.org/10.1155/2024/7496572)
 17. Avnimelech, Biofloc Technology: A Practical Guide Book, 3e édition (texte numérisé, quelques chiffres mal lus)
 18. Ekasari 2014, thèse, université de Gand, ISBN 978-90-5989-738-0
+20. [Avnimelech 2012, azote 15, Global Aquaculture Advocate](https://www.globalseafood.org/advocate/nitrogen-isotope-evaluating-protein-uptake-biofloc-systems/)
 19. [Fougeray 2026, mémoire sur le sandre en biofloc (eau à 22,5 °C)](https://dumas.ccsd.cnrs.fr/dumas-05899695)
 
 ### 10.2 Recherche web
