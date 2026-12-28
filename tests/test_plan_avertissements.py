@@ -153,9 +153,23 @@ def test_croissance_trop_belle(base):
     data, c, _ = base
     f = {"volume_m3": 100}
     assert "croissance" not in cles({"avertissements": ferme.avertissements_plan(data, c, f)})
-    s = {**c["series"], "poids_moyen": [100.0 + 5 * j for j in range(31)]}
+    s = {**c["series"], "poids_moyen": [100.0 + 7 * j for j in range(91)]}
     assert "croissance" in cles({"avertissements": ferme.avertissements_plan(
         data, {**c, "series": s}, f)})
+
+
+def test_critere_de_poids_sur_les_essais_publies():
+    """Les essais publiés passent eux-mêmes ; un plan de 14 à 794 g en 180 jours, non."""
+    def courbe(w0, w1, n):          # racine cubique du poids en ligne droite
+        a, b = w0 ** (1 / 3), w1 ** (1 / 3)
+        return ferme.controle_croissance(range(n + 1), [(a + (b - a) * j / n) ** 3 for j in range(n + 1)])
+
+    assert not courbe(79.2, 813.0, 168)["trop"] and not courbe(73.6, 678.0, 168)["trop"]
+    c = courbe(14.0, 794.0, 180)
+    assert c["trop"] and c["floc"] < c["maxi"] < 794
+    assert ferme.controle_croissance(range(181), [40.0] * 181) is None      # trop petit pour juger
+    assert ferme.controle_croissance(range(31), range(100, 193, 3)) is None  # trop court
+    assert ferme.controle_croissance([], []) is None
 
 
 def test_ancienne_fiche_garde_ses_reponses():
@@ -267,8 +281,9 @@ def test_ecran_valeurs_coupees_et_croissance(deux_cycles):
         "_audit", {**data, "clipped_fish_flux": {}}, cfgp).warning)
     assert any("négatives" in w.value for w in _page(
         "_audit", {**data, "clipped_fish_flux": {"O2": 3.0}}, cfgp).warning)
-    vite = {**data, "w": np.asarray(data["w"]) * 100}
-    assert any("n'est pas vérifié" in w.value for w in _page("_croissance_trop_belle", vite).warning)
+    n = len(data["t"])
+    vite = {**data, "t": np.linspace(0, 100, n), "w": np.linspace(80, 900, n)}
+    assert any("meilleurs essais publiés" in w.value for w in _page("_croissance_trop_belle", vite).warning)
     assert not _page("_croissance_trop_belle", data).warning
 
 

@@ -1892,6 +1892,7 @@ def _kpis(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
 
 
 def _overview(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
+    _croissance_trop_belle(d)
     frame = d["frame"]
     zone = st.container()     # un graphique par ligne, pleine largeur
     with zone:
@@ -2054,14 +2055,11 @@ def _apports_block(d: dict[str, Any], b: dict[str, Any]) -> None:
                    "démarrage. Ce floc n'est pas payé dans la marge : comptez-le si vous l'achetez.")
 
 
-def _croissance_trop_belle(d: dict[str, Any]) -> None:
-    w = np.asarray(d["w"] if d.get("w") is not None else [], dtype=float)
-    jours = float(d["t"][-1] - d["t"][0]) if len(d["t"]) else 0.0
-    gain = (w[-1] - w[0]) / jours if len(w) and jours > 0 else 0.0
-    if gain > ferme.GAIN_HAUT:
-        st.warning(f"Croissance moyenne de {gain:.1f} g par jour : au-delà de "
-                   f"{ferme.GAIN_HAUT:g} g, le modèle n'est pas vérifié. Comptez sur un poids plus "
-                   "faible.", icon=":material/trending_up:")
+def _croissance_trop_belle(d: dict[str, Any], nom: str = "") -> None:
+    c = ferme.controle_croissance(d["t"], d["w"] if d.get("w") is not None else [])
+    if c and c["trop"]:
+        st.warning((f"« {nom} » : " if nom else "") + ferme.texte_croissance(c),
+                   icon=":material/trending_up:")
 
 
 def _production(d: dict[str, Any]) -> None:
@@ -3742,6 +3740,8 @@ def _afficher_comparaison(resultats: list[tuple[str, dict[str, Any], dict[str, A
         if data["meta"]["nan"]:
             st.error(f"« {nom} » : simulation interrompue (valeurs non finies), ne pas conclure.",
                      icon=":material/error:")
+        else:
+            _croissance_trop_belle(data, nom)
     inds = [(nom, cmp.indicateurs(data, cfgp)) for nom, data, cfgp in resultats]
     monnaies = [cmp.monnaie_de(data) for _, data, _ in resultats]
     monnaie = cmp.monnaie_commune(monnaies)

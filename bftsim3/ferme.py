@@ -717,7 +717,39 @@ def _duree_texte(minutes: float) -> str:
     return f"environ {minutes / 60.0:.0f} heures"
 
 
-GAIN_HAUT = 4.5                 # g/j par poisson, moyenne du cycle ; repère du projet, non publié
+# Croissance du tilapia du Nil : les deux essais publiés les plus rapides trouvés en bac intensif,
+# Université des Îles Vierges, 24 semaines chacun (températures non données dans ce que nous avons lu) :
+#  * aquaponie, SRAC 454 : 79,2 → 813,8 g, 4,4 g/j, FCR 1,7, 61,5 kg/m³ ;
+#  * bac de 200 m³ à floc, USDA-NIFA 0179067 : 73,6 → 678 g, FCR 1,93, 13,8 kg/m³.
+# Le poids gagné par jour augmente avec la taille : on compare la racine cubique du poids, qui
+# croît presque en ligne droite, à partir de la taille où ces essais commencent.
+POIDS_ESSAIS_G = 79.2
+VITESSE_MAX = (813.8 ** (1 / 3) - 79.2 ** (1 / 3)) / 168.0        # g^(1/3) par jour
+VITESSE_FLOC = (678.0 ** (1 / 3) - 73.6 ** (1 / 3)) / 168.0
+JOURS_CONTROLE = 60             # en dessous, trop court face à des essais de 24 semaines
+
+
+def controle_croissance(t: Any, w: Any) -> dict[str, float] | None:
+    """Poids final prévu, et poids qu'aurait le même bassin au rythme des essais publiés.
+
+    ``None`` si le poisson ne dépasse pas la taille de départ des essais assez longtemps."""
+    t, w = np.asarray(t, dtype=float), np.asarray(w, dtype=float)
+    if not len(w) or len(t) != len(w) or not np.isfinite(w).all() or w[-1] <= POIDS_ESSAIS_G:
+        return None
+    i = int(np.argmax(w >= POIDS_ESSAIS_G))
+    jours = float(t[-1] - t[i])
+    if jours < JOURS_CONTROLE:
+        return None
+    x = float(w[i]) ** (1 / 3)
+    maxi, floc = ((x + v * jours) ** 3 for v in (VITESSE_MAX, VITESSE_FLOC))
+    return {"poids": float(w[-1]), "maxi": maxi, "floc": floc, "gain": float(w[-1] - w[i]) / jours,
+            "trop": bool(w[-1] > maxi)}
+
+
+def texte_croissance(c: Mapping[str, float]) -> str:
+    return (f"{c['poids']:.0f} g à la fin, c'est plus que les meilleurs essais publiés que nous avons "
+            f"trouvés. À leur rythme, ce bassin finirait entre {round(c['floc'], -1):.0f} et "
+            f"{round(c['maxi'], -1):.0f} g. La récolte et la marge prévues sont donc trop belles elles aussi.")
 
 
 def avertissements_plan(data: Mapping[str, Any], contenu: Mapping[str, Any],
@@ -771,11 +803,9 @@ def avertissements_plan(data: Mapping[str, Any], contenu: Mapping[str, Any],
              f"{dens:.0f} kg de poisson par m³ à la récolte. Le modèle n'a pas été vérifié à cette "
              "charge, et la moindre panne y est grave.")
     poids = [x for x in contenu["series"]["poids_moyen"] if x is not None]
-    gain = (poids[-1] - poids[0]) / max(1, duree) if poids else 0.0
-    if gain > GAIN_HAUT:
-        dire("croissance", "important", "Croissance trop belle",
-             f"Le plan prévoit {gain:.1f} g par jour et par poisson en moyenne. C'est au-delà de ce que "
-             "nous savons vérifier : comptez sur un poids plus faible.")
+    croissance = controle_croissance(range(len(poids)), poids)
+    if croissance and croissance["trop"]:
+        dire("croissance", "important", "Poids final trop beau", texte_croissance(croissance))
     pa, pv = float(fiche.get("prix_aliment") or 0.0), float(fiche.get("prix_poisson") or 0.0)
     if pv > 0.0 and pa >= pv:
         dire("prix", "important", "Prix à vérifier",

@@ -451,9 +451,9 @@ la partie 5 sont celles **d'avant** les corrections.
 
 - **Problème** : 919 g en 180 jours était possible sans avertissement.
 - **Origine** : Aucun contrôle du résultat.
-- **Correction** : Avertissement au-delà de 4,5 g par jour en moyenne, dans les plans et le tableau de bord.
+- **Correction** : Avertissement quand le poids final dépasse celui obtenu au rythme du meilleur essai publié trouvé (79 → 814 g en 24 semaines, SRAC 454), dans les plans, la vue d'ensemble, Production et Comparer.
 - **Test** : `tests/test_plan_avertissements.py`
-- **Résultat** : Réussi. Le seuil est un choix du projet : je n'ai pas trouvé de limite publiée.
+- **Résultat** : Réussi. Remplace l'ancien repère de 4,5 g par jour, choisi par le projet, qui laissait passer un plan à 794 g parti de 14 g.
 
 ### Points 18, 100 : Page « Ce que le modèle ne sait pas » (🟢 Corrigé)
 

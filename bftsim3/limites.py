@@ -39,8 +39,8 @@ LIMITES: tuple[tuple[str, str], ...] = (
      "Seule l'aération est comptée, à partir du rendement indiqué. Les pompes et la lumière ne le sont "
      "pas. Votre compteur est plus juste."),
     ("Les cas extrêmes",
-     "Au-delà d'environ 40 kg de poisson par m³, ou pour une croissance moyenne de plus de 4,5 g par jour, les "
-     "résultats n'ont pas été vérifiés : ne vous y fiez pas."),
+     "Au-delà d'environ 40 kg de poisson par m³, ou si le tilapia grossit plus vite que dans les "
+     "meilleurs essais publiés (de 79 à 814 g en 24 semaines), ne vous fiez pas aux résultats."),
     ("Les seuils d'alerte",
      "Ce sont des repères prudents. Ceux de l'oxygène, des MES et des morts du jour sont des choix de "
      "terrain, pas des limites démontrées."),
