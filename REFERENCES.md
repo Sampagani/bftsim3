@@ -2,6 +2,9 @@
 
 Sources utilisées pour les choix du modèle. Pour chacune : ce qu'elle apporte à BFTSim.
 
+La liste de tous les paramètres, avec leur plage publiée et leur effet, est dans
+[REFERENTIEL_PARAMETRES.md](REFERENTIEL_PARAMETRES.md).
+
 **À vérifier.** Les pages des articles marqués « à vérifier » n'ont pas pu être ouvertes depuis
 l'environnement de travail (réseau bloqué). Leur résumé vient d'une recherche web. Les auteurs
 et les titres exacts restent à recopier depuis l'article avant toute citation dans un rapport.
