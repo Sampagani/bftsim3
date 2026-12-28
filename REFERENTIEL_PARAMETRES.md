@@ -8,10 +8,10 @@ Ce document liste **tout ce qui entre dans le calcul** de BFTSim : 389 paramètr
 
 | Signe | Sens | Nombre |
 |---|---|---|
-| ✅ | Dans la plage publiée | 81 |
-| 🟡 | Proche, ou preuve partielle | 71 |
-| ❌ | Hors de la plage publiée | 11 |
-| ⬜ | Aucune référence trouvée | 71 |
+| ✅ | Dans la plage publiée | 89 |
+| 🟡 | Proche, ou preuve partielle | 87 |
+| ❌ | Hors de la plage publiée | 14 |
+| ⬜ | Aucune référence trouvée | 44 |
 | ⚙️ | Réglage, saisie ou choix | 141 |
 | 📐 | Constante ou convention | 14 |
 
@@ -55,6 +55,9 @@ Le signe ✅ 🟡 ❌ dépend seulement de la plage trouvée sur internet. Il ne
 | `fish.b_ES` | 0,2 | écart = 0,035 + 0,000034 × longueur, soit environ 0,04 mm = 40 µm (unités à confirmer) | 0,0 % |
 | `fish.d_floc_um` | 400 | 74 µm en moyenne (119 µm pour les flocs > 100 µm) | 0,0 % |
 | `pilot.tss_gill_alert` | 700 | 300–500 mg/L conseillés | 1,7 % |
+| `bio.K_CO2_ALG` | 0,5 | 0,012 à 0,15 g C/m³ | 3,4 % |
+| `bio.k_light_tss` | 0,005 | 0,05 à 1,5 m²/g (particules en mer), 0,2 (Chlorella) | 1,1 % |
+| `fish.R_stom_max` | 0,06 | 0,0127 à 0,0196 (plus gros repas) | 0,0 % |
 
 ### 2.2 Essais publiés rejoués dans l'app
 
@@ -161,27 +164,27 @@ Ce que montre ce tableau :
 |---|---|---|---|
 | `fish.b_e` | 0,4 → 539 g | 1,2 → 27,3 g | ✅ dans la plage publiée |
 | `fish.b_p` | 0,35 → 585 g | 1,05 → 104 g | ✅ dans la plage publiée |
-| `fish.b_F` | 0,34 → 115 g | 1,02 → 498 g | ⬜ aucune référence trouvée |
-| `fish.DE_pellet_sp` | 7,1 → 140 g | 21,3 → 535 g | ⬜ aucune référence trouvée |
+| `fish.b_F` | 0,34 → 115 g | 1,02 → 498 g | 🟡 proche, ou preuve partielle |
+| `fish.DE_pellet_sp` | 7,1 → 140 g | 21,3 → 535 g | ✅ dans la plage publiée |
 | `fish.k_p` | 0,27 → 158 g | 0,81 → 664 g | 🟡 proche, ou preuve partielle |
 | `fish.k_g` | 0,32 → 193 g | 0,96 → 519 g | ✅ dans la plage publiée |
 | `fish.PD_fish` | 0,0745 → 664 g | 0,2235 → 257 g | 🟡 proche, ou preuve partielle |
-| `fish.a_F` | 0,0625 → 289 g | 0,1875 → 500 g | ⬜ aucune référence trouvée |
+| `fish.a_F` | 0,0625 → 289 g | 0,1875 → 500 g | 🟡 proche, ou preuve partielle |
 | `fish.feed_frac` | 0,6 → 291 g | 1 → 690 g | ⚙️ réglage, saisie ou choix |
 | `pilot.feed_frac_base` | 0,6 → 291 g | 1 → 690 g | ⚙️ réglage, saisie ou choix |
 | `racine.t_c` | 23 → 362 g | 32 → 413 g | ⚙️ réglage, saisie ou choix |
 | `fish.ADC_DM_feed` | 0,39 → 624 g | 1 → 374 g | ✅ dans la plage publiée |
 | `fish.cp_scale` | 0,85 → 388 g | 1,15 → 595 g | ⚙️ réglage, saisie ou choix |
 | `bio.Y_H` | 0,315 → 425 g | 0,945 → 592 g | ✅ dans la plage publiée |
-| `fish.a_E` | 0,1 → 538 g | 0,3 → 413 g | 🟡 proche, ou preuve partielle |
+| `fish.a_E` | 0,1 → 538 g | 0,3 → 413 g | ✅ dans la plage publiée |
 | `racine.volume_m3` | 50 → 417 g | 150 → 504 g | ⚙️ réglage, saisie ou choix |
-| `fish.f_prot_floc` | 0,45 → 422 g | 1 → 513 g | ⬜ aucune référence trouvée |
+| `fish.f_prot_floc` | 0,45 → 422 g | 1 → 513 g | ✅ dans la plage publiée |
 | `fish.DENS_50` | 17,5 → 426 g | 52,5 → 502 g | 🟡 proche, ou preuve partielle |
 | `fish.a_P` | 0,002425 → 555 g | 0,007275 → 434 g | ✅ dans la plage publiée |
 | `bio.k_La_20` | 1 → 435 g | 15 → 466 g | ⚙️ réglage, saisie ou choix |
-| `fish.ADC_P_H` | 0,35 → 435 g | 1 → 531 g | ⬜ aucune référence trouvée |
+| `fish.ADC_P_H` | 0,35 → 435 g | 1 → 531 g | 🟡 proche, ou preuve partielle |
 | `racine.w0_g` | 5 → 438 g | 15 → 542 g | ⚙️ réglage, saisie ou choix |
-| `fish.beta_COD_feces` | 0,575 → 441 g | 1,725 → 547 g | ⬜ aucune référence trouvée |
+| `fish.beta_COD_feces` | 0,575 → 441 g | 1,725 → 547 g | 🟡 proche, ou preuve partielle |
 | `fish.ADC_P_pellet` | 0,82 → 448 g | 0,94 → 546 g | ✅ dans la plage publiée |
 | `fish.T_opt` | 23,5 → 462 g | 33,5 → 460 g | ✅ dans la plage publiée |
 | `fish.k_gut_d` | 2 → 522 g | 6 → 462 g | ✅ dans la plage publiée |
@@ -192,7 +195,7 @@ Ce que montre ce tableau :
 
 ### 2.6 Paramètres importants sans référence
 
-Ils changent le poids d'au moins 2 % et aucune plage publiée n'a été trouvée : `fish.b_F`, `fish.DE_pellet_sp`, `fish.a_F`, `fish.f_prot_floc`, `fish.ADC_P_H`, `fish.beta_COD_feces`, `fish.ADC_E_H`, `fish.ADC_DM_H`, `env.k_La_crit`, `bio.K_CO2_ALG`, `bio.Q_10_ALG`, `fish.beta_COD_feed`.
+Ils changent le poids d'au moins 2 % et aucune plage publiée n'a été trouvée : `fish.ADC_E_H`, `fish.ADC_DM_H`, `env.k_La_crit`. Les autres paramètres importants ont maintenant au moins une référence, parfois partielle (🟡) : lisez leur fiche.
 
 À l'inverse, 223 paramètres sur 307 essayés changent le poids de moins de 0,5 % dans ce scénario.
 
@@ -319,7 +322,7 @@ L'app recalcule chaque vitesse à la température du moment. « 28 °C = 100 » 
 | Bactéries du floc et déchets (`k_H`, `k_H_XF`…) | `bio.T_min_bact` 5, `T_opt_bact` 30, `T_max_bact` 42, `b_T_bact` 4 | 83 | 100 | 95 | Bactéries mésophiles, optimum 30 à 37 °C (fiche `bio.T_opt_bact`) ; forme de la courbe sans référence publiée |
 | Ammoniac → nitrite | `bio.theta_nit` = 1,08 | 68 | 100 | 136 | 1,079 mesuré en RAS (fiche `bio.theta_nit`) |
 | Nitrite → nitrate | `bio.theta_nit_NOB` = 1,06 | 75 | 100 | 126 | 1,054 mesuré en RAS (fiche `bio.theta_nit_NOB`) |
-| Algues | `bio.Q_10_ALG` = 2 | 71 | 100 | 132 | **Aucune référence publiée trouvée** |
+| Algues | `bio.Q_10_ALG` = 2 | 71 | 100 | 132 | 1,88 et 2,08 (fiche `bio.Q_10_ALG`) |
 | Aération | `bio.theta_aer` = 1,024 | 89 | 100 | 110 | 1,005 à 1,030 (article 28) |
 | Boues du fond | `env.theta_sed` = 1,07 | 71 | 100 | 131 | 1,065 (web 75) |
 | Départ du NH₃ dans l'air | `bio.theta_NH3` = 1,1388 | 52 | 100 | 168 | Stratton 1968, cité par le référentiel du projet, non relu |
@@ -772,17 +775,17 @@ Comment l'oxygène entre et comment le CO₂, l'azote et l'ammoniac sortent.
 - **Au maximum (1) :** aucun effet visible
 - **Place dans le code :** défini `biology.py:60` ; utilisé `biology.py:423`
 
-#### `bio.k_NH3_20` ⬜
+#### `bio.k_NH3_20` 🟡
 
 - **À quoi il sert :** Volatilisation de l'ammoniac à 20 °C.
 - **Valeur dans l'app :** 0,0566 ; plage de l'app : 0,0283 à 0,0849 (exploratoire ×0,5–×1,5 (non validée))
-- **Plage publiée :** 0,014 m/j (sur l'azote total, eaux usées)
-- **Référence :** [Volatilisation de l'ammoniac, étangs MEDLI](https://science.qld.gov.au/__data/assets/pdf_file/0025/273373/qwmn-medli-pond-chemistry-module.pdf)
+- **Plage publiée :** 0,0566 vient de Stratton 1969 ; un article de 2010 prévient que ce n’est pas un vrai coefficient de transfert (résumé de recherche seulement)
+- **Référence :** [Volatilisation de l'ammoniac, étangs MEDLI](https://science.qld.gov.au/__data/assets/pdf_file/0025/273373/qwmn-medli-pond-chemistry-module.pdf) ; [Camargo Valero et Mara 2010, départ de l’ammoniac dans l’air](https://eprints.whiterose.ac.uk/id/eprint/42803/)
 - **Référentiel du projet :** 0,0566 m/d ; plage [0,005 ; 0,5] m/d ; littérature, preuve B. Source : coefficient de transfert liquide de NH3 à 20 °C, K_l = (0,0566/d)·exp(0,13(T−20)) (Stratton 1968/1969) — k_vol = k_NH3_20 / profondeur × theta_NH3^(T−20) ; non calibré pour ce bassin (bulles/brassage)
 - **Au minimum (0,0283) :** aucun effet visible
 - **Au maximum (0,0849) :** aucun effet visible
 - **Place dans le code :** défini `biology.py:61` ; utilisé `biology.py:424`
-- **À savoir :** Non comparable : la valeur publiée porte sur l'azote total, celle du modèle sur le NH₃ libre.
+- **À savoir :** Valeur utilisée hors de son sens d'origine. En biofloc, l'ammoniac parti dans l'air est faible devant la nitrification.
 
 #### `bio.theta_NH3` ⬜
 
@@ -1086,16 +1089,17 @@ Elles mangent le carbone et fabriquent le floc.
 - **Place dans le code :** défini `biology.py:150` ; utilisé `biology.py:332`, `engine.py:378`, `385`, `420` et 7 autres lignes
 - **À savoir :** Valeur classique du traitement des eaux.
 
-#### `bio.conv_COD_MS` ⬜
+#### `bio.conv_COD_MS` ✅
 
 - **À quoi il sert :** Conversion DCO → matière sèche.
 - **Valeur dans l'app :** 0,873 ; plage de l'app : 0,4365 à 1,31 (exploratoire ×0,5–×1,5 (non validée))
-- **Référence :** aucune trouvée sur internet.
+- **Plage publiée :** 1,42 à 1,48 g DCO par g de matière volatile (résumé de recherche seulement)
+- **Référence :** [DCO par gramme de matière volatile, boues activées](https://open.uct.ac.za/items/c7d52357-6969-4c3f-bb65-fc3e7f4f2016)
 - **Référentiel du projet :** 0,873 g MS/g COD ; plage [0,85 ; 0,9] g MS/g COD ; littérature, preuve C. Source : R2 M5 : 1/[1,42(1-Ash_floc)] — conversion COD -> TSS pour alpha_tss_k
 - **Au minimum (0,4365) :** aucun effet visible
 - **Au maximum (1,31) :** aucun effet visible
 - **Place dans le code :** défini `biology.py:151` ; utilisé `biology.py:332`, `engine.py:379`, `386`, `420` et 7 autres lignes
-- **À savoir :** Sert seulement si xmin_on = off.
+- **À savoir :** 0,873 = 1/1,42 divisé par 0,81 : cela suppose 19 % de cendres dans le floc. Sert seulement si xmin_on = off.
 
 #### `bio.xmin_on` ⚙️
 
@@ -1297,15 +1301,16 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Place dans le code :** défini `biology.py:116` ; utilisé `biology.py:181`, `182`, `371`, `372`
 - **À savoir :** Pages exactes à confirmer, donc pas de lien.
 
-#### `bio.T_max_nit` ⬜
+#### `bio.T_max_nit` 🟡
 
 - **À quoi il sert :** Température qui arrête la nitrification (°C).
 - **Valeur dans l'app :** 42 ; plage de l'app : 37 à 47 (exploratoire ±5 °C (non validée))
-- **Plage publiée :** nitrification très lente au-dessus de 40 °C (résumé de recherche seulement)
+- **Plage publiée :** nitrification très lente au-dessus de 40 °C et sous 5 °C (résumé de recherche seulement)
+- **Référence :** [Bactéries nitrifiantes, pH et température (synthèse)](https://taylorandfrancis.com/knowledge/Engineering_and_technology/Biomedical_engineering/Nitrifying_bacteria)
 - **Au minimum (37) :** aucun effet visible
 - **Au maximum (47) :** aucun effet visible
 - **Place dans le code :** défini `biology.py:117` ; utilisé `biology.py:181`, `182`, `372`
-- **À savoir :** Page exacte à confirmer, donc pas de lien.
+- **À savoir :** 42 °C est cohérent. Hors de la plage de travail, 23 à 32 °C.
 
 #### `bio.K_I_FA_AOB` ✅
 
@@ -1342,25 +1347,29 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Place dans le code :** défini `biology.py:120` ; utilisé `biology.py:379`
 - **À savoir :** Le modèle est 7 fois plus sévère que publié. Sans effet au pH normal (acide nitreux presque nul).
 
-#### `bio.pH_lo_nit` ⬜
+#### `bio.pH_lo_nit` 🟡
 
 - **À quoi il sert :** PH sous lequel la nitrification ralentit.
 - **Valeur dans l'app :** 6,5 ; plage de l'app : 6 à 7 (exploratoire ±0,5 pH (non validée))
-- **Référence :** aucune trouvée sur internet.
+- **Plage publiée :** meilleure activité de 7,8 à 8,9, ou de 7 à 8 selon les sources (résumé de recherche seulement)
+- **Référence :** [Bactéries nitrifiantes, pH et température (synthèse)](https://taylorandfrancis.com/knowledge/Engineering_and_technology/Biomedical_engineering/Nitrifying_bacteria)
 - **Référentiel du projet :** 6,5 ; plage [5,5 ; 7,5] ; littérature, preuve B. Source : R2 §5,4 — inhibition acide de la nitrification (demi-inhibition) — pH de demi-inhibition acide ; optima publiés AOB 8,2±0,3 / NOB 7,9±0,4 (Park et al. 2007)
 - **Au minimum (6) :** aucun effet visible
 - **Au maximum (7) :** aucun effet visible
 - **Place dans le code :** défini `biology.py:121` ; utilisé `biology.py:188`, `189`, `375`
+- **À savoir :** Les sources donnent la zone favorable, pas le début du frein.
 
-#### `bio.pH_hi_nit` ⬜
+#### `bio.pH_hi_nit` 🟡
 
 - **À quoi il sert :** PH au-dessus duquel la nitrification ralentit.
 - **Valeur dans l'app :** 9 ; plage de l'app : 8,5 à 9,5 (exploratoire ±0,5 pH (non validée))
-- **Référence :** aucune trouvée sur internet.
+- **Plage publiée :** meilleure activité de 7,8 à 8,9, ou de 7 à 8 selon les sources (résumé de recherche seulement)
+- **Référence :** [Bactéries nitrifiantes, pH et température (synthèse)](https://taylorandfrancis.com/knowledge/Engineering_and_technology/Biomedical_engineering/Nitrifying_bacteria)
 - **Référentiel du projet :** 9 ; plage [8 ; 10] ; littérature, preuve B. Source : R2 §5,4 — inhibition alcaline de la nitrification (demi-inhibition) — pH de demi-inhibition basique ; la cloche est normalisée à 1 au milieu (6,5+9,0)/2 = 7,75
 - **Au minimum (8,5) :** aucun effet visible
 - **Au maximum (9,5) :** aucun effet visible
 - **Place dans le code :** défini `biology.py:122` ; utilisé `biology.py:188`, `189`, `375`
+- **À savoir :** Les sources donnent la zone favorable, pas le début du frein.
 
 #### `bio.n_hill_fa` ⬜
 
@@ -1399,15 +1408,17 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Place dans le code :** défini `biology.py:125` ; utilisé `biology.py:397`
 - **À savoir :** Sans importance ici : l'azote ne manque jamais.
 
-#### `bio.K_CO2_ALG` ⬜
+#### `bio.K_CO2_ALG` ❌
 
 - **À quoi il sert :** Affinité des algues pour le CO2.
 - **Valeur dans l'app :** 0,5 ; plage de l'app : 0,25 à 0,75 (exploratoire ×0,5–×1,5 (non validée))
-- **Référence :** aucune trouvée sur internet.
+- **Plage publiée :** 1 à 12,5 µmol/L de CO₂, soit 0,012 à 0,15 g C/m³ (conversion faite ici) ; Chlorella 2,5 et Scenedesmus 2,0 µmol/L (résumé de recherche seulement)
+- **Référence :** [Ji et al. 2017, algues et CO₂, tableau 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC5853874/table/T2)
 - **Référentiel du projet :** 0,5 g C/m3 ; plage [0,2 ; 1] g C/m3 ; littérature, preuve C. Source : R2 M5-BIS — CO2 libre (spéciation Alk+DIC), pas le DIC total
 - **Au minimum (0,25) :** poids final 515 g (+3,4 %) ; marge 2251
 - **Au maximum (0,75) :** poids final 494 g (−0,92 %)
 - **Place dans le code :** défini `biology.py:126` ; utilisé `biology.py:397`
+- **À savoir :** 0,5 est 3 à 40 fois trop haut : dans l'app, les algues manquent de CO₂ trop tôt. À 0,25 le poids monte de 3,4 % ; plus bas, pas essayé.
 
 #### `bio.K_I_ALG` ✅
 
@@ -1432,15 +1443,17 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Au maximum (0,03) :** aucun effet visible
 - **Place dans le code :** défini `biology.py:128` ; utilisé `biology.py:399`
 
-#### `bio.Q_10_ALG` ⬜
+#### `bio.Q_10_ALG` ✅
 
 - **À quoi il sert :** Effet de la température sur les algues (Q10).
 - **Valeur dans l'app :** 2 ; plage de l'app : 1 à 3 (exploratoire ×0,5–×1,5 (non validée))
-- **Référence :** aucune trouvée sur internet.
+- **Plage publiée :** 1,88 (Eppley 1972 et Bissinger 2008) ; 2,08 (Goldman et Carpenter 1974) (résumé de recherche seulement)
+- **Référence :** [Bissinger et al. 2008, température et croissance du phytoplancton](https://nora.nerc.ac.uk/id/eprint/5372/) ; [Eppley 1972, température et croissance du phytoplancton](https://spo.nmfs.noaa.gov/sites/default/files/pdf-content/1972/704/eppley.pdf)
 - **Référentiel du projet :** 2 ; plage [1,5 ; 2,5] ; littérature, preuve C. Source : R2 M5-BIS — Q10 algues, référence 20 °C
 - **Au minimum (1) :** poids final 491 g (−1,4 %)
 - **Au maximum (3) :** poids final 513 g (+3 %) ; marge 2246
 - **Place dans le code :** défini `biology.py:129` ; utilisé `biology.py:398`
+- **À savoir :** 2 est entre les deux valeurs. Mesures sur des algues de mer.
 
 #### `bio.T_opt_alg_hi` 🟡
 
@@ -1487,15 +1500,17 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Au maximum (0,75) :** aucun effet visible
 - **Place dans le code :** défini `biology.py:133` ; utilisé `biology.py:395`
 
-#### `bio.k_light_tss` ⬜
+#### `bio.k_light_tss` ❌
 
 - **À quoi il sert :** Atténuation de la lumière par les MES (m²/g).
 - **Valeur dans l'app :** 0,005 ; plage de l'app : 0,0025 à 0,0075 (exploratoire ×0,5–×1,5 (non validée))
-- **Référence :** aucune trouvée sur internet.
+- **Plage publiée :** 0,05 à 1,5 m²/g pour des particules en mer ; environ 0,2 pour Chlorella (résumé de recherche seulement)
+- **Référence :** [Atténuation de la lumière par les particules (mer)](https://www.vliz.be/imisdocs/publications/ocrd/229784.pdf) ; [Modèle de culture de Chlorella, lumière](https://arxiv.org/pdf/2108.10009)
 - **Référentiel du projet :** 0,005 m2/g MS ; plage [0 ; 0,05] m2/g MS ; hypothèse, preuve C. Source : extinction spécifique des solides en suspension (Kirk 1994 ; Chapra 1997 ; Weiskerger et al. 2018)
 - **Au minimum (0,0025) :** poids final 504 g (+1,1 %)
 - **Au maximum (0,0075) :** poids final 495 g (−0,6 %)
 - **Place dans le code :** défini `biology.py:134` ; utilisé `biology.py:395`
+- **À savoir :** L'app est au moins 10 fois sous la plage : la lumière descend trop loin dans l'eau chargée en floc, donc les algues poussent trop. À étudier avec `bio.K_CO2_ALG`, qui agit en sens inverse. Aucune mesure trouvée sur du biofloc.
 
 ### 3.6 Carbone, alcalinité et probiotique ajoutés
 
@@ -1842,25 +1857,29 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Au maximum (0,06) :** aucun effet visible
 - **Place dans le code :** défini `env.py:34` ; utilisé `env.py:186`, `188`
 
-#### `env.K_SO4_sed` ⬜
+#### `env.K_SO4_sed` ✅
 
 - **À quoi il sert :** Affinité pour le sulfate (mg S/L).
 - **Valeur dans l'app :** 5 ; plage de l'app : 2,5 à 7,5 (exploratoire ×0,5–×1,5 (non validée))
-- **Référence :** aucune trouvée sur internet.
+- **Plage publiée :** 0,083 et 13,8 g S/m³ (2,6 et 430 µmol/L, conversion faite ici) (résumé de recherche seulement)
+- **Référence :** [Réduction des sulfates dans un sédiment marin, deux affinités](https://bvbvf1.bib-bvb.de/vufind/PrimoRecord/cdi_proquest_miscellaneous_889428309)
 - **Référentiel du projet :** 5 g S/m3 ; plage [0,5 ; 50] g S/m3 ; hypothèse, preuve C. Source : demi-saturation en sulfate de la sulfato-réduction
 - **Au minimum (2,5) :** aucun effet visible
 - **Au maximum (7,5) :** aucun effet visible
 - **Place dans le code :** défini `env.py:35` ; utilisé `env.py:188`
+- **À savoir :** Sédiment marin : deux groupes de bactéries, l'un très efficace, l'autre moins. 5 est entre les deux.
 
-#### `env.k_h2s_ox` ⬜
+#### `env.k_h2s_ox` 🟡
 
 - **À quoi il sert :** Oxydation du H2S par l'O2.
 - **Valeur dans l'app :** 10 ; plage de l'app : 5 à 15 (exploratoire ×0,5–×1,5 (non validée))
-- **Référence :** aucune trouvée sur internet.
+- **Plage publiée :** 0,33 /j par la chimie seule (moitié disparue en 50 ± 16 h à 25 °C, eau de mer, conversion faite ici) (résumé de recherche seulement)
+- **Référence :** [Saltzman et Cooper, H₂S, citant Millero et al. 1987](https://dx.doi.org/10.2307/1352015)
 - **Référentiel du projet :** 10 /j ; plage [0 ; 50] /j ; littérature, preuve B. Source : oxydation chimique et bactérienne de H2S dans la colonne d'eau (Millero 1987) — actif seulement si h2s_dyn_on=1
 - **Au minimum (5) :** aucun effet visible
 - **Au maximum (15) :** aucun effet visible
 - **Place dans le code :** défini `env.py:36` ; utilisé `env.py:192`
+- **À savoir :** 10 /j compte aussi les bactéries, bien plus rapides. Aucune mesure trouvée en biofloc. Calcul coupé par défaut.
 
 #### `env.K_O2_h2s` ⬜
 
@@ -2111,16 +2130,17 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Place dans le code :** défini `env.py:63` ; utilisé `env.py:149`, `engine.py:378`, `385`, `420` et 7 autres lignes
 - **À savoir :** Valeur classique du traitement des eaux.
 
-#### `env.conv_COD_MS` ⬜
+#### `env.conv_COD_MS` ✅
 
 - **À quoi il sert :** Conversion DCO → matière sèche.
 - **Valeur dans l'app :** 0,873 ; plage de l'app : 0,4365 à 1,31 (exploratoire ×0,5–×1,5 (non validée))
-- **Référence :** aucune trouvée sur internet.
+- **Plage publiée :** 1,42 à 1,48 g DCO par g de matière volatile (résumé de recherche seulement)
+- **Référence :** [DCO par gramme de matière volatile, boues activées](https://open.uct.ac.za/items/c7d52357-6969-4c3f-bb65-fc3e7f4f2016)
 - **Référentiel du projet :** 0,873 g MS/g COD ; plage [0,85 ; 0,9] g MS/g COD ; littérature, preuve C. Source : R2 M5 : 1/[1,42(1-Ash_floc)] — conversion COD -> TSS pour alpha_tss_k
 - **Au minimum (0,4365) :** aucun effet visible
 - **Au maximum (1,31) :** aucun effet visible
 - **Place dans le code :** défini `env.py:64` ; utilisé `env.py:149`, `engine.py:379`, `386`, `420` et 7 autres lignes
-- **À savoir :** Sert seulement si xmin_on = off.
+- **À savoir :** 0,873 = 1/1,42 divisé par 0,81 : cela suppose 19 % de cendres dans le floc. Sert seulement si xmin_on = off.
 
 #### `env.xmin_on` ⚙️
 
@@ -2134,27 +2154,29 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 
 Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 
-#### `fish.a_F` ⬜
+#### `fish.a_F` 🟡
 
 - **À quoi il sert :** Appétit maximal : coefficient (ration physiologique = a_F × W^b_F).
 - **Valeur dans l'app :** 0,125 ; plage de l'app : 0,0625 à 0,1875 (exploratoire ×0,5–×1,5 (non validée))
-- **Référence :** [FAO, conduite de l'alimentation du tilapia](https://www.fao.org/fishery/docs/CDrom/T583/root/03.pdf)
+- **Plage publiée :** au plus 9,1 % du poids par jour à 10 g et 2,4 % à 200 g, soit environ 0,25 avec un exposant de 0,55 (calcul fait ici) (résumé de recherche seulement)
+- **Référence :** [FAO, conduite de l'alimentation du tilapia](https://www.fao.org/fishery/docs/CDrom/T583/root/03.pdf) ; [Nawwab 1987, thèse, université de Stirling, prise alimentaire du tilapia du Nil](https://www.storre.stir.ac.uk/handle/1893/31334)
 - **Référentiel du projet :** 0,125 g MS/g^bF/j ; plage [0,1 ; 0,15] g MS/g^bF/j ; littérature, preuve B. Source : R2 M2 — Cuenco (1985)
 - **Au minimum (0,0625) :** poids final 289 g (−42 %) ; survie 95,5 % ; FCR 1,54 ; O₂ minimum 5,2 mg/L ; nitrate final 567 ; MES moyennes 384 ; bicarbonate 396 kg ; électricité 9,55 kWh/kg ; eau 23,6 m³ ; marge −108
 - **Au maximum (0,1875) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:136` ; utilisé `fish.py:438`
-- **À savoir :** La FAO donne une ration (3–5 %/j à 30 g), pas un appétit maximal. À 100 g la formule donne 2,9 %/j.
+- **À savoir :** **À 200 g l'app donne 2,3 % par jour : même chiffre. À 10 g elle donne 6,0 % au lieu de 9,1 %** : appétit trop faible chez l'alevin. `a_F` et `b_F` se changent ensemble. La thèse ajoute que ce maximum est trop élevé pour nourrir en élevage. La FAO donne une ration (3 à 5 % par jour à 30 g), pas un appétit maximal.
 
-#### `fish.b_F` ⬜
+#### `fish.b_F` 🟡
 
 - **À quoi il sert :** Appétit maximal : exposant du poids.
 - **Valeur dans l'app :** 0,68 ; plage de l'app : 0,34 à 1,02 (exploratoire ×0,5–×1,5 (non validée))
-- **Référence :** [FAO, conduite de l'alimentation du tilapia](https://www.fao.org/fishery/docs/CDrom/T583/root/03.pdf)
+- **Plage publiée :** environ 0,55, calculé ici entre 9,1 % par jour à 10 g et 2,4 % à 200 g (résumé de recherche seulement)
+- **Référence :** [FAO, conduite de l'alimentation du tilapia](https://www.fao.org/fishery/docs/CDrom/T583/root/03.pdf) ; [Nawwab 1987, thèse, université de Stirling, prise alimentaire du tilapia du Nil](https://www.storre.stir.ac.uk/handle/1893/31334)
 - **Référentiel du projet :** 0,68 ; plage [0,65 ; 0,75] ; littérature, preuve B. Source : R2 M2 — Cuenco (1985)
 - **Au minimum (0,34) :** poids final 115 g (−77 %) ; survie 94,6 % ; FCR 2,67 ; O₂ minimum 6 mg/L ; nitrite max 0,168 ; nitrate final 444 ; MES moyennes 406 ; bicarbonate 316 kg ; électricité 24,1 kWh/kg ; eau 27,5 m³ ; marge −1728
 - **Au maximum (1,02) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:137` ; utilisé `fish.py:438`
-- **À savoir :** La FAO donne une ration (3–5 %/j à 30 g), pas un appétit maximal. À 100 g la formule donne 2,9 %/j.
+- **À savoir :** 0,68 est plus haut que 0,55, mais à 200 g l'appétit calculé est le même. Voir `fish.a_F`.
 
 #### `fish.feed_frac` ⚙️
 
@@ -2308,15 +2330,17 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Place dans le code :** défini `fish.py:207` ; utilisé `fish.py:365`
 - **À savoir :** L'app met 5 à tous les poids. Les petits poissons ont besoin de moins, les gros d'un peu plus.
 
-#### `fish.K_DO` ⬜
+#### `fish.K_DO` 🟡
 
 - **À quoi il sert :** Forme de l'effet de l'O2 sur l'appétit.
 - **Valeur dans l'app :** 2,5 ; plage de l'app : 1,25 à 3,75 (exploratoire ×0,5–×1,5 (non validée))
-- **Référence :** aucune trouvée sur internet.
+- **Plage publiée :** l’appétit ne monte plus au-dessus de 3 mg/L sous 100 g, et de 5,5 mg/L au-dessus de 200 g (résumé de recherche seulement)
+- **Référence :** [Oxygène et prise alimentaire du tilapia du Nil, 2012](https://open-science.unesco.org/records/qf7tk-2r933)
 - **Référentiel du projet :** 2,5 mg O2/L ; plage [2 ; 3] mg O2/L ; littérature, preuve B. Source : R2 M1 — Cuenco (1985)
 - **Au minimum (1,25) :** aucun effet visible
 - **Au maximum (3,75) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:208` ; utilisé `fish.py:364`, `365`
+- **À savoir :** L'étude donne le niveau où l'appétit est complet, pas `K_DO` lui-même : pas comparable directement. Elle montre que le gros poisson a besoin de plus d'oxygène pour bien manger ; l'app ne fait pas cette différence.
 
 #### `fish.K_I_UIA` ✅
 
@@ -2474,16 +2498,17 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Au maximum (33) :** poids final 513 g (+3 %) ; marge 2291
 - **Place dans le code :** défini `fish.py:257` ; utilisé `fish.py:485`
 
-#### `fish.R_stom_max` ⬜
+#### `fish.R_stom_max` ❌
 
 - **À quoi il sert :** Capacité de l'estomac (g d'aliment/g de poisson).
 - **Valeur dans l'app :** 0,06 ; plage de l'app : 0,03 à 0,09 (exploratoire ×0,5–×1,5 (non validée))
-- **Référence :** aucune trouvée sur internet.
+- **Plage publiée :** 0,0127 à 200 g et 0,0196 à 10 g (plus gros repas pris en une fois) (résumé de recherche seulement)
+- **Référence :** [Nawwab 1987, thèse, université de Stirling, prise alimentaire du tilapia du Nil](https://www.storre.stir.ac.uk/handle/1893/31334)
 - **Référentiel du projet :** 0,2 g MS/g/j ; plage [0,15 ; 0,25] g MS/g/j ; littérature, preuve B. Source : R2 M2 — Jobling (1995) ; capacité stomacale journalière
 - **Au minimum (0,03) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (0,09) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Place dans le code :** défini `fish.py:268` ; utilisé `fish.py:493`, `539`
-- **À savoir :** Seule la durée de vidange est publiée, pas la capacité en % du poids.
+- **À savoir :** L'app permet un estomac 3 à 5 fois plus rempli que le plus gros repas mesuré. Sans effet visible sur le poids de 0,03 à 0,09 ; en dessous, pas essayé.
 
 #### `fish.feed_plan_on` ⚙️
 
@@ -2528,25 +2553,29 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 
 ### 3.9 Poisson : aliment et digestion
 
-#### `fish.beta_COD_feed` ⬜
+#### `fish.beta_COD_feed` 🟡
 
 - **À quoi il sert :** DCO par g d'aliment.
 - **Valeur dans l'app :** 1,35 ; plage de l'app : 0,675 à 2,025 (exploratoire ×0,5–×1,5 (non validée))
-- **Référence :** aucune trouvée sur internet.
+- **Plage publiée :** environ 1 (Nijhof 1994, cité) ; environ 1,2 calculé ici pour 32 % de protéines, 6 % de graisses et 45 % de glucides, avec 1,66, 2,78 et 1,19 g DCO/g (résumé de recherche seulement)
+- **Référence :** [Thèse de Wageningen, DCO de l’aliment et des nutriments](https://edepot.wur.nl/311243)
 - **Référentiel du projet :** 1,35 g COD/g MS ; plage [1,2 ; 1,5] g COD/g MS ; littérature, preuve B. Source : R2 M3 — Timmons & Ebeling (2010)
 - **Au minimum (0,675) :** poids final 484 g (−2,9 %) ; O₂ minimum 6 mg/L ; marge 1942
 - **Au maximum (2,025) :** poids final 512 g (+2,7 %) ; O₂ minimum 3,6 mg/L ; MES moyennes 269
 - **Place dans le code :** défini `fish.py:143` ; utilisé `fish.py:655`, `656`, `657`
+- **À savoir :** 1,35 est un peu haut. Le calcul dépend de l'étiquette de l'aliment : plus de graisse donne plus de DCO.
 
-#### `fish.beta_COD_feces` ⬜
+#### `fish.beta_COD_feces` 🟡
 
 - **À quoi il sert :** DCO par g de fèces.
 - **Valeur dans l'app :** 1,15 ; plage de l'app : 0,575 à 1,725 (exploratoire ×0,5–×1,5 (non validée))
-- **Référence :** aucune trouvée sur internet.
+- **Plage publiée :** 1,4 à 1,8 g DCO/g de matière sèche pour les boues d’élevage recirculé (résumé de recherche seulement)
+- **Référence :** [Delaide et al. 2018, boues d’élevage recirculé](https://orbi.uliege.be/bitstream/2268/225286/1/N%c2%b0674%20-%20Delaide%202018.pdf)
 - **Référentiel du projet :** 1,15 g COD/g MS ; plage [1 ; 1,3] g COD/g MS ; littérature, preuve B. Source : R2 M3 — Ebeling (2006)
 - **Au minimum (0,575) :** poids final 441 g (−12 %) ; FCR 1,26 ; MES moyennes 183 ; électricité 6,27 kWh/kg ; marge 1407
 - **Au maximum (1,725) :** poids final 547 g (+9,8 %) ; FCR 1,12 ; MES moyennes 315 ; électricité 5,04 kWh/kg ; marge 2694
 - **Place dans le code :** défini `fish.py:144` ; utilisé `fish.py:654`
+- **À savoir :** L'app est plus basse, mais ces boues contiennent aussi de l'aliment perdu et des bactéries, pas seulement des fèces. **Paramètre important** (−12 % à +9,8 % sur le poids) : à mesurer sur des fèces.
 
 #### `fish.ADC_DM_feed` ✅
 
@@ -2596,28 +2625,30 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Au maximum (1,5) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:148` ; utilisé `fish.py:767`
 
-#### `fish.DE_pellet_sp` ⬜
+#### `fish.DE_pellet_sp` ✅
 
 - **À quoi il sert :** Énergie digestible de l'aliment (kJ/g).
 - **Valeur dans l'app :** 14,2 ; plage de l'app : 7,1 à 21,3 (exploratoire ×0,5–×1,5 (non validée))
-- **Référence :** aucune trouvée sur internet.
+- **Plage publiée :** 13,4 à 14,2 kJ/g (3,2 et 3,4 kcal/g) pour deux aliments à 33 % de protéines (résumé de recherche seulement)
+- **Référence :** [Litaiff et al. 2023, aliments à 33 % de protéines pour juvéniles de tilapia](https://www.scielo.br/j/cab/a/vQTLbDjHWYft9MHv5mswgpK/?lang=en)
 - **Livre, thèses et article lus :** 15,0 à 15,8 kJ/g de matière sèche, soit environ 13,7 à 14,5 par g d'aliment (calcul fait ici) ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Référentiel du projet :** 14,2 kJ/g MS ; plage [13,5 ; 15] kJ/g MS ; littérature, preuve B. Source : R2 M2 — Van Trung (2011) ; énergie digestible du granulé
 - **Au minimum (7,1) :** poids final 140 g (−72 %) ; survie 94,5 % ; FCR 2,13 ; O₂ minimum 5,4 mg/L ; nitrate final 594 ; MES moyennes 182 ; bicarbonate 354 kg ; électricité 19,8 kWh/kg ; marge −1356
 - **Au maximum (21,3) :** poids final 535 g (+7,3 %) ; FCR 1,14 ; électricité 5,17 kWh/kg ; marge 2503
 - **Place dans le code :** défini `fish.py:150` ; utilisé `fish.py:453`, `engine.py:1023`
-- **À savoir :** À lire sur l'étiquette ou à calculer depuis la composition.
+- **À savoir :** 14,2 est la valeur du plus riche des deux aliments. Remplacez-la par celle de votre fabricant.
 
-#### `fish.P_feed` ⬜
+#### `fish.P_feed` 🟡
 
 - **À quoi il sert :** Phosphore de l'aliment (g P/g).
 - **Valeur dans l'app :** 0,01 ; plage de l'app : 0,005 à 0,015 (exploratoire ×0,5–×1,5 (non validée))
-- **Référence :** aucune trouvée sur internet.
+- **Plage publiée :** besoin de l’alevin : 1,10 % de phosphore total (essai de 0,55 à 1,59 %) (résumé de recherche seulement)
+- **Référence :** [Ribeiro et al. 2006, phosphore total chez l’alevin de tilapia](https://doaj.org/article/892960e2259a4004b0557a531c6a26a4)
 - **Référentiel du projet :** 0,01 g P/g MS ; plage [0,005 ; 0,02] g P/g MS ; littérature, preuve B. Source : NRC (2011) — teneur en phosphore total d'un aliment tilapia standard (~1,0 % MS) — phosphore total ingéré avec le granulé ; le refus suit la composition de water.s_s (I_P_SS)
 - **Au minimum (0,005) :** aucun effet visible
 - **Au maximum (0,015) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:164` ; utilisé `fish.py:456`
-- **À savoir :** À lire sur l'étiquette.
+- **À savoir :** C'est un besoin, pas la composition d'un aliment du commerce. Lisez l'étiquette de votre aliment.
 
 #### `fish.f_ash_feed` ⚙️
 
@@ -2913,15 +2944,17 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Place dans le code :** défini `fish.py:159` ; utilisé `fish.py:610`, `824`
 - **À savoir :** 0,54 est au-dessus des trois valeurs centrales : le poisson transforme trop bien la protéine.
 
-#### `fish.a_ED` ⬜
+#### `fish.a_ED` 🟡
 
 - **À quoi il sert :** Énergie contenue dans le poisson, valeur de base (kJ/g). Sert au poisson mort et, si `ed_inc_const` = 0, à la croissance.
 - **Valeur dans l'app :** 5,37 ; plage de l'app : 2,685 à 8,055 (exploratoire ×0,5–×1,5 (non validée))
-- **Référence :** aucune trouvée sur internet.
+- **Plage publiée :** 4,1 à 5,3 kJ/g de poisson frais (97,6 à 126,7 kcal/100 g) (résumé de recherche seulement)
+- **Référence :** [Composition du tilapia du Nil élevé en eau recyclée](https://www.researchgate.net/publication/375641831_Growth_Performance_and_Biochemical_Composition_of_Nile_Tilapia_Oreochromis_niloticus_Reared_in_Membrane_Bioreactor_Treated_Wastewater)
 - **Référentiel du projet :** 5,37 kJ/g ; plage [4,8 ; 5,8] kJ/g ; littérature, preuve B. Source : R2 M1 — Van Trung (2011) ; densité énergétique corporelle
 - **Au minimum (2,685) :** aucun effet visible
 - **Au maximum (8,055) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:160` ; utilisé `fish.py:587`, `588`, `engine.py:1027`
+- **À savoir :** 5,37 est juste au-dessus. Ces poissons étaient maigres (0,6 à 2,4 % de graisse).
 
 #### `fish.b_ED` ⬜
 
@@ -3227,17 +3260,18 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Place dans le code :** défini `fish.py:273` ; utilisé `fish.py:566`
 - **À savoir :** 20,2 est environ 11 % trop haut.
 
-#### `fish.f_prot_floc` ⬜
+#### `fish.f_prot_floc` ✅
 
 - **À quoi il sert :** Part de protéines du floc assimilable.
 - **Valeur dans l'app :** 0,9 ; plage de l'app : 0,45 à 1 (exploratoire ×0,5–×1,5 (non validée))
-- **Référence :** [Farine de biofloc pour tilapia et carpe](https://www.researchgate.net/publication/324090835_Utilization_of_biofloc_meal_as_a_feed_ingredient_for_Nile_tilapia_and_common_carp)
+- **Plage publiée :** 0,80 (hypothèse pour des bactéries de rumen) ; 0,83 à 0,93 calculé ici à partir de 7,4 à 17,4 % de l’azote dans les acides nucléiques (résumé de recherche seulement)
+- **Référence :** [Farine de biofloc pour tilapia et carpe](https://www.researchgate.net/publication/324090835_Utilization_of_biofloc_meal_as_a_feed_ingredient_for_Nile_tilapia_and_common_carp) ; [Protéine vraie des bactéries (nutrition des ruminants)](https://www.uky.edu/Ag/AnimalSciences/instruction/asc684/PDF/JDS75_2618.pdf) ; [Acides nucléiques dans des aliments à base de bactéries](https://link.springer.com/content/pdf/10.1186/1751-0147-49-33.pdf)
 - **Articles lus :** floc à 22–34 % de protéines selon le milieu ; 29,9 à 30,3 % en grossissement ; 26 à 45 % chez l'alevin ([article 4](https://doi.org/10.1038/s41598-025-28812-x) ; [article 1](https://doi.org/10.1590/0001-3765202620250607) ; [article 6](https://doi.org/10.22092/ISFJ.2021.124698))
 - **Livre, thèses et article lus :** floc à 25 % de protéines, 17,2 % sous 48 µm, 23,4 % de 48 à 100 µm, 27,8 % au-dessus de 100 µm (18) ; 25 à 30 % en ferme de tilapia (17). Cela donne la teneur, pas la part assimilable (article 18 ; article 17)
 - **Au minimum (0,45) :** poids final 422 g (−15 %) ; FCR 1,26 ; électricité 6,53 kWh/kg ; marge 1284. Avec carbone quotidien : poids final 517 g (−20 %) ; FCR 1,14 ; nitrate final 201 ; électricité 5,48 kWh/kg ; marge 1283
 - **Au maximum (1) :** poids final 513 g (+2,9 %) ; marge 2265. Avec carbone quotidien : poids final 670 g (+3,2 %) ; marge 2960
 - **Place dans le code :** défini `fish.py:274` ; utilisé `fish.py:599`
-- **À savoir :** Un essai montre seulement que la matière sèche du floc se digère moins bien que l'aliment. **Aucun coefficient chiffré trouvé** pour le floc : c'est le plus gros trou du modèle.
+- **À savoir :** 0,9 est dans la plage. Aucune mesure trouvée sur du biofloc.
 
 #### `fish.ADC_DM_H` ⬜
 
@@ -3327,28 +3361,30 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Place dans le code :** défini `fish.py:282` ; utilisé `fish.py:528`
 - **À savoir :** Rien de mesuré sur les EPS. Valeur voisine : le tilapia digère 26,4 % des fibres en moyenne (résumé de recherche), et l'app met 0,30 (matière) et 0,25 (énergie).
 
-#### `fish.ADC_P_H` ⬜
+#### `fish.ADC_P_H` 🟡
 
 - **À quoi il sert :** Digestibilité des protéines des bactéries.
 - **Valeur dans l'app :** 0,7 ; plage de l'app : 0,35 à 1 (exploratoire ×0,5–×1,5 (non validée))
-- **Référence :** [Farine de biofloc pour tilapia et carpe](https://www.researchgate.net/publication/324090835_Utilization_of_biofloc_meal_as_a_feed_ingredient_for_Nile_tilapia_and_common_carp)
+- **Plage publiée :** plus de 0,90 pour des bactéries chez la crevette ; 0,855 pour un champignon chez le tilapia du Nil (résumé de recherche seulement)
+- **Référence :** [Farine de biofloc pour tilapia et carpe](https://www.researchgate.net/publication/324090835_Utilization_of_biofloc_meal_as_a_feed_ingredient_for_Nile_tilapia_and_common_carp) ; [Protéine de bactéries chez la crevette à pattes blanches](https://www.sciencedirect.com/science/article/abs/pii/S0377840122003479) ; [Protéine de champignon (Paecilomyces variotii) chez le tilapia du Nil](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6032277)
 - **Livre, thèses et article lus :** azote du floc gardé par le tilapia en 4 jours : 32 % (floc entier), 29 % (48–100 µm), 66 % (> 100 µm). La valeur de 245 % sous 48 µm est impossible, l'auteure le dit. La part digérée est au moins égale à la part gardée (article 18)
 - **Référentiel du projet (`ADC_P_floc`) :** 0,5 fraction ; plage [0,32 ; 0,72] fraction ; hypothèse, preuve B. Source : R2 M2-BIS (médiane ADC_P,floc 0,32–0,72)
 - **Au minimum (0,35) :** poids final 435 g (−13 %) ; FCR 1,25 ; électricité 6,34 kWh/kg ; marge 1409. Avec carbone quotidien : poids final 534 g (−18 %) ; FCR 1,12 ; nitrate final 197 ; électricité 5,31 kWh/kg ; marge 1454
 - **Au maximum (1) :** poids final 531 g (+6,5 %) ; FCR 1,14 ; électricité 5,21 kWh/kg ; marge 2472. Avec carbone quotidien : poids final 694 g (+6,7 %) ; électricité 4,12 kWh/kg ; marge 3218
 - **Place dans le code :** défini `fish.py:283` ; utilisé `fish.py:600`
-- **À savoir :** Un essai montre seulement que la matière sèche du floc se digère moins bien que l'aliment. **Aucun coefficient chiffré trouvé** pour le floc : c'est le plus gros trou du modèle.
+- **À savoir :** L'app est plus prudente. Ces farines sont séchées et pures ; aucune mesure trouvée sur du floc vivant. **Paramètre important** (−13 % et −18 % sur le poids).
 
-#### `fish.ADC_P_ALG` ⬜
+#### `fish.ADC_P_ALG` 🟡
 
 - **À quoi il sert :** Digestibilité des protéines des algues.
 - **Valeur dans l'app :** 0,65 ; plage de l'app : 0,325 à 0,975 (exploratoire ×0,5–×1,5 (non validée))
-- **Référence :** [Farine de biofloc pour tilapia et carpe](https://www.researchgate.net/publication/324090835_Utilization_of_biofloc_meal_as_a_feed_ingredient_for_Nile_tilapia_and_common_carp)
+- **Plage publiée :** 0,905 pour la farine de Chlorella chez le tilapia (résumé de recherche seulement)
+- **Référence :** [Farine de biofloc pour tilapia et carpe](https://www.researchgate.net/publication/324090835_Utilization_of_biofloc_meal_as_a_feed_ingredient_for_Nile_tilapia_and_common_carp) ; [Farine de Chlorella sorokiniana chez le tilapia](https://revistas.usp.br/sa/en/article/view/142944)
 - **Référentiel du projet :** 0,65 fraction ; plage [0,35 ; 0,85] fraction ; hypothèse, preuve C. Source : digestibilité protéique des microalgues X_ALG
 - **Au minimum (0,325) :** poids final 496 g (−0,52 %)
 - **Au maximum (0,975) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:284` ; utilisé `fish.py:601`
-- **À savoir :** Un essai montre seulement que la matière sèche du floc se digère moins bien que l'aliment. **Aucun coefficient chiffré trouvé** pour le floc : c'est le plus gros trou du modèle.
+- **À savoir :** L'app est plus basse. Une algue vivante a une paroi dure : la farine séchée se digère mieux.
 
 #### `fish.ADC_P_S` ⬜
 
@@ -3382,16 +3418,17 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Place dans le code :** défini `fish.py:287` ; utilisé `fish.py:403`, `engine.py:378`, `385`, `420` et 7 autres lignes
 - **À savoir :** Valeur classique du traitement des eaux.
 
-#### `fish.conv_COD_MS` ⬜
+#### `fish.conv_COD_MS` ✅
 
 - **À quoi il sert :** Conversion DCO → matière sèche.
 - **Valeur dans l'app :** 0,873 ; plage de l'app : 0,4365 à 1,31 (exploratoire ×0,5–×1,5 (non validée))
-- **Référence :** aucune trouvée sur internet.
+- **Plage publiée :** 1,42 à 1,48 g DCO par g de matière volatile (résumé de recherche seulement)
+- **Référence :** [DCO par gramme de matière volatile, boues activées](https://open.uct.ac.za/items/c7d52357-6969-4c3f-bb65-fc3e7f4f2016)
 - **Référentiel du projet :** 0,873 g MS/g COD ; plage [0,85 ; 0,9] g MS/g COD ; littérature, preuve C. Source : R2 M5 : 1/[1,42(1-Ash_floc)] — conversion COD -> TSS pour alpha_tss_k
 - **Au minimum (0,4365) :** aucun effet visible
 - **Au maximum (1,31) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:288` ; utilisé `fish.py:403`, `engine.py:379`, `386`, `420` et 7 autres lignes
-- **À savoir :** Sert seulement si xmin_on = off.
+- **À savoir :** 0,873 = 1/1,42 divisé par 0,81 : cela suppose 19 % de cendres dans le floc. Sert seulement si xmin_on = off.
 
 #### `fish.xmin_on` ⚙️
 
@@ -3431,16 +3468,17 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Place dans le code :** défini `fish.py:219` ; utilisé `fish.py:623`
 - **À savoir :** À 1 g, l'app compte 5 fois moins de morts que Lorenzen, 3,5 fois moins à 10 g, 2,3 fois moins à 100 g. Calcul à la main de 10 à 498 g en 180 jours : survie 95 % avec l'app, 87 % avec Lorenzen (croissance supposée régulière). `Z_0` et `b_Z` vont ensemble : ne pas changer l'un sans l'autre. Les mesures de Lorenzen viennent d'étangs et de cages, pas de biofloc ; des essais récents en bacs ont 98 à 100 % de survie sur 42 jours (Maas 2021).
 
-#### `fish.Z_o2_max` ⬜
+#### `fish.Z_o2_max` 🟡
 
 - **À quoi il sert :** Mortalité maximale due au manque d'O2 (1/j).
 - **Valeur dans l'app :** 0,5 ; plage de l'app : 0,25 à 0,75 (exploratoire ×0,5–×1,5 (non validée))
-- **Référence :** aucune trouvée sur internet.
+- **Plage publiée :** la moitié des poissons meurt en 24 h à 1,41 mg/L (résumé de recherche seulement)
+- **Référence :** [Manque d’oxygène chez Tilapia nilotica, 1973](https://link.springer.com/article/10.1007/BF00348684)
 - **Référentiel consolidé :** 1 /j ; plage [0,5 ; 2], preuve D (Z_max, tableau 8.2)
 - **Au minimum (0,25) :** aucun effet visible
 - **Au maximum (0,75) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:220` ; utilisé `fish.py:627`
-- **À savoir :** Forme choisie par le projet.
+- **À savoir :** Le chiffre publié donne un point, pas un maximum : il sert de contrôle pour la forme de la courbe.
 
 #### `fish.Z_anoxie_max` 🟡
 
@@ -3598,27 +3636,29 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Au minimum / au maximum :** même rôle que `fish.cp_scale` ; voir sa fiche
 - **Place dans le code :** défini `fish.py:71` ; utilisé `fish.py:93`, `102`, `103`, `107` et 4 autres lignes
 
-#### `feeds.DE` ⬜
+#### `feeds.DE` ✅
 
 - **À quoi il sert :** Énergie digestible de l'aliment (kJ/g).
 - **Valeur dans l'app :** 14,2 ; plage de l'app : 7,1 à 21,3 (exploratoire ×0,5–×1,5 (non validée))
-- **Référence :** aucune trouvée sur internet.
+- **Plage publiée :** 13,4 à 14,2 kJ/g (3,2 et 3,4 kcal/g) pour deux aliments à 33 % de protéines (résumé de recherche seulement)
+- **Référence :** [Litaiff et al. 2023, aliments à 33 % de protéines pour juvéniles de tilapia](https://www.scielo.br/j/cab/a/vQTLbDjHWYft9MHv5mswgpK/?lang=en)
 - **Livre, thèses et article lus :** 15,0 à 15,8 kJ/g de matière sèche, soit environ 13,7 à 14,5 par g d'aliment (calcul fait ici) ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Référentiel consolidé :** 14,2 kJ/g ; plage [13,5 ; 15], preuve B. Source : Van Trung 2011
 - **Au minimum / au maximum :** même rôle que `fish.DE_pellet_sp` ; voir sa fiche
 - **Place dans le code :** défini `fish.py:72` ; utilisé `fish.py:104`, `350`, `465`
-- **À savoir :** À lire sur l'étiquette ou à calculer depuis la composition.
+- **À savoir :** 14,2 est la valeur du plus riche des deux aliments. Remplacez-la par celle de votre fabricant.
 
-#### `feeds.P` ⬜
+#### `feeds.P` 🟡
 
 - **À quoi il sert :** Phosphore (g/g d'aliment).
 - **Valeur dans l'app :** 0,01 ; plage de l'app : 0,005 à 0,015 (exploratoire ×0,5–×1,5 (non validée))
-- **Référence :** aucune trouvée sur internet.
+- **Plage publiée :** besoin de l’alevin : 1,10 % de phosphore total (essai de 0,55 à 1,59 %) (résumé de recherche seulement)
+- **Référence :** [Ribeiro et al. 2006, phosphore total chez l’alevin de tilapia](https://doaj.org/article/892960e2259a4004b0557a531c6a26a4)
 - **Livre, thèses et article lus :** 0,4 à 2,1 % de phosphore dans les aliments (article 18)
 - **Référentiel consolidé :** 0,011 g/g ; plage [0,008 ; 0,015], preuve B. Source : Lupatsch 2010
 - **Au minimum / au maximum :** même rôle que `fish.P_feed` ; voir sa fiche
 - **Place dans le code :** défini `fish.py:73` ; utilisé `fish.py:466`
-- **À savoir :** À lire sur l'étiquette.
+- **À savoir :** C'est un besoin, pas la composition d'un aliment du commerce. Lisez l'étiquette de votre aliment.
 
 #### `feeds.f_C` ⚙️
 
@@ -4801,3 +4841,26 @@ Trouvées en décembre 2026 par recherche web, résumés seulement. Les sources 
 107. [Adaptation du tilapia du Nil à la température, J. Thermal Biology 2022, 103206](https://doi.org/10.1016/j.jtherbio.2022.103206)
 108. [Kim et al. 2022, dégradation de la cellulose avec oxygène](https://pubmed.ncbi.nlm.nih.gov/34461471/)
 109. [Burggren et al. 2019, oxygène consommé par le genre Oreochromis, J. Fish Biology](https://onlinelibrary.wiley.com/doi/abs/10.1111/jfb.13945)
+110. [Nawwab 1987, thèse, université de Stirling, prise alimentaire du tilapia du Nil](https://www.storre.stir.ac.uk/handle/1893/31334)
+111. [Bissinger et al. 2008, température et croissance du phytoplancton](https://nora.nerc.ac.uk/id/eprint/5372/)
+112. [Eppley 1972, température et croissance du phytoplancton](https://spo.nmfs.noaa.gov/sites/default/files/pdf-content/1972/704/eppley.pdf)
+113. [Ji et al. 2017, algues et CO₂, tableau 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC5853874/table/T2)
+114. [Atténuation de la lumière par les particules (mer)](https://www.vliz.be/imisdocs/publications/ocrd/229784.pdf)
+115. [Modèle de culture de Chlorella, lumière](https://arxiv.org/pdf/2108.10009)
+116. [Delaide et al. 2018, boues d’élevage recirculé](https://orbi.uliege.be/bitstream/2268/225286/1/N%c2%b0674%20-%20Delaide%202018.pdf)
+117. [Thèse de Wageningen, DCO de l’aliment et des nutriments](https://edepot.wur.nl/311243)
+118. [Litaiff et al. 2023, aliments à 33 % de protéines pour juvéniles de tilapia](https://www.scielo.br/j/cab/a/vQTLbDjHWYft9MHv5mswgpK/?lang=en)
+119. [Ribeiro et al. 2006, phosphore total chez l’alevin de tilapia](https://doaj.org/article/892960e2259a4004b0557a531c6a26a4)
+120. [Protéine vraie des bactéries (nutrition des ruminants)](https://www.uky.edu/Ag/AnimalSciences/instruction/asc684/PDF/JDS75_2618.pdf)
+121. [Acides nucléiques dans des aliments à base de bactéries](https://link.springer.com/content/pdf/10.1186/1751-0147-49-33.pdf)
+122. [Protéine de bactéries chez la crevette à pattes blanches](https://www.sciencedirect.com/science/article/abs/pii/S0377840122003479)
+123. [Protéine de champignon (Paecilomyces variotii) chez le tilapia du Nil](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6032277)
+124. [Farine de Chlorella sorokiniana chez le tilapia](https://revistas.usp.br/sa/en/article/view/142944)
+125. [Composition du tilapia du Nil élevé en eau recyclée](https://www.researchgate.net/publication/375641831_Growth_Performance_and_Biochemical_Composition_of_Nile_Tilapia_Oreochromis_niloticus_Reared_in_Membrane_Bioreactor_Treated_Wastewater)
+126. [Réduction des sulfates dans un sédiment marin, deux affinités](https://bvbvf1.bib-bvb.de/vufind/PrimoRecord/cdi_proquest_miscellaneous_889428309)
+127. [Saltzman et Cooper, H₂S, citant Millero et al. 1987](https://dx.doi.org/10.2307/1352015)
+128. [Bactéries nitrifiantes, pH et température (synthèse)](https://taylorandfrancis.com/knowledge/Engineering_and_technology/Biomedical_engineering/Nitrifying_bacteria)
+129. [Manque d’oxygène chez Tilapia nilotica, 1973](https://link.springer.com/article/10.1007/BF00348684)
+130. [Camargo Valero et Mara 2010, départ de l’ammoniac dans l’air](https://eprints.whiterose.ac.uk/id/eprint/42803/)
+131. [DCO par gramme de matière volatile, boues activées](https://open.uct.ac.za/items/c7d52357-6969-4c3f-bb65-fc3e7f4f2016)
+132. [Oxygène et prise alimentaire du tilapia du Nil, 2012](https://open-science.unesco.org/records/qf7tk-2r933)
