@@ -19,7 +19,7 @@ Ce document liste **tout ce qui entre dans le calcul** de BFTSim : 389 paramètr
 
 - **Plage publiée** : chiffre venu d'un **résumé de recherche web**, pas de l'article lu. Avant de changer une valeur, il faut ouvrir l'article et vérifier le chiffre et son unité.
 - **Articles lus** : 16 articles fournis en décembre 2026. Les méthodes et les tableaux utiles ont été lus directement (les trois revues, 14 à 16, par passages). C'est la preuve la plus sûre de ce document.
-- **Livre, thèses et article lus** : le guide d'Avnimelech, la thèse d'Ekasari et le mémoire de Fougeray (17 à 19), lus par passages, un article d'Avnimelech de 2012 (20), lu en entier, et Maas 2021 (21), méthodes, résultats et tableaux. Le mémoire porte sur le sandre, pas sur le tilapia.
+- **Livre, thèses et article lus** : le guide d'Avnimelech, la thèse d'Ekasari et le mémoire de Fougeray (17 à 19), lus par passages, un article d'Avnimelech de 2012 (20), lu en entier, Maas 2021 (21), méthodes, résultats et tableaux, et Lorenzen 2000 (22), partie sur la mortalité. Le mémoire porte sur le sandre, pas sur le tilapia.
 - **Référentiel consolidé** : formules et tableaux de la version 5.3 du référentiel du projet, preuve notée A à D. Voir la partie 2.7.
 - **Référentiel du projet** : l'export « Dashboard administrateur » d'une version antérieure de BFTSim (356 paramètres). Preuve notée de A (forte) à D (faible) par ce référentiel. Ses sources n'ont pas été rouvertes ici.
 
@@ -3331,11 +3331,12 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Plage publiée :** 2,9/an à 1 g [2,3–3,7], exposant 0,60 [0,45–0,67] (tilapia élevé) ; exposant 0,43 en élevage toutes espèces
 - **Référence :** [Lorenzen 2000, mortalité du tilapia selon le poids](http://fisheriessolutions.org/wp-content/uploads/2015/02/Lorenzen_2000_Tilapia.pdf)
 - **Articles lus :** 85 à 99 % selon les essais ; extrêmes 68 % (alevins de 3 g) et 100 % ([article 1](https://doi.org/10.1590/0001-3765202620250607) ; [article 4](https://doi.org/10.1038/s41598-025-28812-x) ; [article 5](https://doi.org/10.1590/1413-7054202246022321) ; [article 11](https://doi.org/10.1155/anu/5868806) ; [article 12](https://doi.org/10.3390/biology13050299))
+- **Livre, thèses et article lus :** 36 mesures en étang et en cage, poissons de 0,45 à 330 g : 2,9 par an à 1 g [2,3 ; 3,7], exposant 0,60 [0,45 ; 0,67]. Mortalité en élevage : médiane 0,2 par an, de 0,01 à 1,4 ([article 22](http://fisheriessolutions.org/wp-content/uploads/2015/02/Lorenzen_2000_Tilapia.pdf))
 - **Référentiel du projet :** 0,0015 /j ; plage [0,0008 ; 0,0025] /j ; littérature, preuve D. Source : R2 M7 — Cuenco (1985) ; R3 signale qu'il faudrait ~4,6e-6 pour 96 % de survie à 180 j
 - **Au minimum (0,00075) :** survie 98 %
 - **Au maximum (0,00225) :** survie 94,2 %
 - **Place dans le code :** défini `fish.py:215` ; utilisé `fish.py:617`
-- **À savoir :** 0,0015/j = 0,55/an à 1 g : **5 fois moins** que la valeur publiée pour le tilapia. La survie du modèle (96 %) est donc optimiste.
+- **À savoir :** À 1 g, l'app compte 5 fois moins de morts que Lorenzen, 3,5 fois moins à 10 g, 2,3 fois moins à 100 g. Calcul à la main de 10 à 498 g en 180 jours : survie 95 % avec l'app, 87 % avec Lorenzen (croissance supposée régulière). `Z_0` et `b_Z` vont ensemble : ne pas changer l'un sans l'autre. Les mesures de Lorenzen viennent d'étangs et de cages, pas de biofloc ; des essais récents en bacs ont 98 à 100 % de survie sur 42 jours (Maas 2021).
 
 #### `fish.b_Z` ❌
 
@@ -3344,11 +3345,12 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Plage publiée :** 2,9/an à 1 g [2,3–3,7], exposant 0,60 [0,45–0,67] (tilapia élevé) ; exposant 0,43 en élevage toutes espèces
 - **Référence :** [Lorenzen 2000, mortalité du tilapia selon le poids](http://fisheriessolutions.org/wp-content/uploads/2015/02/Lorenzen_2000_Tilapia.pdf)
 - **Articles lus :** 85 à 99 % selon les essais ; extrêmes 68 % (alevins de 3 g) et 100 % ([article 1](https://doi.org/10.1590/0001-3765202620250607) ; [article 4](https://doi.org/10.1038/s41598-025-28812-x) ; [article 5](https://doi.org/10.1590/1413-7054202246022321) ; [article 11](https://doi.org/10.1155/anu/5868806) ; [article 12](https://doi.org/10.3390/biology13050299))
+- **Livre, thèses et article lus :** 36 mesures en étang et en cage, poissons de 0,45 à 330 g : 2,9 par an à 1 g [2,3 ; 3,7], exposant 0,60 [0,45 ; 0,67]. Mortalité en élevage : médiane 0,2 par an, de 0,01 à 1,4 ([article 22](http://fisheriessolutions.org/wp-content/uploads/2015/02/Lorenzen_2000_Tilapia.pdf))
 - **Référentiel du projet :** 0,42 ; plage [0,35 ; 0,5] ; littérature, preuve D. Source : R2 M7 — Cuenco (1985)
 - **Au minimum (0,21) :** survie 90,4 % ; électricité 5,86 kWh/kg ; marge 1842
 - **Au maximum (0,63) :** survie 98,3 %
 - **Place dans le code :** défini `fish.py:216` ; utilisé `fish.py:617`
-- **À savoir :** 0,0015/j = 0,55/an à 1 g : **5 fois moins** que la valeur publiée pour le tilapia. La survie du modèle (96 %) est donc optimiste.
+- **À savoir :** À 1 g, l'app compte 5 fois moins de morts que Lorenzen, 3,5 fois moins à 10 g, 2,3 fois moins à 100 g. Calcul à la main de 10 à 498 g en 180 jours : survie 95 % avec l'app, 87 % avec Lorenzen (croissance supposée régulière). `Z_0` et `b_Z` vont ensemble : ne pas changer l'un sans l'autre. Les mesures de Lorenzen viennent d'étangs et de cages, pas de biofloc ; des essais récents en bacs ont 98 à 100 % de survie sur 42 jours (Maas 2021).
 
 #### `fish.Z_o2_max` ⬜
 
@@ -4593,6 +4595,7 @@ Ce que l'éleveur saisit. Hors de ces bornes, l'app refuse la valeur.
 16. [Biofloc : ce qui marche, ce qui échoue, revue 2024](https://doi.org/10.1155/2024/7496572)
 17. Avnimelech, Biofloc Technology: A Practical Guide Book, 3e édition (texte numérisé, quelques chiffres mal lus)
 18. Ekasari 2014, thèse, université de Gand, ISBN 978-90-5989-738-0
+22. [Lorenzen 2000, dynamique des populations de tilapia, chapitre de livre (partie 6.2.2 sur la mortalité)](http://fisheriessolutions.org/wp-content/uploads/2015/02/Lorenzen_2000_Tilapia.pdf)
 21. [Maas et al. 2021, enzymes et probiotique chez le tilapia du Nil, 39 à 103 g, 42 jours à 27,5 °C, eau claire](https://doi.org/10.1016/j.aquaculture.2020.736226)
 20. [Avnimelech 2012, azote 15, Global Aquaculture Advocate](https://www.globalseafood.org/advocate/nitrogen-isotope-evaluating-protein-uptake-biofloc-systems/)
 19. [Fougeray 2026, mémoire sur le sandre en biofloc (eau à 22,5 °C)](https://dumas.ccsd.cnrs.fr/dumas-05899695)
