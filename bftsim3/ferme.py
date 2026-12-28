@@ -543,6 +543,33 @@ def schema_fiche(ferme_id: int | None = None) -> list[dict[str, Any]]:
     return out
 
 
+def fiche_lisible(fiche: Mapping[str, Any]) -> list[dict[str, str]]:
+    """Fiche d'un bassin en clair, dans l'ordre du formulaire : groupe, caractéristique, valeur."""
+    monnaie, out = str(fiche.get("monnaie") or ""), []
+    for c in FICHE:
+        v = fiche.get(c.cle)
+        if v is None:
+            continue
+        if c.type == "booleen":
+            texte = "Oui" if v else "Non"
+        elif c.type == "choix":
+            texte = dict(_choix_carbone() if c.cle == "carbone" else c.choix).get(str(v), str(v))
+        elif c.type == "date":
+            texte = f"{date.fromisoformat(str(v)[:10]):%d/%m/%Y}"
+        elif c.type in ("nombre", "entier"):
+            x = f"{float(v):,.4f}".rstrip("0").rstrip(".").replace(",", " ").replace(".", ",")
+            texte = " ".join(t for t in (x, monnaie if c.unite.startswith("par ") else "", c.unite) if t)
+        else:
+            texte = str(v)
+        out.append({"Groupe": c.groupe, "Caractéristique": c.libelle, "Valeur": texte})
+    for t in (fiche.get("aliments") or {}).get("programme") or []:
+        g = t.get("jusqu_a_g")
+        out.append({"Groupe": "Aliments par poids",
+                    "Caractéristique": "Jusqu'à la récolte" if g is None else f"Jusqu'à {g:g} g",
+                    "Valeur": str(t["aliment"])})
+    return sorted(out, key=lambda x: [y["Groupe"] for y in out].index(x["Groupe"]))
+
+
 def valider_fiche(entree: Mapping[str, Any], ferme_id: int | None = None) -> dict[str, Any]:
     """Fiche complète (valeurs par défaut ajoutées) ; lève ValueError avec tous les problèmes."""
     defauts = {c["cle"]: c["defaut"] for c in schema_fiche(ferme_id)}

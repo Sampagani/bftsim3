@@ -654,6 +654,11 @@ def test_bassin_de_l_app_s_ouvre_et_se_compare_comme_un_scenario(db):
     at.run()
     assert not at.exception, at.exception
     assert any(x.label == "Ouvrir les résultats complets" for x in at.button)
+    vues = {(x["Caractéristique"], x["Valeur"])
+            for x in ferme.fiche_lisible(ferme.bassin_de_ferme(b, None)["fiche"])}
+    assert {("Nombre de poissons mis en charge", "2 000 poissons"), ("Volume d'eau", "50 m³"),
+            ("Eau du bassin au jour 0", "Eau neuve, sans floc")} <= vues
+    assert any("Fiche du bassin" in x.label for x in at.expander)
     sims.supprimer(refait[2]["id"])
     at = AppTest.from_function(ecran, args=("_resultats_page",), default_timeout=120).run()
     next(x for x in at.button if x.label == "Ajouter ces bassins (1)").click().run()

@@ -3464,6 +3464,10 @@ def _resultats_page() -> None:
         st.caption(f"Calculé le {f['cree_le'][:16].replace('T', ' ')} (UTC) par "
                    f"{_auteur_lisible(f['cree_par'])} · code {f['version_code']} · modèle {f['empreinte_modele']}"
                    + (f" · {f['note']}" if f["note"] else ""))
+        if f["cree_par"].startswith(ferme.AUTEUR_BASSIN):
+            b = ferme.bassin_de_ferme(f["cree_par"].removeprefix(ferme.AUTEUR_BASSIN), None)
+            if b:
+                _fiche_bassin(b["fiche"])
         _dashboard(data, cfgp, f["params"])
         return
 
@@ -6199,6 +6203,17 @@ def _spec_prevu_mesure(prevu: list[float | None] | None, reel: list[list[float]]
             "yAxis": {"type": "value", "scale": True}, "series": series}
 
 
+def _fiche_bassin(fiche: dict[str, Any]) -> None:
+    """Caractéristiques saisies à la création du bassin, en lecture seule."""
+    with st.expander("Fiche du bassin (caractéristiques saisies à sa création)",
+                     icon=":material/assignment:"):
+        lignes = ferme.fiche_lisible(fiche)
+        st.dataframe(pd.DataFrame(lignes), hide_index=True, width="stretch",
+                     height=35 * (len(lignes) + 1) + 3, column_config={
+                         "Groupe": st.column_config.TextColumn(width="small"),
+                         "Valeur": st.column_config.TextColumn(width="large")})
+
+
 def _suivi_page() -> None:
     email, droits = _acces()
     if "comparer" not in droits:
@@ -6275,6 +6290,7 @@ def _suivi_page() -> None:
                 st.session_state["res_ouvrir"] = ferme.resultat_du_bassin(sel)
                 st.session_state.pop("res_table", None)
                 st.switch_page(_pages_cibles()["resultats"])
+    _fiche_bassin(b["fiche"])
     comp = ferme.comparaison(b)
     zone = st.container()                # un graphique par ligne, pleine largeur
     for cle, titre in (("poids_moyen", "Poids moyen (g)"), ("o2", "Oxygène (mg/L)")):
