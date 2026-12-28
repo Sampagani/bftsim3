@@ -357,7 +357,7 @@ class AdaptivePilot:
         ed_inc = fish_stats.get("ed_inc_kj_g", 0.0)
         ne_on = fish_stats.get("ne_on", 0.0) >= 0.5
         maint = fish_stats.get(
-            "maint_real_kj_kg08_d",
+            "maint_ref_kj_kg08_d",               # ramené à 28 °C, comme les repères
             fish_stats.get("fhp_kj_kg08_d", 0.0) if ne_on
             else fish_stats.get("maint_kj_kg08_d", 0.0),
         )
@@ -367,7 +367,7 @@ class AdaptivePilot:
             recs.append(
                 f"Dette modèle connue (pas un défaut de conduite) : énergie du gain "
                 f"{ed_inc:.1f} kJ/g contre 4-8 en littérature, entretien {maint:.0f} "
-                f"kJ/kg^0.8/j contre {maint_bas:.0f}-{maint_haut:.0f}. Corriger ed_inc avec "
+                f"kJ/kg^0.8/j à 28 °C contre {maint_bas:.0f}-{maint_haut:.0f}. Corriger ed_inc avec "
                 "le crédit de floc et la ration, après E2 (voir NE_FORMULATION.md)."
             )
 

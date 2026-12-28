@@ -1,6 +1,6 @@
 # Lignes de calcul du code, une par une
 
-Annexe de `REFERENTIEL_FORMULES.md`. Ce fichier est **extrait automatiquement** du code Python de BFTSim : 1531 lignes de calcul dans 40 fichiers. Le code est copié tel quel.
+Annexe de `REFERENTIEL_FORMULES.md`. Ce fichier est **extrait automatiquement** du code Python de BFTSim : 1534 lignes de calcul dans 40 fichiers. Le code est copié tel quel.
 
 - **Ligne** : numéro dans le fichier, au 28 décembre 2026.
 - **N°** : numéro de la formule expliquée dans `REFERENTIEL_FORMULES.md`. « gestion » = texte, date, compteur ou affichage.
@@ -14,7 +14,7 @@ Annexe de `REFERENTIEL_FORMULES.md`. Ce fichier est **extrait automatiquement** 
 | [`states.py`](#statespy) | 13 |
 | [`biology.py`](#biologypy) | 95 |
 | [`env.py`](#envpy) | 57 |
-| [`fish.py`](#fishpy) | 268 |
+| [`fish.py`](#fishpy) | 271 |
 | [`engine.py`](#enginepy) | 244 |
 | [`solver.py`](#solverpy) | 29 |
 | [`advisor.py`](#advisorpy) | 66 |
@@ -568,288 +568,291 @@ Annexe de `REFERENTIEL_FORMULES.md`. Ce fichier est **extrait automatiquement** 
 
 | Ligne | N° | Code |
 |---|---|---|
-| 284 | E2 | `conv_COD_VSS: float = 1.0 / 1.42` |
+| 287 | E2 | `conv_COD_VSS: float = 1.0 / 1.42` |
 
 **`CohortsL0._f_do`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 360 | E10 | `num = (do - p.DO_crit) / (p.K_DO + do - p.DO_crit)` |
-| 361 | E10 | `den = (p.DO_ref - p.DO_crit) / (p.K_DO + p.DO_ref - p.DO_crit)` |
-| 362 | E10 | `return min(1.0, num / den) if den > 0.0 else 0.0` |
+| 364 | E10 | `num = (do - p.DO_crit) / (p.K_DO + do - p.DO_crit)` |
+| 365 | E10 | `den = (p.DO_ref - p.DO_crit) / (p.K_DO + p.DO_ref - p.DO_crit)` |
+| 366 | E10 | `return min(1.0, num / den) if den > 0.0 else 0.0` |
 
 **`CohortsL0._f_T`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 369 | E11 | `v = (tc - p.T_min) / (p.T_opt - p.T_min)` |
-| 372 | E11 | `v = (p.T_max - tc) / (p.T_max - p.T_opt)` |
-| 374 | E11 | `return (v ** b) * math.exp(b * (1.0 - v))` |
+| 373 | E11 | `v = (tc - p.T_min) / (p.T_opt - p.T_min)` |
+| 376 | E11 | `v = (p.T_max - tc) / (p.T_max - p.T_opt)` |
+| 378 | E11 | `return (v ** b) * math.exp(b * (1.0 - v))` |
 
 **`CohortsL0._fluxes`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 379 | E12 | `o2 = max(0.0, v[S.O2])` |
-| 380 | E12 | `no2 = max(0.0, v[S.NO2])` |
-| 381 | E12 | `h2s = max(0.0, v[S.H2S])` |
-| 384 | E12 | `sal_gm3 = max(0.0, v[S.SAL])` |
-| 385 | E12 | `sal_ppt = sal_gm3 * 1e-3` |
-| 386 | E13 | `cl_eff = max(0.0, v[S.CL]) if v[S.CL] > 0.0 else p.cl_from_sal_frac * sal_gm3` |
-| 387 | E13 | `cl_prot = (1.0 + cl_eff / p.K_CL_NO2) if p.K_CL_NO2 > 0.0 else 1.0` |
-| 391 | E14 | `f_nh3 = 1.0 / (1.0 + 10.0 ** (pka_nh4(tc, sal_ppt) - carb.ph))` |
-| 392 | E14 | `uia = max(0.0, v[S.TAN]) * f_nh3` |
-| 393 | E14 | `f_h2s_free = 1.0 / (1.0 + 10.0 ** (carb.ph - pka_h2s(tc, sal_ppt)))` |
-| 394 | E14 | `h2s_free = h2s * f_h2s_free` |
-| 396 | E15 | `xh, xs = max(0.0, v[S.XH]), max(0.0, v[S.XS])` |
-| 397 | E15 | `xalg, xeps = max(0.0, v[S.XALG]), max(0.0, v[S.XEPS])` |
-| 398 | E15 | `pool_cod = xh + xs + xalg + xeps` |
-| 400 | E15 | `xmin = max(0.0, v[S.XMIN]) if p.xmin_on else 0.0` |
-| 401 | E15 | `tss_org = pool_cod * conv_org` |
-| 402 | E15 | `tss_tot = tss_org + xmin` |
-| 403 | E15 | `frac_org = tss_org / tss_tot if tss_tot > 0.0 else 0.0` |
-| 406 | E16 | `f_uia = 1.0 / (1.0 + (uia / p.K_I_UIA) ** p.n_hill_tox)` |
-| 407 | E16 | `k_no2_eff = p.K_I_NO2 * cl_prot` |
-| 408 | E16 | `f_no2 = 1.0 / (1.0 + (no2 / k_no2_eff) ** p.n_hill_tox) if k_no2_eff > 0.0 else 1.0` |
-| 409 | E16 | `f_h2s = 1.0 / (1.0 + (h2s_free / p.K_I_H2S) ** p.n_hill_tox) if p.K_I_H2S > 0.0 else 1.0` |
-| 410 | E17 | `prot_stress = min(1.0, max(0.0, p.probiotic_stress_protection * self.probiotic_eff))` |
-| 412 | E17 | `f_do = 1.0 - (1.0 - f_do) * (1.0 - prot_stress)` |
-| 413 | E17 | `f_uia = 1.0 - (1.0 - f_uia) * (1.0 - prot_stress)` |
-| 414 | E17 | `f_no2 = 1.0 - (1.0 - f_no2) * (1.0 - prot_stress)` |
-| 415 | E18 | `f_tss_app = (1.0 / (1.0 + ((tss_tot - p.TSS_gill_crit) / p.TSS_gill_scale) ** p.n_hill_tox) if (tss_tot > p.TSS_gill_crit and p.TSS_gill_scale > 0.0) else 1.0)` |
-| 418 | E19 | `B = self.N * self.W` |
-| 419 | E19 | `dens_kg_m3 = B / (1000.0 * max(1e-9, self.V))` |
-| 420 | E19 | `f_dens = 1.0 / (1.0 + (dens_kg_m3 / p.DENS_50) ** p.DENS_n) if p.DENS_50 > 0.0 else 1.0` |
-| 434 | E20 | `r_phys = self.N * p.a_F * (self.W ** p.b_F) * f_t * f_do * f_uia * f_no2 * f_h2s * f_tss_app` |
-| 435 | E20 | `appetite = r_phys * f_dens` |
-| 437 | E21 | `ration_table = _log_interp(_RATE_TABLE, self.W) * B * p.feed_frac` |
-| 438 | E21 | `cp = _log_interp(_CP_TABLE, self.W) * p.cp_scale` |
-| 440 | E21 | `ration_table = p.ration_const * B * p.feed_frac` |
-| 441 | E21 | `cp = p.cp_const * p.cp_scale` |
-| 443 | E21 | `ration_table *= f_t` |
-| 447 | E21 | `ration_table = max(0.0, float(self.ration_imposee_g_d))` |
-| 468 | E22 | `gain_dig = max(0.0, p.probiotic_adc_gain * self.probiotic_eff)` |
-| 470 | E22 | `k_dig = 1.0 + gain_dig` |
-| 471 | E22 | `adc_p_pellet = min(0.97, adc_p_pellet * k_dig)` |
-| 472 | E22 | `adc_fat = min(0.97, adc_fat * k_dig)` |
-| 473 | E22 | `adc_carb = min(0.97, adc_carb * k_dig)` |
-| 474 | E22 | `adc_dm_feed = min(0.97, adc_dm_feed * k_dig)` |
-| 475 | E22 | `de_sp *= k_dig` |
-| 477 | E22 | `de_sp = (23.6 * adc_p_pellet * cp + 39.5 * adc_fat * fat_feed + 17.2 * adc_carb * carb_feed)` |
-| 480 | E23 | `f_waste_eff = min(0.25, p.f_waste + p.f_waste_dens * (1.0 - f_dens))` |
-| 481 | E24 | `k_gut_t = p.k_gut_d * p.q10_gut ** ((tc - p.t_ref_gut) / 10.0)` |
-| 482 | E24 | `k_gut_eff = min(k_gut_t, 0.9 / max(1e-9, dt_macro))` |
-| 488 | E25 | `ration = ration_table * mm` |
-| 489 | E25 | `gut_cap_rate = max(0.0, self.N * p.R_stom_max * self.W - self.gut_feed_g) / max(1e-9, dt_macro)` |
-| 491 | E25 | `ration = min(ration, min(appetite * mm, gut_cap_rate) / (1.0 - f_waste_eff))` |
-| 492 | E25 | `eaten = (min(appetite * mm, ration * (1.0 - f_waste_eff), gut_cap_rate) if o2 > p.DO_crit else 0.0)` |
-| 496 | E25 | `uneaten = max(0.0, ration - eaten)` |
-| 497 | E25 | `dig = k_gut_eff * self.gut_feed_g` |
-| 498 | E25 | `n_dig = k_gut_eff * self.gut_n_g` |
-| 499 | E25 | `n_in_meal = eaten * (cp / 6.25)` |
-| 504 | E25 | `ration = min(ration_table, appetite / (1.0 - f_waste_eff)) if o2 > p.DO_crit else 0.0` |
-| 505 | E25 | `eaten = min(appetite, ration * (1.0 - f_waste_eff)) if o2 > p.DO_crit else 0.0` |
-| 506 | E25 | `uneaten = max(0.0, ration - eaten)` |
-| 508 | E25 | `n_dig = eaten * (cp / 6.25)` |
-| 514 | E26 | `fh, fs, falg, feps = xh / pool_cod, xs / pool_cod, xalg / pool_cod, xeps / pool_cod` |
-| 517 | E26 | `edib *= xalg / (xalg + p.K_refuge_ALG)` |
-| 518 | E26 | `falg = falg * edib` |
-| 519 | E26 | `w = fh + fs + falg + feps` |
-| 522 | E26 | `fh, fs, falg, feps = fh / w, fs / w, falg / w, feps / w` |
-| 523 | E26 | `adc_dm_floc = fh * p.ADC_DM_H + fs * p.ADC_DM_S + falg * p.ADC_DM_ALG + feps * p.ADC_DM_EPS` |
-| 524 | E26 | `adc_e_floc = fh * p.ADC_E_H + fs * p.ADC_E_S + falg * p.ADC_E_ALG + feps * p.ADC_E_EPS` |
-| 526 | E27 | `es_um = p.a_ES * (self.W ** p.b_ES)` |
-| 527 | E27 | `eta_filt = 1.0 / (1.0 + math.exp(-p.k_sieving * (p.d_floc_um - es_um)))` |
-| 528 | E27 | `eta_vis = p.eta_max_vis * math.exp(-self.W / p.W_vis)` |
-| 529 | E27 | `eta_capt = min(1.0, p.eta_mucus + (1.0 - p.eta_mucus) * eta_filt + eta_vis)` |
-| 531 | E28 | `deficit = max(0.0, 1.0 - dig / r_phys) if r_phys > 1e-9 else 0.0` |
-| 532 | E28 | `v_filt_m3_d = 0.024 * p.V_filt_max * (self.W ** p.b_pump) * (1.0 + p.k_comp_grazing * deficit)` |
-| 533 | E28 | `term_filt = v_filt_m3_d * tss_tot * eta_capt * f_tss_app` |
-| 534 | E29 | `term_stom = max( 0.0, p.R_stom_max * self.W - self.gut_feed_g / max(1e-9, self.N) ) * k_gut_eff` |
-| 537 | E29 | `ref_daily = ration_table / max(1e-9, self.N)` |
-| 538 | E29 | `term_cap = (p.f_floc_diet_max * ref_daily * f_tss_app) if p.f_floc_diet_max > 0.0 else float("inf")` |
-| 539 | E29 | `i_floc_ms = min(term_filt, term_stom, term_cap)` |
-| 540 | E30 | `cod_avail = pool_cod * self.V` |
-| 541 | E30 | `cod_desired = i_floc_ms * frac_org * self.N / conv_org` |
-| 542 | E30 | `r_g_max = min(1.0, 0.5 / max(1e-9, dt_macro))` |
-| 543 | E30 | `cod_grazed = min(cod_desired, r_g_max * cod_avail)` |
-| 544 | E30 | `r_g = cod_grazed / cod_avail` |
-| 554 | E31 | `n_grazed = cod_grazed * (I_N_XH * fh + I_N_XS * fs + I_N_XALG * falg + I_N_XEPS * feps)` |
-| 555 | E31 | `p_grazed = cod_grazed * (I_P_XH * fh + I_P_XS * fs + I_P_XALG * falg + I_P_XEPS * feps)` |
-| 556 | E31 | `cod_fec_floc = cod_grazed * (1.0 - adc_dm_floc)` |
-| 557 | E31 | `n_fec_floc = I_N_XS * cod_fec_floc` |
-| 558 | E31 | `p_fec_floc = I_P_XS * cod_fec_floc` |
-| 559 | E31 | `grazed_ms = cod_grazed * conv_org` |
-| 561 | E32 | `DE_pellet = dig * de_sp` |
-| 562 | E32 | `DE_floc = grazed_ms * p.GE_floc * adc_e_floc` |
-| 563 | E32 | `DE = DE_pellet + DE_floc` |
-| 565 | E33 | `starch_feed = p.starch_frac_nfe * carb_feed` |
-| 566 | E33 | `nsp_feed = carb_feed - starch_feed` |
-| 567 | E33 | `ne_pellet = (p.ne_cp * dig * adc_p_pellet * cp + p.ne_fat * dig * adc_fat * fat_feed + p.ne_starch * dig * p.ADC_Starch * starch_feed + p.ne_nsp * dig * p.ADC_NSP * nsp_feed)` |
-| 571 | E33 | `ne_floc = DE_floc * p.k_g` |
-| 572 | E33 | `f_fhp_t = p.q10_fhp ** ((tc - p.t_ref_fhp) / 10.0)` |
-| 573 | E33 | `e_maint = (self.N * (p.fhp_ref / (1000.0 ** p.b_e)) * (self.W ** p.b_e) * f_fhp_t * (1.0 + p.c_pump_maint * deficit))` |
-| 575 | E33 | `dE_net = ne_pellet + ne_floc - e_maint` |
-| 577 | E34 | `f_maint_t = p.q10_maint ** ((tc - p.t_ref_maint) / 10.0)` |
-| 579 | E34 | `e_maint = self.N * p.a_E * (self.W ** p.b_e) * f_maint_ft * f_maint_t * (1.0 + p.c_pump_maint * deficit)` |
-| 580 | E34 | `dE_net = DE - e_maint` |
-| 581 | E35 | `ed_body = p.a_ED + p.b_ED * self.W` |
-| 582 | E35 | `ed_inc = p.ed_inc_const if p.ed_inc_const > 0.0 else p.a_ED + 2.0 * p.b_ED * self.W` |
-| 587 | E36 | `dw_energy = (k_energy * max(0.0, dE_net)) / (max(1e-9, self.N) * ed_inc)` |
-| 589 | E36 | `dw_energy = dE_net / (max(1e-9, self.N) * ed_inc * 0.85)` |
-| 591 | E37 | `DP_pellet = 6.25 * n_dig * adc_p_pellet` |
-| 593 | E37 | `dp_floc_raw = 6.25 * p.f_prot_floc * cod_grazed * ( p.ADC_P_H * I_N_XH * fh + p.ADC_P_S * I_N_XS * fs + p.ADC_P_ALG * I_N_XALG * falg + p.ADC_P_EPS * I_N_XEPS * feps )` |
-| 597 | E37 | `DP_floc = min(dp_floc_raw, 6.25 * max(0.0, n_grazed - n_fec_floc))` |
-| 600 | E37 | `DP = DP_pellet + DP_floc` |
-| 601 | E38 | `p_maint = self.N * p.a_P * (self.W ** p.b_p)` |
-| 602 | E38 | `dP_net = DP - p_maint` |
-| 604 | E38 | `dP = p.k_p * max(0.0, dP_net)` |
-| 605 | E38 | `dw_protein = dP / (max(1e-9, self.N) * p.PD_fish)` |
-| 608 | E38 | `dw_protein = dP_net / (max(1e-9, self.N) * p.PD_fish)` |
-| 611 | E39 | `dw = min(dw_energy, dw_protein)` |
-| 613 | E39 | `dw = max(dw, -0.5 * self.W)` |
-| 614 | E39 | `growth = self.N * dw` |
-| 617 | E40 | `z_base = p.Z_0 * (self.W ** (-p.b_Z))` |
-| 621 | E41 | `z_o2 = p.Z_o2_max * ((p.DO_crit - o2) / p.DO_crit) ** 2` |
-| 622 | E41 | `z_stress += z_o2 * (1.0 - prot_stress)` |
-| 623 | E41 | `z_uia_avoided += z_o2 * prot_stress` |
-| 625 | E42 | `z_uia = p.Z_tox_max * ((uia - p.UIA_crit_mort) / (p.UIA_crit_mort + uia)) ** 2` |
-| 626 | E42 | `evite = z_uia * min(1.0, max(0.0, p.probiotic_uia_protection * self.probiotic_eff))` |
-| 627 | E42 | `z_uia_avoided += evite` |
-| 628 | E42 | `z_stress += z_uia - evite` |
-| 629 | E43 | `no2_crit_eff = p.NO2_crit_mort * cl_prot` |
-| 631 | E43 | `z_no2 = p.Z_tox_max * ((no2 - no2_crit_eff) / (no2_crit_eff + no2)) ** 2` |
-| 632 | E43 | `z_stress += z_no2 * (1.0 - prot_stress)` |
-| 633 | E43 | `z_uia_avoided += z_no2 * prot_stress` |
-| 635 | E44 | `z_stress += p.Z_tox_max * ((h2s_free - p.H2S_crit_mort) / (p.H2S_crit_mort + h2s_free)) ** 2` |
-| 638 | E45 | `z_stress += p.Z_temp_max * min(4.0, ((tc - p.T_max) / 4.0) ** 2)` |
-| 640 | E45 | `z_stress += p.Z_temp_max * min(4.0, ((p.T_min - tc) / 4.0) ** 2)` |
-| 641 | E46 | `Z = min(1.0, z_base + z_stress)` |
-| 643 | E46 | `Z += p.Z_anoxie_max * (1.0 - o2 / p.O2_anoxie)` |
-| 644 | E46 | `dead_mass = Z * self.N * self.W` |
-| 646 | E47 | `feces = dig * (1.0 - adc_dm_feed)` |
-| 647 | E47 | `ash = (eaten + uneaten) * f_ash_c if p.xmin_on else 0.0` |
-| 648 | E47 | `cod_fec = feces * p.beta_COD_feces` |
-| 649 | E47 | `cod_dig = dig * p.beta_COD_feed` |
-| 650 | E47 | `cod_eaten = eaten * p.beta_COD_feed` |
-| 651 | E47 | `cod_uneaten = uneaten * p.beta_COD_feed` |
-| 656 | E48 | `n_fec_true = n_dig * (1.0 - adc_p_pellet)` |
-| 657 | E48 | `p_fec_true = dig * p_feed_c * (1.0 - p.ADC_phos)` |
-| 658 | E48 | `cod_fec_xs = max(0.0, min(cod_fec, n_fec_true / I_N_XS, p_fec_true / I_P_XS))` |
-| 659 | E48 | `cod_fec_xf = cod_fec - cod_fec_xs` |
-| 660 | E48 | `n_fec_leach = n_fec_true - I_N_XS * cod_fec_xs` |
-| 661 | E48 | `p_fec_leach = p_fec_true - I_P_XS * cod_fec_xs` |
-| 663 | E48 | `n_un_true = uneaten * (cp / 6.25)` |
-| 664 | E48 | `p_un_true = uneaten * p_feed_c` |
-| 665 | E48 | `cod_un_xs = max(0.0, min(cod_uneaten, n_un_true / I_N_XS, p_un_true / I_P_XS))` |
-| 666 | E48 | `cod_un_xf = cod_uneaten - cod_un_xs` |
-| 667 | E48 | `n_un_leach = n_un_true - I_N_XS * cod_un_xs` |
-| 668 | E48 | `p_un_leach = p_un_true - I_P_XS * cod_un_xs` |
-| 670 | E49 | `n_ret = (p.PD_fish * growth) / 6.25 if (can_catab and growth < 0.0) else ( max(0.0, min(dP, p.PD_fish * growth)) / 6.25)` |
-| 672 | E49 | `n_dead = dead_mass * p.PD_fish / 6.25` |
-| 673 | E49 | `tan_raw = n_dig + n_grazed - n_fec - n_fec_floc - n_ret` |
-| 674 | E49 | `p_n_diss = max(0.0, tan_raw)` |
-| 675 | E49 | `catab_n = max(0.0, -tan_raw)` |
-| 676 | E49 | `f_uree = p.f_uree_basal + p.f_uree_max * uia / (p.UIA_50 + uia)` |
-| 677 | E49 | `urea_n = f_uree * p_n_diss` |
-| 678 | E49 | `tan = (1.0 - f_uree) * p_n_diss + n_fec_leach + n_un_leach` |
-| 680 | E50 | `p_dig = dig * p_feed_c` |
-| 681 | E50 | `p_eaten = eaten * p_feed_c` |
-| 685 | E50 | `p_ret = p.P_body * growth` |
-| 687 | E50 | `p_abs = max(0.0, p_dig + p_grazed - p_fec - p_fec_floc)` |
-| 688 | E50 | `p_ret = min(max(0.0, p.P_body * growth), p_abs)` |
-| 689 | E50 | `p_dead = p.P_body * dead_mass` |
-| 690 | E50 | `p_raw = p_dig + p_grazed - p_fec - p_fec_floc - p_ret` |
-| 691 | E50 | `p_diss = max(0.0, p_raw) + p_fec_leach + p_un_leach` |
-| 692 | E50 | `catab_p = max(0.0, -p_raw)` |
-| 694 | E51 | `cod_body = growth * ed_inc / p.Q_ox` |
-| 695 | E51 | `cod_dead = dead_mass * ed_body / p.Q_ox` |
-| 696 | E51 | `w_de = DE_floc / DE if DE > 0.0 else 0.0` |
-| 697 | E51 | `cod_body_floc = cod_body * w_de` |
-| 698 | E51 | `cod_body_pellet = cod_body - cod_body_floc` |
-| 699 | E51 | `cod_resp_floc = max(0.0, cod_grazed - cod_body_floc - cod_fec_floc)` |
-| 700 | E51 | `r_o2 = max(0.0, cod_dig - cod_body_pellet - cod_fec)` |
-| 701 | E51 | `r_o2_cap = 0.5 * o2 * self.V / max(1e-9, dt_macro)` |
-| 702 | E51 | `if r_o2 + cod_resp_floc > r_o2_cap and o2 < 0.5:` |
-| 703 | E51 | `scale_o2 = r_o2_cap / max(1e-12, r_o2 + cod_resp_floc)` |
-| 704 | E51 | `r_o2 *= scale_o2` |
-| 705 | E51 | `cod_resp_floc *= scale_o2` |
-| 706 | E51 | `cod_residual = (cod_dig - cod_body_pellet - cod_fec - r_o2 + cod_grazed - cod_body_floc - cod_fec_floc - cod_resp_floc)` |
-| 709 | E52 | `c_dig = dig * f_c_c` |
-| 710 | E52 | `c_eaten = eaten * f_c_c` |
-| 711 | E52 | `c_uneaten = C_COD_ORG * cod_uneaten` |
-| 712 | E52 | `c_grazed = C_COD_ORG * cod_grazed` |
-| 713 | E52 | `c_body = C_COD_ORG * cod_body` |
-| 714 | E52 | `c_fec = C_COD_ORG * cod_fec` |
-| 715 | E52 | `c_fec_floc = C_COD_ORG * cod_fec_floc` |
-| 716 | E52 | `c_dead = C_COD_ORG * cod_dead` |
-| 717 | E52 | `co2_c = r_o2 * p.RQ * MOLAR_MASS_C / 32.00` |
-| 718 | E52 | `co2_c_floc = C_COD_ORG * cod_resp_floc` |
-| 719 | E52 | `c_urea = UREA_C_PER_N * urea_n` |
-| 720 | E52 | `c_residual = c_dig + c_grazed - c_body - c_fec - c_fec_floc - co2_c - co2_c_floc - c_urea` |
+| 383 | E12 | `o2 = max(0.0, v[S.O2])` |
+| 384 | E12 | `no2 = max(0.0, v[S.NO2])` |
+| 385 | E12 | `h2s = max(0.0, v[S.H2S])` |
+| 388 | E12 | `sal_gm3 = max(0.0, v[S.SAL])` |
+| 389 | E12 | `sal_ppt = sal_gm3 * 1e-3` |
+| 390 | E13 | `cl_eff = max(0.0, v[S.CL]) if v[S.CL] > 0.0 else p.cl_from_sal_frac * sal_gm3` |
+| 391 | E13 | `cl_prot = (1.0 + cl_eff / p.K_CL_NO2) if p.K_CL_NO2 > 0.0 else 1.0` |
+| 395 | E14 | `f_nh3 = 1.0 / (1.0 + 10.0 ** (pka_nh4(tc, sal_ppt) - carb.ph))` |
+| 396 | E14 | `uia = max(0.0, v[S.TAN]) * f_nh3` |
+| 397 | E14 | `f_h2s_free = 1.0 / (1.0 + 10.0 ** (carb.ph - pka_h2s(tc, sal_ppt)))` |
+| 398 | E14 | `h2s_free = h2s * f_h2s_free` |
+| 400 | E15 | `xh, xs = max(0.0, v[S.XH]), max(0.0, v[S.XS])` |
+| 401 | E15 | `xalg, xeps = max(0.0, v[S.XALG]), max(0.0, v[S.XEPS])` |
+| 402 | E15 | `pool_cod = xh + xs + xalg + xeps` |
+| 404 | E15 | `xmin = max(0.0, v[S.XMIN]) if p.xmin_on else 0.0` |
+| 405 | E15 | `tss_org = pool_cod * conv_org` |
+| 406 | E15 | `tss_tot = tss_org + xmin` |
+| 407 | E15 | `frac_org = tss_org / tss_tot if tss_tot > 0.0 else 0.0` |
+| 410 | E16 | `f_uia = 1.0 / (1.0 + (uia / p.K_I_UIA) ** p.n_hill_tox)` |
+| 411 | E16 | `k_no2_eff = p.K_I_NO2 * cl_prot` |
+| 412 | E16 | `f_no2 = 1.0 / (1.0 + (no2 / k_no2_eff) ** p.n_hill_tox) if k_no2_eff > 0.0 else 1.0` |
+| 413 | E16 | `f_h2s = 1.0 / (1.0 + (h2s_free / p.K_I_H2S) ** p.n_hill_tox) if p.K_I_H2S > 0.0 else 1.0` |
+| 414 | E17 | `prot_stress = min(1.0, max(0.0, p.probiotic_stress_protection * self.probiotic_eff))` |
+| 416 | E17 | `f_do = 1.0 - (1.0 - f_do) * (1.0 - prot_stress)` |
+| 417 | E17 | `f_uia = 1.0 - (1.0 - f_uia) * (1.0 - prot_stress)` |
+| 418 | E17 | `f_no2 = 1.0 - (1.0 - f_no2) * (1.0 - prot_stress)` |
+| 419 | E18 | `f_tss_app = (1.0 / (1.0 + ((tss_tot - p.TSS_gill_crit) / p.TSS_gill_scale) ** p.n_hill_tox) if (tss_tot > p.TSS_gill_crit and p.TSS_gill_scale > 0.0) else 1.0)` |
+| 422 | E19 | `B = self.N * self.W` |
+| 423 | E19 | `dens_kg_m3 = B / (1000.0 * max(1e-9, self.V))` |
+| 424 | E19 | `f_dens = 1.0 / (1.0 + (dens_kg_m3 / p.DENS_50) ** p.DENS_n) if p.DENS_50 > 0.0 else 1.0` |
+| 438 | E20 | `r_phys = self.N * p.a_F * (self.W ** p.b_F) * f_t * f_do * f_uia * f_no2 * f_h2s * f_tss_app` |
+| 439 | E20 | `appetite = r_phys * f_dens` |
+| 441 | E21 | `ration_table = _log_interp(_RATE_TABLE, self.W) * B * p.feed_frac` |
+| 442 | E21 | `cp = _log_interp(_CP_TABLE, self.W) * p.cp_scale` |
+| 444 | E21 | `ration_table = p.ration_const * B * p.feed_frac` |
+| 445 | E21 | `cp = p.cp_const * p.cp_scale` |
+| 447 | E21 | `ration_table *= f_t` |
+| 451 | E21 | `ration_table = max(0.0, float(self.ration_imposee_g_d))` |
+| 472 | E22 | `gain_dig = max(0.0, p.probiotic_adc_gain * self.probiotic_eff)` |
+| 474 | E22 | `k_dig = 1.0 + gain_dig` |
+| 475 | E22 | `adc_p_pellet = min(0.97, adc_p_pellet * k_dig)` |
+| 476 | E22 | `adc_fat = min(0.97, adc_fat * k_dig)` |
+| 477 | E22 | `adc_carb = min(0.97, adc_carb * k_dig)` |
+| 478 | E22 | `adc_dm_feed = min(0.97, adc_dm_feed * k_dig)` |
+| 479 | E22 | `de_sp *= k_dig` |
+| 481 | E22 | `de_sp = (23.6 * adc_p_pellet * cp + 39.5 * adc_fat * fat_feed + 17.2 * adc_carb * carb_feed)` |
+| 484 | E23 | `f_waste_eff = min(0.25, p.f_waste + p.f_waste_dens * (1.0 - f_dens))` |
+| 485 | E24 | `k_gut_t = p.k_gut_d * p.q10_gut ** ((tc - p.t_ref_gut) / 10.0)` |
+| 486 | E24 | `k_gut_eff = min(k_gut_t, 0.9 / max(1e-9, dt_macro))` |
+| 492 | E25 | `ration = ration_table * mm` |
+| 493 | E25 | `gut_cap_rate = max(0.0, self.N * p.R_stom_max * self.W - self.gut_feed_g) / max(1e-9, dt_macro)` |
+| 495 | E25 | `ration = min(ration, min(appetite * mm, gut_cap_rate) / (1.0 - f_waste_eff))` |
+| 496 | E25 | `eaten = (min(appetite * mm, ration * (1.0 - f_waste_eff), gut_cap_rate) if o2 > p.DO_crit else 0.0)` |
+| 500 | E25 | `uneaten = max(0.0, ration - eaten)` |
+| 501 | E25 | `dig = k_gut_eff * self.gut_feed_g` |
+| 502 | E25 | `n_dig = k_gut_eff * self.gut_n_g` |
+| 503 | E25 | `n_in_meal = eaten * (cp / 6.25)` |
+| 508 | E25 | `ration = min(ration_table, appetite / (1.0 - f_waste_eff)) if o2 > p.DO_crit else 0.0` |
+| 509 | E25 | `eaten = min(appetite, ration * (1.0 - f_waste_eff)) if o2 > p.DO_crit else 0.0` |
+| 510 | E25 | `uneaten = max(0.0, ration - eaten)` |
+| 512 | E25 | `n_dig = eaten * (cp / 6.25)` |
+| 518 | E26 | `fh, fs, falg, feps = xh / pool_cod, xs / pool_cod, xalg / pool_cod, xeps / pool_cod` |
+| 521 | E26 | `edib *= xalg / (xalg + p.K_refuge_ALG)` |
+| 522 | E26 | `falg = falg * edib` |
+| 523 | E26 | `w = fh + fs + falg + feps` |
+| 526 | E26 | `fh, fs, falg, feps = fh / w, fs / w, falg / w, feps / w` |
+| 527 | E26 | `adc_dm_floc = fh * p.ADC_DM_H + fs * p.ADC_DM_S + falg * p.ADC_DM_ALG + feps * p.ADC_DM_EPS` |
+| 528 | E26 | `adc_e_floc = fh * p.ADC_E_H + fs * p.ADC_E_S + falg * p.ADC_E_ALG + feps * p.ADC_E_EPS` |
+| 530 | E27 | `es_um = p.a_ES * (self.W ** p.b_ES)` |
+| 531 | E27 | `eta_filt = 1.0 / (1.0 + math.exp(-p.k_sieving * (p.d_floc_um - es_um)))` |
+| 532 | E27 | `eta_vis = p.eta_max_vis * math.exp(-self.W / p.W_vis)` |
+| 533 | E27 | `eta_capt = min(1.0, p.eta_mucus + (1.0 - p.eta_mucus) * eta_filt + eta_vis)` |
+| 535 | E28 | `deficit = max(0.0, 1.0 - dig / r_phys) if r_phys > 1e-9 else 0.0` |
+| 536 | E28 | `v_filt_m3_d = 0.024 * p.V_filt_max * (self.W ** p.b_pump) * (1.0 + p.k_comp_grazing * deficit)` |
+| 537 | E28 | `term_filt = v_filt_m3_d * tss_tot * eta_capt * f_tss_app` |
+| 538 | E29 | `term_stom = max( 0.0, p.R_stom_max * self.W - self.gut_feed_g / max(1e-9, self.N) ) * k_gut_eff` |
+| 541 | E29 | `ref_daily = ration_table / max(1e-9, self.N)` |
+| 542 | E29 | `term_cap = (p.f_floc_diet_max * ref_daily * f_tss_app) if p.f_floc_diet_max > 0.0 else float("inf")` |
+| 543 | E29 | `i_floc_ms = min(term_filt, term_stom, term_cap)` |
+| 544 | E30 | `cod_avail = pool_cod * self.V` |
+| 545 | E30 | `cod_desired = i_floc_ms * frac_org * self.N / conv_org` |
+| 546 | E30 | `r_g_max = min(1.0, 0.5 / max(1e-9, dt_macro))` |
+| 547 | E30 | `cod_grazed = min(cod_desired, r_g_max * cod_avail)` |
+| 548 | E30 | `r_g = cod_grazed / cod_avail` |
+| 558 | E31 | `n_grazed = cod_grazed * (I_N_XH * fh + I_N_XS * fs + I_N_XALG * falg + I_N_XEPS * feps)` |
+| 559 | E31 | `p_grazed = cod_grazed * (I_P_XH * fh + I_P_XS * fs + I_P_XALG * falg + I_P_XEPS * feps)` |
+| 560 | E31 | `cod_fec_floc = cod_grazed * (1.0 - adc_dm_floc)` |
+| 561 | E31 | `n_fec_floc = I_N_XS * cod_fec_floc` |
+| 562 | E31 | `p_fec_floc = I_P_XS * cod_fec_floc` |
+| 563 | E31 | `grazed_ms = cod_grazed * conv_org` |
+| 565 | E32 | `DE_pellet = dig * de_sp` |
+| 566 | E32 | `DE_floc = grazed_ms * p.GE_floc * adc_e_floc` |
+| 567 | E32 | `DE = DE_pellet + DE_floc` |
+| 569 | E33 | `starch_feed = p.starch_frac_nfe * carb_feed` |
+| 570 | E33 | `nsp_feed = carb_feed - starch_feed` |
+| 571 | E33 | `ne_pellet = (p.ne_cp * dig * adc_p_pellet * cp + p.ne_fat * dig * adc_fat * fat_feed + p.ne_starch * dig * p.ADC_Starch * starch_feed + p.ne_nsp * dig * p.ADC_NSP * nsp_feed)` |
+| 575 | E33 | `ne_floc = DE_floc * p.k_g` |
+| 576 | E33 | `f_fhp_t = p.q10_fhp ** ((tc - p.t_ref_fhp) / 10.0)` |
+| 577 | E33 | `e_maint = (self.N * (p.fhp_ref / (1000.0 ** p.b_e)) * (self.W ** p.b_e) * f_fhp_t * (1.0 + p.c_pump_maint * deficit))` |
+| 579 | E33 | `e_maint_ref = e_maint / f_fhp_t` |
+| 580 | E33 | `dE_net = ne_pellet + ne_floc - e_maint` |
+| 582 | E34 | `f_maint_t = p.q10_maint ** ((tc - p.t_ref_maint) / 10.0)` |
+| 584 | E34 | `e_maint = self.N * p.a_E * (self.W ** p.b_e) * f_maint_ft * f_maint_t * (1.0 + p.c_pump_maint * deficit)` |
+| 585 | E34 | `e_maint_ref = e_maint / f_maint_t` |
+| 586 | E34 | `dE_net = DE - e_maint` |
+| 587 | E35 | `ed_body = p.a_ED + p.b_ED * self.W` |
+| 588 | E35 | `ed_inc = p.ed_inc_const if p.ed_inc_const > 0.0 else p.a_ED + 2.0 * p.b_ED * self.W` |
+| 593 | E36 | `dw_energy = (k_energy * max(0.0, dE_net)) / (max(1e-9, self.N) * ed_inc)` |
+| 595 | E36 | `dw_energy = dE_net / (max(1e-9, self.N) * ed_inc * 0.85)` |
+| 597 | E37 | `DP_pellet = 6.25 * n_dig * adc_p_pellet` |
+| 599 | E37 | `dp_floc_raw = 6.25 * p.f_prot_floc * cod_grazed * ( p.ADC_P_H * I_N_XH * fh + p.ADC_P_S * I_N_XS * fs + p.ADC_P_ALG * I_N_XALG * falg + p.ADC_P_EPS * I_N_XEPS * feps )` |
+| 603 | E37 | `DP_floc = min(dp_floc_raw, 6.25 * max(0.0, n_grazed - n_fec_floc))` |
+| 606 | E37 | `DP = DP_pellet + DP_floc` |
+| 607 | E38 | `p_maint = self.N * p.a_P * (self.W ** p.b_p)` |
+| 608 | E38 | `dP_net = DP - p_maint` |
+| 610 | E38 | `dP = p.k_p * max(0.0, dP_net)` |
+| 611 | E38 | `dw_protein = dP / (max(1e-9, self.N) * p.PD_fish)` |
+| 614 | E38 | `dw_protein = dP_net / (max(1e-9, self.N) * p.PD_fish)` |
+| 617 | E39 | `dw = min(dw_energy, dw_protein)` |
+| 619 | E39 | `dw = max(dw, -0.5 * self.W)` |
+| 620 | E39 | `growth = self.N * dw` |
+| 623 | E40 | `z_base = p.Z_0 * (self.W ** (-p.b_Z))` |
+| 627 | E41 | `z_o2 = p.Z_o2_max * ((p.DO_crit - o2) / p.DO_crit) ** 2` |
+| 628 | E41 | `z_stress += z_o2 * (1.0 - prot_stress)` |
+| 629 | E41 | `z_uia_avoided += z_o2 * prot_stress` |
+| 631 | E42 | `z_uia = p.Z_tox_max * ((uia - p.UIA_crit_mort) / (p.UIA_crit_mort + uia)) ** 2` |
+| 632 | E42 | `evite = z_uia * min(1.0, max(0.0, p.probiotic_uia_protection * self.probiotic_eff))` |
+| 633 | E42 | `z_uia_avoided += evite` |
+| 634 | E42 | `z_stress += z_uia - evite` |
+| 635 | E43 | `no2_crit_eff = p.NO2_crit_mort * cl_prot` |
+| 637 | E43 | `z_no2 = p.Z_tox_max * ((no2 - no2_crit_eff) / (no2_crit_eff + no2)) ** 2` |
+| 638 | E43 | `z_stress += z_no2 * (1.0 - prot_stress)` |
+| 639 | E43 | `z_uia_avoided += z_no2 * prot_stress` |
+| 641 | E44 | `z_stress += p.Z_tox_max * ((h2s_free - p.H2S_crit_mort) / (p.H2S_crit_mort + h2s_free)) ** 2` |
+| 644 | E45 | `z_stress += p.Z_temp_max * min(4.0, ((tc - p.T_max) / 4.0) ** 2)` |
+| 646 | E45 | `z_stress += p.Z_temp_max * min(4.0, ((p.T_min - tc) / 4.0) ** 2)` |
+| 647 | E46 | `Z = min(1.0, z_base + z_stress)` |
+| 649 | E46 | `Z += p.Z_anoxie_max * (1.0 - o2 / p.O2_anoxie)` |
+| 650 | E46 | `dead_mass = Z * self.N * self.W` |
+| 652 | E47 | `feces = dig * (1.0 - adc_dm_feed)` |
+| 653 | E47 | `ash = (eaten + uneaten) * f_ash_c if p.xmin_on else 0.0` |
+| 654 | E47 | `cod_fec = feces * p.beta_COD_feces` |
+| 655 | E47 | `cod_dig = dig * p.beta_COD_feed` |
+| 656 | E47 | `cod_eaten = eaten * p.beta_COD_feed` |
+| 657 | E47 | `cod_uneaten = uneaten * p.beta_COD_feed` |
+| 662 | E48 | `n_fec_true = n_dig * (1.0 - adc_p_pellet)` |
+| 663 | E48 | `p_fec_true = dig * p_feed_c * (1.0 - p.ADC_phos)` |
+| 664 | E48 | `cod_fec_xs = max(0.0, min(cod_fec, n_fec_true / I_N_XS, p_fec_true / I_P_XS))` |
+| 665 | E48 | `cod_fec_xf = cod_fec - cod_fec_xs` |
+| 666 | E48 | `n_fec_leach = n_fec_true - I_N_XS * cod_fec_xs` |
+| 667 | E48 | `p_fec_leach = p_fec_true - I_P_XS * cod_fec_xs` |
+| 669 | E48 | `n_un_true = uneaten * (cp / 6.25)` |
+| 670 | E48 | `p_un_true = uneaten * p_feed_c` |
+| 671 | E48 | `cod_un_xs = max(0.0, min(cod_uneaten, n_un_true / I_N_XS, p_un_true / I_P_XS))` |
+| 672 | E48 | `cod_un_xf = cod_uneaten - cod_un_xs` |
+| 673 | E48 | `n_un_leach = n_un_true - I_N_XS * cod_un_xs` |
+| 674 | E48 | `p_un_leach = p_un_true - I_P_XS * cod_un_xs` |
+| 676 | E49 | `n_ret = (p.PD_fish * growth) / 6.25 if (can_catab and growth < 0.0) else ( max(0.0, min(dP, p.PD_fish * growth)) / 6.25)` |
+| 678 | E49 | `n_dead = dead_mass * p.PD_fish / 6.25` |
+| 679 | E49 | `tan_raw = n_dig + n_grazed - n_fec - n_fec_floc - n_ret` |
+| 680 | E49 | `p_n_diss = max(0.0, tan_raw)` |
+| 681 | E49 | `catab_n = max(0.0, -tan_raw)` |
+| 682 | E49 | `f_uree = p.f_uree_basal + p.f_uree_max * uia / (p.UIA_50 + uia)` |
+| 683 | E49 | `urea_n = f_uree * p_n_diss` |
+| 684 | E49 | `tan = (1.0 - f_uree) * p_n_diss + n_fec_leach + n_un_leach` |
+| 686 | E50 | `p_dig = dig * p_feed_c` |
+| 687 | E50 | `p_eaten = eaten * p_feed_c` |
+| 691 | E50 | `p_ret = p.P_body * growth` |
+| 693 | E50 | `p_abs = max(0.0, p_dig + p_grazed - p_fec - p_fec_floc)` |
+| 694 | E50 | `p_ret = min(max(0.0, p.P_body * growth), p_abs)` |
+| 695 | E50 | `p_dead = p.P_body * dead_mass` |
+| 696 | E50 | `p_raw = p_dig + p_grazed - p_fec - p_fec_floc - p_ret` |
+| 697 | E50 | `p_diss = max(0.0, p_raw) + p_fec_leach + p_un_leach` |
+| 698 | E50 | `catab_p = max(0.0, -p_raw)` |
+| 700 | E51 | `cod_body = growth * ed_inc / p.Q_ox` |
+| 701 | E51 | `cod_dead = dead_mass * ed_body / p.Q_ox` |
+| 702 | E51 | `w_de = DE_floc / DE if DE > 0.0 else 0.0` |
+| 703 | E51 | `cod_body_floc = cod_body * w_de` |
+| 704 | E51 | `cod_body_pellet = cod_body - cod_body_floc` |
+| 705 | E51 | `cod_resp_floc = max(0.0, cod_grazed - cod_body_floc - cod_fec_floc)` |
+| 706 | E51 | `r_o2 = max(0.0, cod_dig - cod_body_pellet - cod_fec)` |
+| 707 | E51 | `r_o2_cap = 0.5 * o2 * self.V / max(1e-9, dt_macro)` |
+| 708 | E51 | `if r_o2 + cod_resp_floc > r_o2_cap and o2 < 0.5:` |
+| 709 | E51 | `scale_o2 = r_o2_cap / max(1e-12, r_o2 + cod_resp_floc)` |
+| 710 | E51 | `r_o2 *= scale_o2` |
+| 711 | E51 | `cod_resp_floc *= scale_o2` |
+| 712 | E51 | `cod_residual = (cod_dig - cod_body_pellet - cod_fec - r_o2 + cod_grazed - cod_body_floc - cod_fec_floc - cod_resp_floc)` |
+| 715 | E52 | `c_dig = dig * f_c_c` |
+| 716 | E52 | `c_eaten = eaten * f_c_c` |
+| 717 | E52 | `c_uneaten = C_COD_ORG * cod_uneaten` |
+| 718 | E52 | `c_grazed = C_COD_ORG * cod_grazed` |
+| 719 | E52 | `c_body = C_COD_ORG * cod_body` |
+| 720 | E52 | `c_fec = C_COD_ORG * cod_fec` |
+| 721 | E52 | `c_fec_floc = C_COD_ORG * cod_fec_floc` |
+| 722 | E52 | `c_dead = C_COD_ORG * cod_dead` |
+| 723 | E52 | `co2_c = r_o2 * p.RQ * MOLAR_MASS_C / 32.00` |
+| 724 | E52 | `co2_c_floc = C_COD_ORG * cod_resp_floc` |
+| 725 | E52 | `c_urea = UREA_C_PER_N * urea_n` |
+| 726 | E52 | `c_residual = c_dig + c_grazed - c_body - c_fec - c_fec_floc - co2_c - co2_c_floc - c_urea` |
 
 **`CohortsL0.exchange`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 756 | E53 | `rates[S.TAN] = f["tan"] / V` |
-| 757 | E53 | `rates[S.UREA] = f["urea_n"] / V` |
-| 760 | E53 | `alk_p_eq = f["p_diss"] * self.p.P_excr_alk_eq_mol / MOLAR_MASS_P` |
-| 761 | E53 | `rates[S.ALK] = (f["tan"] * ALK_PER_N + alk_p_eq) / V` |
-| 762 | E53 | `rates[S.O2] = -(f["r_o2"] + f["cod_resp_floc"]) / V` |
-| 763 | E53 | `cg = f["cod_grazed"] / V` |
-| 764 | E53 | `rates[S.XS] = (f["cod_fec_xs"] + f["cod_un_xs"] + f["cod_fec_floc"]) / V - cg * f["f_xs"]` |
-| 765 | E53 | `rates[S.XF] = (f["cod_fec_xf"] + f["cod_un_xf"]) / V` |
-| 766 | E53 | `rates[S.XH] = -cg * f["f_xh"]` |
-| 767 | E53 | `rates[S.XALG] = -cg * f["f_xalg"]` |
-| 768 | E53 | `rates[S.XEPS] = -cg * f["f_xeps"]` |
-| 769 | E53 | `rates[S.XMIN] = f["ash"] / V` |
-| 770 | E53 | `rates[S.DIC] = (f["co2_c"] + f["co2_c_floc"]) / V` |
-| 771 | E53 | `rates[S.PO4] = f["p_diss"] / V` |
-| 773 | E53 | `fish_body = np.array([ f["n_ret"] - f["n_dead"] - f["catab_n"] + (f["n_in_meal"] - f["n_dig"]), f["c_body"] - f["c_dead"] + (f["c_eaten"] - f["c_dig"]), f["cod_body"] - f["cod_dead"] + (f["cod_eaten"] - f["cod_dig"]), f["p_ret"] - f["p_dead"] - f["catab_p"] + (f["p_eaten"] - f["p_dig"]), 0.0, 0.0, ], dtype=float)` |
-| 781 | E53 | `feed_ext = np.array([ f["n_in_meal"] + f["n_uneaten"], f["c_eaten"] + f["c_uneaten"], f["cod_eaten"] + f["cod_uneaten"], f["p_eaten"] + f["p_uneaten"], 0.0, -alk_p_eq, ], dtype=float)` |
-| 791 | E53 | `return FishExchange( rates=rates, fish_body=fish_body, solids=solids, feed_ext=feed_ext, closure=closure, tan_load_gN_m3_d=(f["tan"] + f["urea_n"]) / V, limiting_nutrient=str(f["limiting"]), )` |
+| 763 | E53 | `rates[S.TAN] = f["tan"] / V` |
+| 764 | E53 | `rates[S.UREA] = f["urea_n"] / V` |
+| 767 | E53 | `alk_p_eq = f["p_diss"] * self.p.P_excr_alk_eq_mol / MOLAR_MASS_P` |
+| 768 | E53 | `rates[S.ALK] = (f["tan"] * ALK_PER_N + alk_p_eq) / V` |
+| 769 | E53 | `rates[S.O2] = -(f["r_o2"] + f["cod_resp_floc"]) / V` |
+| 770 | E53 | `cg = f["cod_grazed"] / V` |
+| 771 | E53 | `rates[S.XS] = (f["cod_fec_xs"] + f["cod_un_xs"] + f["cod_fec_floc"]) / V - cg * f["f_xs"]` |
+| 772 | E53 | `rates[S.XF] = (f["cod_fec_xf"] + f["cod_un_xf"]) / V` |
+| 773 | E53 | `rates[S.XH] = -cg * f["f_xh"]` |
+| 774 | E53 | `rates[S.XALG] = -cg * f["f_xalg"]` |
+| 775 | E53 | `rates[S.XEPS] = -cg * f["f_xeps"]` |
+| 776 | E53 | `rates[S.XMIN] = f["ash"] / V` |
+| 777 | E53 | `rates[S.DIC] = (f["co2_c"] + f["co2_c_floc"]) / V` |
+| 778 | E53 | `rates[S.PO4] = f["p_diss"] / V` |
+| 780 | E53 | `fish_body = np.array([ f["n_ret"] - f["n_dead"] - f["catab_n"] + (f["n_in_meal"] - f["n_dig"]), f["c_body"] - f["c_dead"] + (f["c_eaten"] - f["c_dig"]), f["cod_body"] - f["cod_dead"] + (f["cod_eaten"] - f["cod_dig"]), f["p_ret"] - f["p_dead"] - f["catab_p"] + (f["p_eaten"] - f["p_dig"]), 0.0, 0.0, ], dtype=float)` |
+| 788 | E53 | `feed_ext = np.array([ f["n_in_meal"] + f["n_uneaten"], f["c_eaten"] + f["c_uneaten"], f["cod_eaten"] + f["cod_uneaten"], f["p_eaten"] + f["p_uneaten"], 0.0, -alk_p_eq, ], dtype=float)` |
+| 798 | E53 | `return FishExchange( rates=rates, fish_body=fish_body, solids=solids, feed_ext=feed_ext, closure=closure, tan_load_gN_m3_d=(f["tan"] + f["urea_n"]) / V, limiting_nutrient=str(f["limiting"]), )` |
 
 **`CohortsL0.advance`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 802 | E54 | `self.gut_feed_g = max(0.0, self.gut_feed_g + (f["eaten"] - f["dig"]) * dt_eff)` |
-| 803 | E54 | `self.gut_n_g = max(0.0, self.gut_n_g + (f["n_in_meal"] - f["n_dig"]) * dt_eff)` |
-| 804 | E54 | `self.W = max(0.0, self.W + f["dw"] * dt_eff)` |
-| 805 | E54 | `self.N = max(0.0, self.N * (1.0 - f["Z"] * dt_eff))` |
-| 806 | E54 | `self.n_excr_g += (f["tan"] + f["urea_n"]) * dt_eff` |
-| 807 | E54 | `self._w08_days += self.N * (self.W ** p.b_e) * dt_eff` |
-| 808 | E54 | `self.maint_kj += f["e_maint"] * dt_eff` |
-| 809 | E54 | `self.feed_eaten_g += f["eaten"] * dt_eff` |
-| 810 | E54 | `self.feed_ration_g += f["ration"] * dt_eff` |
-| 813 | E54 | `self.eaten_by_feed[name] = self.eaten_by_feed.get(name, 0.0) + f["eaten"] * dt_eff` |
-| 814 | E54 | `self.ration_by_feed[name] = self.ration_by_feed.get(name, 0.0) + f["ration"] * dt_eff` |
-| 816 | E54 | `k_p = max(1e-9, p.k_p)` |
-| 817 | E54 | `self._plateau_D += f["dw_energy"] * n_prev * p.PD_fish / k_p * dt_eff` |
-| 818 | E54 | `self._plateau_floc += f["DP_floc"] * dt_eff` |
-| 819 | E54 | `self._plateau_maint += f["p_maint"] * dt_eff` |
-| 821 | E54 | `self._plateau_q += f["DP_pellet"] / self.cp_last * dt_eff` |
-| 822 | E54 | `self._cp_q += f["eaten"] * self.cp_last * dt_eff` |
-| 823 | E54 | `self._eaten_q += f["eaten"] * dt_eff` |
-| 824 | E54 | `self.grazed_ms_g += f["grazed_ms"] * dt_eff` |
-| 825 | E54 | `self.de_pellet_kj += f["de_pellet"] * dt_eff` |
-| 826 | E54 | `self.de_floc_kj += f["de_floc"] * dt_eff` |
-| 827 | E54 | `self.dead_g += f["dead_mass"] * dt_eff` |
-| 828 | E54 | `self.probiotic_saved += f.get("z_uia_avoided", 0.0) * n_prev * dt_eff` |
+| 809 | E54 | `self.gut_feed_g = max(0.0, self.gut_feed_g + (f["eaten"] - f["dig"]) * dt_eff)` |
+| 810 | E54 | `self.gut_n_g = max(0.0, self.gut_n_g + (f["n_in_meal"] - f["n_dig"]) * dt_eff)` |
+| 811 | E54 | `self.W = max(0.0, self.W + f["dw"] * dt_eff)` |
+| 812 | E54 | `self.N = max(0.0, self.N * (1.0 - f["Z"] * dt_eff))` |
+| 813 | E54 | `self.n_excr_g += (f["tan"] + f["urea_n"]) * dt_eff` |
+| 814 | E54 | `self._w08_days += self.N * (self.W ** p.b_e) * dt_eff` |
+| 815 | E54 | `self.maint_kj += f["e_maint"] * dt_eff` |
+| 816 | E54 | `self.maint_ref_kj += f["e_maint_ref"] * dt_eff` |
+| 817 | E54 | `self.feed_eaten_g += f["eaten"] * dt_eff` |
+| 818 | E54 | `self.feed_ration_g += f["ration"] * dt_eff` |
+| 821 | E54 | `self.eaten_by_feed[name] = self.eaten_by_feed.get(name, 0.0) + f["eaten"] * dt_eff` |
+| 822 | E54 | `self.ration_by_feed[name] = self.ration_by_feed.get(name, 0.0) + f["ration"] * dt_eff` |
+| 824 | E54 | `k_p = max(1e-9, p.k_p)` |
+| 825 | E54 | `self._plateau_D += f["dw_energy"] * n_prev * p.PD_fish / k_p * dt_eff` |
+| 826 | E54 | `self._plateau_floc += f["DP_floc"] * dt_eff` |
+| 827 | E54 | `self._plateau_maint += f["p_maint"] * dt_eff` |
+| 829 | E54 | `self._plateau_q += f["DP_pellet"] / self.cp_last * dt_eff` |
+| 830 | E54 | `self._cp_q += f["eaten"] * self.cp_last * dt_eff` |
+| 831 | E54 | `self._eaten_q += f["eaten"] * dt_eff` |
+| 832 | E54 | `self.grazed_ms_g += f["grazed_ms"] * dt_eff` |
+| 833 | E54 | `self.de_pellet_kj += f["de_pellet"] * dt_eff` |
+| 834 | E54 | `self.de_floc_kj += f["de_floc"] * dt_eff` |
+| 835 | E54 | `self.dead_g += f["dead_mass"] * dt_eff` |
+| 836 | E54 | `self.probiotic_saved += f.get("z_uia_avoided", 0.0) * n_prev * dt_eff` |
 
 **`CohortsL0.cp_plateau_mean`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 834 | E55 | `cp_p = (self._plateau_D - self._plateau_floc + self._plateau_maint) / self._plateau_q` |
-| 835 | E55 | `return min(1.0, max(0.0, cp_p))` |
+| 842 | E55 | `cp_p = (self._plateau_D - self._plateau_floc + self._plateau_maint) / self._plateau_q` |
+| 843 | E55 | `return min(1.0, max(0.0, cp_p))` |
 
 **`CohortsL0.cp_feed_mean`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 841 | E55 | `return self._cp_q / self._eaten_q` |
+| 849 | E55 | `return self._cp_q / self._eaten_q` |
 
 ## engine.py
 
@@ -1207,10 +1210,10 @@ Annexe de `REFERENTIEL_FORMULES.md`. Ce fichier est **extrait automatiquement** 
 | 1027 | F30 | `ed_inc_fin = fp.ed_inc_const if fp.ed_inc_const > 0.0 else fp.a_ED + 2.0 * fp.b_ED * fish.W` |
 | 1028 | F30 | `ed_gain_kj = 23.6 * fp.PD_fish + 39.5 * fp.PL_fish` |
 | 1029 | F31 | `fish_stats = { "n_fish": fish.N, "w_mean_g": fish.W, "biomass_kg": bio_kg, "survival_pct": 100.0 * fish.N / fish.N0, "feed_kg": feed_kg, "feed_nominal_kg": ration_kg, "grazed_ms_kg": fish.grazed_ms_g / 1000.0, "de_pellet_mj": fish.de_pellet_kj / 1000.0, "de_floc_mj": fish.de_floc_kj / 1000.0, "dead_kg": dead_kg, "fcr_bio": feed_kg / bio_gain_kg if bio_gain_kg > 1e-9 else float("nan"), "fcr_eaten": feed_kg / gain_kg if gain_kg > 1e-9 else float("nan"), "fcr_nominal": ration_kg / gain_kg if gain_kg > 1e-9 else float("nan"), "cp_feed_pct": 100.0 * fish.cp_last, "cp_feed_mean_pct": 100.0 * fish.cp …` |
-| 1067 | F32 | `inputs: dict[str, float \| str] = { "smel_g": max(0.0, carb_dose_g + carb_pulse_g), "carbon_product_g": max(0.0, carb_dose_g + carb_pulse_g) / src.g_cod_per_g, "carbon_source": src.key, "alk_eq": max(0.0, alk_dose_eq), "kwh_aer": kwh_aer, "water_m3": water_used_m3, "purged_water_m3": purged_water_m3, "exchanged_water_m3": exchanged_water_m3, "purged_ms_kg": purged_ms_kg, "drained_ms_kg": drained_ms_kg, "salt_added_kg": salt_added_kg, "po4_added_gP": po4_added_gP, "floc_added_ms_kg": floc_added_ms_kg, "n_floc_added": float(n_floc_added), }` |
-| 1085 | F32 | `inputs[f"feed_kg::{name}"] = g / 1000.0` |
-| 1087 | F32 | `inputs[f"feed_eaten_kg::{name}"] = g / 1000.0` |
-| 1088 | F32 | `return RunResult( t=np.asarray(ts, dtype=float), y=y_arr, ph=ph_arr, w_mean_ts=np.asarray(w_ts, dtype=float) if w_ts is not None else None, min_y=min_y, nan_count=nan_count, drift_max={e: float(drift_max[i]) for i, e in enumerate(ELEMENTS)}, final_residual={e: float(final_res[i]) for i, e in enumerate(ELEMENTS)}, solver_stats=dict(solver.stats), fish_stats=fish_stats, diagnostic=diag, n_purges=n_purges, n_exchanges=n_exch, n_drains=n_drains, elapsed_s=time.perf_counter() - t0_wall, inputs_used=inputs, closure_residual={e: float(closure_acc[i]) for i, e in enumerate(ELEMENTS)}, action_log=tuple …` |
+| 1070 | F32 | `inputs: dict[str, float \| str] = { "smel_g": max(0.0, carb_dose_g + carb_pulse_g), "carbon_product_g": max(0.0, carb_dose_g + carb_pulse_g) / src.g_cod_per_g, "carbon_source": src.key, "alk_eq": max(0.0, alk_dose_eq), "kwh_aer": kwh_aer, "water_m3": water_used_m3, "purged_water_m3": purged_water_m3, "exchanged_water_m3": exchanged_water_m3, "purged_ms_kg": purged_ms_kg, "drained_ms_kg": drained_ms_kg, "salt_added_kg": salt_added_kg, "po4_added_gP": po4_added_gP, "floc_added_ms_kg": floc_added_ms_kg, "n_floc_added": float(n_floc_added), }` |
+| 1088 | F32 | `inputs[f"feed_kg::{name}"] = g / 1000.0` |
+| 1090 | F32 | `inputs[f"feed_eaten_kg::{name}"] = g / 1000.0` |
+| 1091 | F32 | `return RunResult( t=np.asarray(ts, dtype=float), y=y_arr, ph=ph_arr, w_mean_ts=np.asarray(w_ts, dtype=float) if w_ts is not None else None, min_y=min_y, nan_count=nan_count, drift_max={e: float(drift_max[i]) for i, e in enumerate(ELEMENTS)}, final_residual={e: float(final_res[i]) for i, e in enumerate(ELEMENTS)}, solver_stats=dict(solver.stats), fish_stats=fish_stats, diagnostic=diag, n_purges=n_purges, n_exchanges=n_exch, n_drains=n_drains, elapsed_s=time.perf_counter() - t0_wall, inputs_used=inputs, closure_residual={e: float(closure_acc[i]) for i, e in enumerate(ELEMENTS)}, action_log=tuple …` |
 
 ## solver.py
 
@@ -1856,126 +1859,126 @@ Annexe de `REFERENTIEL_FORMULES.md`. Ce fichier est **extrait automatiquement** 
 
 | Ligne | N° | Code |
 |---|---|---|
-| 297 | M1 | `g["invest"] = max(0.0, _f(f.get("invest"), g["invest"]))` |
-| 299 | M1 | `g["duree_ans"] = max(1.0, _f(f.get("duree_ans"), g["duree_ans"]))` |
-| 300 | M1 | `g["t_par_ouvrier"] = max(0.1, _f(f.get("t_par_ouvrier"), g["t_par_ouvrier"]))` |
-| 309 | M1 | `g["prix"] = {s: max(0.0, _f(prix.get(s), g["prix"][s])) for s in SYSTEMES}` |
+| 298 | M1 | `g["invest"] = max(0.0, _f(f.get("invest"), g["invest"]))` |
+| 300 | M1 | `g["duree_ans"] = max(1.0, _f(f.get("duree_ans"), g["duree_ans"]))` |
+| 301 | M1 | `g["t_par_ouvrier"] = max(0.1, _f(f.get("t_par_ouvrier"), g["t_par_ouvrier"]))` |
+| 310 | M1 | `g["prix"] = {s: max(0.0, _f(prix.get(s), g["prix"][s])) for s in SYSTEMES}` |
 
 **`_invest`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 335 | M1 | `return {"nom": str(x.get("nom") or "").strip(), "unite": x.get("unite") if x.get("unite") in UNITES_INVEST else "kg_an", "duree_ans": max(0.0, _f(x.get("duree_ans"))), "montant": {s: max(0.0, _f(m.get(s))) for s in SYSTEMES}, "statut": x.get("statut") if x.get("statut") in STATUTS else "hypothèse", "source": str(x.get("source") or "")}` |
+| 336 | M1 | `return {"nom": str(x.get("nom") or "").strip(), "unite": x.get("unite") if x.get("unite") in UNITES_INVEST else "kg_an", "duree_ans": max(0.0, _f(x.get("duree_ans"))), "montant": {s: max(0.0, _f(m.get(s))) for s in SYSTEMES}, "statut": x.get("statut") if x.get("statut") in STATUTS else "hypothèse", "source": str(x.get("source") or "")}` |
 
 **`_intrant`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 347 | M1 | `return {"nom": str(x.get("nom") or "").strip(), "unite": str(x.get("unite") or ""), "prix": max(0.0, f(x.get("prix"))), "base": x.get("base") if x.get("base") in BASES else "par_kg_poisson", "q": {s: max(0.0, f(q.get(s))) for s in SYSTEMES}, "statut": x.get("statut") if x.get("statut") in STATUTS else "hypothèse", "source": str(x.get("source") or ""), "auto": x.get("auto") if x.get("auto") in ("melasse", "bicarbonate") else ""}` |
+| 348 | M1 | `return {"nom": str(x.get("nom") or "").strip(), "unite": str(x.get("unite") or ""), "prix": max(0.0, f(x.get("prix"))), "base": x.get("base") if x.get("base") in BASES else "par_kg_poisson", "q": {s: max(0.0, f(q.get(s))) for s in SYSTEMES}, "statut": x.get("statut") if x.get("statut") in STATUTS else "hypothèse", "source": str(x.get("source") or ""), "auto": x.get("auto") if x.get("auto") in ("melasse", "bicarbonate") else ""}` |
 
 **`par_kg`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 408 | M2 | `d = max(1e-9, r.densite_kg_m3)` |
-| 409 | M2 | `out[s] = {"aliment": r.aliment_kg_m3 / d, "kwh": r.kwh_m3 / d, "eau": r.eau_m3_m3 / d, "kg_m3_cycle": d, "survie": r.survie, "fcr": float(r.details.get("fcr", 0.0)), "rdt_t_ha": r.rendement_t_ha or 0.0}` |
+| 409 | M2 | `d = max(1e-9, r.densite_kg_m3)` |
+| 410 | M2 | `out[s] = {"aliment": r.aliment_kg_m3 / d, "kwh": r.kwh_m3 / d, "eau": r.eau_m3_m3 / d, "kg_m3_cycle": d, "survie": r.survie, "fcr": float(r.details.get("fcr", 0.0)), "rdt_t_ha": r.rendement_t_ha or 0.0}` |
 
 **`cycles_effectifs`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 417 | M3 | `vide = max(0.0, float(reg["parametres"].get("jours_vide", 0.0)))` |
-| 418 | M3 | `plafond = 365.0 / max(1.0, ref.duree_j + vide)` |
-| 419 | M3 | `return max(0.1, min(float(reg["cycles"].get(s, 1.0)), plafond))` |
+| 418 | M3 | `vide = max(0.0, float(reg["parametres"].get("jours_vide", 0.0)))` |
+| 419 | M3 | `plafond = 365.0 / max(1.0, ref.duree_j + vide)` |
+| 420 | M3 | `return max(0.1, min(float(reg["cycles"].get(s, 1.0)), plafond))` |
 
 **`annuite`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 424 | M4 | `n, r = max(1.0, float(duree_ans)), max(0.0, float(taux_pct)) / 100.0` |
-| 425 | M4 | `return 1.0 / n if r <= 0 else r / (1.0 - (1.0 + r) ** -n)` |
+| 425 | M4 | `n, r = max(1.0, float(duree_ans)), max(0.0, float(taux_pct)) / 100.0` |
+| 426 | M4 | `return 1.0 / n if r <= 0 else r / (1.0 - (1.0 + r) ** -n)` |
 
 **`capacite_kg_an`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 434 | M5 | `m3 = unites[s]["kg_m3_cycle"] * cyc` |
-| 435 | M5 | `return {"m3": m3, "ha": m3 * prof * 10_000, "kg_an": 1.0}` |
+| 435 | M5 | `m3 = unites[s]["kg_m3_cycle"] * cyc` |
+| 436 | M5 | `return {"m3": m3, "ha": m3 * prof * 10_000, "kg_an": 1.0}` |
 
 **`_par_kg_an`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 440 | M5 | `return montant if unite == "kg_an" else montant / max(1e-9, cap.get(unite, 1.0))` |
+| 441 | M5 | `return montant if unite == "kg_an" else montant / max(1e-9, cap.get(unite, 1.0))` |
 
 **`couts_par_kg`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 452 | M6 | `poids_kg = max(1e-6, ref.poids_final_g / 1000.0)` |
-| 455 | M6 | `sim = {k: (None if v is None else v / max(1e-9, ref.aliment_kg)) for k, v in (("melasse", ref.melasse_kg), ("bicarbonate", ref.bicarbonate_kg))}` |
-| 457 | M6 | `taux = max(0.0, float(p["taux_interet_pct"])) / 100.0` |
-| 465 | M6 | `calc = {"aliment": u["aliment"], "kwh": u["kwh"], "eau": u["eau"], "alevins": 1.0 / poids_kg / max(0.05, u["survie"])}` |
-| 469 | M6 | `postes[nom] = calc[cle] * prix` |
-| 479 | M6 | `par_kg = {"par_kg_aliment": q * u["aliment"], "par_kg_poisson": q, "par_m3_cycle": q / max(1e-9, u["kg_m3_cycle"]), "par_ha_cycle": q / max(1e-9, u["kg_m3_cycle"] * (prof if s in ETANGS else 1.0) * 10_000), }[x["base"]]` |
-| 483 | M6 | `postes[x["nom"]] = postes.get(x["nom"], 0.0) + par_kg * float(x["prix"])` |
-| 488 | M6 | `postes["Investissement (remboursement et intérêts)"] = inv_kg * annuite( p["taux_interet_pct"], f["duree_ans"])` |
-| 490 | M6 | `postes["Entretien"] = inv_kg * p["entretien_pct"] / 100.0` |
-| 496 | M6 | `autres_kg += m` |
-| 498 | M6 | `postes[x["nom"]] = postes.get(x["nom"], 0.0) + m * ( annuite(p["taux_interet_pct"], x["duree_ans"]) + p["entretien_pct"] / 100.0 if amorti else taux)` |
-| 500 | M6 | `cout_ouvrier = p["salaire_mensuel_da"] * 12 * (1 + p["charges_sociales_pct"] / 100.0)` |
-| 501 | M6 | `postes["Main-d'œuvre"] = cout_ouvrier / max(1.0, float(f["t_par_ouvrier"]) * 1000.0)` |
-| 502 | M6 | `out[s] = {"postes": postes, "quantites": qtes, "sources_q": sources_q, "invest_kg_an": inv_kg + autres_kg, "invest_base_kg_an": inv_kg, "cycles": cyc, "capacite_t_ha_an": cap["ha"] / 1000.0 if s in ETANGS else 0.0, "total": sum(postes.values())}` |
+| 453 | M6 | `poids_kg = max(1e-6, ref.poids_final_g / 1000.0)` |
+| 456 | M6 | `sim = {k: (None if v is None else v / max(1e-9, ref.aliment_kg)) for k, v in (("melasse", ref.melasse_kg), ("bicarbonate", ref.bicarbonate_kg))}` |
+| 458 | M6 | `taux = max(0.0, float(p["taux_interet_pct"])) / 100.0` |
+| 466 | M6 | `calc = {"aliment": u["aliment"], "kwh": u["kwh"], "eau": u["eau"], "alevins": 1.0 / poids_kg / max(0.05, u["survie"])}` |
+| 470 | M6 | `postes[nom] = calc[cle] * prix` |
+| 480 | M6 | `par_kg = {"par_kg_aliment": q * u["aliment"], "par_kg_poisson": q, "par_m3_cycle": q / max(1e-9, u["kg_m3_cycle"]), "par_ha_cycle": q / max(1e-9, u["kg_m3_cycle"] * (prof if s in ETANGS else 1.0) * 10_000), }[x["base"]]` |
+| 484 | M6 | `postes[x["nom"]] = postes.get(x["nom"], 0.0) + par_kg * float(x["prix"])` |
+| 489 | M6 | `postes["Investissement (remboursement et intérêts)"] = inv_kg * annuite( p["taux_interet_pct"], f["duree_ans"])` |
+| 491 | M6 | `postes["Entretien"] = inv_kg * p["entretien_pct"] / 100.0` |
+| 497 | M6 | `autres_kg += m` |
+| 499 | M6 | `postes[x["nom"]] = postes.get(x["nom"], 0.0) + m * ( annuite(p["taux_interet_pct"], x["duree_ans"]) + p["entretien_pct"] / 100.0 if amorti else taux)` |
+| 501 | M6 | `cout_ouvrier = p["salaire_mensuel_da"] * 12 * (1 + p["charges_sociales_pct"] / 100.0)` |
+| 502 | M6 | `postes["Main-d'œuvre"] = cout_ouvrier / max(1.0, float(f["t_par_ouvrier"]) * 1000.0)` |
+| 503 | M6 | `out[s] = {"postes": postes, "quantites": qtes, "sources_q": sources_q, "invest_kg_an": inv_kg + autres_kg, "invest_base_kg_an": inv_kg, "cycles": cyc, "capacite_t_ha_an": cap["ha"] / 1000.0 if s in ETANGS else 0.0, "total": sum(postes.values())}` |
 
 **`a_renseigner`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 512 | M7 | `return ([x["nom"] for x in reg["intrants"] if x["statut"] == "à renseigner"] + [x["nom"] for x in reg.get("autres_invest") or [] if x["statut"] == "à renseigner"])` |
+| 513 | M7 | `return ([x["nom"] for x in reg["intrants"] if x["statut"] == "à renseigner"] + [x["nom"] for x in reg.get("autres_invest") or [] if x["statut"] == "à renseigner"])` |
 
 **`besoins`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 529 | M7 | `total = sum(max(0.0, float(v)) for v in mix.values()) or 1.0` |
-| 530 | M7 | `poids_kg = max(1e-6, ref.poids_final_g / 1000.0)` |
-| 534 | M7 | `part = max(0.0, float(mix.get(s, 0.0))) / total` |
-| 537 | M7 | `kg, u = tonnes * 1000.0 * part, unites[s]` |
-| 538 | M7 | `vol = kg / u["kg_m3_cycle"] / cycles_effectifs(s, reg, ref)` |
-| 539 | M7 | `ligne = {"tonnes": kg / 1000, "aliment_t": kg * u["aliment"] / 1000, "gwh": kg * u["kwh"] / 1e6, "eau_mm3": kg * u["eau"] / 1e6, "alevins_m": kg / poids_kg / max(0.05, u["survie"]) / 1e6}` |
-| 543 | M7 | `ligne["fois_scenario"] = kg / max(1e-9, ref.biomasse_finale_kg)` |
-| 544 | M7 | `ligne["bassins_scenario"] = ligne["fois_scenario"] / cycles_effectifs(s, reg, ref)` |
-| 546 | M7 | `ligne["surface_ha"] = vol / (prof * 10_000)` |
-| 552 | M7 | `t[c] += x` |
-| 553 | M7 | `kg_tot = max(1e-9, tonnes * 1000)` |
-| 554 | M7 | `t["usines"] = t["aliment_t"] / max(1.0, float(p["capacite_usine_t"]))` |
-| 560 | M7 | `kg = ligne["tonnes"] * 1000` |
-| 562 | M7 | `ligne["investissement_mda"] = kg * cpk[s]["invest_kg_an"] / 1e9` |
-| 563 | M7 | `t["investissement_mda"] += ligne["investissement_mda"]` |
-| 565 | M7 | `postes[nom] = postes.get(nom, 0.0) + kg * da_kg / 1e9` |
-| 572 | M7 | `t["cout_total_mda"] = sum(postes.values())` |
-| 573 | M7 | `t["ventes_mda"] = kg_tot * p["prix_vente_da_kg"] / 1e9` |
-| 574 | M7 | `t["prime_mda"] = kg_tot * p["prime_da_kg"] / 1e9` |
-| 575 | M7 | `t["cout_kg"] = t["cout_total_mda"] * 1e9 / kg_tot` |
-| 576 | M7 | `t["reste_kg"] = p["prix_vente_da_kg"] - t["cout_kg"]` |
-| 577 | M7 | `t["reste_prime_kg"] = t["reste_kg"] + p["prime_da_kg"]` |
+| 530 | M7 | `total = sum(max(0.0, float(v)) for v in mix.values()) or 1.0` |
+| 531 | M7 | `poids_kg = max(1e-6, ref.poids_final_g / 1000.0)` |
+| 535 | M7 | `part = max(0.0, float(mix.get(s, 0.0))) / total` |
+| 538 | M7 | `kg, u = tonnes * 1000.0 * part, unites[s]` |
+| 539 | M7 | `vol = kg / u["kg_m3_cycle"] / cycles_effectifs(s, reg, ref)` |
+| 540 | M7 | `ligne = {"tonnes": kg / 1000, "aliment_t": kg * u["aliment"] / 1000, "gwh": kg * u["kwh"] / 1e6, "eau_mm3": kg * u["eau"] / 1e6, "alevins_m": kg / poids_kg / max(0.05, u["survie"]) / 1e6}` |
+| 544 | M7 | `ligne["fois_scenario"] = kg / max(1e-9, ref.biomasse_finale_kg)` |
+| 545 | M7 | `ligne["bassins_scenario"] = ligne["fois_scenario"] / cycles_effectifs(s, reg, ref)` |
+| 547 | M7 | `ligne["surface_ha"] = vol / (prof * 10_000)` |
+| 553 | M7 | `t[c] += x` |
+| 554 | M7 | `kg_tot = max(1e-9, tonnes * 1000)` |
+| 555 | M7 | `t["usines"] = t["aliment_t"] / max(1.0, float(p["capacite_usine_t"]))` |
+| 561 | M7 | `kg = ligne["tonnes"] * 1000` |
+| 563 | M7 | `ligne["investissement_mda"] = kg * cpk[s]["invest_kg_an"] / 1e9` |
+| 564 | M7 | `t["investissement_mda"] += ligne["investissement_mda"]` |
+| 566 | M7 | `postes[nom] = postes.get(nom, 0.0) + kg * da_kg / 1e9` |
+| 573 | M7 | `t["cout_total_mda"] = sum(postes.values())` |
+| 574 | M7 | `t["ventes_mda"] = kg_tot * p["prix_vente_da_kg"] / 1e9` |
+| 575 | M7 | `t["prime_mda"] = kg_tot * p["prime_da_kg"] / 1e9` |
+| 576 | M7 | `t["cout_kg"] = t["cout_total_mda"] * 1e9 / kg_tot` |
+| 577 | M7 | `t["reste_kg"] = p["prix_vente_da_kg"] - t["cout_kg"]` |
+| 578 | M7 | `t["reste_prime_kg"] = t["reste_kg"] + p["prime_da_kg"]` |
 
 **`trajectoire`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 584 | M8 | `a0 = min(int(p.get("annee_actuelle", p["annee_court"] - 1)), int(p["annee_court"]) - 1)` |
-| 590 | M8 | `out.append((a, t1 + (t2 - t1) * (a - a1) / max(1, a2 - a1)))` |
+| 585 | M8 | `a0 = min(int(p.get("annee_actuelle", p["annee_court"] - 1)), int(p["annee_court"]) - 1)` |
+| 591 | M8 | `out.append((a, t1 + (t2 - t1) * (a - a1) / max(1, a2 - a1)))` |
 
 **`fourchette_aliment`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 602 | M8 | `total = sum(max(0.0, float(v)) for v in mix.values()) or 1.0` |
-| 605 | M8 | `part = max(0.0, float(mix.get(s, 0.0))) / total` |
-| 610 | M8 | `a, b = min(f), max(f)` |
-| 611 | M8 | `lo += tonnes * part * a` |
-| 612 | M8 | `hi += tonnes * part * b` |
+| 603 | M8 | `total = sum(max(0.0, float(v)) for v in mix.values()) or 1.0` |
+| 606 | M8 | `part = max(0.0, float(mix.get(s, 0.0))) / total` |
+| 611 | M8 | `a, b = min(f), max(f)` |
+| 612 | M8 | `lo += tonnes * part * a` |
+| 613 | M8 | `hi += tonnes * part * b` |
 
 ## ferme.py
 
@@ -2408,19 +2411,19 @@ Annexe de `REFERENTIEL_FORMULES.md`. Ce fichier est **extrait automatiquement** 
 
 | Ligne | N° | Code |
 |---|---|---|
-| 590 | P5 | `effet += f" ; {sens[4]}"` |
+| 594 | P5 | `effet += f" ; {sens[4]}"` |
 
 **`entrees`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 733 | P5 | `y0 = run_v2(duration_d=1.0 / 24.0, record_min=60.0, n_fish=0).y[0]` |
+| 738 | P5 | `y0 = run_v2(duration_d=1.0 / 24.0, record_min=60.0, n_fish=0).y[0]` |
 
 **`_export`**
 
 | Ligne | N° | Code |
 |---|---|---|
-| 793 | P5 | `print(f"{nom:12s} : {len(lignes):4d} lignes -> {d / f'catalogue_{nom}.csv'}")` |
+| 798 | P5 | `print(f"{nom:12s} : {len(lignes):4d} lignes -> {d / f'catalogue_{nom}.csv'}")` |
 
 ## calculatrices.py
 

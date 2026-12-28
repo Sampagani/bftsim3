@@ -89,7 +89,7 @@ class BioParams:
     b_H: float = 0.15
     b_EPS: float = 0.15
     k_H: float = 5.20
-    k_H_XF: float = 5.20             # 1/j : hydrolyse de XF ; = k_H (cinétique historique), à calibrer (0,3-1 plausible pour la fibre)
+    k_H_XF: float = 5.20             # 1/j à 30 °C : hydrolyse de XF, à caler sur les MES. Cellulose avec oxygène : 0,35 à 3,74 /j à 20 °C, soit 0,5 à 5,8 ici (REFERENCES.md n° 29)
     K_X: float = 1.00
     q_den: float = 0.10
     K_NO3: float = 0.50

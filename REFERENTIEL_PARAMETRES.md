@@ -2,15 +2,15 @@
 
 Ce document liste **tout ce qui entre dans le calcul** de BFTSim : 389 paramètres, 40 variables d'état, les tables et les constantes. Pour chacun : à quoi il sert, sa valeur, la plage publiée, la référence, ce qui se passe au minimum et au maximum, et sa place dans le code.
 
-**Aucun calcul ni aucune plage n'a été changé pour écrire ce document.**
+**Changements faits dans l'app après la première version, chacun avec sa référence :** `fish.a_E` (0,20 → 0,28), `fish.q10_maint` (1 → 1,8), et les plages de `fish.a_E`, `fish.q10_maint` et `bio.k_H_XF`.
 
 ## 1. Comment lire
 
 | Signe | Sens | Nombre |
 |---|---|---|
-| ✅ | Dans la plage publiée | 78 |
-| 🟡 | Proche, ou preuve partielle | 72 |
-| ❌ | Hors de la plage publiée | 13 |
+| ✅ | Dans la plage publiée | 81 |
+| 🟡 | Proche, ou preuve partielle | 71 |
+| ❌ | Hors de la plage publiée | 11 |
 | ⬜ | Aucune référence trouvée | 71 |
 | ⚙️ | Réglage, saisie ou choix | 141 |
 | 📐 | Constante ou convention | 14 |
@@ -44,11 +44,9 @@ Le signe ✅ 🟡 ❌ dépend seulement de la plage trouvée sur internet. Il ne
 
 | Paramètre | Valeur de l'app | Plage publiée | Effet le plus fort sur le poids |
 |---|---|---|---|
-| `bio.k_H_XF` | 5,2 | 0,11 à 0,15 /j (boues d'écloserie, sans oxygène) ; autres substrats 0,06–0,36 | 4,6 % |
 | `bio.K_I_FNA` | 0,03 | 0,22 à 2,8 mg/L | 0,0 % |
 | `bio.K_N_ALG` | 0,5 | 0,001 à 0,15 mg/L | 0,0 % |
 | `fish.ADC_phos` | 0,75 | 0,41 à 0,49 sans phytase ; 0,64 à 0,65 avec phytase | 0,2 % |
-| `fish.q10_maint` | 1 | 1,8 (entretien de 51 kJ/kg⁰·⁸/j à 24 °C et 83 à 32 °C, Q10 calculé ici) ; 1,5 à 2,6 entre 20 et 35 °C (O₂) (résumé de recherche seulement) | 0,0 % |
 | `fish.TSS_gill_crit` | 600 | conseillé 200–500 mg/L ; risque pour les branchies dès 220–250 selon Hargreaves cité par une revue ; bons résultats jusqu'à 600 chez l'alevin | 0,0 % |
 | `fish.TSS_gill_scale` | 500 | conseillé 200–500 mg/L ; risque pour les branchies dès 220–250 selon Hargreaves cité par une revue ; bons résultats jusqu'à 600 chez l'alevin | 0,0 % |
 | `fish.Z_0` | 0,0015 | 2,9/an à 1 g [2,3–3,7], exposant 0,60 [0,45–0,67] (tilapia élevé) ; exposant 0,43 en élevage toutes espèces | 0,1 % |
@@ -300,14 +298,44 @@ Pour Rocha 2022, la survie est supposée de 100 % car le référentiel ne la don
 | `fish.k_g` | 0,64 | 0,645 (24) | Confirmé |
 | `fish.k_p` | 0,54 | 0,53 au mieux, 0,32 avec beaucoup de protéine (24) | Près du maximum |
 | `fish.fhp_ref` | 41 | 44 ± 7 (23) | Confirmé |
-| `fish.q10_maint` | 1 | 1,1 à 2,4 selon la taille (25) | Trop bas pour les alevins |
-| `bio.k_H_XF` | 5,2 | 0,11 à 0,15 sans oxygène (27) | Toujours très haut |
+| `fish.q10_maint` | 1, puis **1,8** | 1,1 à 2,4 selon la taille (25) ; 1,79 et 1,84 (recherche web) | **Corrigé** |
+| `bio.k_H_XF` | 5,2 | 0,11 à 0,15 sans oxygène (27), pas comparable ; 0,5 à 5,8 avec oxygène (30, 31) | Dans le haut de la plage |
 | `bio.K_N_ALG` | 0,5 | 0,01 à 0,045 (28) | Trop haut, sans effet ici |
 | `bio.T_max_alg` | 40 | 41 ± 6 (26) | Confirmé |
 | `bio.T_opt_alg_hi` | 35 | 30 ± 5 (26) | Un peu haut |
 | `bio.theta_aer`, `bio.mu_max_ALG`, `bio.K_PO4_alg` | 1,024 ; 1,5 ; 0,02 | mêmes ordres de grandeur (28) | Confirmés |
 
-**Seul `fish.a_E` a été corrigé dans l'app (0,20 → 0,28).** Tous les poids cités dans ce document, essais publiés compris, ont été calculés avant, avec 0,20. Avec 0,28, le scénario par défaut passe de 498 à 433 g et l'écart moyen sur les sept essais publiés de 20 à 17 % (tableau dans `README.md`). Les formules elles-mêmes sont dans `REFERENTIEL_FORMULES.md`.
+**Deux valeurs ont été corrigées dans l'app : `fish.a_E` (0,20 → 0,28) et `fish.q10_maint` (1 → 1,8).** À 28 °C, seule la première change le résultat. Tous les poids cités dans ce document, essais publiés compris, ont été calculés avant, avec 0,20. Avec 0,28, le scénario par défaut passe de 498 à 433 g et l'écart moyen sur les sept essais publiés de 20 à 17 % (tableau dans `README.md`). Les formules elles-mêmes sont dans `REFERENTIEL_FORMULES.md`.
+
+### 2.9 Ce qui suit la température du bassin (23 à 32 °C)
+
+L'app recalcule chaque vitesse à la température du moment. « 28 °C = 100 » permet de comparer.
+
+| Calcul | Réglage | À 23 °C | À 28 °C | À 32 °C | Référence |
+|---|---|---|---|---|---|
+| Entretien du poisson | `fish.q10_maint` = 1,8 | 75 | 100 | 127 | Wageningen et J. Thermal Biology 2022 (web 91 et 107) |
+| Appétit du poisson | `fish.T_min` 16, `T_opt` 28,5, `T_max` 38, `b_T` 4 | 57 | 100 | 70 | Revue 2025 et étude tunisienne (web 40 et 41) ; forme de la courbe sans référence publiée |
+| Vidange de l'estomac | `fish.q10_gut` = 1,9 | 73 | 100 | 129 | 1,7 publié (web 85) : proche |
+| Bactéries du floc et déchets (`k_H`, `k_H_XF`…) | `bio.T_min_bact` 5, `T_opt_bact` 30, `T_max_bact` 42, `b_T_bact` 4 | 83 | 100 | 95 | Bactéries mésophiles, optimum 30 à 37 °C (fiche `bio.T_opt_bact`) ; forme de la courbe sans référence publiée |
+| Ammoniac → nitrite | `bio.theta_nit` = 1,08 | 68 | 100 | 136 | 1,079 mesuré en RAS (fiche `bio.theta_nit`) |
+| Nitrite → nitrate | `bio.theta_nit_NOB` = 1,06 | 75 | 100 | 126 | 1,054 mesuré en RAS (fiche `bio.theta_nit_NOB`) |
+| Algues | `bio.Q_10_ALG` = 2 | 71 | 100 | 132 | **Aucune référence publiée trouvée** |
+| Aération | `bio.theta_aer` = 1,024 | 89 | 100 | 110 | 1,005 à 1,030 (article 28) |
+| Boues du fond | `env.theta_sed` = 1,07 | 71 | 100 | 131 | 1,065 (web 75) |
+| Départ du NH₃ dans l'air | `bio.theta_NH3` = 1,1388 | 52 | 100 | 168 | Stratton 1968, cité par le référentiel du projet, non relu |
+| Oxygène, CO₂ et azote dissous, NH₃ libre, pH | formules physiques | — | — | — | Benson et Krause, Weiss, Hamme et Emerson, Emerson (`REFERENTIEL_FORMULES.md`, partie A) |
+
+**Ce qui ne suit pas la température.** La recherche d'une référence reste à faire pour ces calculs ; ils ne changent pas avant :
+
+| Calcul | Réglage | Ce qu'on sait |
+|---|---|---|
+| Ration de la table | `fish.ration_ft_on` = off | C'est un choix de conduite. L'appétit, lui, suit la température |
+| Entretien en protéine | `fish.a_P` | Référence à chercher |
+| Mortalité de fond | `fish.Z_0`, `fish.b_Z` | Mortalité par stress seulement sous 16 °C et au-dessus de 38 °C |
+| Eau filtrée par le poisson | `fish.V_filt_max` | Référence à chercher |
+| Mort des algues | `bio.b_ALG` | Référence à chercher |
+| Oxydation du H₂S | `env.k_h2s_ox` | Référence à chercher ; calcul coupé par défaut |
+| Bactéries du décanteur | `env.b_clar`, `env.q_clar_den` | Référence à chercher ; décanteur coupé par défaut |
 
 ## 3. Fiches des paramètres
 
@@ -949,28 +977,29 @@ Elles mangent le carbone et fabriquent le floc.
 - **Place dans le code :** défini `biology.py:91` ; utilisé `biology.py:359`
 - **À savoir :** Valeur ASM1 connue des manuels. 5,2 est plus rapide : floc nourri plus vite.
 
-#### `bio.k_H_XF` ❌
+#### `bio.k_H_XF` 🟡
 
 - **À quoi il sert :** Vitesse de dégradation de la partie fibreuse des fèces et de l'aliment perdu (1/j).
-- **Valeur dans l'app :** 5,2 ; plage de l'app : 1 à 10 (étude de sensibilité)
-- **Plage publiée :** 0,11 à 0,15 /j (boues d'écloserie, sans oxygène) ; autres substrats 0,06–0,36
-- **Référence :** [Hydrolyse des boues d'écloserie (anaérobie)](https://www.researchgate.net/publication/348326367_Biomethane_Potential_of_Sludges_from_a_Brackish_Water_Fish_Hatchery)
-- **Livre, thèses et article lus :** 0,11 à 0,15 /j sur des boues d'écloserie, sans oxygène ; fumiers 0,05 à 0,13 ; petit-lait 0,36 à 0,55 (article 27). Chiffres lus directement. Un milieu aéré peut aller plus vite, mais rien de lu n'approche 5,2
+- **Valeur dans l'app :** 5,2 à 30 °C (4,3 à 23 °C ; 5,1 à 28 °C ; 4,9 à 32 °C) ; plage de l'app : 0,5 à 5,8 (littérature)
+- **Plage publiée :** 0,35 à 3,74 /j à 20 °C pour la cellulose avec oxygène, soit **0,5 à 5,8** à 30 °C (conversion faite ici avec la courbe de température de l'app)
+- **Référence :** [Elbahrawi 2021, thèse, cellulose et boues activées](https://uwo.scholaris.ca/server/api/core/bitstreams/c661282f-b93c-4eb1-8fd5-23465ffca3ff/content) ; [Ahmed 2020, thèse, dégradation de la cellulose](https://uwo.scholaris.ca/server/api/core/bitstreams/31b5fd4e-d490-4d7e-8e5f-1e6ef2f39344/content) ; [Kim et al. 2022, cellulose des eaux usées](https://pubmed.ncbi.nlm.nih.gov/34461471/) (résumé seulement)
+- **Livre, thèses et article lus :** même formule que l'app (Contois, K_X = 1), à 20 °C : cellulose 0,35 à 0,70 quand il y en a peu, 3,0 quand il y en a beaucoup ; boues riches en papier 0,6 à 1,0 (thèse 30). 3,74 ± 0,33, température d'essai à confirmer (thèse 31). Sans oxygène et avec une autre formule : 0,11 à 0,15 (article 27), donc pas comparable
 - **Au minimum (1) :** poids final 476 g (−4,6 %) ; FCR 1,21 ; nitrate final 565 ; MES moyennes 371 ; eau 51,6 m³ ; marge 1801
 - **Au maximum (10) :** aucun effet visible
 - **Place dans le code :** défini `biology.py:92` ; utilisé `biology.py:361`
-- **À savoir :** XF est la partie fibreuse des fèces ; la traiter aussi vite que le reste (5,2) est peu crédible. Un réglage plus lent est déjà prévu par le catalogue (0,3–…).
+- **À savoir :** classé à tort « hors plage » dans une version précédente : la comparaison se faisait avec une mesure sans oxygène. 5,2 est dans le haut de la plage ; plusieurs mesures sont entre 0,5 et 1,8. Ces études portent sur la cellulose, pas sur des fèces de tilapia : la valeur est à caler sur des MES pesées.
 
-#### `bio.K_X` 🟡
+#### `bio.K_X` ✅
 
 - **À quoi il sert :** Saturation de l'hydrolyse.
 - **Valeur dans l'app :** 1 ; plage de l'app : 0,5 à 1,5 (exploratoire ×0,5–×1,5 (non validée))
-- **Plage publiée :** 0,03 (ASM1)
+- **Plage publiée :** 1 dans ASM3 (20 °C) ; 0,03 dans ASM1
 - **Référentiel du projet :** 1 g COD/g COD ; plage [0,8 ; 1,2] g COD/g COD ; littérature, preuve C. Source : R2 M5 — ASM3, demi-saturation hydrolyse
 - **Au minimum (0,5) :** aucun effet visible
 - **Au maximum (1,5) :** aucun effet visible
+- **Référence :** [Ahmed 2020, thèse, qui cite ASM3](https://uwo.scholaris.ca/server/api/core/bitstreams/31b5fd4e-d490-4d7e-8e5f-1e6ef2f39344/content) ; [Elbahrawi 2021, thèse, qui utilise 1 pour la cellulose](https://uwo.scholaris.ca/server/api/core/bitstreams/c661282f-b93c-4eb1-8fd5-23465ffca3ff/content)
 - **Place dans le code :** défini `biology.py:93` ; utilisé `biology.py:359`, `361`
-- **À savoir :** Valeur ASM1 connue des manuels, non relue. 1 freine l'hydrolyse et compense en partie un k_H élevé.
+- **À savoir :** 1 est la valeur d'ASM3, confirmée par les deux thèses.
 
 #### `bio.q_den` ⬜
 
@@ -2113,7 +2142,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 0,125 g MS/g^bF/j ; plage [0,1 ; 0,15] g MS/g^bF/j ; littérature, preuve B. Source : R2 M2 — Cuenco (1985)
 - **Au minimum (0,0625) :** poids final 289 g (−42 %) ; survie 95,5 % ; FCR 1,54 ; O₂ minimum 5,2 mg/L ; nitrate final 567 ; MES moyennes 384 ; bicarbonate 396 kg ; électricité 9,55 kWh/kg ; eau 23,6 m³ ; marge −108
 - **Au maximum (0,1875) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:136` ; utilisé `fish.py:434`
+- **Place dans le code :** défini `fish.py:136` ; utilisé `fish.py:438`
 - **À savoir :** La FAO donne une ration (3–5 %/j à 30 g), pas un appétit maximal. À 100 g la formule donne 2,9 %/j.
 
 #### `fish.b_F` ⬜
@@ -2124,7 +2153,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 0,68 ; plage [0,65 ; 0,75] ; littérature, preuve B. Source : R2 M2 — Cuenco (1985)
 - **Au minimum (0,34) :** poids final 115 g (−77 %) ; survie 94,6 % ; FCR 2,67 ; O₂ minimum 6 mg/L ; nitrite max 0,168 ; nitrate final 444 ; MES moyennes 406 ; bicarbonate 316 kg ; électricité 24,1 kWh/kg ; eau 27,5 m³ ; marge −1728
 - **Au maximum (1,02) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:137` ; utilisé `fish.py:434`
+- **Place dans le code :** défini `fish.py:137` ; utilisé `fish.py:438`
 - **À savoir :** La FAO donne une ration (3–5 %/j à 30 g), pas un appétit maximal. À 100 g la formule donne 2,9 %/j.
 
 #### `fish.feed_frac` ⚙️
@@ -2137,7 +2166,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 1 ; plage [0 ; 1,5] ; hypothèse, preuve D. Source : fraction de la ration de table FAO effectivement visee (levier de conduite)
 - **Au minimum (0,6) :** poids final 291 g (−42 %) ; survie 95,5 % ; O₂ minimum 5,4 mg/L ; nitrate final 509 ; MES moyennes 192 ; bicarbonate 303 kg ; électricité 9,48 kWh/kg ; marge 556. Avec carbone quotidien : poids final 402 g (−38 %) ; survie 95,7 % ; FCR 1 ; O₂ minimum 4,9 mg/L ; nitrite max 0,421 ; nitrate final 214 ; MES moyennes 445 ; carbone 1881 kg ; bicarbonate 146 kg ; électricité 6,85 kWh/kg ; eau 56,7 m³ ; marge 1157
 - **Au maximum (1) :** poids final 690 g (+38 %) ; FCR 1,29 ; O₂ minimum 4,1 mg/L ; nitrite max 0,321 ; nitrate final 589 ; MES moyennes 362 ; bicarbonate 659 kg ; électricité 4,17 kWh/kg ; eau 82,5 m³ ; marge 2869. Avec carbone quotidien : poids final 782 g (+20 %) ; FCR 1,29 ; O₂ minimum 3,9 mg/L ; nitrite max 0,808 ; nitrate final 156 ; MES moyennes 543 ; bicarbonate 304 kg ; électricité 3,83 kWh/kg ; eau 306 m³ ; marge 2576
-- **Place dans le code :** défini `fish.py:138` ; utilisé `fish.py:437`, `440`, `engine.py:603`, `727` et 1 autre ligne
+- **Place dans le code :** défini `fish.py:138` ; utilisé `fish.py:441`, `444`, `engine.py:603`, `727` et 1 autre ligne
 - **À savoir :** La valeur 0,82 (−18 %) est dans la zone tolérée.
 
 #### `fish.f_waste` 🟡
@@ -2149,7 +2178,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 0,03 fraction ; plage [0,01 ; 0,05] fraction ; littérature, preuve B. Source : R2 M2 — Timmons & Ebeling (2010)
 - **Au minimum (0,015) :** poids final 504 g (+1,2 %)
 - **Au maximum (0,045) :** poids final 492 g (−1,3 %)
-- **Place dans le code :** défini `fish.py:139` ; utilisé `fish.py:480`
+- **Place dans le code :** défini `fish.py:139` ; utilisé `fish.py:484`
 - **À savoir :** 3 % suppose un nourrissage bien suivi en bac. Les mesures publiées en cage et en écloserie sont plus hautes. Si vous voyez des granulés restants, augmentez cette valeur.
 
 #### `fish.f_waste_dens` ⬜
@@ -2159,7 +2188,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référence :** aucune trouvée sur internet. Valeur du projet.
 - **Au minimum (0,015) :** aucun effet visible
 - **Au maximum (0,045) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:140` ; utilisé `fish.py:480`
+- **Place dans le code :** défini `fish.py:140` ; utilisé `fish.py:484`
 
 #### `fish.DENS_50` 🟡
 
@@ -2172,7 +2201,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 16,7 kg/m3 ; plage [10 ; 25] kg/m3 ; hypothèse, preuve C. Source : ARS Stuttgart 2018 (Green et al.) : 155 g a 100 poissons/m2 ~ 20 kg/m3, 81 g a 300/m2 ~ 32 kg/m3
 - **Au minimum (17,5) :** poids final 426 g (−15 %) ; FCR 1,34 ; O₂ minimum 4,9 mg/L ; nitrate final 630 ; MES moyennes 303 ; électricité 6,46 kWh/kg ; eau 29,7 m³ ; marge 1105
 - **Au maximum (52,5) :** poids final 502 g (+0,66 %)
-- **Place dans le code :** défini `fish.py:141` ; utilisé `fish.py:420`, `advisor.py:241`
+- **Place dans le code :** défini `fish.py:141` ; utilisé `fish.py:424`, `advisor.py:241`
 - **À savoir :** Aucun article ne donne « appétit réduit de moitié à 35 kg/m³ » : ordre de grandeur seulement.
 
 #### `fish.DENS_n` 🟡
@@ -2184,7 +2213,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 2 ; plage [1 ; 3] ; hypothèse, preuve C. Source : forme de Hill (hypothese de lissage)
 - **Au minimum (1) :** poids final 482 g (−3,3 %) ; MES moyennes 260 ; marge 1877
 - **Au maximum (3) :** poids final 502 g (+0,63 %)
-- **Place dans le code :** défini `fish.py:142` ; utilisé `fish.py:420`, `advisor.py:241`
+- **Place dans le code :** défini `fish.py:142` ; utilisé `fish.py:424`, `advisor.py:241`
 - **À savoir :** Aucun article ne donne « appétit réduit de moitié à 35 kg/m³ » : ordre de grandeur seulement.
 
 #### `fish.T_min` ✅
@@ -2196,7 +2225,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 16 °C ; plage [14 ; 17] °C ; littérature, preuve B. Source : R2 M1 — Cuenco (1985)
 - **Au minimum (11) :** aucun effet visible
 - **Au maximum (21) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:169` ; utilisé `fish.py:366`, `369`, `639`, `640`
+- **Place dans le code :** défini `fish.py:169` ; utilisé `fish.py:370`, `373`, `645`, `646`
 
 #### `fish.T_opt` ✅
 
@@ -2208,7 +2237,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 28,5 °C ; plage [27 ; 30] °C ; littérature, preuve B. Source : R2 M1 — Cuenco (1985)
 - **Au minimum (23,5) :** poids final 462 g (−7,2 %) ; FCR 1,24 ; MES moyennes 283 ; électricité 5,96 kWh/kg ; marge 1638
 - **Au maximum (33,5) :** poids final 460 g (−7,7 %) ; FCR 1,24 ; MES moyennes 285 ; électricité 5,99 kWh/kg ; marge 1614
-- **Place dans le code :** défini `fish.py:170` ; utilisé `fish.py:368`, `369`, `372`
+- **Place dans le code :** défini `fish.py:170` ; utilisé `fish.py:372`, `373`, `376`
 - **À savoir :** 28,5 est dans la plage, un peu sous le pic de 30 °C.
 
 #### `fish.T_max` 🟡
@@ -2220,7 +2249,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 38 °C ; plage [37 ; 39] °C ; littérature, preuve B. Source : R2 M1 — Cuenco (1985)
 - **Au minimum (33) :** aucun effet visible
 - **Au maximum (43) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:171` ; utilisé `fish.py:366`, `372`, `637`, `638`
+- **Place dans le code :** défini `fish.py:171` ; utilisé `fish.py:370`, `376`, `643`, `644`
 
 #### `fish.b_T` ⬜
 
@@ -2230,7 +2259,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 4 ; plage [2 ; 6] ; littérature, preuve D. Source : R2 M1 — Cuenco (1985)
 - **Au minimum (2) :** aucun effet visible
 - **Au maximum (6) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:172` ; utilisé `fish.py:370`
+- **Place dans le code :** défini `fish.py:172` ; utilisé `fish.py:374`
 
 #### `fish.b_T_high` ⬜
 
@@ -2240,21 +2269,21 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel consolidé :** 4 ; plage [2 ; 6], preuve D. Source : Cuenco 1985, même exposant des deux côtés (éq. 1.4)
 - **Au minimum (2) :** aucun effet visible
 - **Au maximum (6) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:173` ; utilisé `fish.py:373`
+- **Place dans le code :** défini `fish.py:173` ; utilisé `fish.py:377`
 
 #### `fish.ration_ft_on` ⚙️
 
 - **À quoi il sert :** La ration suit la température.
 - **Valeur dans l'app :** off
 - **Si on le met sur on :** poids final 495 g (−0,69 %)
-- **Place dans le code :** défini `fish.py:174` ; utilisé `fish.py:442`
+- **Place dans le code :** défini `fish.py:174` ; utilisé `fish.py:446`
 
 #### `fish.ration_appetit_on` ⚙️
 
 - **À quoi il sert :** On arrête de nourrir quand les poissons ne mangent plus.
 - **Valeur dans l'app :** off
 - **Si on le met sur on :** aucun effet visible
-- **Place dans le code :** défini `fish.py:177` ; utilisé `fish.py:490`
+- **Place dans le code :** défini `fish.py:177` ; utilisé `fish.py:494`
 
 #### `fish.DO_crit` ✅
 
@@ -2265,7 +2294,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 1,2 mg O2/L ; plage [1 ; 1,5] mg O2/L ; littérature, preuve A. Source : R2 M1 — Timmons & Ebeling (2010) ; seuil critique de f_DO
 - **Au minimum (0,6) :** aucun effet visible
 - **Au maximum (1,8) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:203` ; utilisé `fish.py:358`, `360`, `361`, `487` et 6 autres lignes
+- **Place dans le code :** défini `fish.py:206` ; utilisé `fish.py:362`, `364`, `365`, `491` et 6 autres lignes
 
 #### `fish.DO_ref` ✅
 
@@ -2276,7 +2305,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 5 mg O2/L ; plage [4,5 ; 6] mg O2/L ; littérature, preuve B. Source : R2 M1 — Cuenco (1985) ; f_DO = 1 à DO_ref
 - **Au minimum (2,5) :** aucun effet visible
 - **Au maximum (7,5) :** poids final 492 g (−1,3 %)
-- **Place dans le code :** défini `fish.py:204` ; utilisé `fish.py:361`
+- **Place dans le code :** défini `fish.py:207` ; utilisé `fish.py:365`
 - **À savoir :** L'app met 5 à tous les poids. Les petits poissons ont besoin de moins, les gros d'un peu plus.
 
 #### `fish.K_DO` ⬜
@@ -2287,7 +2316,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 2,5 mg O2/L ; plage [2 ; 3] mg O2/L ; littérature, preuve B. Source : R2 M1 — Cuenco (1985)
 - **Au minimum (1,25) :** aucun effet visible
 - **Au maximum (3,75) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:205` ; utilisé `fish.py:360`, `361`
+- **Place dans le code :** défini `fish.py:208` ; utilisé `fish.py:364`, `365`
 
 #### `fish.K_I_UIA` ✅
 
@@ -2298,7 +2327,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 0,1 mg N/L ; plage [0,05 ; 0,25] mg N/L ; littérature, preuve D. Source : R2 M1 — Hargreaves (2006) ; Benli (2008) ; inhibition de l'ingestion
 - **Au minimum (0,05) :** aucun effet visible
 - **Au maximum (0,15) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:206` ; utilisé `fish.py:406`
+- **Place dans le code :** défini `fish.py:209` ; utilisé `fish.py:410`
 - **À savoir :** Attention : l'étude montre une perte de croissance, pas une baisse nette de l'appétit.
 
 #### `fish.K_I_NO2` ✅
@@ -2309,7 +2338,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référence :** [Atwood et al. 2001, nitrite, taille et chlorure](https://www.researchgate.net/publication/232847781_Toxicity_of_Nitrite_to_Nile_Tilapia_Effect_of_Fish_Size_and_Environmental_Chloride) ; [SRAC 462, nitrite en étang](http://agrilife.org/fisheries/files/2013/09/SRAC-Publication-No.-0462-%E2%80%93-Nitrite-in-Fish-Ponds.pdf)
 - **Au minimum (4) :** aucun effet visible
 - **Au maximum (12) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:207` ; utilisé `fish.py:407`
+- **Place dans le code :** défini `fish.py:210` ; utilisé `fish.py:411`
 
 #### `fish.K_CL_NO2` 🟡
 
@@ -2319,7 +2348,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référence :** [Nitrite et chlorure, poisson d'eau douce, Springer](https://link.springer.com/doi/10.1007/s10695-005-5744-2)
 - **Au minimum (25) :** aucun effet visible
 - **Au maximum (75) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:208` ; utilisé `fish.py:387`
+- **Place dans le code :** défini `fish.py:211` ; utilisé `fish.py:391`
 - **À savoir :** Espèce non confirmée. Le référentiel consolidé donne κ_Cl = 0,085 L/mg [0,05 ; 0,12], soit 12 mg/L [8 ; 20]. Avec 50, l'app protège moins par le sel.
 
 #### `fish.cl_from_sal_frac` ⚙️
@@ -2329,7 +2358,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Origine :** composition de l'eau de mer : environ 19,35 g de chlorure pour 35,2 g de sels, soit 0,55. Pour du sel de cuisine pur, ce serait 0,61 (35,45 / 58,44)
 - **Au minimum (0,275) :** aucun effet visible
 - **Au maximum (0,825) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:209` ; utilisé `fish.py:386`
+- **Place dans le code :** défini `fish.py:212` ; utilisé `fish.py:390`
 
 #### `fish.K_I_H2S` ✅
 
@@ -2339,7 +2368,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référence :** [H₂S en aquaculture, Global Seafood Alliance](https://www.globalseafood.org/advocate/hydrogen-sulfide-toxic-but-manageable/) ; [H₂S, tilapia et milkfish, Philippines](https://link.springer.com/article/10.1023/A:1003420312764)
 - **Au minimum (0,02) :** aucun effet visible
 - **Au maximum (0,06) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:210` ; utilisé `fish.py:409`
+- **Place dans le code :** défini `fish.py:213` ; utilisé `fish.py:413`
 
 #### `fish.TSS_gill_crit` ❌
 
@@ -2353,7 +2382,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Au minimum (300) :** aucun effet visible
 - **Au maximum (900) :** aucun effet visible
 - **Essai à 250 :** aucun effet visible. Avec carbone quotidien : poids final 561 g (−14 %) ; FCR 1,17 ; O₂ minimum 4,7 mg/L ; nitrate final 155 ; carbone 2298 kg ; électricité 5,02 kWh/kg ; marge 1715
-- **Place dans le code :** défini `fish.py:211` ; utilisé `fish.py:415`, `416`
+- **Place dans le code :** défini `fish.py:214` ; utilisé `fish.py:419`, `420`
 - **À savoir :** Le modèle ne gêne le poisson qu'au-delà de 600 : c'est au-dessus de la plage conseillée (300–500).
 
 #### `fish.TSS_gill_scale` ❌
@@ -2365,7 +2394,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet (`K_I_TSS_app`) :** 400 g MS/m3 ; plage [100 ; 1500] g MS/m3 ; hypothèse, preuve D. Source : demi-saturation de l'inhibition d'appétit au-dessus de TSS_app_seuil
 - **Au minimum (250) :** aucun effet visible
 - **Au maximum (750) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:212` ; utilisé `fish.py:415`, `416`
+- **Place dans le code :** défini `fish.py:215` ; utilisé `fish.py:419`, `420`
 - **À savoir :** Le modèle ne gêne le poisson qu'au-delà de 600 : c'est au-dessus de la plage conseillée (300–500).
 
 #### `fish.n_hill_tox` ⬜
@@ -2376,14 +2405,14 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel consolidé :** 2 ; plage [1,5 ; 4], preuve D (exposants n_U et n_N, tableau 8.2 ; éq. 1.6)
 - **Au minimum (1) :** aucun effet visible
 - **Au maximum (3) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:213` ; utilisé `fish.py:406`, `408`, `409`, `415`
+- **Place dans le code :** défini `fish.py:216` ; utilisé `fish.py:410`, `412`, `413`, `419`
 
 #### `fish.discrete_meals_on` ⚙️
 
 - **À quoi il sert :** Repas à heures fixes, avec un estomac qui se vide.
 - **Valeur dans l'app :** on
 - **Si on le met sur off :** poids final 532 g (+6,8 %) ; FCR 1,12 ; O₂ minimum 5,6 mg/L ; électricité 5,14 kWh/kg ; marge 2548
-- **Place dans le code :** défini `fish.py:248` ; utilisé `fish.py:483`
+- **Place dans le code :** défini `fish.py:251` ; utilisé `fish.py:487`
 
 #### `fish.meals_per_day` ⚙️
 
@@ -2393,7 +2422,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référence :** [FAO, conduite de l'alimentation du tilapia](https://www.fao.org/fishery/docs/CDrom/T583/root/03.pdf)
 - **Au minimum (1,5) :** valeur refusée par l'app (meals_per_day=1.5 : 2 à 5 repas/j uniquement)
 - **Au maximum (4,5) :** poids final 513 g (+3 %) ; marge 2282
-- **Place dans le code :** défini `fish.py:249` ; utilisé `fish.py:340`, `341`, `484`, `485`
+- **Place dans le code :** défini `fish.py:252` ; utilisé `fish.py:344`, `345`, `488`, `489`
 
 #### `fish.meal_hours` ⚙️
 
@@ -2402,7 +2431,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Plage publiée :** 2 repas par jour courants au-delà de 20 g
 - **Référence :** [FAO, conduite de l'alimentation du tilapia](https://www.fao.org/fishery/docs/CDrom/T583/root/03.pdf)
 - **Effet :** déplace les baisses d'oxygène dans la journée ; vide = horaires automatiques
-- **Place dans le code :** défini `fish.py:250` ; utilisé `fish.py:484`, `485`
+- **Place dans le code :** défini `fish.py:253` ; utilisé `fish.py:488`, `489`
 
 #### `fish.meal_dur_h` 🟡
 
@@ -2413,7 +2442,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Livre, thèses et article lus :** moins de 1 h par repas, 2 repas par jour ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0,25) :** aucun effet visible
 - **Au maximum (0,75) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:251` ; utilisé `fish.py:486`
+- **Place dans le code :** défini `fish.py:254` ; utilisé `fish.py:490`
 - **À savoir :** L'app utilise 30 min.
 
 #### `fish.k_gut_d` ✅
@@ -2424,7 +2453,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référence :** [Vidange de l'estomac et retour de l'appétit](https://www.researchgate.net/publication/44843221_Effect_of_feeding_frequency_on_gastric_evacuation_and_the_return_of_appetite_in_tilapia_Oreochromis_niloticus_L)
 - **Au minimum (2) :** poids final 522 g (+4,8 %) ; O₂ minimum 4,9 mg/L ; électricité 5,26 kWh/kg ; marge 2413
 - **Au maximum (6) :** poids final 462 g (−7,3 %) ; FCR 1,23 ; O₂ minimum 4,4 mg/L ; électricité 6 kWh/kg ; marge 1651
-- **Place dans le code :** défini `fish.py:252` ; utilisé `fish.py:481`
+- **Place dans le code :** défini `fish.py:255` ; utilisé `fish.py:485`
 
 #### `fish.q10_gut` 🟡
 
@@ -2434,7 +2463,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référence :** [Vidange de l'estomac d'un poisson plat, qui cite 1,7 pour le tilapia du Nil](https://www.maxapress.com/article/doi/10.1155/2024/1803613)
 - **Au minimum (0,95) :** aucun effet visible
 - **Au maximum (2,85) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:253` ; utilisé `fish.py:481`
+- **Place dans le code :** défini `fish.py:256` ; utilisé `fish.py:485`
 - **À savoir :** L'équation 2.6 du référentiel consolidé (e^0,062T) donne 1,86.
 
 #### `fish.t_ref_gut` 📐
@@ -2443,7 +2472,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Valeur dans l'app :** 28 ; plage de l'app : 23 à 33 (exploratoire ±5 °C (non validée))
 - **Au minimum (23) :** poids final 471 g (−5,5 %) ; FCR 1,21 ; électricité 5,88 kWh/kg ; marge 1762
 - **Au maximum (33) :** poids final 513 g (+3 %) ; marge 2291
-- **Place dans le code :** défini `fish.py:254` ; utilisé `fish.py:481`
+- **Place dans le code :** défini `fish.py:257` ; utilisé `fish.py:485`
 
 #### `fish.R_stom_max` ⬜
 
@@ -2453,7 +2482,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 0,2 g MS/g/j ; plage [0,15 ; 0,25] g MS/g/j ; littérature, preuve B. Source : R2 M2 — Jobling (1995) ; capacité stomacale journalière
 - **Au minimum (0,03) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (0,09) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:265` ; utilisé `fish.py:489`, `535`
+- **Place dans le code :** défini `fish.py:268` ; utilisé `fish.py:493`, `539`
 - **À savoir :** Seule la durée de vidange est publiée, pas la capacité en % du poids.
 
 #### `fish.feed_plan_on` ⚙️
@@ -2462,7 +2491,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Valeur dans l'app :** on
 - **Référentiel du projet :** 1 ; littérature, preuve B. Source : FAO AFFRIS Nile tilapia Table 25 / 26b (Orachunwong 2001) — 1 = ration selon le poids (30 -> 1,5 %/j) et proteine par stade ; 0 = ration constante (historique)
 - **Si on le met sur off :** poids final 519 g (+4,1 %) ; survie 95,3 % ; FCR 1,26 ; O₂ minimum 3,8 mg/L ; nitrite max 0,639 ; nitrate final 396 ; MES moyennes 287 ; eau 93,4 m³ ; marge 1873
-- **Place dans le code :** défini `fish.py:288` ; utilisé `fish.py:436`
+- **Place dans le code :** défini `fish.py:291` ; utilisé `fish.py:440`
 
 #### `fish.ration_const` ⚙️
 
@@ -2473,7 +2502,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Articles lus :** 2,0 à 1,3 % du poids par jour de 72 à 315 g ; 3 à 2 % de 11 à 33 g ; 12,7 % (0,5–5 g), 6,8 % (5–10 g), 5,95 % (10–20 g) ([article 1](https://doi.org/10.1590/0001-3765202620250607) ; [article 2](https://doi.org/10.1155/are/6748659) ; [article 5](https://doi.org/10.1590/1413-7054202246022321))
 - **Au minimum (0,015) :** aucun effet visible
 - **Au maximum (0,045) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:289` ; utilisé `fish.py:440`
+- **Place dans le code :** défini `fish.py:292` ; utilisé `fish.py:444`
 
 #### `fish.cp_const` ⚙️
 
@@ -2484,7 +2513,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Articles lus :** 40 puis 32 % (72–315 g) ; 30 % (12–260 g) ; 45 % puis 36 % (0,7–19 g) ([article 1](https://doi.org/10.1590/0001-3765202620250607) ; [article 4](https://doi.org/10.1038/s41598-025-28812-x) ; [article 5](https://doi.org/10.1590/1413-7054202246022321))
 - **Au minimum (0,155) :** aucun effet visible
 - **Au maximum (0,465) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:290` ; utilisé `fish.py:441`
+- **Place dans le code :** défini `fish.py:293` ; utilisé `fish.py:445`
 
 #### `fish.cp_scale` ⚙️
 
@@ -2495,7 +2524,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Articles lus :** 40 puis 32 % (72–315 g) ; 30 % (12–260 g) ; 45 % puis 36 % (0,7–19 g) ([article 1](https://doi.org/10.1590/0001-3765202620250607) ; [article 4](https://doi.org/10.1038/s41598-025-28812-x) ; [article 5](https://doi.org/10.1590/1413-7054202246022321))
 - **Au minimum (0,85) :** poids final 388 g (−22 %) ; FCR 1,33 ; nitrate final 563 ; bicarbonate 351 kg ; électricité 7,11 kWh/kg ; marge 977
 - **Au maximum (1,15) :** poids final 595 g (+19 %) ; FCR 1,08 ; nitrate final 941 ; MES moyennes 262 ; bicarbonate 609 kg ; électricité 4,66 kWh/kg ; marge 3085
-- **Place dans le code :** défini `fish.py:291` ; utilisé `fish.py:354`, `438`, `441`
+- **Place dans le code :** défini `fish.py:294` ; utilisé `fish.py:358`, `442`, `445`
 
 ### 3.9 Poisson : aliment et digestion
 
@@ -2507,7 +2536,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 1,35 g COD/g MS ; plage [1,2 ; 1,5] g COD/g MS ; littérature, preuve B. Source : R2 M3 — Timmons & Ebeling (2010)
 - **Au minimum (0,675) :** poids final 484 g (−2,9 %) ; O₂ minimum 6 mg/L ; marge 1942
 - **Au maximum (2,025) :** poids final 512 g (+2,7 %) ; O₂ minimum 3,6 mg/L ; MES moyennes 269
-- **Place dans le code :** défini `fish.py:143` ; utilisé `fish.py:649`, `650`, `651`
+- **Place dans le code :** défini `fish.py:143` ; utilisé `fish.py:655`, `656`, `657`
 
 #### `fish.beta_COD_feces` ⬜
 
@@ -2517,7 +2546,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 1,15 g COD/g MS ; plage [1 ; 1,3] g COD/g MS ; littérature, preuve B. Source : R2 M3 — Ebeling (2006)
 - **Au minimum (0,575) :** poids final 441 g (−12 %) ; FCR 1,26 ; MES moyennes 183 ; électricité 6,27 kWh/kg ; marge 1407
 - **Au maximum (1,725) :** poids final 547 g (+9,8 %) ; FCR 1,12 ; MES moyennes 315 ; électricité 5,04 kWh/kg ; marge 2694
-- **Place dans le code :** défini `fish.py:144` ; utilisé `fish.py:648`
+- **Place dans le code :** défini `fish.py:144` ; utilisé `fish.py:654`
 
 #### `fish.ADC_DM_feed` ✅
 
@@ -2530,7 +2559,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 0,78 fraction ; plage [0,7 ; 0,85] fraction ; littérature, preuve B. Source : R2 M2 — Van Trung (2011)
 - **Au minimum (0,39) :** poids final 624 g (+25 %) ; FCR 1,05 ; O₂ minimum 5 mg/L ; nitrite max 0,218 ; nitrate final 324 ; MES moyennes 447 ; bicarbonate 321 kg ; électricité 4,39 kWh/kg ; eau 91,5 m³ ; marge 3643
 - **Au maximum (1) :** poids final 374 g (−25 %) ; FCR 1,38 ; MES moyennes 146 ; électricité 7,4 kWh/kg ; marge 629
-- **Place dans le code :** défini `fish.py:145` ; utilisé `fish.py:451`
+- **Place dans le code :** défini `fish.py:145` ; utilisé `fish.py:455`
 - **À savoir :** 0,78 est plutôt haut pour un aliment riche en sons.
 
 #### `fish.ADC_P_pellet` ✅
@@ -2544,7 +2573,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 0,88 fraction ; plage [0,85 ; 0,92] fraction ; littérature, preuve B. Source : R2 M2 — Van Trung (2011) ; digestibilité protéique
 - **Au minimum (0,82) :** poids final 448 g (−10 %) ; FCR 1,23 ; électricité 6,16 kWh/kg ; marge 1534
 - **Au maximum (0,94) :** poids final 546 g (+9,5 %) ; FCR 1,12 ; électricité 5,07 kWh/kg ; marge 2643
-- **Place dans le code :** défini `fish.py:146` ; utilisé `fish.py:450`, `engine.py:1015`, `1019`, `1025`
+- **Place dans le code :** défini `fish.py:146` ; utilisé `fish.py:454`, `engine.py:1015`, `1019`, `1025`
 
 #### `fish.ADC_phos` ❌
 
@@ -2555,7 +2584,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Livre, thèses et article lus :** le poisson garde 13 à 64 % du phosphore de l'aliment selon l'espèce (31 % chez le tilapia du Nil). C'est la part gardée, pas la part digérée. phosphore digéré à 41–44 % sans phytase, 64–65 % avec phytase : l'app est au-dessus des deux (21) (article 18 ; [article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0,375) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:147` ; utilisé `fish.py:657`
+- **Place dans le code :** défini `fish.py:147` ; utilisé `fish.py:663`
 - **À savoir :** L'app suppose un phosphore mieux digéré que mesuré. Effet attendu : trop de PO₄ dissous, pas assez dans les fèces.
 
 #### `fish.P_excr_alk_eq_mol` ⚙️
@@ -2565,7 +2594,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Origine :** chimie : 1 mole de H₂PO₄⁻ compte pour 1 équivalent dans le calcul du pH ; ce n'est pas une valeur à caler
 - **Au minimum (0,5) :** aucun effet visible
 - **Au maximum (1,5) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:148` ; utilisé `fish.py:760`
+- **Place dans le code :** défini `fish.py:148` ; utilisé `fish.py:767`
 
 #### `fish.DE_pellet_sp` ⬜
 
@@ -2576,7 +2605,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 14,2 kJ/g MS ; plage [13,5 ; 15] kJ/g MS ; littérature, preuve B. Source : R2 M2 — Van Trung (2011) ; énergie digestible du granulé
 - **Au minimum (7,1) :** poids final 140 g (−72 %) ; survie 94,5 % ; FCR 2,13 ; O₂ minimum 5,4 mg/L ; nitrate final 594 ; MES moyennes 182 ; bicarbonate 354 kg ; électricité 19,8 kWh/kg ; marge −1356
 - **Au maximum (21,3) :** poids final 535 g (+7,3 %) ; FCR 1,14 ; électricité 5,17 kWh/kg ; marge 2503
-- **Place dans le code :** défini `fish.py:150` ; utilisé `fish.py:449`, `engine.py:1023`
+- **Place dans le code :** défini `fish.py:150` ; utilisé `fish.py:453`, `engine.py:1023`
 - **À savoir :** À lire sur l'étiquette ou à calculer depuis la composition.
 
 #### `fish.P_feed` ⬜
@@ -2587,7 +2616,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 0,01 g P/g MS ; plage [0,005 ; 0,02] g P/g MS ; littérature, preuve B. Source : NRC (2011) — teneur en phosphore total d'un aliment tilapia standard (~1,0 % MS) — phosphore total ingéré avec le granulé ; le refus suit la composition de water.s_s (I_P_SS)
 - **Au minimum (0,005) :** aucun effet visible
 - **Au maximum (0,015) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:164` ; utilisé `fish.py:452`
+- **Place dans le code :** défini `fish.py:164` ; utilisé `fish.py:456`
 - **À savoir :** À lire sur l'étiquette.
 
 #### `fish.f_ash_feed` ⚙️
@@ -2597,7 +2626,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 0,09 g MS min/g MS aliment ; plage [0,05 ; 0,15] g MS min/g MS aliment ; littérature, preuve B. Source : fraction minérale (cendres) du granulé, NRC (2011) — F_ash = (ingéré + refusé)·f_ash_feed vers water.x_min ; non mesurée sur ce bassin
 - **Au minimum (0,045) :** poids final 511 g (+2,5 %) ; MES moyennes 205 ; marge 2239
 - **Au maximum (0,135) :** poids final 489 g (−1,9 %) ; MES moyennes 270
-- **Place dans le code :** défini `fish.py:166` ; utilisé `fish.py:453`, `engine.py:1012`
+- **Place dans le code :** défini `fish.py:166` ; utilisé `fish.py:457`, `engine.py:1012`
 - **À savoir :** À lire sur l'étiquette du sac.
 
 #### `fish.f_C_feed` ⚙️
@@ -2607,7 +2636,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 0,506 g C/g ; hypothèse, preuve C. Source : calage ADR-0008 : C = 0,375 x beta_COD_feed
 - **Au minimum (0,253) :** aucun effet visible
 - **Au maximum (0,759) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:167` ; utilisé `fish.py:454`
+- **Place dans le code :** défini `fish.py:167` ; utilisé `fish.py:458`
 - **À savoir :** À lire sur l'étiquette du sac.
 
 #### `fish.ne_on` ⚙️
@@ -2615,7 +2644,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **À quoi il sert :** Calcul en énergie nette au lieu de l'énergie digestible.
 - **Valeur dans l'app :** off
 - **Si on le met sur on :** poids final 444 g (−11 %) ; FCR 1,24 ; électricité 6,21 kWh/kg ; marge 1502
-- **Place dans le code :** défini `fish.py:186` ; utilisé `fish.py:476`, `564`, `585`, `engine.py:1024` et 1 autre ligne
+- **Place dans le code :** défini `fish.py:189` ; utilisé `fish.py:480`, `568`, `591`, `engine.py:1024` et 1 autre ligne
 
 #### `fish.ne_cp` ✅
 
@@ -2626,7 +2655,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Livre, thèses et article lus :** 11,5 kJ par g de protéine digestible ([article 23](https://doi.org/10.1017/S0007114518000259)) : l'app met 13,2, un peu au-dessus
 - **Au minimum (6,6) :** aucun effet visible
 - **Au maximum (19,8) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:187` ; utilisé `fish.py:125`, `567`, `engine.py:1019`
+- **Place dans le code :** défini `fish.py:190` ; utilisé `fish.py:125`, `571`, `engine.py:1019`
 - **À savoir :** Valeurs exactes de l'étude de Wageningen (13,2 et 33,5).
 
 #### `fish.ne_fat` ✅
@@ -2638,7 +2667,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Livre, thèses et article lus :** 35,8 kJ par g de lipides digestibles ([article 23](https://doi.org/10.1017/S0007114518000259)) : l'app est un peu au-dessous
 - **Au minimum (16,75) :** aucun effet visible
 - **Au maximum (50,25) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:188` ; utilisé `fish.py:125`, `568`, `engine.py:1020`
+- **Place dans le code :** défini `fish.py:191` ; utilisé `fish.py:125`, `572`, `engine.py:1020`
 - **À savoir :** Valeurs exactes de l'étude de Wageningen (13,2 et 33,5).
 
 #### `fish.ne_starch` ✅
@@ -2650,7 +2679,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Livre, thèses et article lus :** 11,3 kJ par g de glucides digestibles, amidon et fibres ensemble ([article 23](https://doi.org/10.1017/S0007114518000259))
 - **Au minimum (6,25) :** aucun effet visible
 - **Au maximum (18,75) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:189` ; utilisé `fish.py:126`, `569`, `engine.py:1021`
+- **Place dans le code :** défini `fish.py:192` ; utilisé `fish.py:126`, `573`, `engine.py:1021`
 
 #### `fish.ne_nsp` ✅
 
@@ -2660,7 +2689,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référence :** [Énergie nette : amidon et fibres, Wageningen](https://research.wur.nl/en/publications/energy-utilisation-efficiencies-of-digestible-starch-and-non-star/)
 - **Au minimum (0,45) :** aucun effet visible
 - **Au maximum (1,35) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:190` ; utilisé `fish.py:127`, `570`, `engine.py:1022`
+- **Place dans le code :** défini `fish.py:193` ; utilisé `fish.py:127`, `574`, `engine.py:1022`
 
 #### `fish.starch_frac_nfe` 🟡
 
@@ -2670,7 +2699,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Livre, thèses et article lus :** amidon et sucres = 39 à 41 % des glucides, dans un aliment choisi très riche en fibres. Un aliment courant en contient plus ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0,34) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:191` ; utilisé `fish.py:124`, `565`, `engine.py:1018`
+- **Place dans le code :** défini `fish.py:194` ; utilisé `fish.py:124`, `569`, `engine.py:1018`
 - **À savoir :** À calculer avec la composition de votre aliment. Sert seulement en mode énergie nette.
 
 #### `fish.ADC_Starch` ✅
@@ -2681,7 +2710,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Livre, thèses et article lus :** amidon digéré à 98,1–98,5 % ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0,481) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:192` ; utilisé `fish.py:126`, `569`, `engine.py:1021`
+- **Place dans le code :** défini `fish.py:195` ; utilisé `fish.py:126`, `573`, `engine.py:1021`
 - **À savoir :** Sert seulement en mode énergie nette.
 
 #### `fish.ADC_NSP` ✅
@@ -2693,7 +2722,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Livre, thèses et article lus :** fibres digérées à 27,3–28,6 % ; 33,6–38,4 % avec enzymes ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0,1215) :** aucun effet visible
 - **Au maximum (0,3645) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:193` ; utilisé `fish.py:127`, `570`, `engine.py:1022`
+- **Place dans le code :** défini `fish.py:196` ; utilisé `fish.py:127`, `574`, `engine.py:1022`
 - **À savoir :** Sert seulement en mode énergie nette.
 
 #### `fish.fat_pellet` ⚙️
@@ -2702,7 +2731,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Valeur dans l'app :** 0,06 ; plage de l'app : 0,03 à 0,09 (exploratoire ×0,5–×1,5 (non validée))
 - **Au minimum (0,03) :** aucun effet visible
 - **Au maximum (0,09) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:197` ; utilisé `fish.py:455`, `engine.py:1009`
+- **Place dans le code :** défini `fish.py:200` ; utilisé `fish.py:459`, `engine.py:1009`
 - **À savoir :** À lire sur l'étiquette du sac.
 
 #### `fish.carb_pellet` ⚙️
@@ -2710,7 +2739,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **À quoi il sert :** Glucides de l'aliment ; négatif = calculés par différence.
 - **Valeur dans l'app :** −1 ; plage de l'app : −0,5 à −1,5 (exploratoire ×0,5–×1,5 (non validée))
 - **Effet :** négatif = calculés par différence. Plus de glucides : plus d'énergie digestible, mais bien moins efficace que les lipides
-- **Place dans le code :** défini `fish.py:198` ; utilisé `fish.py:456`, `engine.py:1009`
+- **Place dans le code :** défini `fish.py:201` ; utilisé `fish.py:460`, `engine.py:1009`
 - **À savoir :** À lire sur l'étiquette du sac.
 
 #### `fish.fiber_pellet` ⚙️
@@ -2719,7 +2748,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Valeur dans l'app :** 0,05 ; plage de l'app : 0,025 à 0,075 (exploratoire ×0,5–×1,5 (non validée))
 - **Au minimum (0,025) :** aucun effet visible
 - **Au maximum (0,075) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:199` ; utilisé `fish.py:466`, `engine.py:1013`
+- **Place dans le code :** défini `fish.py:202` ; utilisé `fish.py:470`, `engine.py:1013`
 - **À savoir :** À lire sur l'étiquette du sac.
 
 #### `fish.moisture_pellet` ⚙️
@@ -2728,7 +2757,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Valeur dans l'app :** 0,1 ; plage de l'app : 0,05 à 0,15 (exploratoire ×0,5–×1,5 (non validée))
 - **Au minimum (0,05) :** aucun effet visible
 - **Au maximum (0,15) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:200` ; utilisé `fish.py:467`, `engine.py:1013`
+- **Place dans le code :** défini `fish.py:203` ; utilisé `fish.py:471`, `engine.py:1013`
 - **À savoir :** À lire sur l'étiquette du sac.
 
 #### `fish.ADC_Fat_pellet` ✅
@@ -2741,7 +2770,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Livre, thèses et article lus :** lipides digérés à 87,1–91,6 % ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0,45) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:201` ; utilisé `fish.py:457`, `engine.py:1016`, `1020`
+- **Place dans le code :** défini `fish.py:204` ; utilisé `fish.py:461`, `engine.py:1016`, `1020`
 - **À savoir :** Comparaison indirecte : pas de coefficient publié trouvé pour un aliment complet.
 
 #### `fish.ADC_Carb_pellet` ✅
@@ -2754,7 +2783,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Livre, thèses et article lus :** glucides digérés à 55,9–61,7 % (aliment riche en fibres) ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0,365) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:202` ; utilisé `fish.py:458`, `engine.py:1017`
+- **Place dans le code :** défini `fish.py:205` ; utilisé `fish.py:462`, `engine.py:1017`
 - **À savoir :** Comparaison indirecte : pas de coefficient publié trouvé pour un aliment complet.
 
 #### `fish.probiotic_adc_gain` 🟡
@@ -2766,7 +2795,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Livre, thèses et article lus :** *Bacillus* : lipides mieux digérés (87,1 → 89,8 %), protéine non (89,1 → 89,0 %) ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0) :** aucun effet visible
 - **Au maximum (0,3) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:235` ; utilisé `fish.py:468`
+- **Place dans le code :** défini `fish.py:238` ; utilisé `fish.py:472`
 - **À savoir :** Voir REFERENCES.md, sources 11 à 20.
 
 ### 3.10 Poisson : énergie, protéines et croissance
@@ -2781,7 +2810,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 13,56 kJ/g O2 ; plage [13 ; 14] kJ/g O2 ; littérature, preuve A. Source : R2 M1 — Brett & Groves (1979)
 - **Au minimum (6,78) :** poids final 495 g (−0,63 %) ; O₂ minimum 5,6 mg/L
 - **Au maximum (20,34) :** O₂ minimum 4,4 mg/L
-- **Place dans le code :** défini `fish.py:151` ; utilisé `fish.py:694`, `695`
+- **Place dans le code :** défini `fish.py:151` ; utilisé `fish.py:700`, `701`
 - **À savoir :** Valeur connue des manuels ; aucun article ouvert pendant cette recherche ne la confirme.
 
 #### `fish.RQ` ✅
@@ -2793,7 +2822,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 0,83 mol CO2/mol O2 ; plage [0,8 ; 0,87] mol CO2/mol O2 ; littérature, preuve A. Source : R2 M3 — Brett & Groves (1979) ; RQ proteines, aliment 36% PB
 - **Au minimum (0,415) :** aucun effet visible
 - **Au maximum (1,245) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:152` ; utilisé `fish.py:717`
+- **Place dans le code :** défini `fish.py:152` ; utilisé `fish.py:723`
 
 #### `fish.a_E` ✅
 
@@ -2808,7 +2837,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Essai à 0,221 :** poids final 484 g (−2,9 %) ; marge 1938. Avec carbone quotidien : poids final 632 g (−2,8 %) ; marge 2520
 - **Essai à 0,255 :** poids final 457 g (−8,4 %) ; FCR 1,23 ; électricité 6,04 kWh/kg ; marge 1629. Avec carbone quotidien : poids final 599 g (−7,8 %) ; FCR 1,08 ; électricité 4,75 kWh/kg ; marge 2140
 - **Essai à 0,315 :** poids final 397 g (−20 %) ; FCR 1,32 ; électricité 6,94 kWh/kg ; marge 967. Avec carbone quotidien : poids final 533 g (−18 %) ; FCR 1,14 ; nitrite max 0,722 ; nitrate final 188 ; électricité 5,32 kWh/kg ; marge 1392
-- **Place dans le code :** défini `fish.py:153` ; utilisé `fish.py:579`, `engine.py:1054`
+- **Place dans le code :** défini `fish.py:153` ; utilisé `fish.py:584`, `engine.py:1054`
 - **À savoir :** corrigé de 0,20 (50 kJ/kg⁰·⁸/j, sous presque toutes les mesures) à **0,28 (70 kJ/kg⁰·⁸/j)**, tout près de la moyenne de 71 de l'article 23. Les essais ci-dessus sont comparés à l'ancienne valeur 0,20. Une recherche donne aussi 25,9 kJ/kg⁰·⁸/j à 28 °C pour un modèle factoriel du tilapia, bien plus bas que tout le reste : non confirmé, article non lu.
 
 #### `fish.b_e` ✅
@@ -2820,7 +2849,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 0,8 ; plage [0,75 ; 0,85] ; littérature, preuve B. Source : R2 M1 — Van Trung (2011)
 - **Au minimum (0,4) :** poids final 539 g (+8,2 %) ; FCR 1,13 ; électricité 5,13 kWh/kg ; marge 2561
 - **Au maximum (1,2) :** poids final 27,3 g (−95 %) ; survie 93 % ; FCR 8,48 ; O₂ minimum 6 mg/L ; nitrate final 423 ; MES moyennes 156 ; bicarbonate 236 kg ; électricité 104 kWh/kg ; eau 2,21 m³ ; marge −2103
-- **Place dans le code :** défini `fish.py:154` ; utilisé `fish.py:573`, `579`, `807`, `engine.py:1051` et 2 autres lignes
+- **Place dans le code :** défini `fish.py:154` ; utilisé `fish.py:577`, `584`, `814`, `engine.py:1051` et 2 autres lignes
 
 #### `fish.c_pump_maint` ⬜
 
@@ -2830,7 +2859,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel consolidé :** 0,10 ; plage [0,05 ; 0,25], preuve C. Source : Cuenco 1985 (coût d'activité f_act, sens voisin)
 - **Au minimum (0,05) :** poids final 503 g (+0,84 %)
 - **Au maximum (0,15) :** poids final 494 g (−0,86 %)
-- **Place dans le code :** défini `fish.py:155` ; utilisé `fish.py:574`, `579`
+- **Place dans le code :** défini `fish.py:155` ; utilisé `fish.py:578`, `584`
 
 #### `fish.a_P` ✅
 
@@ -2841,7 +2870,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 0,00485 g/g^b_p/j ; plage [0,004 ; 0,006] g/g^b_p/j ; littérature, preuve D. Source : R2 M1 — Van Trung (2011) ; maintenance protéique
 - **Au minimum (0,002425) :** poids final 555 g (+11 %) ; FCR 1,11 ; électricité 4,98 kWh/kg ; marge 2759
 - **Au maximum (0,007275) :** poids final 434 g (−13 %) ; FCR 1,26 ; électricité 6,36 kWh/kg ; marge 1364
-- **Place dans le code :** défini `fish.py:156` ; utilisé `fish.py:601`
+- **Place dans le code :** défini `fish.py:156` ; utilisé `fish.py:607`
 - **À savoir :** 0,00485 par g⁰·⁷ = 0,61 g/kg⁰·⁷/j.
 
 #### `fish.b_p` ✅
@@ -2853,7 +2882,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 0,7 ; plage [0,65 ; 0,75] ; littérature, preuve B. Source : R2 M1 — Van Trung (2011)
 - **Au minimum (0,35) :** poids final 585 g (+17 %) ; FCR 1,08 ; électricité 4,72 kWh/kg ; marge 3126
 - **Au maximum (1,05) :** poids final 104 g (−79 %) ; survie 94,8 % ; FCR 3,12 ; O₂ minimum 5,8 mg/L ; MES moyennes 188 ; bicarbonate 412 kg ; électricité 26,6 kWh/kg ; marge −2041
-- **Place dans le code :** défini `fish.py:157` ; utilisé `fish.py:601`
+- **Place dans le code :** défini `fish.py:157` ; utilisé `fish.py:607`
 
 #### `fish.k_g` ✅
 
@@ -2865,7 +2894,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 0,64 fraction ; plage [0,55 ; 0,7] fraction ; littérature, preuve B. Source : R2 M1 — Van Trung (2011) ; rendement DE->gain (valeur source, pas de calibrage)
 - **Au minimum (0,32) :** poids final 193 g (−61 %) ; survie 94,8 % ; FCR 1,76 ; O₂ minimum 5,1 mg/L ; nitrate final 622 ; MES moyennes 190 ; bicarbonate 376 kg ; électricité 14,4 kWh/kg ; marge −871
 - **Au maximum (0,96) :** poids final 519 g (+4,2 %) ; marge 2308
-- **Place dans le code :** défini `fish.py:158` ; utilisé `fish.py:571`, `585`
+- **Place dans le code :** défini `fish.py:158` ; utilisé `fish.py:575`, `591`
 
 #### `fish.k_p` 🟡
 
@@ -2881,7 +2910,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Essai à 0,35 :** poids final 246 g (−51 %) ; survie 95,3 % ; FCR 1,64 ; O₂ minimum 4,9 mg/L ; MES moyennes 203 ; bicarbonate 425 kg ; électricité 11,2 kWh/kg ; marge −519. Avec carbone quotidien : poids final 347 g (−47 %) ; survie 95,6 % ; FCR 1,36 ; nitrate final 236 ; bicarbonate 214 kg ; électricité 8,07 kWh/kg ; eau 100 m³ ; marge −427
 - **Essai à 0,47 :** poids final 400 g (−20 %) ; FCR 1,3 ; électricité 6,89 kWh/kg ; marge 1030. Avec carbone quotidien : poids final 549 g (−16 %) ; FCR 1,11 ; nitrate final 194 ; électricité 5,17 kWh/kg ; marge 1642
 - **Essai à 0,52 :** poids final 471 g (−5,5 %) ; électricité 5,86 kWh/kg ; marge 1797. Avec carbone quotidien : poids final 624 g (−4 %) ; marge 2445
-- **Place dans le code :** défini `fish.py:159` ; utilisé `fish.py:604`, `816`
+- **Place dans le code :** défini `fish.py:159` ; utilisé `fish.py:610`, `824`
 - **À savoir :** 0,54 est au-dessus des trois valeurs centrales : le poisson transforme trop bien la protéine.
 
 #### `fish.a_ED` ⬜
@@ -2892,7 +2921,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 5,37 kJ/g ; plage [4,8 ; 5,8] kJ/g ; littérature, preuve B. Source : R2 M1 — Van Trung (2011) ; densité énergétique corporelle
 - **Au minimum (2,685) :** aucun effet visible
 - **Au maximum (8,055) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:160` ; utilisé `fish.py:581`, `582`, `engine.py:1027`
+- **Place dans le code :** défini `fish.py:160` ; utilisé `fish.py:587`, `588`, `engine.py:1027`
 
 #### `fish.b_ED` ⬜
 
@@ -2902,7 +2931,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 0,0055 kJ/g^2 ; plage [0,004 ; 0,007] kJ/g^2 ; littérature, preuve B. Source : R2 M1 — Van Trung (2011)
 - **Au minimum (0,00275) :** aucun effet visible
 - **Au maximum (0,00825) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:161` ; utilisé `fish.py:581`, `582`, `engine.py:1027`
+- **Place dans le code :** défini `fish.py:161` ; utilisé `fish.py:587`, `588`, `engine.py:1027`
 
 #### `fish.PD_fish` 🟡
 
@@ -2917,7 +2946,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Au minimum (0,0745) :** poids final 664 g (+33 %) ; FCR 1,03 ; nitrate final 993 ; MES moyennes 284 ; bicarbonate 709 kg ; électricité 4,2 kWh/kg ; eau 26,2 m³ ; marge 3779
 - **Au maximum (0,2235) :** poids final 257 g (−48 %) ; survie 95,3 % ; FCR 1,61 ; O₂ minimum 4,9 mg/L ; nitrate final 545 ; MES moyennes 203 ; bicarbonate 334 kg ; électricité 10,7 kWh/kg ; marge −339
 - **Essai à 0,167 :** poids final 417 g (−16 %) ; FCR 1,28 ; nitrate final 681 ; électricité 6,61 kWh/kg ; marge 1239. Avec carbone quotidien : poids final 564 g (−13 %) ; FCR 1,1 ; bicarbonate 172 kg ; électricité 5,03 kWh/kg ; marge 1903
-- **Place dans le code :** défini `fish.py:162` ; utilisé `fish.py:605`, `608`, `670`, `671` et 2 autres lignes
+- **Place dans le code :** défini `fish.py:162` ; utilisé `fish.py:611`, `614`, `676`, `677` et 2 autres lignes
 - **À savoir :** 0,149 est dans la plage, côté bas. Une valeur basse fait grossir plus vite avec la même protéine.
 
 #### `fish.PL_fish` ✅
@@ -2939,20 +2968,20 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 0,0045 g P/g ; plage [0,003 ; 0,0065] g P/g ; littérature, preuve B. Source : NRC (2011) — teneur en phosphore corporel du tilapia (4,0–5,0 g P/kg poids vif) — poids vif (comme PD_fish/N_body) ; vivant (p_ret) et transfert conservatif fish.body->solids (p_dead)
 - **Au minimum (0,00225) :** aucun effet visible
 - **Au maximum (0,00675) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:165` ; utilisé `fish.py:685`, `688`, `689`
+- **Place dans le code :** défini `fish.py:165` ; utilisé `fish.py:691`, `694`, `695`
 - **À savoir :** 0,0045 est dans le bas de la plage.
 
-#### `fish.q10_maint` ❌
+#### `fish.q10_maint` ✅
 
 - **À quoi il sert :** Effet de la température sur l'entretien (Q10).
-- **Valeur dans l'app :** 1 ; plage de l'app : 0,5 à 1,5 (exploratoire ×0,5–×1,5 (non validée))
-- **Plage publiée :** 1,8 (entretien de 51 kJ/kg⁰·⁸/j à 24 °C et 83 à 32 °C, Q10 calculé ici) ; 1,5 à 2,6 entre 20 et 35 °C (O₂) (résumé de recherche seulement)
-- **Référence :** [Consommation d'O₂ du tilapia du Nil à 20 et 26 °C, Hokkaido](https://eprints.lib.hokudai.ac.jp/repo/huscap/all/23635/29%282%29_P100-109.pdf) ; [Température et énergie chez le tilapia du Nil, Wageningen](https://edepot.wur.nl/634101)
+- **Valeur dans l'app :** **1,8** ; plage de l'app : 1,5 à 2,0 (littérature). Avant la correction du 28 décembre 2026 : 1 (aucun effet)
+- **Plage publiée :** 1,84 (entretien plus élevé de 63 % à 32 °C qu'à 24 °C, Q10 calculé ici) ; 1,79 (oxygène au repos, 18 à 38 °C) ; 1,5 à 2,0 (revue du genre, 25 à 35 °C) (résumés de recherche seulement)
+- **Référence :** [Température et énergie chez le tilapia du Nil, Aquaculture, Wageningen](https://edepot.wur.nl/634101) ; [Adaptation à la température du tilapia du Nil, J. Thermal Biology 2022](https://doi.org/10.1016/j.jtherbio.2022.103206) ; [Revue du genre Oreochromis, J. Fish Biology 2019](https://onlinelibrary.wiley.com/doi/abs/10.1111/jfb.13945) ; [Consommation d'O₂ à 20 et 26 °C, Hokkaido](https://eprints.lib.hokudai.ac.jp/repo/huscap/all/23635/29%282%29_P100-109.pdf)
 - **Livre, thèses et article lus :** mesures à 20 et 26 °C, poisson au repos, Q10 calculé ici : environ 2,4 à 4 g ; 1,9 à 44 g ; 1,1 à 104 g ; aucun effet à 180 g ([article 25](https://eprints.lib.hokudai.ac.jp/repo/huscap/all/23635/29%282%29_P100-109.pdf)). L'effet de la température est donc net chez l'alevin et faible, au repos, chez le gros poisson
-- **Au minimum (0,5) :** aucun effet visible
-- **Au maximum (1,5) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:178` ; utilisé `fish.py:577`
-- **À savoir :** 1 veut dire que la température ne change pas l'entretien. Deux sources différentes disent le contraire. À 28 °C (température de référence), ce réglage ne joue pas : son effet apparaît en eau plus froide ou plus chaude.
+- **Au minimum (1,5) :** entretien de 57 kJ/kg⁰·⁸/j à 23 °C et 82 à 32 °C (calcul). Effet sur le poids : pas encore mesuré
+- **Au maximum (2,0) :** entretien de 49 kJ/kg⁰·⁸/j à 23 °C et 92 à 32 °C (calcul). Effet sur le poids : pas encore mesuré
+- **Place dans le code :** défini `fish.py:178` ; utilisé `fish.py:582`
+- **À savoir :** **corrigé de 1 à 1,8.** À 28 °C rien ne change. À 23 °C l'entretien baisse de 25 %, à 32 °C il monte de 27 %. L'article 25 dit le contraire pour les gros poissons (presque aucun effet au-dessus de 100 g), mais il s'arrête à 26 °C.
 
 #### `fish.t_ref_maint` 📐
 
@@ -2960,14 +2989,15 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Valeur dans l'app :** 28 ; plage de l'app : 23 à 33 (exploratoire ±5 °C (non validée))
 - **Au minimum (23) :** aucun effet visible
 - **Au maximum (33) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:179` ; utilisé `fish.py:577`
+- **Place dans le code :** défini `fish.py:182` ; utilisé `fish.py:582`
 
 #### `fish.e_maint_ft_on` ⚙️
 
 - **À quoi il sert :** L'entretien suit la courbe de température.
 - **Valeur dans l'app :** off
 - **Si on le met sur on :** aucun effet visible
-- **Place dans le code :** défini `fish.py:180` ; utilisé `fish.py:578`
+- **À savoir :** à laisser sur off. `q10_maint` règle déjà l'effet de la température ; activer les deux le compterait deux fois.
+- **Place dans le code :** défini `fish.py:183` ; utilisé `fish.py:583`
 
 #### `fish.ed_inc_const` ✅
 
@@ -2978,7 +3008,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Livre, thèses et article lus :** 7,2 à 8,1 kJ gardés par g de croissance (calcul fait ici) : plus que l'app ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (6) :** poids final 506 g (+1,5 %)
 - **Au maximum (6,8) :** poids final 492 g (−1,3 %)
-- **Place dans le code :** défini `fish.py:184` ; utilisé `fish.py:582`, `engine.py:1027`
+- **Place dans le code :** défini `fish.py:187` ; utilisé `fish.py:588`, `engine.py:1027`
 - **À savoir :** Plage déjà fixée dans l'app d'après Xie 1997 et Lupatsch 2010.
 
 #### `fish.fhp_ref` ✅
@@ -2990,7 +3020,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Livre, thèses et article lus :** 44 ± 7 kJ/kg⁰·⁸/j d'énergie nette d'entretien ([article 23](https://doi.org/10.1017/S0007114518000259)) : 41 est dans la plage
 - **Au minimum (20,5) :** aucun effet visible
 - **Au maximum (61,5) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:194` ; utilisé `fish.py:573`, `engine.py:1060`
+- **Place dans le code :** défini `fish.py:197` ; utilisé `fish.py:577`, `engine.py:1063`
 - **À savoir :** L'app utilise 41 à 28 °C : proche de la mesure de Wageningen. Sert seulement en mode énergie nette.
 
 #### `fish.q10_fhp` ✅
@@ -3002,7 +3032,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Livre, thèses et article lus :** environ 2,4 à 4 g ; 1,9 à 44 g ; 1,1 à 104 g, entre 20 et 26 °C, Q10 calculé ici ([article 25](https://eprints.lib.hokudai.ac.jp/repo/huscap/all/23635/29%282%29_P100-109.pdf))
 - **Au minimum (0,95) :** aucun effet visible
 - **Au maximum (2,85) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:195` ; utilisé `fish.py:572`
+- **Place dans le code :** défini `fish.py:198` ; utilisé `fish.py:576`
 - **À savoir :** Sert seulement en mode énergie nette.
 
 #### `fish.t_ref_fhp` 📐
@@ -3011,7 +3041,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Valeur dans l'app :** 28 ; plage de l'app : 23 à 33 (exploratoire ±5 °C (non validée))
 - **Au minimum (23) :** aucun effet visible
 - **Au maximum (33) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:196` ; utilisé `fish.py:572`
+- **Place dans le code :** défini `fish.py:199` ; utilisé `fish.py:576`
 
 #### `fish.b_pump` ✅
 
@@ -3022,7 +3052,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 0,78 ; plage [0,72 ; 0,82] ; littérature, preuve C. Source : R2 M2-BIS — allométrie de ventilation
 - **Au minimum (0,39) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (1,17) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:257` ; utilisé `fish.py:532`
+- **Place dans le code :** défini `fish.py:260` ; utilisé `fish.py:536`
 - **À savoir :** À 100 g le modèle donne 29 L/kg/h : même ordre. (Conversion faite ici.)
 
 #### `fish.a_ES` ❌
@@ -3034,7 +3064,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 124 µm/g^b_ES ; plage [100 ; 150] µm/g^b_ES ; littérature, preuve B. Source : R2 M2-BIS — Ibrahim (2015) ; espacement branchiospinal
 - **Au minimum (62) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (186) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:258` ; utilisé `fish.py:526`
+- **Place dans le code :** défini `fish.py:261` ; utilisé `fish.py:530`
 - **À savoir :** Le modèle donne 311 µm à 100 g : très au-dessus. Compensé dans le modèle par une taille de floc trop grande.
 
 #### `fish.fasting_catab_on` ⚙️
@@ -3043,7 +3073,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Valeur dans l'app :** on
 - **Référentiel du projet :** 0 ; hypothèse, preuve B. Source : commutateur 0=plancher dw>=0 P0, 1=perte de poids en déficit énergétique/protéique
 - **Si on le met sur off :** aucun effet visible
-- **Place dans le code :** défini `fish.py:287` ; utilisé `fish.py:584`
+- **Place dans le code :** défini `fish.py:290` ; utilisé `fish.py:590`
 
 ### 3.11 Poisson : floc mangé
 
@@ -3060,7 +3090,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel consolidé :** 0,04 L/**jour** ; plage [0,02 ; 0,08], preuve D. Le code compte par **heure** (voir 2.7)
 - **Au minimum (0,06) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (0,1) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:256` ; utilisé `fish.py:532`
+- **Place dans le code :** défini `fish.py:259` ; utilisé `fish.py:536`
 - **À savoir :** À 100 g le modèle donne 29 L/kg/h : même ordre. (Conversion faite ici.)
 
 #### `fish.b_ES` ❌
@@ -3072,7 +3102,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 0,2 ; plage [0,15 ; 0,25] ; littérature, preuve B. Source : R2 M2-BIS — exposant ontogénétique
 - **Au minimum (0,1) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (0,3) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:259` ; utilisé `fish.py:526`
+- **Place dans le code :** défini `fish.py:262` ; utilisé `fish.py:530`
 - **À savoir :** Le modèle donne 311 µm à 100 g : très au-dessus. Compensé dans le modèle par une taille de floc trop grande.
 
 #### `fish.k_sieving` ⬜
@@ -3084,7 +3114,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 0,035 1/µm ; plage [0,02 ; 0,05] 1/µm ; littérature, preuve D. Source : R2 M2-BIS — raideur de sélectivité du tamis
 - **Au minimum (0,0175) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (0,0525) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:260` ; utilisé `fish.py:527`
+- **Place dans le code :** défini `fish.py:263` ; utilisé `fish.py:531`
 - **À savoir :** Le tilapia retient des particules dès 11–25 µm même sans branchiospines ; aucun coefficient publié trouvé.
 
 #### `fish.d_floc_um` ❌
@@ -3100,7 +3130,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Au maximum (600) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Essai à 119 :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Essai à 74 :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:261` ; utilisé `fish.py:527`
+- **Place dans le code :** défini `fish.py:264` ; utilisé `fish.py:531`
 - **À savoir :** 400 µm est 3 à 5 fois trop grand. Vu seul, cela gonfle la capture du floc ; voir l'effet mesuré plus haut.
 
 #### `fish.eta_mucus` ⬜
@@ -3111,7 +3141,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 0,28 ; plage [0,2 ; 0,35] ; littérature, preuve B. Source : R2 M2-BIS (texte) — piégeage muco-ciliaire basal
 - **Au minimum (0,14) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (0,42) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:262` ; utilisé `fish.py:529`
+- **Place dans le code :** défini `fish.py:265` ; utilisé `fish.py:533`
 - **À savoir :** Le tilapia retient des particules dès 11–25 µm même sans branchiospines ; aucun coefficient publié trouvé.
 
 #### `fish.eta_max_vis` ⬜
@@ -3122,7 +3152,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 0,5 ; plage [0,3 ; 0,7] ; littérature, preuve D. Source : R2 M2-BIS — prédation visuelle juvénile
 - **Au minimum (0,25) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (0,75) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:263` ; utilisé `fish.py:528`
+- **Place dans le code :** défini `fish.py:266` ; utilisé `fish.py:532`
 - **À savoir :** Le tilapia retient des particules dès 11–25 µm même sans branchiospines ; aucun coefficient publié trouvé.
 
 #### `fish.W_vis` ⬜
@@ -3133,7 +3163,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 100 g ; plage [80 ; 120] g ; littérature, preuve D. Source : R2 M2-BIS — atténuation de la prédation visuelle avec la taille
 - **Au minimum (50) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (150) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:264` ; utilisé `fish.py:528`
+- **Place dans le code :** défini `fish.py:267` ; utilisé `fish.py:532`
 - **À savoir :** Le tilapia retient des particules dès 11–25 µm même sans branchiospines ; aucun coefficient publié trouvé.
 
 #### `fish.f_floc_diet_max` 🟡
@@ -3149,7 +3179,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Au maximum (0,6) :** poids final 524 g (+5,2 %) ; MES moyennes 210 ; marge 2365. Avec carbone quotidien : poids final 789 g (+21 %) ; FCR 1 ; nitrite max 0,788 ; carbone 3361 kg ; électricité 3,73 kWh/kg ; marge 3805
 - **Essai à 0,1 :** poids final 393 g (−21 %) ; FCR 1,29 ; nitrate final 586 ; MES moyennes 399 ; bicarbonate 417 kg ; électricité 7,01 kWh/kg ; eau 26,1 m³ ; marge 1039. Avec carbone quotidien : poids final 406 g (−38 %) ; survie 95,8 % ; FCR 1,27 ; O₂ minimum 4,6 mg/L ; nitrite max 0,381 ; nitrate final 158 ; carbone 1473 kg ; électricité 6,83 kWh/kg ; marge 650
 - **Essai à 0,2 :** poids final 443 g (−11 %) ; FCR 1,23 ; MES moyennes 317 ; électricité 6,23 kWh/kg ; marge 1539. Avec carbone quotidien : poids final 492 g (−24 %) ; FCR 1,16 ; nitrite max 0,444 ; nitrate final 187 ; carbone 1883 kg ; électricité 5,68 kWh/kg ; marge 1392
-- **Place dans le code :** défini `fish.py:266` ; utilisé `fish.py:538`
+- **Place dans le code :** défini `fish.py:269` ; utilisé `fish.py:542`
 - **À savoir :** 0,40 est le double de la cible du référentiel du projet. Avec un aliment à 23–30 % de protéines, 0,40 donne environ 21 à 26 % de l'azote digéré venu du floc, et 0,18 environ 11 à 14 % (calcul fait ici). Les essais publiés rejoués (partie 2.2) vont vers 0,18. Mettre 0 veut dire « sans limite ». **Résumé d'Avnimelech 2007** : tilapia de 107 g, 6,2 g de floc sec mangé par kg de poisson et par jour (azote 15), ou 10,3 g (baisse du floc dans l'eau). La première mesure vaut environ 25 % de la protéine d'un aliment normal, soit une ration de 18 à 26 g/kg avec un aliment à 25–35 % de protéines : d'où les plages ci-dessus. Aucune ne descend à 0,18.
 
 #### `fish.edibilite_ALG` ⬜
@@ -3159,7 +3189,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référence :** [Tilapia et carpe argentée devant les algues vertes et bleues](https://www.researchgate.net/publication/273133851_Selective_feeding_of_Nile_tilapia_and_silver_carp_on_green_algae_and_cyanobacteria_in_aquaculture) ; [Algues mangées par la larve de tilapia](https://www.sciencedirect.com/science/article/abs/pii/S0044848604002595)
 - **Au minimum (0,35) :** poids final 506 g (+1,6 %). Avec carbone quotidien : poids final 654 g (+0,54 %)
 - **Au maximum (1) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:267` ; utilisé `fish.py:515`
+- **Place dans le code :** défini `fish.py:270` ; utilisé `fish.py:519`
 - **À savoir :** Indice seulement (résumé de recherche) : le tilapia retient mieux les grosses algues ; une larve prend au plus 20 % des Chlorella présentes. Aucun chiffre publié ne donne directement ce réglage.
 
 #### `fish.K_refuge_ALG` ⬜
@@ -3169,7 +3199,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référence :** [Tilapia et carpe argentée devant les algues vertes et bleues](https://www.researchgate.net/publication/273133851_Selective_feeding_of_Nile_tilapia_and_silver_carp_on_green_algae_and_cyanobacteria_in_aquaculture) ; [Algues mangées par la larve de tilapia](https://www.sciencedirect.com/science/article/abs/pii/S0044848604002595)
 - **Au minimum (5) :** aucun effet visible
 - **Au maximum (15) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:268` ; utilisé `fish.py:516`, `517`
+- **Place dans le code :** défini `fish.py:271` ; utilisé `fish.py:520`, `521`
 - **À savoir :** Indice seulement (résumé de recherche) : le tilapia retient mieux les grosses algues ; une larve prend au plus 20 % des Chlorella présentes. Aucun chiffre publié ne donne directement ce réglage.
 
 #### `fish.k_comp_grazing` ⬜
@@ -3180,7 +3210,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 3 ; plage [0 ; 6] ; hypothèse, preuve B. Source : R2 §3,4 (restriction) ; Santos Lima (2022) ; Egypt. J. Aquat. Biol. Fish. 27(3):69–85 (2023)
 - **Au minimum (1,5) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (4,5) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:269` ; utilisé `fish.py:532`
+- **Place dans le code :** défini `fish.py:272` ; utilisé `fish.py:536`
 
 #### `fish.GE_floc` 🟡
 
@@ -3194,7 +3224,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Au minimum (10,1) :** poids final 464 g (−7 %) ; électricité 5,95 kWh/kg ; marge 1756. Avec carbone quotidien : poids final 580 g (−11 %) ; FCR 1,08 ; électricité 4,9 kWh/kg ; marge 1998
 - **Au maximum (30,3) :** poids final 523 g (+4,9 %) ; marge 2358. Avec carbone quotidien : poids final 696 g (+7,1 %) ; électricité 4,11 kWh/kg ; marge 3249
 - **Essai à 18,1 :** poids final 492 g (−1,3 %). Avec carbone quotidien : poids final 637 g (−1,9 %)
-- **Place dans le code :** défini `fish.py:270` ; utilisé `fish.py:562`
+- **Place dans le code :** défini `fish.py:273` ; utilisé `fish.py:566`
 - **À savoir :** 20,2 est environ 11 % trop haut.
 
 #### `fish.f_prot_floc` ⬜
@@ -3206,7 +3236,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Livre, thèses et article lus :** floc à 25 % de protéines, 17,2 % sous 48 µm, 23,4 % de 48 à 100 µm, 27,8 % au-dessus de 100 µm (18) ; 25 à 30 % en ferme de tilapia (17). Cela donne la teneur, pas la part assimilable (article 18 ; article 17)
 - **Au minimum (0,45) :** poids final 422 g (−15 %) ; FCR 1,26 ; électricité 6,53 kWh/kg ; marge 1284. Avec carbone quotidien : poids final 517 g (−20 %) ; FCR 1,14 ; nitrate final 201 ; électricité 5,48 kWh/kg ; marge 1283
 - **Au maximum (1) :** poids final 513 g (+2,9 %) ; marge 2265. Avec carbone quotidien : poids final 670 g (+3,2 %) ; marge 2960
-- **Place dans le code :** défini `fish.py:271` ; utilisé `fish.py:593`
+- **Place dans le code :** défini `fish.py:274` ; utilisé `fish.py:599`
 - **À savoir :** Un essai montre seulement que la matière sèche du floc se digère moins bien que l'aliment. **Aucun coefficient chiffré trouvé** pour le floc : c'est le plus gros trou du modèle.
 
 #### `fish.ADC_DM_H` ⬜
@@ -3217,7 +3247,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet (`ADC_DM_floc`) :** 0,42 fraction ; plage [0,3 ; 0,58] fraction ; littérature, preuve B. Source : R2 M2-BIS (Luo 2014b) — digestibilité de la matière sèche du biofloc
 - **Au minimum (0,3) :** poids final 520 g (+4,2 %) ; MES moyennes 267 ; marge 2355. Avec carbone quotidien : nitrate final 150 ; carbone 2357 kg ; marge 2902
 - **Au maximum (0,9) :** poids final 481 g (−3,6 %) ; MES moyennes 221 ; marge 1892. Avec carbone quotidien : nitrate final 196 ; carbone 2952 kg ; marge 2553
-- **Place dans le code :** défini `fish.py:272` ; utilisé `fish.py:523`, `548`
+- **Place dans le code :** défini `fish.py:275` ; utilisé `fish.py:527`, `552`
 - **À savoir :** Un essai montre seulement que la matière sèche du floc se digère moins bien que l'aliment. **Aucun coefficient chiffré trouvé** pour le floc : c'est le plus gros trou du modèle.
 
 #### `fish.ADC_DM_ALG` 🟡
@@ -3229,7 +3259,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 0,55 fraction ; plage [0,3 ; 0,8] fraction ; hypothèse, preuve C. Source : digestibilité matière sèche des microalgues X_ALG
 - **Au minimum (0,275) :** aucun effet visible
 - **Au maximum (0,825) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:273` ; utilisé `fish.py:523`
+- **Place dans le code :** défini `fish.py:276` ; utilisé `fish.py:527`
 - **À savoir :** La nature exacte de la mesure (matière, énergie ou carbone) reste à vérifier dans l'article d'origine.
 
 #### `fish.ADC_DM_S` ⬜
@@ -3240,7 +3270,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 0,25 fraction ; plage [0,1 ; 0,5] fraction ; hypothèse, preuve D. Source : digestibilité matière sèche des détritus/fèces X_S
 - **Au minimum (0,125) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (0,375) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:274` ; utilisé `fish.py:523`
+- **Place dans le code :** défini `fish.py:277` ; utilisé `fish.py:527`
 - **À savoir :** Un essai montre seulement que la matière sèche du floc se digère moins bien que l'aliment. **Aucun coefficient chiffré trouvé** pour le floc : c'est le plus gros trou du modèle.
 
 #### `fish.ADC_DM_EPS` ⬜
@@ -3250,7 +3280,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référence :** [Glucides chez le tilapia, méta-analyse de Maas 2020](https://edepot.wur.nl/514544)
 - **Au minimum (0,15) :** poids final 502 g (+0,66 %). Avec carbone quotidien : aucun effet visible
 - **Au maximum (0,45) :** poids final 495 g (−0,64 %). Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:275` ; utilisé `fish.py:523`
+- **Place dans le code :** défini `fish.py:278` ; utilisé `fish.py:527`
 - **À savoir :** Rien de mesuré sur les EPS. Valeur voisine : le tilapia digère 26,4 % des fibres en moyenne (résumé de recherche), et l'app met 0,30 (matière) et 0,25 (énergie).
 
 #### `fish.ADC_E_H` ⬜
@@ -3261,7 +3291,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet (`ADC_E_floc`) :** 0,45 fraction ; plage [0,3 ; 0,6] fraction ; hypothèse, preuve D. Source : hypothèse L0 (pas de valeur R2 explicite)
 - **Au minimum (0,275) :** poids final 472 g (−5,3 %) ; électricité 5,85 kWh/kg ; marge 1836. Avec carbone quotidien : poids final 594 g (−8,7 %) ; électricité 4,79 kWh/kg ; marge 2132
 - **Au maximum (0,825) :** poids final 519 g (+4,1 %) ; marge 2314. Avec carbone quotidien : poids final 690 g (+6,2 %) ; électricité 4,14 kWh/kg ; marge 3179
-- **Place dans le code :** défini `fish.py:276` ; utilisé `fish.py:524`, `549`
+- **Place dans le code :** défini `fish.py:279` ; utilisé `fish.py:528`, `553`
 - **À savoir :** Un essai montre seulement que la matière sèche du floc se digère moins bien que l'aliment. **Aucun coefficient chiffré trouvé** pour le floc : c'est le plus gros trou du modèle.
 
 #### `fish.ADC_E_ALG` 🟡
@@ -3273,7 +3303,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 0,5 fraction ; plage [0,25 ; 0,7] fraction ; hypothèse, preuve C. Source : digestibilité énergétique de X_ALG
 - **Au minimum (0,25) :** aucun effet visible
 - **Au maximum (0,75) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:277` ; utilisé `fish.py:524`
+- **Place dans le code :** défini `fish.py:280` ; utilisé `fish.py:528`
 - **À savoir :** La nature exacte de la mesure (matière, énergie ou carbone) reste à vérifier dans l'article d'origine.
 
 #### `fish.ADC_E_S` ⬜
@@ -3284,7 +3314,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 0,22 fraction ; plage [0,05 ; 0,45] fraction ; hypothèse, preuve D. Source : digestibilité énergétique des détritus X_S
 - **Au minimum (0,11) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (0,33) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:278` ; utilisé `fish.py:524`
+- **Place dans le code :** défini `fish.py:281` ; utilisé `fish.py:528`
 - **À savoir :** Un essai montre seulement que la matière sèche du floc se digère moins bien que l'aliment. **Aucun coefficient chiffré trouvé** pour le floc : c'est le plus gros trou du modèle.
 
 #### `fish.ADC_E_EPS` ⬜
@@ -3294,7 +3324,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référence :** [Glucides chez le tilapia, méta-analyse de Maas 2020](https://edepot.wur.nl/514544)
 - **Au minimum (0,125) :** poids final 495 g (−0,73 %). Avec carbone quotidien : poids final 643 g (−1,1 %)
 - **Au maximum (0,375) :** poids final 502 g (+0,7 %). Avec carbone quotidien : poids final 657 g (+1,1 %)
-- **Place dans le code :** défini `fish.py:279` ; utilisé `fish.py:524`
+- **Place dans le code :** défini `fish.py:282` ; utilisé `fish.py:528`
 - **À savoir :** Rien de mesuré sur les EPS. Valeur voisine : le tilapia digère 26,4 % des fibres en moyenne (résumé de recherche), et l'app met 0,30 (matière) et 0,25 (énergie).
 
 #### `fish.ADC_P_H` ⬜
@@ -3306,7 +3336,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet (`ADC_P_floc`) :** 0,5 fraction ; plage [0,32 ; 0,72] fraction ; hypothèse, preuve B. Source : R2 M2-BIS (médiane ADC_P,floc 0,32–0,72)
 - **Au minimum (0,35) :** poids final 435 g (−13 %) ; FCR 1,25 ; électricité 6,34 kWh/kg ; marge 1409. Avec carbone quotidien : poids final 534 g (−18 %) ; FCR 1,12 ; nitrate final 197 ; électricité 5,31 kWh/kg ; marge 1454
 - **Au maximum (1) :** poids final 531 g (+6,5 %) ; FCR 1,14 ; électricité 5,21 kWh/kg ; marge 2472. Avec carbone quotidien : poids final 694 g (+6,7 %) ; électricité 4,12 kWh/kg ; marge 3218
-- **Place dans le code :** défini `fish.py:280` ; utilisé `fish.py:594`
+- **Place dans le code :** défini `fish.py:283` ; utilisé `fish.py:600`
 - **À savoir :** Un essai montre seulement que la matière sèche du floc se digère moins bien que l'aliment. **Aucun coefficient chiffré trouvé** pour le floc : c'est le plus gros trou du modèle.
 
 #### `fish.ADC_P_ALG` ⬜
@@ -3317,7 +3347,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 0,65 fraction ; plage [0,35 ; 0,85] fraction ; hypothèse, preuve C. Source : digestibilité protéique des microalgues X_ALG
 - **Au minimum (0,325) :** poids final 496 g (−0,52 %)
 - **Au maximum (0,975) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:281` ; utilisé `fish.py:595`
+- **Place dans le code :** défini `fish.py:284` ; utilisé `fish.py:601`
 - **À savoir :** Un essai montre seulement que la matière sèche du floc se digère moins bien que l'aliment. **Aucun coefficient chiffré trouvé** pour le floc : c'est le plus gros trou du modèle.
 
 #### `fish.ADC_P_S` ⬜
@@ -3328,7 +3358,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 0,3 fraction ; plage [0,1 ; 0,6] fraction ; hypothèse, preuve D. Source : digestibilité protéique des détritus X_S
 - **Au minimum (0,15) :** poids final 496 g (−0,54 %). Avec carbone quotidien : aucun effet visible
 - **Au maximum (0,45) :** poids final 501 g (+0,54 %). Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:282` ; utilisé `fish.py:594`
+- **Place dans le code :** défini `fish.py:285` ; utilisé `fish.py:600`
 - **À savoir :** Un essai montre seulement que la matière sèche du floc se digère moins bien que l'aliment. **Aucun coefficient chiffré trouvé** pour le floc : c'est le plus gros trou du modèle.
 
 #### `fish.ADC_P_EPS` ⬜
@@ -3338,7 +3368,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référence :** [Farine de biofloc pour tilapia et carpe](https://www.researchgate.net/publication/324090835_Utilization_of_biofloc_meal_as_a_feed_ingredient_for_Nile_tilapia_and_common_carp)
 - **Au minimum (0,175) :** poids final 494 g (−0,87 %). Avec carbone quotidien : poids final 643 g (−1,1 %)
 - **Au maximum (0,525) :** poids final 503 g (+0,86 %). Avec carbone quotidien : poids final 657 g (+1 %)
-- **Place dans le code :** défini `fish.py:283` ; utilisé `fish.py:595`
+- **Place dans le code :** défini `fish.py:286` ; utilisé `fish.py:601`
 - **À savoir :** Un essai montre seulement que la matière sèche du floc se digère moins bien que l'aliment. **Aucun coefficient chiffré trouvé** pour le floc : c'est le plus gros trou du modèle.
 
 #### `fish.conv_COD_VSS` 📐
@@ -3349,7 +3379,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 0,7042 g MS/g COD ; plage [0,65 ; 0,75] g MS/g COD ; littérature, preuve C. Source : matière volatile 1/1,42 (Ash=0) ; cendres explicites dans water.x_min — utilisé seulement si xmin_on=1
 - **Au minimum (0,3521) :** poids final 486 g (−2,6 %) ; marge 1921
 - **Au maximum (1,056) :** MES moyennes 266
-- **Place dans le code :** défini `fish.py:284` ; utilisé `fish.py:399`, `engine.py:378`, `385`, `420` et 7 autres lignes
+- **Place dans le code :** défini `fish.py:287` ; utilisé `fish.py:403`, `engine.py:378`, `385`, `420` et 7 autres lignes
 - **À savoir :** Valeur classique du traitement des eaux.
 
 #### `fish.conv_COD_MS` ⬜
@@ -3360,7 +3390,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 0,873 g MS/g COD ; plage [0,85 ; 0,9] g MS/g COD ; littérature, preuve C. Source : R2 M5 : 1/[1,42(1-Ash_floc)] — conversion COD -> TSS pour alpha_tss_k
 - **Au minimum (0,4365) :** aucun effet visible
 - **Au maximum (1,31) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:285` ; utilisé `fish.py:399`, `engine.py:379`, `386`, `420` et 7 autres lignes
+- **Place dans le code :** défini `fish.py:288` ; utilisé `fish.py:403`, `engine.py:379`, `386`, `420` et 7 autres lignes
 - **À savoir :** Sert seulement si xmin_on = off.
 
 #### `fish.xmin_on` ⚙️
@@ -3369,7 +3399,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Valeur dans l'app :** on
 - **Référentiel du projet :** 0 ; hypothèse, preuve B. Source : commutateur TSS VSS+X_min (ADR-0039)
 - **Si on le met sur off :** valeur refusée par l'app (xmin_on incohérent entre BioParams (True) et FishParams (0.0)
-- **Place dans le code :** défini `fish.py:286` ; utilisé `fish.py:399`, `400`, `647`, `engine.py:379` et 11 autres lignes
+- **Place dans le code :** défini `fish.py:289` ; utilisé `fish.py:403`, `404`, `653`, `engine.py:379` et 11 autres lignes
 
 ### 3.12 Poisson : mortalité, urée et stress
 
@@ -3384,7 +3414,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 0,0015 /j ; plage [0,0008 ; 0,0025] /j ; littérature, preuve D. Source : R2 M7 — Cuenco (1985) ; R3 signale qu'il faudrait ~4,6e-6 pour 96 % de survie à 180 j
 - **Au minimum (0,00075) :** survie 98 %
 - **Au maximum (0,00225) :** survie 94,2 %
-- **Place dans le code :** défini `fish.py:215` ; utilisé `fish.py:617`
+- **Place dans le code :** défini `fish.py:218` ; utilisé `fish.py:623`
 - **À savoir :** À 1 g, l'app compte 5 fois moins de morts que Lorenzen, 3,5 fois moins à 10 g, 2,3 fois moins à 100 g. Calcul à la main de 10 à 498 g en 180 jours : survie 95 % avec l'app, 87 % avec Lorenzen (croissance supposée régulière). `Z_0` et `b_Z` vont ensemble : ne pas changer l'un sans l'autre. Les mesures de Lorenzen viennent d'étangs et de cages, pas de biofloc ; des essais récents en bacs ont 98 à 100 % de survie sur 42 jours (Maas 2021).
 
 #### `fish.b_Z` ❌
@@ -3398,7 +3428,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 0,42 ; plage [0,35 ; 0,5] ; littérature, preuve D. Source : R2 M7 — Cuenco (1985)
 - **Au minimum (0,21) :** survie 90,4 % ; électricité 5,86 kWh/kg ; marge 1842
 - **Au maximum (0,63) :** survie 98,3 %
-- **Place dans le code :** défini `fish.py:216` ; utilisé `fish.py:617`
+- **Place dans le code :** défini `fish.py:219` ; utilisé `fish.py:623`
 - **À savoir :** À 1 g, l'app compte 5 fois moins de morts que Lorenzen, 3,5 fois moins à 10 g, 2,3 fois moins à 100 g. Calcul à la main de 10 à 498 g en 180 jours : survie 95 % avec l'app, 87 % avec Lorenzen (croissance supposée régulière). `Z_0` et `b_Z` vont ensemble : ne pas changer l'un sans l'autre. Les mesures de Lorenzen viennent d'étangs et de cages, pas de biofloc ; des essais récents en bacs ont 98 à 100 % de survie sur 42 jours (Maas 2021).
 
 #### `fish.Z_o2_max` ⬜
@@ -3409,7 +3439,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel consolidé :** 1 /j ; plage [0,5 ; 2], preuve D (Z_max, tableau 8.2)
 - **Au minimum (0,25) :** aucun effet visible
 - **Au maximum (0,75) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:217` ; utilisé `fish.py:621`
+- **Place dans le code :** défini `fish.py:220` ; utilisé `fish.py:627`
 - **À savoir :** Forme choisie par le projet.
 
 #### `fish.Z_anoxie_max` 🟡
@@ -3420,7 +3450,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référence :** [FAO AC168E, tilapia sans oxygène](https://www.fao.org/4/ac168e/ac168e00.htm) ; [Hypoxie chronique, tilapia du Nil](https://www.sciencedirect.com/science/article/abs/pii/S1095643320301203)
 - **Au minimum (5,5) :** aucun effet visible
 - **Au maximum (16,5) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:222` ; utilisé `fish.py:643`
+- **Place dans le code :** défini `fish.py:225` ; utilisé `fish.py:649`
 - **À savoir :** Ordre de grandeur ; rien de chiffré pour le tilapia du Nil.
 
 #### `fish.O2_anoxie` 🟡
@@ -3431,7 +3461,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référence :** [FAO AC168E, tilapia sans oxygène](https://www.fao.org/4/ac168e/ac168e00.htm) ; [Hypoxie chronique, tilapia du Nil](https://www.sciencedirect.com/science/article/abs/pii/S1095643320301203)
 - **Au minimum (0,25) :** aucun effet visible
 - **Au maximum (0,75) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:223` ; utilisé `fish.py:642`, `643`
+- **Place dans le code :** défini `fish.py:226` ; utilisé `fish.py:648`, `649`
 - **À savoir :** Ordre de grandeur ; rien de chiffré pour le tilapia du Nil.
 
 #### `fish.Z_tox_max` ⬜
@@ -3442,7 +3472,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel consolidé :** 1 /j ; plage [0,5 ; 2], preuve D (Z_max, tableau 8.2). **L'app est en dessous de cette plage**
 - **Au minimum (0,075) :** aucun effet visible
 - **Au maximum (0,225) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:224` ; utilisé `fish.py:625`, `631`, `635`
+- **Place dans le code :** défini `fish.py:227` ; utilisé `fish.py:631`, `637`, `641`
 - **À savoir :** Forme choisie par le projet.
 
 #### `fish.probiotic_uia_protection` ✅
@@ -3453,7 +3483,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référence :** [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016)
 - **Au minimum (0) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:230` ; utilisé `fish.py:626`, `engine.py:1063`
+- **Place dans le code :** défini `fish.py:233` ; utilisé `fish.py:632`, `engine.py:1066`
 
 #### `fish.probiotic_stress_protection` 🟡
 
@@ -3463,7 +3493,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référence :** [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016)
 - **Au minimum (0) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:239` ; utilisé `fish.py:410`
+- **Place dans le code :** défini `fish.py:242` ; utilisé `fish.py:414`
 - **À savoir :** Voir REFERENCES.md, sources 11 à 20.
 
 #### `fish.Z_temp_max` ⬜
@@ -3474,7 +3504,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel consolidé :** 1 /j ; plage [0,5 ; 2], preuve D (Z_max, tableau 8.2). **L'app est en dessous de cette plage**, mais sa formule est différente
 - **Au minimum (−4,75) :** aucun effet visible
 - **Au maximum (5,25) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:240` ; utilisé `fish.py:636`, `638`, `640`
+- **Place dans le code :** défini `fish.py:243` ; utilisé `fish.py:642`, `644`, `646`
 - **À savoir :** Forme choisie par le projet.
 
 #### `fish.UIA_crit_mort` 🟡
@@ -3486,7 +3516,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet (`UIA_seuil`) :** 0,25 g N/m3 ; plage [0,15 ; 0,35] g N/m3 ; littérature, preuve B. Source : R2 M7 (Benli 2008) — seuil de mortalité ammoniac libre
 - **Au minimum (0,075) :** aucun effet visible
 - **Au maximum (0,225) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:241` ; utilisé `fish.py:624`, `625`
+- **Place dans le code :** défini `fish.py:244` ; utilisé `fish.py:630`, `631`
 - **À savoir :** Le modèle fait commencer la mortalité bien avant la LC50 : choix prudent, peu de morts à ce seuil.
 
 #### `fish.NO2_crit_mort` ✅
@@ -3498,7 +3528,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet (`NO2_seuil`) :** 2 g N/m3 ; plage [1 ; 3] g N/m3 ; hypothèse, preuve D. Source : R2 M7 (Atwood 2001)
 - **Au minimum (5) :** aucun effet visible
 - **Au maximum (15) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:242` ; utilisé `fish.py:629`
+- **Place dans le code :** défini `fish.py:245` ; utilisé `fish.py:635`
 
 #### `fish.H2S_crit_mort` ✅
 
@@ -3509,7 +3539,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet (`H2S_seuil`) :** 0,005 g S/m3 ; plage [0,001 ; 0,05] g S/m3 ; littérature, preuve B. Source : seuil de toxicite sublétale H2S libre pour le tilapia (Boyd 2015) — H2S libre (fraction non dissociée), pas le sulfure total
 - **Au minimum (0,015) :** aucun effet visible
 - **Au maximum (0,045) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:243` ; utilisé `fish.py:634`, `635`
+- **Place dans le code :** défini `fish.py:246` ; utilisé `fish.py:640`, `641`
 
 #### `fish.f_uree_basal` 🟡
 
@@ -3521,7 +3551,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 0,12 fraction N_diss ; plage [0,1 ; 0,15] fraction N_diss ; littérature, preuve B. Source : R2 M3 éq. 3,4 — Timmons & Ebeling (2010) ; le tableau M3 donne 0,10
 - **Au minimum (0,06) :** aucun effet visible
 - **Au maximum (0,18) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:244` ; utilisé `fish.py:676`
+- **Place dans le code :** défini `fish.py:247` ; utilisé `fish.py:682`
 - **À savoir :** Le sens est confirmé ; la valeur normale 12 % n'a pas été trouvée.
 
 #### `fish.f_uree_max` 🟡
@@ -3533,7 +3563,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 0,23 fraction N_diss ; plage [0,15 ; 0,3] fraction N_diss ; littérature, preuve B. Source : R2 M3 éq. 3,4 — activation du cycle ornithine-urée sous stress UIA
 - **Au minimum (0,115) :** aucun effet visible
 - **Au maximum (0,345) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:245` ; utilisé `fish.py:676`
+- **Place dans le code :** défini `fish.py:248` ; utilisé `fish.py:682`
 - **À savoir :** Le sens est confirmé ; la valeur normale 12 % n'a pas été trouvée.
 
 #### `fish.UIA_50` 🟡
@@ -3545,7 +3575,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 1,45 g N/m3 ; plage [1,1 ; 2] g N/m3 ; littérature, preuve A. Source : R2 M7 (El-Shafai 2004) — CL50 ammoniac libre
 - **Au minimum (0,725) :** aucun effet visible
 - **Au maximum (2,175) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:246` ; utilisé `fish.py:676`
+- **Place dans le code :** défini `fish.py:249` ; utilisé `fish.py:682`
 - **À savoir :** Le sens est confirmé ; la valeur normale 12 % n'a pas été trouvée.
 
 ### 3.13 Aliments par tranche de poids
@@ -3556,7 +3586,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 
 - **À quoi il sert :** Nom de l'aliment.
 - **Valeur dans l'app :** exemple
-- **Place dans le code :** défini `fish.py:70` ; utilisé `fish.py:345`, `347`, `429`, `economics.py:98`
+- **Place dans le code :** défini `fish.py:70` ; utilisé `fish.py:349`, `351`, `433`, `economics.py:98`
 
 #### `feeds.cp` ⚙️
 
@@ -3576,7 +3606,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Livre, thèses et article lus :** 15,0 à 15,8 kJ/g de matière sèche, soit environ 13,7 à 14,5 par g d'aliment (calcul fait ici) ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Référentiel consolidé :** 14,2 kJ/g ; plage [13,5 ; 15], preuve B. Source : Van Trung 2011
 - **Au minimum / au maximum :** même rôle que `fish.DE_pellet_sp` ; voir sa fiche
-- **Place dans le code :** défini `fish.py:72` ; utilisé `fish.py:104`, `346`, `461`
+- **Place dans le code :** défini `fish.py:72` ; utilisé `fish.py:104`, `350`, `465`
 - **À savoir :** À lire sur l'étiquette ou à calculer depuis la composition.
 
 #### `feeds.P` ⬜
@@ -3587,7 +3617,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Livre, thèses et article lus :** 0,4 à 2,1 % de phosphore dans les aliments (article 18)
 - **Référentiel consolidé :** 0,011 g/g ; plage [0,008 ; 0,015], preuve B. Source : Lupatsch 2010
 - **Au minimum / au maximum :** même rôle que `fish.P_feed` ; voir sa fiche
-- **Place dans le code :** défini `fish.py:73` ; utilisé `fish.py:462`
+- **Place dans le code :** défini `fish.py:73` ; utilisé `fish.py:466`
 - **À savoir :** À lire sur l'étiquette.
 
 #### `feeds.f_C` ⚙️
@@ -3595,7 +3625,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **À quoi il sert :** Carbone (g C/g).
 - **Valeur dans l'app :** 0,506 ; plage de l'app : 0,253 à 0,759 (exploratoire ×0,5–×1,5 (non validée))
 - **Au minimum / au maximum :** même rôle que `fish.f_C_feed` ; voir sa fiche
-- **Place dans le code :** défini `fish.py:74` ; utilisé `fish.py:462`
+- **Place dans le code :** défini `fish.py:74` ; utilisé `fish.py:466`
 - **À savoir :** À lire sur l'étiquette du sac.
 
 #### `feeds.f_ash` ⚙️
@@ -3603,7 +3633,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **À quoi il sert :** Cendres (g/g).
 - **Valeur dans l'app :** 0,09 ; plage de l'app : 0,045 à 0,135 (exploratoire ×0,5–×1,5 (non validée))
 - **Au minimum / au maximum :** même rôle que `fish.f_ash_feed` ; voir sa fiche
-- **Place dans le code :** défini `fish.py:75` ; utilisé `fish.py:93`, `462`
+- **Place dans le code :** défini `fish.py:75` ; utilisé `fish.py:93`, `466`
 - **À savoir :** À lire sur l'étiquette du sac.
 
 #### `feeds.ADC_DM` ✅
@@ -3615,7 +3645,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Articles lus :** matière sèche digérée à 78,5–82,3 % ([article 10](https://doi.org/10.3390/ani10101724))
 - **Livre, thèses et article lus :** matière sèche digérée à 67,5–72,3 % (aliment riche en fibres) ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum / au maximum :** même rôle que `fish.ADC_DM_feed` ; voir sa fiche
-- **Place dans le code :** défini `fish.py:76` ; utilisé `fish.py:461`
+- **Place dans le code :** défini `fish.py:76` ; utilisé `fish.py:465`
 
 #### `feeds.ADC_P` ✅
 
@@ -3626,7 +3656,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Articles lus :** protéine digérée à 88,0–91,6 % (mesures de 85,5 à 92,8) ([article 10](https://doi.org/10.3390/ani10101724))
 - **Livre, thèses et article lus :** protéine digérée à 89,0–89,7 % ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum / au maximum :** même rôle que `fish.ADC_P_pellet` ; voir sa fiche
-- **Place dans le code :** défini `fish.py:77` ; utilisé `fish.py:110`, `114`, `461`
+- **Place dans le code :** défini `fish.py:77` ; utilisé `fish.py:110`, `114`, `465`
 
 #### `feeds.price_per_kg` ⚙️
 
@@ -3639,7 +3669,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 
 - **À quoi il sert :** Poids de poisson jusqu'auquel cet aliment est servi (g).
 - **Valeur dans l'app :** ∞
-- **Place dans le code :** défini `fish.py:79` ; utilisé `fish.py:348`, `350`, `351`, `424`
+- **Place dans le code :** défini `fish.py:79` ; utilisé `fish.py:352`, `354`, `355`, `428`
 
 #### `feeds.fat` ⚙️
 
@@ -3682,7 +3712,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Articles lus :** lipides digérés à 92,4–93,7 % ([article 10](https://doi.org/10.3390/ani10101724))
 - **Livre, thèses et article lus :** lipides digérés à 87,1–91,6 % ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum / au maximum :** même rôle que `fish.ADC_Fat_pellet` ; voir sa fiche
-- **Place dans le code :** défini `fish.py:84` ; utilisé `fish.py:110`, `117`, `464`
+- **Place dans le code :** défini `fish.py:84` ; utilisé `fish.py:110`, `117`, `468`
 - **À savoir :** Comparaison indirecte : pas de coefficient publié trouvé pour un aliment complet.
 
 #### `feeds.ADC_Carb` ✅
@@ -3694,14 +3724,14 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Articles lus :** glucides digérés à 72,5 % ([article 10](https://doi.org/10.3390/ani10101724))
 - **Livre, thèses et article lus :** glucides digérés à 55,9–61,7 % (aliment riche en fibres) ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum / au maximum :** même rôle que `fish.ADC_Carb_pellet` ; voir sa fiche
-- **Place dans le code :** défini `fish.py:85` ; utilisé `fish.py:111`, `120`, `464`
+- **Place dans le code :** défini `fish.py:85` ; utilisé `fish.py:111`, `120`, `468`
 - **À savoir :** Comparaison indirecte : pas de coefficient publié trouvé pour un aliment complet.
 
 #### `feeds.defaut` ⚙️
 
 - **À quoi il sert :** Tranche qui utilise la table de protéines du modèle.
 - **Valeur dans l'app :** off
-- **Place dans le code :** défini `fish.py:88` ; utilisé `fish.py:99`, `430`
+- **Place dans le code :** défini `fish.py:88` ; utilisé `fish.py:99`, `434`
 
 ### 3.14 Pilote automatique et alertes
 
@@ -4655,6 +4685,8 @@ Ce que l'éleveur saisit. Hors de ces bornes, l'app refuse la valeur.
 27. Potentiel méthane de boues d'écloserie en eau saumâtre, 2021, Applied Sciences 11, 552
 28. [Manuel de Cornell, chapitre 12, modèles de qualité de l'eau](https://ecommons.cornell.edu/bitstream/handle/1813/2804/12_chapter12.pdf?sequence=9&isAllowed=y)
 29. [Hargreaves 2013, SRAC 4503, biofloc](https://srac.msstate.edu/pdfs/Fact%20Sheets/4503%20Biofloc%20Production%20Systems%20for%20Aquaculture.pdf)
+30. [Elbahrawi 2021, thèse, université Western Ontario, cellulose et boues activées](https://uwo.scholaris.ca/server/api/core/bitstreams/c661282f-b93c-4eb1-8fd5-23465ffca3ff/content)
+31. [Ahmed 2020, thèse, université Western Ontario, dégradation de la cellulose](https://uwo.scholaris.ca/server/api/core/bitstreams/31b5fd4e-d490-4d7e-8e5f-1e6ef2f39344/content)
 
 ### 10.2 Recherche web
 
@@ -4766,3 +4798,6 @@ Trouvées en décembre 2026 par recherche web, résumés seulement. Les sources 
 104. [Bilan d'azote et de phosphore d'une écloserie de tilapia](https://www.researchgate.net/publication/340266836_Nitrogen_and_Phosphorus_budget_for_Nile_tilapia_hatchery_Egyptian_Journal_for_Aquaculture)
 105. [Rejets d'un élevage en cages](https://www.researchgate.net/publication/369392575_Modeling_of_waste_outputs_in_the_aquatic_environment_from_a_commercial_cage_farm_under_neotropical_climate_conditions)
 106. [Azote d'un étang tropical semi-intensif](https://www.researchgate.net/publication/230099227_The_Nitrogen_Budget_of_a_Tropical_Semi-Intensive_Freshwater_Fish_Culture_Pond)
+107. [Adaptation du tilapia du Nil à la température, J. Thermal Biology 2022, 103206](https://doi.org/10.1016/j.jtherbio.2022.103206)
+108. [Kim et al. 2022, dégradation de la cellulose avec oxygène](https://pubmed.ncbi.nlm.nih.gov/34461471/)
+109. [Burggren et al. 2019, oxygène consommé par le genre Oreochromis, J. Fish Biology](https://onlinelibrary.wiley.com/doi/abs/10.1111/jfb.13945)

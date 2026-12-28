@@ -2489,7 +2489,7 @@ def _audit(d: dict[str, Any], cfgp: dict[str, Any]) -> None:
         maint = pd.DataFrame({"Indicateur": ["Entretien réel"],
                               "kJ/kg⁰·⁸/j": [maint_val]})
         _bar_chart(maint, "Indicateur", "kJ/kg⁰·⁸/j", "Entretien énergétique",
-                   caption="Repères NE 25 et 60" if ne_on else "Repères DE 56 et 89",
+                   caption="Repères NE 25 et 60 (à 28 °C)" if ne_on else "Repères DE 56 et 89 (à 28 °C)",
                    height=260)
     with zone:
         gain = pd.DataFrame({"Origine": ["ed_inc", "gain attendu"],

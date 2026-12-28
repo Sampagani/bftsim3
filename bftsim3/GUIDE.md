@@ -317,7 +317,8 @@ Les seuils d'alerte de l'application :
 | Appétit (`a_F`, `b_F`) | Supposé | Maximum que le poisson peut manger ; il baisse si l'eau est froide, pauvre en oxygène ou chargée |
 | Plafond du floc (`f_floc_diet_max`) | Supposé : 40 % de la ration ; **à caler** | Limite le floc mangé, donc la nourriture gratuite |
 | Digestion du floc (`f_prot_floc`, `ADC_P_H`, `ADC_E_H`, `ADC_DM_H`) | Supposée | Dit combien de protéine et d'énergie le poisson tire du floc mangé |
-| Entretien du poisson (`a_E`) | Publication (Schrama et al., 2018) | Énergie dépensée pour vivre, retirée avant la croissance |
+| Température du bassin | Vous, de 23 à 32 °C | Change la vitesse des bactéries, l'appétit, la digestion, l'entretien du poisson et l'oxygène dissous, à chaque pas du calcul |
+| Entretien du poisson (`a_E`, `q10_maint`) | Publications (Schrama et al., 2018 ; Wageningen) | Énergie dépensée pour vivre, retirée avant la croissance ; plus forte en eau chaude |
 | Fèces et aliment en DCO (`beta_COD_feces`, `beta_COD_feed`) | Supposés | Transforment les fèces et l'aliment perdu en matière à dégrader : floc, oxygène consommé |
 | Pesées, aliment noté, TAN, NO2, NO3, MES | Vous, dans **Saisie terrain** | Pendant un calage : l'aliment et les actions notés sont rejoués jour par jour, puis les pesées et les analyses sont comparées au modèle |
 
@@ -351,7 +352,8 @@ Les seuils d'alerte de l'application :
 ### Quelle confiance donner au poids calculé
 
 Sept essais publiés ont été recalculés avec l'aliment réellement donné par leurs auteurs.
-L'écart moyen avec le poids mesuré est de **17 %**. Les numéros d'articles sont ceux de
+L'écart moyen avec le poids mesuré est de **17 %** (mesuré avant que l'entretien suive la
+température). Les numéros d'articles sont ceux de
 `REFERENTIEL_PARAMETRES.md`.
 
 | Essai | Mesuré | Calculé | Écart |

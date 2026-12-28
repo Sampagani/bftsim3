@@ -1,6 +1,7 @@
 """Contrôle de la croissance : essais publiés rejoués et scénario par défaut.
 
-Compare l'ancien entretien du poisson (a_E = 0,20) et la valeur actuelle du code. Chaque essai
+Compare trois réglages de l'entretien du poisson : l'ancien (a_E = 0,20), le nouveau sans effet de
+la température (a_E = 0,28), et les valeurs actuelles du code. Chaque essai
 reçoit la quantité d'aliment réellement donnée par ses auteurs : le poids calculé doit donc
 tomber près du poids mesuré. N'écrit rien dans l'app.
 
@@ -22,7 +23,9 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 warnings.simplefilter("ignore")
 logging.disable(logging.CRITICAL)
 
-ANCIEN = 0.20
+# nom : (a_E, q10_maint) ; None = valeur du code
+VERSIONS = {"Ancien": (0.20, 1.0), "Sans temp.": (0.28, 1.0), "Actuel": (None, None)}
+TEMPERATURES = (23.0, 28.0, 32.0)          # scénario par défaut
 # nom : (poids départ g, poids mesuré g, poissons/m³, jours, survie, FCR publié, °C, protéine, lipides,
 #        cendres, fibres, carbone, aération ×, aliment kg/m³ si le FCR n'est pas publié)
 ESSAIS = {
@@ -37,9 +40,10 @@ ESSAIS = {
 DEFAUT = "Scénario par défaut"
 
 
-def calcule(tache: tuple[str, float | None]) -> dict[str, float]:
-    """Lance un essai avec l'entretien demandé (None = valeur du code)."""
-    nom, a_e = tache
+def calcule(tache: tuple[str, str, float | None]) -> dict[str, float]:
+    """Lance un essai avec la version demandée (température : scénario par défaut seulement)."""
+    nom, version, t_c = tache
+    a_e, q10 = VERSIONS[version]
     from dataclasses import replace
 
     import bftsim3.dashboard_advanced as dash
@@ -50,7 +54,8 @@ def calcule(tache: tuple[str, float | None]) -> dict[str, float]:
     p = dash._params_compares([dash.DEFAULT_SCENARIO], [], jours, None if nom == DEFAUT else "Rapide")[0][1]
     if nom == DEFAUT:
         if a_e is not None:
-            p["sections"].setdefault("fish", {})["a_E"] = a_e
+            p["sections"].setdefault("fish", {}).update(a_E=a_e, q10_maint=q10)
+        p["top"]["t_c"] = t_c
         d, cfgp = dash._simulate(p, p["yaml"])
         from bftsim3 import systemes
         ref = systemes.reference(d, cfgp)
@@ -62,7 +67,7 @@ def calcule(tache: tuple[str, float | None]) -> dict[str, float]:
     n = dens * volume
     cfg.volume_m3, cfg.n_fish, cfg.w0_g, cfg.t_c, cfg.duration_d = volume, n, w0, temp, float(jours)
     if a_e is not None:
-        cfg.fish.a_E = a_e
+        cfg.fish.a_E, cfg.fish.q10_maint = a_e, q10
     cfg.fish.cp_scale = 1.0
     feed = FeedSpec("essai", cp, fat=fat, f_ash=cendres, fiber=fibre)
     cfg.fish.feeds = (replace(feed, DE=feed.de_calc_kj_g()),)
@@ -82,29 +87,29 @@ def calcule(tache: tuple[str, float | None]) -> dict[str, float]:
 
 
 def main() -> None:
-    from bftsim3.fish import FishParams
-    nouveau = FishParams().a_E
-    noms = [*ESSAIS, DEFAUT]
-    taches = [(n, a) for n in noms for a in (ANCIEN, None)]
+    taches = [(n, v, None) for n in ESSAIS for v in VERSIONS]
+    taches += [(DEFAUT, v, t) for v in VERSIONS for t in TEMPERATURES]
     print(f"{len(taches)} calculs en cours, patientez…", flush=True)
     with ProcessPoolExecutor(max(1, min(4, (os.cpu_count() or 2) - 1))) as ex:
         res = dict(zip(taches, ex.map(calcule, taches)))
-    print(f"\n{'Essai':<24}{'Mesuré':>9}{'a_E ' + str(ANCIEN):>17}{'a_E ' + str(nouveau):>17}")
-    ecarts: dict[float | None, list[float]] = {ANCIEN: [], None: []}
+    print(f"\n{'Essai':<24}{'°C':>6}{'Mesuré':>9}" + "".join(f"{v:>17}" for v in VERSIONS))
+    ecarts: dict[str, list[float]] = {v: [] for v in VERSIONS}
     for nom in ESSAIS:
         wf, ligne = ESSAIS[nom][1], ""
-        for a in (ANCIEN, None):
-            w = res[nom, a]["poids"]
+        for v in VERSIONS:
+            w = res[nom, v, None]["poids"]
             e = 100.0 * (w / wf - 1.0)
-            ecarts[a].append(abs(e))
+            ecarts[v].append(abs(e))
             ligne += f"{w:>9.1f} ({e:+4.0f}%)"
-        print(f"{nom:<24}{wf:>9.1f}{ligne}")
-    print(f"{'Écart moyen':<33}" + "".join(f"{sum(v) / len(v):>16.0f}%" for v in ecarts.values()))
-    print(f"\n{DEFAUT} (180 jours)")
-    for a, t in ((ANCIEN, ANCIEN), (None, nouveau)):
-        x = res[DEFAUT, a]
-        print(f"  a_E {t} : poids {x['poids']:.0f} g, FCR {x['fcr']:.2f}, marge {x['marge']:.0f}")
-    print(f"\nPour la page Stratégie :\n{res[DEFAUT, None]['ref']}")
+        print(f"{nom:<24}{ESSAIS[nom][6]:>6.1f}{wf:>9.1f}{ligne}")
+    print(f"{'Écart moyen':<39}" + "".join(f"{sum(x) / len(x):>16.0f}%" for x in ecarts.values()))
+    print(f"\n{DEFAUT} (180 jours) : poids final en g")
+    print(f"{'°C':<39}" + "".join(f"{v:>17}" for v in VERSIONS))
+    for t in TEMPERATURES:
+        print(f"{t:<39.0f}" + "".join(f"{res[DEFAUT, v, t]['poids']:>17.0f}" for v in VERSIONS))
+    x = res[DEFAUT, "Actuel", 28.0]
+    print(f"\nÀ 28 °C : poids {x['poids']:.0f} g, FCR {x['fcr']:.2f}, marge {x['marge']:.0f}")
+    print(f"\nPour la page Stratégie :\n{x['ref']}")
 
 
 if __name__ == "__main__":

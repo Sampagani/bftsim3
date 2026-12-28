@@ -175,7 +175,10 @@ class FishParams:
     # True : l'éleveur arrête de nourrir quand les poissons ne mangent plus (la ration ne dépasse
     # pas ce qu'ils peuvent manger, perte normale comprise). False : table donnée en entier.
     ration_appetit_on: bool = False
-    q10_maint: float = 1.0
+    # Entretien selon la température : + 63 % de 24 à 32 °C (Aquaculture, 2023,
+    # https://edepot.wur.nl/634101), soit un Q10 de 1,84 ; oxygène au repos : 1,79 de 18 à 38 °C
+    # (J. Therm. Biol. 2022, doi:10.1016/j.jtherbio.2022.103206). a_E est la valeur à 28 °C.
+    q10_maint: float = 1.8
     t_ref_maint: float = 28.0
     e_maint_ft_on: bool = False
     # Énergie du gain (kJ/g). 6,5 = littérature tilapia corps entier : Lupatsch et al. 2010
@@ -329,6 +332,7 @@ class CohortsL0:
         self._eaten_q = 0.0
         self.grazed_ms_g = 0.0
         self.maint_kj = 0.0
+        self.maint_ref_kj = 0.0
         self.de_pellet_kj = 0.0
         self.de_floc_kj = 0.0
         self.dead_g = 0.0
@@ -572,11 +576,13 @@ class CohortsL0:
             f_fhp_t = p.q10_fhp ** ((tc - p.t_ref_fhp) / 10.0)
             e_maint = (self.N * (p.fhp_ref / (1000.0 ** p.b_e)) * (self.W ** p.b_e)
                        * f_fhp_t * (1.0 + p.c_pump_maint * deficit))
+            e_maint_ref = e_maint / f_fhp_t
             dE_net = ne_pellet + ne_floc - e_maint
         else:
             f_maint_t = p.q10_maint ** ((tc - p.t_ref_maint) / 10.0)
             f_maint_ft = f_t if p.e_maint_ft_on else 1.0
             e_maint = self.N * p.a_E * (self.W ** p.b_e) * f_maint_ft * f_maint_t * (1.0 + p.c_pump_maint * deficit)
+            e_maint_ref = e_maint / f_maint_t
             dE_net = DE - e_maint
         ed_body = p.a_ED + p.b_ED * self.W
         ed_inc = p.ed_inc_const if p.ed_inc_const > 0.0 else p.a_ED + 2.0 * p.b_ED * self.W
@@ -745,6 +751,7 @@ class CohortsL0:
             "DP_floc": DP_floc,
             "p_maint": p_maint,
             "e_maint": e_maint,
+            "e_maint_ref": e_maint_ref,          # ramené à la température de référence (28 °C)
             "z_uia_avoided": z_uia_avoided,
         }
 
@@ -806,6 +813,7 @@ class CohortsL0:
         self.n_excr_g += (f["tan"] + f["urea_n"]) * dt_eff
         self._w08_days += self.N * (self.W ** p.b_e) * dt_eff
         self.maint_kj += f["e_maint"] * dt_eff
+        self.maint_ref_kj += f["e_maint_ref"] * dt_eff
         self.feed_eaten_g += f["eaten"] * dt_eff
         self.feed_ration_g += f["ration"] * dt_eff
         name = f.get("feed") or ""

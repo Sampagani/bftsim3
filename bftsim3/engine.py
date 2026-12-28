@@ -1054,6 +1054,9 @@ def run_v2(
             "maint_kj_kg08_d": (1000.0 ** fp.b_e) * fp.a_E,
             "maint_real_kj_kg08_d": (fish.maint_kj / max(1e-9, fish._w08_days)
                                      * 1000.0 ** fp.b_e),
+            # Même entretien ramené à 28 °C, pour le comparer aux repères publiés.
+            "maint_ref_kj_kg08_d": (fish.maint_ref_kj / max(1e-9, fish._w08_days)
+                                    * 1000.0 ** fp.b_e),
             "ge_mj_kg": ge_kj,
             "de_calc_mj_kg": de_calc_kj,
             "ne_mj_kg": ne_kj,

@@ -120,7 +120,7 @@ SENSIBILITE: dict[str, tuple[float, float, float, float, str]] = {
                              "plage tirée de la littérature ; incertain : à caler (point 8)"),
     "fish.ADC_P_pellet": (0.82, 0.94, 455.3, 537.0, "incertain : à mesurer"),
     "bio.mu_max_AOB": (0.64, 1.06, 498.0, 497.5, "NO2 max 0,169 → 0,179 : effet faible"),
-    "bio.k_H_XF": (1.0, 10.0, 488.3, 498.4, "plage plausible pour la fibre : 0,3–1"),
+    "bio.k_H_XF": (1.0, 10.0, 488.3, 498.4, "essayé de 1 à 10 ; plage publiée : 0,5 à 5,8 à 30 °C"),
     "bio.mu_max_H": (3.6, 6.0, 497.6, 497.7, "aucun effet visible"),
 }
 
@@ -153,6 +153,10 @@ PLAGES_LITTERATURE: dict[str, tuple[float, float, str]] = {
     "fish.f_floc_diet_max": (0.30, 0.60, "littérature (calcul approché, azote 15 sur tilapia)"),
     # Entretien du tilapia : 56 à 89 kJ/kg^0,8/j sur 8 essais, ÷ 251,2 pour l'unité du code.
     "fish.a_E": (0.22, 0.35, "littérature (Schrama et al. 2018, 8 essais de tilapia)"),
+    # Entretien : + 63 % de 24 à 32 °C, soit 1,84 ; oxygène au repos 1,79 ; revue du genre 1,5 à 2,0.
+    "fish.q10_maint": (1.5, 2.0, "littérature (Wageningen 2023 ; J. Therm. Biol. 2022)"),
+    # Cellulose avec oxygène : 0,35 à 3,74 /j à 20 °C, ÷ 0,642 (courbe de température) = à 30 °C.
+    "bio.k_H_XF": (0.5, 5.8, "littérature (cellulose avec oxygène : Ahmed 2020, Elbahrawi 2021, Kim et al. 2022)"),
 }
 
 # Paramètres à caler sur des mesures (incertains, effet démontré ou non mesuré).
@@ -344,9 +348,9 @@ DESCRIPTIONS: dict[str, str] = {
     'fish.T_max': 'Température maximale du tilapia (°C)',
     'fish.b_T': 'Forme de la courbe de température (côté froid)',
     'fish.b_T_high': 'Forme de la courbe de température (côté chaud)',
-    'fish.q10_maint': "Effet de la température sur l'entretien (Q10)",
+    'fish.q10_maint': "Effet de la température sur l'entretien (Q10) : 1,8 = 80 % de plus pour 10 °C de plus",
     'fish.t_ref_maint': "Température de référence de l'entretien (°C)",
-    'fish.e_maint_ft_on': 'Entretien modulé par la température',
+    'fish.e_maint_ft_on': 'Entretien modulé par la courbe de croissance (à laisser sur off : q10_maint règle déjà la température)',
     'fish.ed_inc_const': "Énergie du gain (kJ/g). Défaut 6,5 ; plage de la littérature 6,0 "
                          "(Xie et al. 1997) à 6,8 (Lupatsch et al. 2010). 0 = ancienne droite "
                          "a_ED + 2·b_ED·W, sans source",
@@ -672,8 +676,9 @@ DISPOSITIFS: list[dict[str, str]] = [
      "defaut": "off (on dans les plans de ferme)",
      "effet": "La ration ne dépasse pas ce que les poissons peuvent manger, perte normale comprise.",
      "interet": "Moins d'aliment perdu dans l'eau froide, trop chaude ou très chargée."},
-    {"nom": "Entretien selon la température", "yaml": "fish: {e_maint_ft_on: true}", "defaut": "off",
-     "effet": "Les besoins d'entretien varient avec T.", "interet": "Étude de température."},
+    {"nom": "Entretien selon la courbe de croissance", "yaml": "fish: {e_maint_ft_on: true}", "defaut": "off",
+     "effet": "L'entretien suit aussi la courbe thermique de l'appétit, en plus de q10_maint.",
+     "interet": "À laisser sur off : q10_maint suffit pour la température."},
     {"nom": "Énergie nette", "yaml": "fish: {ne_on: true}", "defaut": "off",
      "effet": "Système énergie nette au lieu de l'énergie digestible.",
      "interet": "Alternative scientifique à comparer."},

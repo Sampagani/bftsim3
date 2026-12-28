@@ -210,6 +210,17 @@ prudentes et réglables.
 26. **Démarrage du floc** : environ 30 jours (https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7241270/).
 27. **Entretien du poisson** (`fish.a_E` = 0,28, soit 70 kJ/kg⁰·⁸/j) : Schrama et al. 2018,
     8 essais de tilapia, 56 à 89, moyenne 71 (https://doi.org/10.1017/S0007114518000259).
+28. **Entretien du poisson et température** (`fish.q10_maint` = 1,8) : tilapia du Nil, entretien plus
+    élevé de 63 % à 32 °C qu'à 24 °C, soit un Q10 de 1,84 calculé ici (Aquaculture, université de
+    Wageningen, https://edepot.wur.nl/634101, résumé) ; oxygène consommé au repos de 18 à 38 °C,
+    Q10 de 1,79 (Journal of Thermal Biology 2022, 103206, https://doi.org/10.1016/j.jtherbio.2022.103206, résumé).
+    En sens contraire : Mishrigi et Kubo 1978, de 20 à 26 °C, presque aucun effet au-dessus de 100 g.
+29. **Déchets lents** (`bio.k_H_XF` = 5,2 à 30 °C, valeur non changée ; plage 0,5 à 5,8) : cellulose avec
+    oxygène, à 20 °C : 0,35 à 0,70 et 0,6 à 1,0 et 3,0 /j (Elbahrawi 2021, thèse,
+    https://uwo.scholaris.ca/server/api/core/bitstreams/c661282f-b93c-4eb1-8fd5-23465ffca3ff/content) ;
+    1,14 /j (Kim et al. 2022, https://pubmed.ncbi.nlm.nih.gov/34461471/, résumé) ; 3,74 /j (Ahmed 2020, thèse,
+    https://uwo.scholaris.ca/server/api/core/bitstreams/31b5fd4e-d490-4d7e-8e5f-1e6ef2f39344/content).
+    Aucune mesure trouvée sur des fèces de tilapia avec oxygène.
 
 ## Ce que ces sources ne disent pas
 

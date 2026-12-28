@@ -230,6 +230,18 @@ Contrôle sur les essais publiés (ancienne et nouvelle valeur côte à côte) :
 
 Quatre essais s'améliorent, trois se dégradent : le biofloc reste surtout trop haut et l'eau claire trop basse. L'entretien n'explique donc qu'une partie de l'écart. Scénario par défaut (180 j) : poids final 498 → 433 g, FCR 1,17 → 1,26, marge 2102 → 1368.
 
+## Changement de modèle : entretien du poisson selon la température
+
+`fish.q10_maint` vaut désormais **1,8** au lieu de 1 : l'entretien suit la température du bassin. Sources : entretien plus élevé de 63 % à 32 °C qu'à 24 °C chez le tilapia du Nil, soit un Q10 de 1,84 (https://edepot.wur.nl/634101) ; oxygène au repos de 18 à 38 °C, Q10 de 1,79 (doi:10.1016/j.jtherbio.2022.103206). Résumés lus, pas les articles entiers. Plage du catalogue : 1,5 à 2,0.
+
+| Température du bassin | 23 °C | 26 °C | 28 °C | 30 °C | 32 °C |
+|---|---|---|---|---|---|
+| Entretien (kJ/kg⁰·⁸/j) | 52 | 62 | 70 | 79 | 89 |
+
+À 28 °C (température de référence, et celle du scénario par défaut), aucun résultat ne change. En eau plus froide le poisson grossit un peu plus qu'avant dans le calcul, en eau plus chaude un peu moins. Contrôle : `python outils/controle_croissance.py` (essais publiés, et scénario par défaut à 23, 28 et 32 °C).
+
+Le tableau de tout ce qui suit la température est dans `REFERENTIEL_PARAMETRES.md`, partie 2.9.
+
 ## Changements à connaître pour un scénario existant
 
 - **Pression atmosphérique** : 101,325 kPa par défaut (niveau de la mer). Indiquer l'altitude du site
