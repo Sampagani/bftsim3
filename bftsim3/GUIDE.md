@@ -292,7 +292,82 @@ Les seuils d'alerte de l'application :
 5. **Ne pas supprimer** de mesures sans raison : chaque suppression est notée au journal.
 6. **Télécharger** les tableaux (CSV) pour les garder ou les partager.
 
-## 7. Mots techniques
+## 7. Comment l'application utilise vos informations
+
+À lire par tous ceux qui saisissent des données ou qui lisent un résultat.
+
+### Trois sortes de chiffres
+
+- **Ce que vous donnez** : volume, nombre de poissons, étiquette de l'aliment, prix. L'application
+  refuse les valeurs impossibles, mais une erreur vraisemblable passe sans message et fausse
+  le résultat.
+- **Ce que vous mesurez** : pesées, aliment du jour, TAN, NO2, NO3, MES, notés dans Saisie
+  terrain. Ils servent à **vérifier** et à **caler**. Une mesure notée ne change pas toute seule
+  un scénario : il faut lancer un calage.
+- **Ce que l'application suppose** : appétit, digestion du floc, vitesse des bactéries. Ce sont
+  des valeurs de publications ou des hypothèses, pas des mesures de votre bassin.
+
+### Ce que devient chaque information
+
+| Information | D'où elle vient | Ce que l'application en fait |
+|---|---|---|
+| Étiquette de l'aliment | Vous, dans **Mes aliments** | Calcule l'énergie digestible si vous ne la donnez pas ; fixe la croissance possible et les rejets d'azote et de phosphore |
+| Aliment par tranche de poids | Vous, dans **Tranches** | Change d'aliment quand le poisson atteint le poids indiqué |
+| Ration du jour | Table selon le poids, baissée par le pilote si l'eau est mauvaise | Dans un scénario, c'est elle qui limite le plus souvent ce que le poisson mange |
+| Appétit (`a_F`, `b_F`) | Supposé | Maximum que le poisson peut manger ; il baisse si l'eau est froide, pauvre en oxygène ou chargée |
+| Plafond du floc (`f_floc_diet_max`) | Supposé : 40 % de la ration ; **à caler** | Limite le floc mangé, donc la nourriture gratuite |
+| Digestion du floc (`f_prot_floc`, `ADC_P_H`, `ADC_E_H`, `ADC_DM_H`) | Supposée | Dit combien de protéine et d'énergie le poisson tire du floc mangé |
+| Entretien du poisson (`a_E`) | Publication (Schrama et al., 2018) | Énergie dépensée pour vivre, retirée avant la croissance |
+| Fèces et aliment en DCO (`beta_COD_feces`, `beta_COD_feed`) | Supposés | Transforment les fèces et l'aliment perdu en matière à dégrader : floc, oxygène consommé |
+| Pesées, aliment noté, TAN, NO2, NO3, MES | Vous, dans **Saisie terrain** | Pendant un calage : l'aliment et les actions notés sont rejoués jour par jour, puis les pesées et les analyses sont comparées au modèle |
+
+### Le chemin du calcul pour la croissance
+
+1. La ration est la quantité donnée. Le poisson mange au plus son appétit ; le reste va dans l'eau.
+2. L'aliment mangé et le floc mangé apportent de l'énergie et de la protéine.
+3. L'application retire l'entretien du poisson, puis calcule le gain de poids possible avec
+   l'énergie, et celui possible avec la protéine.
+4. Elle garde **le plus petit des deux**. Donner plus de protéine ne sert donc à rien si c'est
+   l'énergie qui manque, et l'inverse.
+
+### Que faire de chaque valeur supposée
+
+| Valeur | Que faire |
+|---|---|
+| Énergie digestible de l'aliment | La **lire** sur la fiche du fournisseur, ou laisser l'application la calculer depuis l'étiquette |
+| Appétit | Le **mesurer** par un petit essai, ou garder la valeur |
+| Plafond du floc | Le **caler** avec les pesées et l'aliment noté chaque jour (bloc Croissance) |
+| Vitesse des bactéries | La **caler** avec TAN, NO2 et NO3 (bloc Nitrification) |
+| Déchets lents | Les **caler** avec la MES pesée (bloc Solides) |
+| Digestion du floc, DCO, algues, remise en suspension des boues | **Garder** la valeur |
+
+- **Pourquoi ne pas tout caler** : avec des pesées seules, plusieurs mélanges de réglages donnent
+  le même poids. Le calcul trouverait des chiffres, mais pas forcément les vrais.
+- **Aliment mal noté, calage faux** : une erreur de 10 % sur l'aliment fausse le plafond du floc
+  de 40 % de sa plage.
+- **Après le calage** : figer les valeurs dans une fiche, puis la vérifier sur un **autre** cycle
+  ou un autre bassin. Une fiche validée peut ensuite servir aux nouveaux plans d'une ferme.
+
+### Quelle confiance donner au poids calculé
+
+Sept essais publiés ont été recalculés avec l'aliment réellement donné par leurs auteurs.
+L'écart moyen avec le poids mesuré est de **17 %**. Les numéros d'articles sont ceux de
+`REFERENTIEL_PARAMETRES.md`.
+
+| Essai | Mesuré | Calculé | Écart |
+|---|---|---|---|
+| Article 1, biofloc | 314,8 g | 363,0 g | +15 % |
+| Article 4, biofloc | 251,0 g | 315,2 g | +26 % |
+| Article 11, biofloc | 252,9 g | 263,2 g | +4 % |
+| Article 5, nurserie | 18,7 g | 23,1 g | +23 % |
+| Article 2, biofloc | 33,4 g | 28,9 g | −13 % |
+| Article 1, eau claire | 317,1 g | 294,2 g | −7 % |
+| Article 2, eau claire | 63,4 g | 42,3 g | −33 % |
+
+- En biofloc, le poids annoncé est **le plus souvent trop haut**. En eau claire, il est trop bas.
+- Avant un calage sur votre bassin, comparez des scénarios entre eux ; ne promettez pas un poids.
+
+## 8. Mots techniques
 
 | Mot | Sens simple |
 |---|---|

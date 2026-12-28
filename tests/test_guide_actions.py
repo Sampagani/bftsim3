@@ -36,7 +36,7 @@ def test_chaque_action_a_un_pourquoi():
 
 def test_guide_sections_et_html():
     titres = [t for t, _ in guide.sections()]
-    assert len(titres) == 7 and titres[-1] == "7. Mots techniques"
+    assert len(titres) == 8 and titres[-1] == "8. Mots techniques"
     h = guide.en_html()
     assert h.startswith("<!DOCTYPE html>") and "<table>" in h and "**" not in h
     for nom in libelles.ACTIONS.values():

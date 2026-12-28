@@ -213,9 +213,22 @@ Effet sur le scénario par défaut (180 j) : poids final 478 → 498 g, FCR 1,21
 
 `fish.a_E` vaut désormais **0,28** au lieu de 0,20, soit 70 kJ/kg⁰·⁸ par jour au lieu de 50. Source : Schrama et al. 2018 (doi:10.1017/S0007114518000259), 8 essais de tilapia, 56 à 89, moyenne 71. Plage du catalogue : 0,22 à 0,35.
 
-Effet attendu : poids final plus bas (−8 % à 0,255 et −20 % à 0,315 dans l'étude de sensibilité), FCR plus haut, marge plus basse. Les scénarios déjà enregistrés sont signalés « modèle ancien » : les recalculer, et refaire les calages. Les chiffres du catalogue, de `SCENARIOS_EXEMPLES.md` et de la page Stratégie ont été mesurés avant ce changement.
+Effet : poids final plus bas, FCR plus haut, marge plus basse. Les scénarios déjà enregistrés sont signalés « modèle ancien » : les recalculer, et refaire les calages. Les chiffres du catalogue, de `SCENARIOS_EXEMPLES.md` et de la page Stratégie ont été mesurés avant ce changement.
 
-Contrôle sur les essais publiés (ancienne et nouvelle valeur côte à côte) : `python outils/controle_croissance.py`.
+Contrôle sur les essais publiés (ancienne et nouvelle valeur côte à côte) : `python outils/controle_croissance.py`. Résultat :
+
+| Essai | Mesuré | `a_E` 0,20 | `a_E` 0,28 |
+|---|---|---|---|
+| Article 1, biofloc | 314,8 g | 406,8 g (+29 %) | 363,0 g (+15 %) |
+| Article 4, biofloc | 251,0 g | 340,0 g (+35 %) | 315,2 g (+26 %) |
+| Article 11, biofloc | 252,9 g | 299,2 g (+18 %) | 263,2 g (+4 %) |
+| Article 5, nurserie | 18,7 g | 24,4 g (+31 %) | 23,1 g (+23 %) |
+| Article 2, biofloc | 33,4 g | 33,4 g (0 %) | 28,9 g (−13 %) |
+| Article 1, eau claire | 317,1 g | 323,6 g (+2 %) | 294,2 g (−7 %) |
+| Article 2, eau claire | 63,4 g | 47,5 g (−25 %) | 42,3 g (−33 %) |
+| **Écart moyen** | | **20 %** | **17 %** |
+
+Quatre essais s'améliorent, trois se dégradent : le biofloc reste surtout trop haut et l'eau claire trop basse. L'entretien n'explique donc qu'une partie de l'écart. Scénario par défaut (180 j) : poids final 498 → 433 g, FCR 1,17 → 1,26, marge 2102 → 1368.
 
 ## Changements à connaître pour un scénario existant
 

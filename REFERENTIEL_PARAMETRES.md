@@ -307,7 +307,7 @@ Pour Rocha 2022, la survie est supposée de 100 % car le référentiel ne la don
 | `bio.T_opt_alg_hi` | 35 | 30 ± 5 (26) | Un peu haut |
 | `bio.theta_aer`, `bio.mu_max_ALG`, `bio.K_PO4_alg` | 1,024 ; 1,5 ; 0,02 | mêmes ordres de grandeur (28) | Confirmés |
 
-**Seul `fish.a_E` a été corrigé dans l'app (0,20 → 0,28).** Tous les poids cités dans ce document, essais publiés compris, ont été calculés avant, avec 0,20 : ils seront plus bas maintenant. Les formules elles-mêmes sont dans `REFERENTIEL_FORMULES.md`.
+**Seul `fish.a_E` a été corrigé dans l'app (0,20 → 0,28).** Tous les poids cités dans ce document, essais publiés compris, ont été calculés avant, avec 0,20. Avec 0,28, le scénario par défaut passe de 498 à 433 g et l'écart moyen sur les sept essais publiés de 20 à 17 % (tableau dans `README.md`). Les formules elles-mêmes sont dans `REFERENTIEL_FORMULES.md`.
 
 ## 3. Fiches des paramètres
 

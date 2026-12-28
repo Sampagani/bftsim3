@@ -82,7 +82,7 @@ freine le carbone qu'au-delà de la MES cible. Avant, ces trois règles cumulée
 environ 80 g par poisson sur 180 jours.
 
 Comparaison faite à ce moment-là, avec du carbone apporté en continu. Depuis, le carbone n'est
-donné que si l'ammoniac dépasse un seuil : le scénario par défaut donnait **498 g** (avant la correction de l'entretien du poisson), FCR
+donné que si l'ammoniac dépasse un seuil : le scénario par défaut donnait **498 g** (avant la correction de l'entretien du poisson ; 433 g, FCR 1,26 et marge 1368 après), FCR
 distribué 1,17, O₂ minimum 4,65 mg/L et marge 2102 (180 jours). Aucun de ces chiffres n'a encore
 été comparé à un vrai bassin.
 
