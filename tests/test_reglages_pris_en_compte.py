@@ -13,25 +13,29 @@ from bftsim3.economics import compute_economics, optimize_management, run_from_c
 from bftsim3.scenario import EcoParams, ScenarioConfig
 
 
-DENSITE = 0.685      # kg/m³
+@pytest.fixture(scope="module")
+def densite():
+    """Limite juste sous la densité du réglage de départ (kg/m³), quel que soit le modèle."""
+    cfg = replace(ScenarioConfig(), duration_d=4.0)
+    return 0.995 * run_from_config(cfg).fish_stats["biomass_kg"] / cfg.volume_m3
 
 
-def _optimum(taux):
+def _optimum(taux, densite):
     base = ScenarioConfig()
     prix = {k: v * taux for k, v in vars(base.eco).items() if k.endswith("_per_kg")}
     cfg = replace(base, duration_d=4.0,
                   eco=replace(base.eco, **prix, kwh=base.eco.kwh * taux,
                               water_per_m3=base.eco.water_per_m3 * taux))
     # Le réglage de départ dépasse un peu cette densité ; donner moins d'aliment la respecte.
-    return optimize_management(cfg, max_eval=10, max_density_kg_m3=DENSITE)
+    return optimize_management(cfg, max_eval=10, max_density_kg_m3=densite)
 
 
 @pytest.mark.parametrize("taux", [1.0, 150.0])
-def test_optimum_respecte_les_limites_dans_toute_monnaie(taux):
+def test_optimum_respecte_les_limites_dans_toute_monnaie(taux, densite):
     """Prix de l'ordre de l'euro ou du dinar : les limites passent avant la marge."""
-    r = _optimum(taux)
+    r = _optimum(taux, densite)
     assert r["history"][0]["penalty"] > 1.0
-    assert r["result"].fish_stats["biomass_kg"] / ScenarioConfig().volume_m3 <= DENSITE
+    assert r["result"].fish_stats["biomass_kg"] / ScenarioConfig().volume_m3 <= densite
 
 
 def test_eau_comptee_une_fois():
@@ -89,7 +93,7 @@ def test_rendement_change_l_electricite_seulement():
     assert (ca["eco"]["sae_kgO2_kWh"], cb["eco"]["sae_kgO2_kWh"]) == (1.6, 0.8)
     assert b["inputs"]["kwh_aer"] == pytest.approx(2.0 * a["inputs"]["kwh_aer"])
     assert b["eco"]["costs"]["electricity"] == pytest.approx(2.0 * a["eco"]["costs"]["electricity"])
-    assert b["stats"]["w_mean_g"] == a["stats"]["w_mean_g"]
+    assert b["stats"]["w_mean_g"] == pytest.approx(a["stats"]["w_mean_g"], rel=1e-9)   # arrondi flottant
 
 
 def test_besoin_oxygene_coherent_avec_le_moteur():
