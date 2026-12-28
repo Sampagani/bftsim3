@@ -68,3 +68,25 @@ Ce document liste les corrections demandées le 22/12/2026 et leur état. Il est
 - Probiotique : une ancienne ligne enregistrée sans quantité reçoit la dose par défaut (0,18 kg/m³
   par cycle en biofloc) ; alerte si un intrant a un prix mais aucune quantité ; dans le simulateur,
   note si le prix est saisi mais le probiotique pas coché ; noms des postes de coût en français.
+
+### 28/12/2026 : scénario de référence refait après la correction de l'entretien du poisson
+
+- Entretien du poisson (`fish.a_E`) : 0,20 → 0,28 (Schrama et al. 2018). Le scénario par défaut a
+  été recalculé avec `outils/controle_croissance.py`, et `REF_DEFAUT` mis à jour.
+
+| | Avant | Après |
+|---|---|---|
+| Poids final | 498 g | 433 g |
+| Récolte | 2 682 kg | 2 327 kg |
+| Aliment | 3 078 kg | 2 858 kg |
+| Aliment par kg produit | 1,17 | 1,26 |
+| Électricité par kg produit | 5,7 kWh | 6,5 kWh |
+| Coût du biofloc | 370 DA/kg | 395 DA/kg |
+| Coût RAS aéré / non aéré | 401 / 420 | 403 / 422 |
+| Coût étang aéré / non aéré | 471 / 737 | 473 / 739 |
+| Stratégie B : coût moyen | 427 DA/kg | 436 DA/kg |
+| Stratégie B : alevins | 70 millions | 80 millions |
+| Stratégie B : biofloc, nombre de fois le scénario | 3 691 | 4 254 |
+
+- Coûts avec les prix de départ de la page, pour 33 000 t ajoutées. La présentation
+  `presentation_gains_2030.html` garde les anciens chiffres : elle n'a pas été refaite.

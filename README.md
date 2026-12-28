@@ -213,7 +213,7 @@ Effet sur le scénario par défaut (180 j) : poids final 478 → 498 g, FCR 1,21
 
 `fish.a_E` vaut désormais **0,28** au lieu de 0,20, soit 70 kJ/kg⁰·⁸ par jour au lieu de 50. Source : Schrama et al. 2018 (doi:10.1017/S0007114518000259), 8 essais de tilapia, 56 à 89, moyenne 71. Plage du catalogue : 0,22 à 0,35.
 
-Effet : poids final plus bas, FCR plus haut, marge plus basse. Les scénarios déjà enregistrés sont signalés « modèle ancien » : les recalculer, et refaire les calages. Les chiffres du catalogue, de `SCENARIOS_EXEMPLES.md` et de la page Stratégie ont été mesurés avant ce changement.
+Effet : poids final plus bas, FCR plus haut, marge plus basse. Les scénarios déjà enregistrés sont signalés « modèle ancien » : les recalculer, et refaire les calages. Les chiffres du catalogue et de `SCENARIOS_EXEMPLES.md` ont été mesurés avant ce changement ; le scénario de référence de la page Stratégie a été refait (433 g, 2 327 kg récoltés).
 
 Contrôle sur les essais publiés (ancienne et nouvelle valeur côte à côte) : `python outils/controle_croissance.py`. Résultat :
 
