@@ -610,7 +610,7 @@ def params_depuis_fiche(fiche: Mapping[str, Any], precision: str = "Standard") -
         if c.dv is None or c.cle not in fiche:
             continue
         v = fiche[c.cle]
-        dv[c.dv] = float(v) * c.facteur if c.type in ("nombre", "entier") else v
+        dv[c.dv] = round(float(v) * c.facteur, 10) if c.type in ("nombre", "entier") else v
     if "prix_carbone" in fiche:                 # prix du carbone choisi dans la fiche
         dv[f"{dv['carbon']}_price"] = float(fiche["prix_carbone"])
     dv["duration"] = int(fiche["duree_j"])
@@ -766,6 +766,21 @@ def avertissements_plan(data: Mapping[str, Any], contenu: Mapping[str, Any],
     return out
 
 
+def eco_avec_probiotique(data: Mapping[str, Any], fiche: Mapping[str, Any], duree: float,
+                         volume_m3: float) -> dict[str, Any]:
+    """Économie d'une simulation, plus le probiotique que le plan rappelle de donner."""
+    eco = dict(data.get("eco") or {})
+    if "revenue" in eco:
+        kg = (math.ceil(duree / rythme_probiotique(fiche)) * PROBIOTIQUE_G_M3 * volume_m3 / 1000.0)
+        prix = float(fiche.get("prix_probiotique") or 0.0)
+        eco["inputs"] = {**eco["inputs"], "probiotic_kg": kg, "probiotic_used": True,
+                         "probiotic_unit_price": prix}
+        eco["costs"] = {**eco["costs"], "probiotic": kg * prix}
+        eco["total_cost"] += kg * prix
+        eco["net_margin"] -= kg * prix
+    return eco
+
+
 def _completer_plan(data: Mapping[str, Any], contenu: dict[str, Any], fiche: Mapping[str, Any],
                     volume_m3: float) -> dict[str, Any]:
     """Ajoute au plan les pertes de départ, le probiotique, les trois marges et les avertissements ;
@@ -776,15 +791,8 @@ def _completer_plan(data: Mapping[str, Any], contenu: dict[str, Any], fiche: Map
         s = contenu["series"]["survie"]
         contenu["series"]["survie"] = [None if x is None else round(x * vif, 3) for x in s]
         res["survie_pct"] = contenu["series"]["survie"][-1]
-    eco = dict(data.get("eco") or {})
+    eco = eco_avec_probiotique(data, fiche, duree, volume_m3)
     if "revenue" in eco:
-        kg = (math.ceil(duree / rythme_probiotique(fiche)) * PROBIOTIQUE_G_M3 * volume_m3 / 1000.0)
-        prix = float(fiche.get("prix_probiotique") or 0.0)
-        eco["inputs"] = {**eco["inputs"], "probiotic_kg": kg, "probiotic_used": True,
-                         "probiotic_unit_price": prix}
-        eco["costs"] = {**eco["costs"], "probiotic": kg * prix}
-        eco["total_cost"] += kg * prix
-        eco["net_margin"] -= kg * prix
         r, a = float(eco["revenue"]), float(eco["costs"]["feed"])
         autres = float(eco["total_cost"]) - a
         res["marge"] = _num(eco["net_margin"], 0)
@@ -1195,6 +1203,11 @@ def calculer(job: Mapping[str, Any], rapport: Rapport) -> dict[str, Any]:
     with _Db() as con:
         con.execute("UPDATE plans SET statut = 'pret', contenu = ?, pret_le = ? WHERE id = ?",
                     (json.dumps(contenu, allow_nan=False), _maintenant(), pid))
+    if r["reference"]:
+        try:                                     # le bassin s'ouvre comme un scénario calculé
+            _garder_resultat(str(r["bassin"]), data, d._plain(cfg), params, fiche)
+        except Exception:                        # recalculable depuis la page Résultats
+            pass
     try:                                         # journal économique : prix et marge du plan
         from bftsim3 import journal_eco
         b = bassin_de_ferme(str(r["bassin"]), None)
@@ -1204,6 +1217,74 @@ def calculer(job: Mapping[str, Any], rapport: Rapport) -> dict[str, Any]:
     except Exception:                            # le plan reste prêt même si le journal échoue
         pass
     return {"plan_id": pid, "bassin": r["bassin"], "resume": contenu["resume"]}
+
+
+# ------------------------------------------------- le plan d'un bassin comme résultat enregistré
+AUTEUR_BASSIN = "bassin:"        # auteur d'un résultat venu d'un plan : « bassin:<identifiant> »
+
+
+def _garder_resultat(bassin: str, data: Mapping[str, Any], cfgp: Mapping[str, Any],
+                     params: Mapping[str, Any], fiche: Mapping[str, Any], note: str = "",
+                     path: Path | None = None) -> int:
+    """Range le calcul complet d'un plan dans les résultats enregistrés, au nom du bassin."""
+    from bftsim3 import resultats
+
+    b = bassin_de_ferme(bassin, None, path)
+    f = ferme(int(b["ferme_id"]), path) if b else None
+    nom = f"{f['nom']} · {b['nom']}" if b and f else bassin
+    sid, nouveau = resultats.enregistrer(data, cfgp, params, nom=nom,
+                                         par=AUTEUR_BASSIN + bassin, path=path)
+    if nouveau:
+        notes = ["Plan du bassin, créé dans l'app"]
+        if note:
+            notes.append(note)
+        if float(fiche.get("pertes_depart_pct") or 0.0) > 0.0:
+            notes.append("survie comptée après les pertes à la mise en charge")
+        resultats.renommer(sid, nom, " ; ".join(notes) + ".", path=path)
+    return sid
+
+
+def plan_calcule(bassin: str, path: Path | None = None) -> dict[str, Any] | None:
+    """Paramètres et fiche figés du plan de référence prêt ; ``None`` s'il n'y en a pas."""
+    ref = plan_reference(bassin, path)
+    if ref is None or ref["statut"] != "pret":
+        return None
+    with _Db(path) as con:
+        r = con.execute("SELECT params, fiche, empreinte_modele FROM plans WHERE id = ?",
+                        (int(ref["id"]),)).fetchone()
+    return {"params": json.loads(r["params"]), "fiche": json.loads(r["fiche"]),
+            "empreinte_modele": r["empreinte_modele"]}
+
+
+def resultat_du_bassin(bassin: str, path: Path | None = None) -> int | None:
+    """Résultat complet du plan, calculé avec la version actuelle du modèle ; sinon ``None``."""
+    from bftsim3 import resultats
+
+    p = plan_calcule(bassin, path)
+    return None if p is None else resultats.chercher(p["params"], path, par=AUTEUR_BASSIN + bassin)
+
+
+def calculer_resultat(bassin: str, path: Path | None = None) -> int:
+    """Refait le calcul complet du plan (réglages figés, modèle actuel) et le garde. Le plan que
+    voit l'éleveur ne change pas."""
+    from bftsim3 import fiches
+
+    sid = resultat_du_bassin(bassin, path)
+    if sid is not None:
+        return sid
+    p = plan_calcule(bassin, path)
+    if p is None:
+        raise ValueError("ce bassin n'a pas de plan prêt")
+    data, cfgp = _dash()._simulate(p["params"], p["params"]["yaml"])
+    if data["meta"].get("nan"):
+        raise ValueError("simulation interrompue (valeurs non finies)")
+    data = {**data, "eco": eco_avec_probiotique(data, p["fiche"], float(data["meta"]["duration_d"]),
+                                                float(cfgp["volume_m3"]))}
+    ancien = p["empreinte_modele"] != fiches.empreinte_modele()
+    return _garder_resultat(
+        bassin, data, cfgp, p["params"], p["fiche"],
+        "recalculé avec le modèle actuel, plus récent que celui du plan affiché dans l'app : "
+        "les chiffres peuvent différer un peu" if ancien else "", path)
 
 
 def _synchroniser(r: Any, path: Path | None) -> dict[str, Any]:

@@ -3170,6 +3170,7 @@ def main() -> None:
         ]
         cibles["systemes"] = pages["Administration"][4]
         cibles["strategie"] = pages["Administration"][5]
+    cibles["resultats"] = next(p for p in pages["Bassin"] if p.title == "Résultats enregistrés")
     if pages["Fermes"]:                     # le détail d'un plan est dans Suivi des bassins
         cibles["plan"] = pages["Fermes"][0]
     for p in pages.get("Recherche", []):
@@ -3335,23 +3336,73 @@ def _journal_eco_page() -> None:
                        "journal_economique.csv", "text/csv", icon=":material/download:")
 
 
+def _auteur_lisible(auteur: str) -> str:
+    return "App (bassin)" if auteur.startswith(ferme.AUTEUR_BASSIN) else auteur
+
+
+def _resultats_visibles(email: str, droits: frozenset[str]) -> list[dict[str, Any]]:
+    """Résultats de ce compte (tous pour l'administrateur) et ceux des bassins de ses fermes."""
+    if "toutes_fermes" in droits:
+        return sims.lister()
+    permis = _bassins_permis(email, droits)
+    n = len(ferme.AUTEUR_BASSIN)
+    return [r for r in sims.lister() if r["cree_par"] == email or (
+        r["cree_par"].startswith(ferme.AUTEUR_BASSIN)
+        and (permis is None or r["cree_par"][n:] in permis))]
+
+
+def _bassins_calcules(email: str, droits: frozenset[str]) -> dict[str, str]:
+    """« Bassin · Ferme · Nom » → identifiant, pour les bassins de l'app dont le plan est prêt."""
+    permis = _bassins_permis(email, droits)
+    return {f"Bassin · {b['ferme']} · {b['nom']}": b["bassin"] for b in ferme.tous_les_bassins()
+            if (permis is None or b["bassin"] in permis) and not b.get("archive_le")
+            and (ferme.plan_reference(b["bassin"]) or {}).get("statut") == "pret"}
+
+
+def _calculer_bassins(bassins: dict[str, str]) -> bool:
+    """Calcul complet des bassins donnés ; faux si l'un d'eux échoue (message affiché)."""
+    with st.status("Calcul…", expanded=False) as statut:
+        for i, (nom, b) in enumerate(bassins.items(), 1):
+            statut.update(label=f"{i}/{len(bassins)} : {nom}")
+            try:
+                ferme.calculer_resultat(b)
+            except Exception as exc:
+                statut.update(label=f"Échec sur « {nom} »", state="error")
+                st.error(f"« {nom} » : {type(exc).__name__}: {exc}", icon=":material/error:")
+                return False
+        statut.update(label="Terminé", state="complete")
+    return True
+
+
 def _resultats_page() -> None:
     email, droits = _acces()
     st.title("Résultats enregistrés", icon=":material/folder_open:", anchor=False)
     tous = "toutes_fermes" in droits                  # l'administrateur voit tout
-    liste = sims.lister(par=None if tous else email)
+    liste = _resultats_visibles(email, droits)
     st.caption("Chaque simulation lancée depuis la page Simulation est enregistrée avec tous ses "
                "résultats (une seule fois si les réglages sont identiques). Cochez un résultat "
                "pour le rouvrir sans recalcul, ou 2 à 4 pour les comparer."
                + (f" {len(liste)} résultat(s), {sims.taille_totale() / 1e6:.1f} Mo." if tous
-                  else " Vous voyez vos propres résultats."))
+                  else " Vous voyez vos propres résultats et ceux des bassins de vos fermes.")
+               + " Les bassins créés dans l'app y sont aussi, dès que leur plan est calculé.")
+    faits = {r["cree_par"] for r in liste}
+    restants = {n: b for n, b in _bassins_calcules(email, droits).items()
+                if ferme.AUTEUR_BASSIN + b not in faits}
+    if restants:
+        st.info("Bassins de l'app dont le résultat complet n'est pas encore ici : "
+                + ", ".join(n.removeprefix("Bassin · ") for n in restants) + ".",
+                icon=":material/agriculture:")
+        if st.button(f"Ajouter ces bassins ({len(restants)})", icon=":material/add:",
+                     help="Refait le calcul du plan avec les mêmes réglages. Le plan affiché dans "
+                          "l'app ne change pas.") and _calculer_bassins(restants):
+            st.rerun()
     if not liste:
         st.info("Aucun résultat pour l'instant : lancez une simulation.", icon=":material/info:")
         return
     actuelle = fiches.empreinte_modele()
     df = pd.DataFrame([{
         "n°": r["id"], "Nom": r["nom"], "Date (UTC)": r["cree_le"][:16].replace("T", " "),
-        "Auteur": r["cree_par"], "Durée (j)": r["duree_d"],
+        "Auteur": _auteur_lisible(r["cree_par"]), "Durée (j)": r["duree_d"],
         "Poids final (g)": r["indicateurs"].get("w_final"), "FCR distribué": r["indicateurs"].get("fcr_dist"),
         "Survie (%)": r["indicateurs"].get("survie"), "Marge": r["indicateurs"].get("marge"),
         "Monnaie": r.get("monnaie") or "—",
@@ -3366,6 +3417,10 @@ def _resultats_page() -> None:
                              "Marge": st.column_config.NumberColumn(format="%.0f"),
                              "O₂ min (mg/L)": st.column_config.NumberColumn(format="%.2f")})
     ids = [int(df.iloc[i]["n°"]) for i in choix.selection.rows]
+    if ids:
+        st.session_state.pop("res_ouvrir", None)
+    elif st.session_state.get("res_ouvrir") in set(df["n°"]):      # venu de Suivi des bassins
+        ids = [int(st.session_state["res_ouvrir"])]
     if not ids:
         return
     if len(ids) > 4:
@@ -3406,8 +3461,8 @@ def _resultats_page() -> None:
                     sims.supprimer(sid)
                     _journaliser(email, "résultat supprimé", f"n° {sid}")
                     st.rerun()
-        st.caption(f"Calculé le {f['cree_le'][:16].replace('T', ' ')} (UTC) par {f['cree_par']} "
-                   f"· code {f['version_code']} · modèle {f['empreinte_modele']}"
+        st.caption(f"Calculé le {f['cree_le'][:16].replace('T', ' ')} (UTC) par "
+                   f"{_auteur_lisible(f['cree_par'])} · code {f['version_code']} · modèle {f['empreinte_modele']}"
                    + (f" · {f['note']}" if f["note"] else ""))
         _dashboard(data, cfgp, f["params"])
         return
@@ -3438,6 +3493,33 @@ def _reglages_scenario(nom: str) -> tuple[dict[str, Any], str, ScenarioConfig]:
         yaml_path = saved["yaml"]
         base = _apply(_base_config(yaml_path), saved)
     return _widget_defaults(base, saved), yaml_path, base
+
+
+def _reglages_params(params: dict[str, Any]) -> tuple[dict[str, Any], ScenarioConfig]:
+    """Curseurs qui correspondent à des paramètres complets (plan d'un bassin de l'app)."""
+    base = _apply(_base_config(params["yaml"]), params)
+    dv = _widget_defaults(base, params)
+    dv["monnaie"] = params.get("monnaie") or ""
+    return dv, base
+
+
+def _variante_de_params(params: dict[str, Any], cle: str, valeur: float) -> dict[str, Any]:
+    """Mêmes paramètres, un seul réglage changé. Ce que les curseurs ne montrent pas (eau neuve,
+    altitude, aération sans renfort…) reste celui du bassin."""
+    dv, base = _reglages_params(params)
+    _, bas, haut, _ = cmp.VARIABLES_VARIANTE[cle]
+    voulu = _params_curseurs({**dv, cle: valeur}, params["yaml"], base)
+    autre = _params_curseurs({**dv, cle: bas if valeur != bas else haut}, params["yaml"], base)
+    out = {**params, "top": dict(params["top"]),
+           "sections": {k: dict(x) for k, x in params["sections"].items()}}
+    for k, x in voulu["top"].items():
+        if x != autre["top"][k]:
+            out["top"][k] = x
+    for s, d in voulu["sections"].items():
+        for k, x in d.items():
+            if x != autre["sections"][s][k]:
+                out["sections"].setdefault(s, {})[k] = x
+    return out
 
 
 def _params_compares(choix: list[str], variantes: list[dict[str, Any]],
@@ -3484,11 +3566,14 @@ def _comparer_page() -> None:
                "mesures : fiez-vous aux **écarts entre scénarios** plutôt qu'aux valeurs "
                "absolues. Le modèle est déterministe : un seul run par scénario suffit.")
 
-    noms = [DEFAULT_SCENARIO] + [n for n in list_scenarios() if not _is_default_name(n)]
+    bassins = _bassins_calcules(email, droits)
+    noms = ([DEFAULT_SCENARIO] + [n for n in list_scenarios() if not _is_default_name(n)]
+            + list(bassins))
     variantes: list[dict[str, Any]] = st.session_state.setdefault("variantes", [])
+    variantes[:] = [v for v in variantes if v["base"] in noms]     # bassin archivé entre-temps
 
     with st.container(border=True):
-        st.markdown("**1. Scénarios enregistrés**")
+        st.markdown("**1. Scénarios enregistrés et bassins de l'app**")
         choix = st.multiselect("Scénarios", noms, default=[DEFAULT_SCENARIO],
                                max_selections=_MAX_COMPARES, key="cmp_choix",
                                label_visibility="collapsed")
@@ -3509,7 +3594,8 @@ def _comparer_page() -> None:
                 st.warning(f"{_MAX_COMPARES} scénarios au plus : retirez-en un.",
                            icon=":material/info:")
             else:
-                dv, _, _ = _reglages_scenario(base_nom)
+                dv = (_reglages_params(ferme.plan_calcule(bassins[base_nom])["params"])[0]
+                      if base_nom in bassins else _reglages_scenario(base_nom)[0])
                 nom = f"{base_nom} · {lab.split(' (')[0].lower()} {valeur:g}"
                 if any(v["nom"] == nom for v in variantes):
                     st.warning("Cette variante existe déjà.", icon=":material/info:")
@@ -3538,6 +3624,9 @@ def _comparer_page() -> None:
                               help="Désactivé : chaque scénario garde sa propre précision, comme sur la page Simulation.")
         precision = c2.select_slider("Précision", list(PRECISIONS), "Standard",
                                      disabled=not meme_prec)
+        if (meme_duree or meme_prec) and any(
+                n in bassins for n in [*choix, *(v["base"] for v in variantes)]):
+            st.caption("Un bassin de l'app garde la durée, la précision et les prix de sa fiche.")
         total = len(choix) + len(variantes)
         lancer = st.button(f"Comparer ({total} scénario{'s' if total > 1 else ''})",
                            type="primary", icon=":material/play_arrow:",
@@ -3549,9 +3638,20 @@ def _comparer_page() -> None:
 
     if lancer:
         st.session_state["cmp_calculer"] = False       # comparer ne lance jamais un calcul
-        st.session_state["cmp_demande"] = _params_compares(
-            choix, variantes, duree if meme_duree else None, precision if meme_prec else None,
-            email)
+        calcules = dict(_params_compares(
+            [n for n in choix if n not in bassins],
+            [v for v in variantes if v["base"] not in bassins],
+            duree if meme_duree else None, precision if meme_prec else None, email))
+        de_bassins: dict[str, str] = {}                # nom affiché -> bassin de l'app
+        for nom, base_, cle_, val in [(n, n, None, None) for n in choix] + [
+                (v["nom"], v["base"], v["cle"], v["valeur"]) for v in variantes]:
+            if base_ in bassins:
+                de_bassins[nom] = bassins[base_]
+                p = ferme.plan_calcule(bassins[base_])["params"]
+                calcules[nom] = p if cle_ is None else _variante_de_params(p, cle_, val)
+        st.session_state["cmp_bassins"] = de_bassins
+        st.session_state["cmp_demande"] = [
+            (n, calcules[n]) for n in [*choix, *(v["nom"] for v in variantes)]]
         # Variantes figées au clic : une variante retirée ensuite reste une variante (sinon
         # elle serait cherchée comme un scénario enregistré).
         st.session_state["cmp_variantes"] = [v["nom"] for v in variantes]
@@ -3564,8 +3664,10 @@ def _comparer_page() -> None:
     resultats: list[tuple[str, dict[str, Any], dict[str, Any]]] = []
     origines: list[str] = []
     variantes_ = set(st.session_state.get("cmp_variantes", []))
+    de_bassins = st.session_state.get("cmp_bassins", {})
     gardes = {nom: None if nom in variantes_ else _resultat_garde(
-        params, email, "toutes_fermes" in droits)
+        params, ferme.AUTEUR_BASSIN + de_bassins[nom] if nom in de_bassins else email,
+        "toutes_fermes" in droits and nom not in de_bassins)
               for nom, params in demande}
     manquants = [(nom, params) for nom, params in demande if gardes[nom] is None]
     if manquants and not st.session_state.get("cmp_calculer"):
@@ -3574,9 +3676,13 @@ def _comparer_page() -> None:
                    + ". Rien n'a été calculé.", icon=":material/info:")
         secondes = sum(float(p["top"]["duration_d"]) for _, p in manquants) * PRECISIONS[
             precision if meme_prec else "Standard"][2]
+        a_garder = {n: de_bassins[n] for n, _ in manquants
+                    if n in de_bassins and n not in variantes_}
         if st.button(f"Calculer ce qui manque ({len(manquants)})", icon=":material/play_arrow:",
                      help="Calcul pour cette comparaison seulement : rien n'est ajouté à vos "
-                          "résultats enregistrés."):
+                          "résultats enregistrés, sauf un bassin de l'app, gardé une fois."):
+            if a_garder and not _calculer_bassins(a_garder):
+                return
             st.session_state["cmp_calculer"] = True
             st.rerun()
         st.caption(f"≈ {secondes:.0f} s de calcul.")
@@ -3587,6 +3693,10 @@ def _comparer_page() -> None:
             try:
                 data, cfgp, origine = gardes[nom] or _calculer_compare(
                     params, variante=nom in variantes_)
+                if nom in variantes_ and nom in de_bassins:        # même calcul de marge que le plan
+                    data = {**data, "eco": ferme.eco_avec_probiotique(
+                        data, ferme.plan_calcule(de_bassins[nom])["fiche"],
+                        float(data["meta"]["duration_d"]), float(cfgp["volume_m3"]))}
             except Exception as exc:
                 statut.update(label=f"Échec sur « {nom} »", state="error")
                 st.error(f"« {nom} » : {type(exc).__name__}: {exc}", icon=":material/error:")
@@ -5021,7 +5131,7 @@ def _releves_24h(bassin: str, debut: date | None, email: str, droits: Sequence[s
     c1, c2 = st.columns(2)
     jour = c1.selectbox("Jour", jours[::-1], format_func=lambda j: f"{j:%d/%m/%Y}",
                         key=f"sonde_jour::{bassin}")
-    liste = sims.lister(par=None if "toutes_fermes" in droits else email)
+    liste = _resultats_visibles(email, droits)
     sim = c2.selectbox("Comparer à une simulation enregistrée", liste, index=None,
                        format_func=lambda r: f"n° {r['id']} · {r['nom']}",
                        placeholder="Aucune", key=f"sonde_sim::{bassin}",
@@ -6157,6 +6267,14 @@ def _suivi_page() -> None:
     e = par_id[sel]
     b = ferme.bassin_de_ferme(sel, None)
     st.subheader(f"{e['ferme']} · {e['nom']} — jour {e['j']} / {e['duree']}", anchor=False)
+    if ferme.plan_calcule(sel) is not None:
+        if st.button("Ouvrir les résultats complets", icon=":material/query_stats:",
+                     help="Tous les tableaux et courbes du plan, comme pour un scénario. Pour le "
+                          "comparer à des scénarios : page Comparer des scénarios."):
+            if _calculer_bassins({f"{e['ferme']} · {e['nom']}": sel}):
+                st.session_state["res_ouvrir"] = ferme.resultat_du_bassin(sel)
+                st.session_state.pop("res_table", None)
+                st.switch_page(_pages_cibles()["resultats"])
     comp = ferme.comparaison(b)
     zone = st.container()                # un graphique par ligne, pleine largeur
     for cle, titre in (("poids_moyen", "Poids moyen (g)"), ("o2", "Oxygène (mg/L)")):

@@ -79,7 +79,11 @@ floc, boues, coûts et marge. Il sert à **tester une conduite avant de la faire
   l'application.
 - **Comment** : cocher **une** ligne pour rouvrir un résultat, ou **2 à 4** lignes pour les
   comparer, sans recalcul.
-- **Qui voit quoi** : chacun voit ses propres résultats ; l'administrateur les voit tous.
+- **Bassins de l'app** : un bassin créé dans l'app ou sur le site arrive ici tout seul quand son
+  plan est calculé (auteur « App (bassin) »). Pour un bassin plus ancien, cliquer sur
+  « Ajouter ces bassins ». On le compare aussi dans **Comparer des scénarios**.
+- **Qui voit quoi** : chacun voit ses propres résultats et ceux des bassins de ses fermes ;
+  l'administrateur les voit tous.
 - **Colonne Modèle** : « actuel » si le résultat a été calculé avec le modèle d'aujourd'hui,
   « ancien » s'il date d'avant une mise à jour du modèle (relancez-le pour le comparer à un
   résultat récent).
@@ -151,6 +155,8 @@ floc, boues, coûts et marge. Il sert à **tester une conduite avant de la faire
   l'administrateur). Rouge = une mesure
   récente dépasse un seuil d'alerte. Orange = saisie en retard, pesée ou aliment loin du
   plan.
+- **Ouvrir les résultats complets** : dans le détail d'un bassin, montre tous les tableaux et
+  courbes de son plan, comme pour un scénario.
 - **Réponses de l'éleveur** : le badge « réponse(s) à lire » reste affiché tant que vous
   n'avez pas cliqué sur « Marquer les réponses comme lues » dans le détail du bassin.
 

@@ -583,3 +583,79 @@ def test_curage_demande_en_m3_comme_il_est_note(db):
         con.execute("UPDATE plans SET statut = 'pret', contenu = ? WHERE id = ?",
                     (json.dumps(plan), pid))
     assert ferme.contenu_plan(pid)["consignes"][1]["curage_m3"] == 0.4
+
+
+def test_bassin_de_l_app_s_ouvre_et_se_compare_comme_un_scenario(db):
+    """Le plan calculé entre dans Résultats enregistrés ; il se compare, avec ou sans variante."""
+    from streamlit.testing.v1 import AppTest
+
+    from bftsim3 import dashboard_advanced as d
+    from bftsim3 import resultats as sims
+
+    f = ferme.creer_ferme("Ferme A")
+    b = ferme.creer_bassin(f, ferme.valider_fiche(
+        {**_fiche(duree=30), "eau_depart": "neuve", "prix_probiotique": 10}))
+    ferme.demander_plan(b, par="a", precision="Rapide")
+    _calculer(b)
+    resume = ferme.contenu_plan(ferme.plan_reference(b)["id"])["resume"]
+    sid = ferme.resultat_du_bassin(b)
+    data, cfgp, fiche = sims.charger(sid)
+    assert fiche["nom"] == "Ferme A · Bassin 1" and "app" in fiche["note"]
+    assert data["eco"]["net_margin"] == pytest.approx(resume["marge"], abs=0.6)
+    assert float(data["frame"]["w"].iloc[-1]) == pytest.approx(resume["poids_final_g"], abs=0.01)
+
+    # Résultat effacé, ou plan d'avant : refait à l'identique, sans toucher au plan.
+    sims.supprimer(sid)
+    assert ferme.resultat_du_bassin(b) is None
+    refait = sims.charger(ferme.calculer_resultat(b))
+    assert refait[0]["eco"]["net_margin"] == pytest.approx(data["eco"]["net_margin"])
+    assert ferme.calculer_resultat(b) == refait[2]["id"]
+
+    # Une variante ne change que son réglage : l'eau neuve et l'aération du bassin restent.
+    p = ferme.plan_calcule(b)["params"]
+    v = d._variante_de_params(p, "n_fish", 3000.0)
+    assert v["top"].pop("n_fish") == 3000.0 and p["top"].pop("n_fish") == 2000.0
+    assert v == p and v["top"]["init"] and v["sections"]["bio"]["kla_boost_max"] == 0.0
+
+    def ecran(nom):
+        import streamlit as st
+
+        import bftsim3.dashboard_advanced as d
+        st.session_state["_acces"] = ("ch@x.org", "chercheur")
+        getattr(d, nom)()
+
+    # Résultats enregistrés : visible, et ouvert directement depuis Suivi des bassins.
+    at = AppTest.from_function(ecran, args=("_resultats_page",), default_timeout=120)
+    at.session_state["res_ouvrir"] = refait[2]["id"]
+    at.run()
+    assert not at.exception, at.exception
+    assert "App (bassin)" in list(at.dataframe[0].value["Auteur"])
+    assert any("Ferme A · Bassin 1" in x.value for x in at.subheader)
+
+    # Comparer : le bassin et sa variante, sans recalculer le bassin.
+    at = AppTest.from_function(ecran, args=("_comparer_page",), default_timeout=120).run()
+    nom = "Bassin · Ferme A · Bassin 1"
+    at.multiselect(key="cmp_choix").set_value([nom])
+    at.selectbox(key="var_base").set_value(nom)
+    at.selectbox(key="var_cle").set_value("n_fish").run()
+    at.number_input(key="var_val::n_fish").set_value(3000.0)
+    next(x for x in at.button if x.label == "Ajouter la variante").click().run()
+    next(x for x in at.button if x.label.startswith("Comparer (2")).click().run()
+    assert not at.exception, at.exception
+    next(x for x in at.button if x.label == "Calculer ce qui manque (1)").click().run()
+    assert not at.exception, at.exception
+    entrees = at.dataframe[0].value
+    assert list(entrees["entrée"]) == ["Nombre de poissons"]
+    assert any("résultat enregistré" in c.value for c in at.caption)
+
+    # Suivi des bassins propose l'ouverture ; un résultat effacé se rajoute d'un clic.
+    at = AppTest.from_function(ecran, args=("_suivi_page",), default_timeout=120)
+    at.session_state["suivi_bassin"] = b
+    at.run()
+    assert not at.exception, at.exception
+    assert any(x.label == "Ouvrir les résultats complets" for x in at.button)
+    sims.supprimer(refait[2]["id"])
+    at = AppTest.from_function(ecran, args=("_resultats_page",), default_timeout=120).run()
+    next(x for x in at.button if x.label == "Ajouter ces bassins (1)").click().run()
+    assert not at.exception, at.exception
+    assert ferme.resultat_du_bassin(b) is not None

@@ -122,6 +122,8 @@ Page **Résultats enregistrés** (tous les rôles ; un opérateur ne voit que le
 - **cocher 2 à 4 résultats** : comparaison (indicateurs, écarts en %, meilleur par indicateur, courbes superposées, réglages qui diffèrent) ;
 - renommer, annoter, supprimer (auteur ou administrateur).
 
+Un bassin créé dans l'app ou sur le site y entre aussi, dès que son plan est calculé (auteur « App (bassin) ») ; un bassin plus ancien s'ajoute avec le bouton **Ajouter ces bassins**. Il est proposé dans **Comparer des scénarios**, seul ou comme base d'une variante, avec la durée, la précision et les prix de sa fiche.
+
 Un résultat garde l'empreinte du modèle qui l'a calculé : après une mise à jour du modèle, il reste affiché tel qu'il a été calculé, avec la mention « ancien ». Place occupée : environ 2,5 Mo par simulation de 180 jours, dans la base (donc dans les sauvegardes).
 
 ## Comparer des scénarios
