@@ -3082,8 +3082,8 @@ def _catalogue_page() -> None:
             {"parametre": k, "bas": v[0], "haut": v[1], "poids_bas_g": v[2], "poids_haut_g": v[3],
              "ecart_g": abs(v[3] - v[2]), "remarque": v[4]}
             for k, v in cat.SENSIBILITE.items()]).sort_values("ecart_g", ascending=False)
-        st.caption("Étude de sensibilité, un paramètre à la fois, 180 j, référence 498 g, mesurée avant "
-                   "le passage de l'entretien du poisson de 0,20 à 0,28 (poids plus bas depuis). "
+        st.caption("Étude de sensibilité, un paramètre à la fois, 180 j, programme d'aliments FAO, "
+                   f"référence {cat.SENSIBILITE_REF['poids_g']:.0f} g. "
                    "Les paramètres « à caler » pèsent autant que les choix de conduite.")
         _bar_chart(eff, "parametre", "ecart_g", "Écart de poids final entre bas et haut (g)",
                    horizontal=True, height=420, fmt="%,.0f")
