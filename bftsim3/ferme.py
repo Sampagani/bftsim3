@@ -398,7 +398,8 @@ FICHE: tuple[Champ, ...] = (
     Champ("eau_analyse", "Analyse de l'eau claire", "choix", "Eau", defaut="",
           choix=(("", eaux.NON_ANALYSEE),),
           aide="Analyses gardées par le responsable de la ferme (« Mon eau » du tableau de bord). "
-               "Si vous en choisissez une, elle remplace l'alcalinité et le nitrate ci-dessous."),
+               "Si vous en choisissez une, ses valeurs mesurées remplacent l'alcalinité et le nitrate "
+               "ci-dessous."),
     Champ("alcalinite_eau", "Alcalinité de l'eau neuve (puits, forage)", "nombre", "Eau",
           "mg CaCO₃/L", 0, 600, 5, defaut=100, aide="Sert quand l'eau est renouvelée ou complétée."),
     Champ("nitrate_eau", "Nitrate de l'eau neuve", "nombre", "Eau", "mg N/L", 0, 100, 0.5,
@@ -591,7 +592,7 @@ def fiche_lisible(fiche: Mapping[str, Any]) -> list[dict[str, str]]:
                     "Valeur": str(t["aliment"])})
     if fiche.get("eau"):
         out += [{"Groupe": "Analyse de l'eau claire", "Caractéristique": lib, "Valeur": x}
-                for lib, x in eaux.lignes(fiche["eau"])]
+                for lib, x in eaux.lignes(fiche["eau"], float(fiche.get("alcalinite_eau", 100.0)))]
     return sorted(out, key=lambda x: [y["Groupe"] for y in out].index(x["Groupe"]))
 
 
@@ -675,7 +676,7 @@ def params_depuis_fiche(fiche: Mapping[str, Any], precision: str = "Standard") -
     al = fiche.get("aliments")                  # programme copié à la création du bassin
     if al:
         dv["programme"], dv["catalogue"] = al["programme"], al.get("catalogue") or {}
-    dv["eau"] = fiche.get("eau")                # analyse copiée à la création du bassin
+    dv["eau"] = _eau_de_la_fiche(fiche)
     params = d._build_params(dv, d.DEFAULT_YAML, base)
     _reglages_de_ferme(params, fiche)
     return params
@@ -685,6 +686,14 @@ def params_depuis_fiche(fiche: Mapping[str, Any], precision: str = "Standard") -
 # nitrifiants de départ sont réglés pour que le nitrite culmine vers 3 semaines et retombe vers
 # 4 : des essais en bassins neufs trouvent la mise en route finie vers 30 jours.
 EAU_NEUVE = {"XAOB": 1e-3, "XNOB": 1e-3, "XH": 5.0, "XS": 5.0, "XALG": 1.0, "XEPS": 1.0}
+
+
+def _eau_de_la_fiche(fiche: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Analyse copiée à la création du bassin ; ce qu'elle ne mesure pas vient de la fiche."""
+    if not fiche.get("eau"):
+        return None
+    return eaux.completer(fiche["eau"], float(fiche.get("alcalinite_eau", 100.0)),
+                          float(fiche.get("nitrate_eau", 0.5)))
 
 
 def _reglages_de_ferme(params: dict[str, Any], fiche: Mapping[str, Any]) -> None:
@@ -704,7 +713,8 @@ def _reglages_de_ferme(params: dict[str, Any], fiche: Mapping[str, Any]) -> None
         top["n_fish"] = round(float(top["n_fish"]) * (1.0 - perte))
         params["eco_opts"]["fingerling_price"] /= 1.0 - perte
     # Eau claire : l'analyse choisie si elle existe, sinon l'alcalinité et le nitrate de la fiche.
-    claire = (eaux.vers_moteur(fiche["eau"]) if fiche.get("eau")
+    analyse = _eau_de_la_fiche(fiche)
+    claire = (eaux.vers_moteur(analyse) if analyse
               else {"ALK": alk, "O2": eaux.O2_EAU_NEUVE, "DIC": C_PAR_EQ_BICARBONATE * alk,
                     "NO3": no3, "SO4": 0.0})
     if fiche.get("eau_depart") == "neuve":
@@ -922,7 +932,8 @@ def creer_bassin(ferme_id: int, entree: Mapping[str, Any], *, par: str = "",
         if eau is None:
             raise ValueError(f"analyse d'eau « {fiche['eau_analyse']} » introuvable")
         fiche["eau"] = eau
-        fiche["alcalinite_eau"] = float(eau["alcalinite"])
+        if eau.get("alcalinite") is not None:
+            fiche["alcalinite_eau"] = float(eau["alcalinite"])
         if eau.get("nitrate") is not None:
             fiche["nitrate_eau"] = round(float(eau["nitrate"]) * eaux.N_PAR_NO3, 2)
     bassin = f"F{ferme_id}-{_slug(fiche['nom'])}"

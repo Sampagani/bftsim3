@@ -275,6 +275,17 @@ prudentes et réglables.
       32 °C, ration 0,82 ; 424 g à 32 °C, ration 0,94. Plus d'aliment rattrape donc une partie de la baisse
       seulement : aucune ration n'est conseillée en chiffres. Rien trouvé à 32 °C au-dessus de 140 g.
 
+34. **Contrôle d'une analyse d'eau** (« Mon eau », 29 décembre 2026 ; aucune formule du modèle) :
+    - Balance ionique : écart = (cations − anions)/(cations + anions), en meq/L. Les laboratoires acceptent
+      en général moins de 5 % environ (« A Survey of Charge Balance Errors on Published Analyses of Potable
+      Ground and Surface Waters », https://literature.wolkersdorfer.info). Pour moins de 3 meq/L d'anions,
+      ±0,2 meq/L (Hill Labs, note 13213v7, https://www.hill-labs.co.nz/media/hbzngknw/13213v7_technical-note-anion-cation-balances.pdf).
+      Cette note est plus stricte entre 3 et 10 meq/L (±2 %) : l'app garde 5 %, car elle avertit sans bloquer.
+      Extraits des pages lus par une recherche, pas les documents entiers.
+    - Conductivité → sels dissous : rapport de 0,54 à 0,96 selon l'eau, le plus souvent 0,55 à 0,75
+      (attribué à Hem, USGS, par https://planetcalc.com/9427/ ; l'original n'a pas été lu). L'écart est trop
+      grand pour calculer une salinité : la conductivité est gardée pour information.
+
 ## Ce que ces sources ne disent pas
 
 - **Nitrite, alcalinité, pH, phosphate, MES, Imhoff, CO₂** : les seuils d'alerte sont des choix

@@ -1264,6 +1264,8 @@ def _bloc_eau(email: str, cle: str, eau: dict[str, Any] | None, yaml_path: str) 
         st.markdown("\n".join(["| Mesure | Valeur |", "|:--|--:|"]
                               + [f"| {lib} | {x} |" for lib, x in eaux.lignes(eau)]))
         st.caption("Ce qui n'est pas dans ce tableau garde la valeur du modèle.")
+        for texte in eaux.avertissements(eau):
+            st.warning(texte, icon=":material/warning:")
     elif _base_config(yaml_path).makeup:
         st.caption("Eau non analysée : la composition vient du fichier YAML de base.")
     else:
@@ -1277,8 +1279,7 @@ def _bloc_eau(email: str, cle: str, eau: dict[str, Any] | None, yaml_path: str) 
 @st.dialog("Analyse de l'eau claire", width="large")
 def _dialogue_eau(email: str, cle: str, eau: dict[str, Any] | None) -> None:
     st.caption("Recopiez le bulletin du laboratoire, dans l'unité écrite à côté de chaque case. "
-               "Laissez vide ce qui n'a pas été mesuré. Seuls le nom et l'alcalinité sont "
-               "obligatoires.")
+               "Laissez vide ce qui n'a pas été mesuré, sans écrire 0. Seul le nom est obligatoire.")
     miennes = _mes_eaux(email)
     avant = eau or {}
     actuel = str(avant.get("nom") or "")
@@ -1287,15 +1288,46 @@ def _dialogue_eau(email: str, cle: str, eau: dict[str, Any] | None) -> None:
         "Nom de cette eau", actuel, max_chars=eaux.NOM_MAX, key=f"{base_cle}::nom",
         placeholder="ex. Forage, analyse de mars 2027",
         help="Un autre nom crée une nouvelle analyse sans toucher à l'ancienne.")}
+
+    def cases(champs: list[eaux.Champ], cols: Any, debut: int = 0) -> None:
+        for i, c in enumerate(champs, debut):
+            x = avant.get(c.cle)
+            saisie[c.cle] = cols[i % 3].number_input(
+                f"{c.libelle} ({c.unite})" if c.unite else c.libelle, min_value=c.mini,
+                max_value=c.maxi, value=None if x is None else float(x), step=c.pas,
+                format="%.2f" if c.pas < 1.0 else "%.1f", placeholder="non mesuré", help=c.aide,
+                key=f"{base_cle}::{c.cle}")
+
+    st.markdown("**Utilisé par le calcul**")
     cols = st.columns(3)
-    for i, c in enumerate(eaux.CHAMPS):
-        x = avant.get(c.cle)
-        saisie[c.cle] = cols[i % 3].number_input(
-            f"{c.libelle} ({c.unite})" if c.unite else c.libelle, min_value=c.mini,
-            max_value=c.maxi, value=None if x is None else float(x), step=c.pas,
-            format="%.2f" if c.pas < 1.0 else "%.1f", placeholder="non mesuré", help=c.aide,
-            key=f"{base_cle}::{c.cle}")
+    # L'unité est à part : la changer garde le nombre déjà écrit.
+    alc = eaux.PAR_CLE["alcalinite"]
+    x = avant.get(alc.cle)
+    lue = cols[0].number_input(
+        alc.libelle, min_value=0.0, max_value=1300.0, value=None if x is None else float(x),
+        step=alc.pas, format="%.2f", placeholder="non mesuré", help=alc.aide,
+        key=f"{base_cle}::{alc.cle}")
+    unite = cols[1].selectbox("Unité de l'alcalinité", list(eaux.UNITES_ALCALINITE),
+                              key=f"{base_cle}::unite",
+                              help="L'app convertit seule en mg CaCO₃/L. Le bicarbonate remplace le "
+                                   "TAC si le pH est inférieur à 8,3 environ.")
+    saisie[alc.cle] = eaux.alcalinite_mg_caco3(lue, unite)
+    cases([c for c in eaux.CHAMPS if c.utilise and c is not alc], cols, 2)
+    if lue is not None and eaux.UNITES_ALCALINITE[unite] != 1.0:
+        st.caption(f"Alcalinité gardée : **{saisie[alc.cle]:g} mg CaCO₃/L**".replace(".", ","))
+    infos = [c for c in eaux.CHAMPS if not c.utilise]
+    with st.expander("Pour information, sans effet sur le calcul",
+                     expanded=any(avant.get(c.cle) is not None for c in infos)):
+        st.caption("Avec le calcium, le magnésium, le sodium, l'alcalinité, le chlorure et le "
+                   "sulfate, l'app vérifie que le bulletin est équilibré.")
+        cases(infos, st.columns(3))
     saisie = eaux.nettoyer(saisie)
+    for texte in eaux.avertissements(saisie):
+        st.warning(texte, icon=":material/warning:")
+    zero_confirme = saisie[alc.cle] != 0.0 or st.checkbox(
+        "Le laboratoire a bien mesuré une alcalinité de 0", False, key=f"{base_cle}::zero",
+        help="0 veut dire une eau sans aucune réserve contre l'acidité. Si elle n'a pas été "
+             "mesurée, videz la case.")
     # Modifier sa propre analyse ne demande rien ; écraser une autre analyse, si.
     a_moi = actuel in miennes and eaux.memes_valeurs(miennes[actuel], eau)
     pris = next((n for n in miennes if n.casefold() == saisie["nom"].casefold()
@@ -1304,6 +1336,9 @@ def _dialogue_eau(email: str, cle: str, eau: dict[str, Any] | None) -> None:
     if st.button("Garder cette eau", icon=":material/save:", type="primary",
                  help="L'ajoute à votre liste et l'utilise pour le scénario affiché"):
         erreurs = eaux.controler(saisie)
+        if not zero_confirme:
+            erreurs.append("alcalinité à 0 : videz la case si elle n'a pas été mesurée, ou cochez "
+                           "la confirmation")
         if not remplacer:
             erreurs.append(f"« {pris} » existe déjà : changez le nom ou cochez « Remplacer »")
         if erreurs:
