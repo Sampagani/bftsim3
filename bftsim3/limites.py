@@ -54,16 +54,7 @@ LIMITES: tuple[tuple[str, str], ...] = (
 )
 
 EAU_CHAUDE_C = 30.0          # au-dessus, le poids calculé est probablement trop bas (REFERENCES.md n° 33)
-_RATION_REPERE = 0.82        # ration par défaut, celle du calcul ci-dessous
-
-
-def ration_eau_chaude(t_c: float) -> float:
-    """Part de la table de ration qui rend, à cette température, l'énergie de croissance de 28 °C.
-
-    Ordre de grandeur calculé, PAS une valeur publiée : l'entretien (Q10 de 1,8) monte de 27 % à
-    32 °C, soit 11 à 15 % d'aliment en plus de 50 à 400 g ; 13 % retenus à 32 °C."""
-    hausse = 1.8 ** ((min(t_c, 32.0) - 28.0) / 10.0) - 1.0
-    return _RATION_REPERE * (1.0 + 0.13 * max(0.0, hausse) / (1.8 ** 0.4 - 1.0))
+RATION_ESSAYEE = 0.94        # ration la plus haute essayée à 32 °C (REFERENCES.md n° 33)
 
 
 def texte_eau_chaude(t_c: float, ration: float | None = None) -> str | None:
@@ -72,9 +63,7 @@ def texte_eau_chaude(t_c: float, ration: float | None = None) -> str | None:
         return None
     texte = (f"Eau à {t_c:.1f} °C : le poids calculé est probablement trop bas. Le modèle garde la même "
              "ration quand l'eau chauffe, alors que le poisson dépense plus d'énergie.")
-    conseil = ration_eau_chaude(t_c)
-    if ration is not None and ration < conseil - 0.005:
-        texte += (f" Pour garder la croissance de 28 °C, il faudrait donner environ "
-                  f"{100 * conseil:.0f} % de la table de ration au lieu de {100 * ration:.0f} % (notre calcul, pas une valeur publiée). "
-                  "N'augmentez que si l'oxygène reste bon et si les poissons mangent tout.")
+    if ration is not None and ration < RATION_ESSAYEE - 0.005:
+        texte += (" Donner plus d'aliment rattrape une partie de la baisse, pas tout. N'augmentez la "
+                  "ration que si l'oxygène reste bon et si les poissons mangent tout.")
     return re.sub(r"(?<=\d)\.(?=\d)", ",", texte)          # virgule décimale

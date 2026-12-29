@@ -271,8 +271,9 @@ prudentes et réglables.
       (`fish.ed_inc_const`) : tout le manque d'énergie devient du poids perdu. Poids mesuré : 378 g à 28 °C,
       266 g à 32 °C, ration 0,82.
     - En sens contraire de la baisse : Likongwe 1996 (n° 31), ration fixe, pas de baisse de 28 à 32 °C de 5 à 31 g.
-    - Ration conseillée (environ 0,93 à 32 °C au lieu de 0,82) : **calcul du projet, pas une valeur publiée**.
-      Rien trouvé à 32 °C au-dessus de 140 g.
+    - Essais dans l'app (page Croissance, 5 000 poissons dans 100 m³) : 508 g à 28 °C, ration 0,82 ; 296 g à
+      32 °C, ration 0,82 ; 424 g à 32 °C, ration 0,94. Plus d'aliment rattrape donc une partie de la baisse
+      seulement : aucune ration n'est conseillée en chiffres. Rien trouvé à 32 °C au-dessus de 140 g.
 
 ## Ce que ces sources ne disent pas
 

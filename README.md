@@ -279,7 +279,7 @@ La valeur 1 est calée sur ces essais (poissons de moins de 140 g), elle n'est p
 
 Effet mesuré (`python outils/controle_croissance.py`, 29 décembre 2026), scénario par défaut : 257 → 312 g à 32 °C ; rien ne change à 23 °C (350 g) et à 28 °C (430 g).
 
-**Reste à 32 °C** : 312 g contre 430 g à 28 °C. D'après un calcul à la main, cet écart vient de l'entretien, plus fort de 27 % à 32 °C, alors que la ration de la table ne change pas avec la température. Aucun essai trouvé à 32 °C sur des poissons de plus de 140 g ; chez les petits, les essais ne montrent pas cette baisse. Au-dessus de 30 °C, le poids calculé est donc probablement trop bas : l'app affiche un avertissement et un conseil de ration (Simulation, page Croissance et plan de la ferme ; `REFERENCES.md` n° 33).
+**Reste à 32 °C** : 312 g contre 430 g à 28 °C. D'après un calcul à la main, cet écart vient de l'entretien, plus fort de 27 % à 32 °C, alors que la ration de la table ne change pas avec la température. Aucun essai trouvé à 32 °C sur des poissons de plus de 140 g ; chez les petits, les essais ne montrent pas cette baisse. Au-dessus de 30 °C, le poids calculé est donc probablement trop bas : l'app affiche un avertissement (Simulation, page Croissance et plan de la ferme ; `REFERENCES.md` n° 33).
 
 ## Changements à connaître pour un scénario existant
 
