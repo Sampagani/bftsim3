@@ -69,6 +69,7 @@ Fichier `bftsim3/chemistry.py`
 | A6 | 106-119 | Passage des unités de l’app en mol par litre | Alk = alk/1000 ; DIC = dic/(12,011·1000) ; PO4 = po4/30,974/1000 ; bore = B35·S/35·ρ | — | ⚙️ |
 | A7 | 126-162 | Le pH : l’app cherche le pH qui équilibre les charges | 0 = DIC·(K1·h + 2·K1·K2)/(h² + K1·h + K1·K2) + Kw/h − h + PO4·(KP1·h² + 2·KP1KP2·h + 3·KP1KP2KP3)/(…) + TB·KB/(h + KB) − Alk ; h = 10^−pH ; méthode de Newton, avec coupe en deux si elle sort des bornes | 4.3 | ✅ |
 | A8 | 168-171 | CO₂ libre, bicarbonate et carbonate | CO₂ = DIC/(1 + K1/h + K1·K2/h²) ; HCO₃ = CO₂·K1/h ; CO₃ = CO₂·K1·K2/h² | 4.3 | ✅ |
+| A8b | `dic_depuis_alcalinite` | Carbone d’une eau d’après son alcalinité et son pH | formule A7 résolue pour DIC ; sans pH : DIC = 12·Alk (tout en bicarbonate) | 4.3 | ✅ |
 | A9 | 201-205 | Pas de valeur négative à l’entrée | x = max(0 ; x) | — | ⚙️ |
 | A10 | 220-225 | Passage entre alcalinité titrée (kit) et alcalinité du modèle | Alk titrée = Alk modèle − P/30,974 ; et l’inverse | 4.3 | 🟡 |
 | A11 | 230-235 | pKa de l’ammonium (Emerson 1975) | pKa = 0,09018 + 2729,92/Tk + (0,1552 − 0,0003142·T)·I ; I = 19,9273·S/(1000 − 1,005109·S) | 4.1 | ✅ |
@@ -401,7 +402,7 @@ Fichier `bftsim3/economics.py`
 | N° | Lignes | Ce qui est calculé | Formule | Réf. | Verdict |
 |---|---|---|---|---|---|
 | I1 | 54-73 | Quantités achetées | bicarbonate = éq·0,084 kg ; probiotique = nombre d’apports·g/m³·volume/1000 | 8.2 | ✅ |
-| I2 | 76-103 | Coûts et recette | coût = quantité·prix ; recette = biomasse finale·prix ; total = somme | 8.2 | ✅ |
+| I2 | 76-103 | Coûts et recette | coût = quantité·prix ; premier remplissage = volume·prix de l’eau ; recette = biomasse finale·prix ; total = somme | 8.2 | ✅ |
 | I3 | 104-137 | Marge et coût par kg | marge = recette − coût ; coût/kg = coût/biomasse récoltée ; kWh/kg = kWh/biomasse récoltée | 8.1, 8.3, 8.4 | 🟡 |
 | I4 | 221-261 | Recherche des meilleurs réglages | note = −marge + 10·(recette + coût)·pénalité ; pénalité = Σ(1 + dépassement relatif) pour O₂, NH₃, NO₂, H₂S, densité | 6.6 | 🟡 |
 
@@ -531,7 +532,7 @@ Fichier `bftsim3/ferme.py`
 | N1 | 183-340 | Droits et codes d’accès | texte et listes | — | ⚙️ |
 | N2 | 537-594 | Valeurs par défaut et contrôles de la fiche | valeur/facteur, arrondie | — | ⚙️ |
 | N3 | 640-648 | Fiche → réglages | valeur·facteur ; prix = prix·(1 − invendable) | 8.2 | ⚙️ |
-| N4 | 672-690 | Eau de départ, pertes d’alevins, évaporation | Alk éq = mg/L/50 ; DIC = 12·Alk ; N = N·(1 − pertes) ; prix alevin/(1 − pertes) ; évaporation = mm/1000/profondeur | 4.3, 6.4 | 🟡 |
+| N4 | 672-690 | Eau de départ, pertes d’alevins, évaporation | Alk éq = mg/L/50 ; DIC = 12·Alk, ou formule A8b si l’eau est analysée ; N = N·(1 − pertes) ; prix alevin/(1 − pertes) ; évaporation = mm/1000/profondeur | 4.3, 6.4 | 🟡 |
 | N5 | 711-717 | Temps avant danger si l’aération s’arrête | minutes = min((O₂ − 1)/consommation)·1440 | — | ⬜ |
 | N6 | 727-750 | Contrôle de la croissance contre deux essais publiés | x = W^(1/3) ; vitesse = (813,8^(1/3) − 79,2^(1/3))/168 ; poids limite = (x + vitesse·jours)³ | 1.10 | ✅ |
 | N7 | 767-818 | Avertissements du plan | densité = biomasse/volume ; comparaisons | — | ⚙️ |
@@ -642,7 +643,7 @@ Fichier `bftsim3/dashboard_advanced.py`
 |---|---|---|---|---|---|
 | R1 | 82-226 | Fichiers et bornes de saisie | min(max ; max(min ; x)) | — | ⚙️ |
 | R2 | 248-253 | NH₃ et H₂S libres pour les courbes | mêmes formules que la partie A | 4.2, 5S.3 | ✅ |
-| R3 | 261 | Azote total de l’eau | TN = TAN + NO₂ + NO₃ + N₂ + urée | 8.7 | 🟡 |
+| R3 | 261 | Azote dissous de l’eau, sans le gaz N₂ | N = TAN + NO₂ + NO₃ + urée | 8.7 | 🟡 |
 | R4 | 263 | Boue au fond par m² | (DCO/1,42 + minéraux)·profondeur | — | ✅ |
 | R5 | 267-315 | Courbes : biomasse, FCR, densité, survie, O₂ en % | biomasse = N·W/1000 ; densité = biomasse/volume ; FCR = aliment/gain ; O₂ % = 100·O₂/sat | 8.1, 8.11 | ✅ |
 | R6 | 400-421 | Bilans de matière | floc net = (floc fin − floc début)·volume + purgé + curé ; part du floc = DE floc/(DE aliment + DE floc) | 2B.7 | 🟡 |

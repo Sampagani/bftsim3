@@ -12,7 +12,7 @@ import numpy as np
 
 from bftsim3.advisor import AdaptivePilot, CycleDiagnostic, FarmCheckInput, PilotConfig
 from bftsim3.biology import BioParams, BioSystem, carbon_source
-from bftsim3.chemistry import alk_titree, speciate_newton
+from bftsim3.chemistry import alk_titree, dic_depuis_alcalinite, speciate_newton
 from bftsim3.env import EnvParams, EnvSystem
 from bftsim3.fish import CohortsL0, FishParams, nfe_by_difference
 from bftsim3.solver import AdaptiveRK2
@@ -26,6 +26,22 @@ _PART_PURGE_STATES: frozenset[int] = {int(st) for st in PARTICULATE_COD if st !=
 _MOLAR_NA_OVER_CL: float = 22.98977 / 35.453
 _CACO3_PAR_EQ: float = 50.04             # mg CaCO3/L par éq/m³ d'alcalinité
 _MOLAR_NAHCO3: float = 84.007            # g/mol : 1 éq d'alcalinité et 1 mol de C par mole
+# Eau neuve ajoutée au bassin quand rien n'est donné ; le carbone (DIC) suit l'alcalinité.
+_EAU_NEUVE: dict[S, float] = {S.ALK: 2.0, S.O2: 7.0, S.NO3: 0.5, S.SO4: 0.0}
+
+# Eau d'appoint de l'évaporation : champ ``env.makeup_<nom>`` -> état.
+_EAU_APPOINT: dict[str, S] = {
+    "sal": S.SAL, "cl": S.CL, "alk": S.ALK, "no3": S.NO3, "dic": S.DIC, "o2": S.O2,
+    "po4": S.PO4, "tan": S.TAN, "no2": S.NO2, "so4": S.SO4}
+
+
+def eau_ajoutee(makeup: Mapping[S, float] | None) -> dict[S, float]:
+    """Composition complète de l'eau neuve : ce qui manque dans ``makeup`` prend la valeur par
+    défaut, au lieu de compter pour zéro. Sans carbone donné, il est déduit de l'alcalinité."""
+    mk = {**_EAU_NEUVE, **{S(k): float(x) for k, x in (makeup or {}).items()}}
+    if S.DIC not in mk:
+        mk[S.DIC] = dic_depuis_alcalinite(mk[S.ALK], po4_gP_m3=mk.get(S.PO4, 0.0))
+    return mk
 
 
 @dataclass(frozen=True)
@@ -126,7 +142,8 @@ def _apply_exchange(
         return y, None, 0.0
     if no3_cible < m_no3:
         raise ValueError(
-            f"exchange.NO3_cible={no3_cible} < makeup NO3={m_no3} : cible inatteignable par dilution"
+            f"nitrate visé ({no3_cible:g} mg N/L) inatteignable : l'eau neuve en contient déjà "
+            f"{m_no3:g} mg N/L"
         )
     # Dilution vers le makeup : frac = (no3 - cible)/(no3 - makeup) tombe exactement sur la cible.
     frac = (no3 - no3_cible) / (no3 - m_no3)
@@ -393,6 +410,11 @@ def run_v2(
             alpha_tss_k=bp.alpha_tss_k, conv_COD_VSS=bp.conv_COD_VSS,
             conv_COD_MS=bp.conv_COD_MS, xmin_on=bp.xmin_on,
         )
+    mk = eau_ajoutee(makeup)
+    if ep.evap_rate_d > 0.0 and not any(getattr(ep, f"makeup_{nom}") for nom in _EAU_APPOINT):
+        # L'eau évaporée est remplacée par la même eau neuve que les purges, sauf eau d'appoint
+        # décrite exprès dans ``env``.
+        ep = replace(ep, **{f"makeup_{nom}": mk.get(st, 0.0) for nom, st in _EAU_APPOINT.items()})
     fp = replace(fish_params) if fish_params is not None else FishParams()
     if fp.xmin_on != bp.xmin_on:
         raise ValueError(f"xmin_on incohérent entre BioParams ({bp.xmin_on}) et FishParams ({fp.xmin_on})")
@@ -420,8 +442,12 @@ def run_v2(
     }
     for st, val in defaults.items():
         y[int(st)] = float(val)
-    for st, val in (init or {}).items():
-        y[int(st)] = float(val)
+    donnes = {S(k): float(x) for k, x in (init or {}).items()}
+    for st, val in donnes.items():
+        y[int(st)] = val
+    if S.ALK in donnes and S.DIC not in donnes:
+        # Alcalinité de départ donnée seule : le carbone la suit, sinon le pH de départ est faux.
+        y[int(S.DIC)] = dic_depuis_alcalinite(donnes[S.ALK], po4_gP_m3=float(y[int(S.PO4)]))
     seed0_ms_kg = 0.0
     org0_before = 0.0
     if floc_seed_on:
@@ -623,7 +649,6 @@ def run_v2(
     next_exch = exchange_interval_d if exchange_no3_cible is not None else float("inf")
     drain_enabled = (sludge_target_gCOD_m2 is not None) or (sludge_target_ms_gMS_m2 is not None)
     next_drain = sludge_interval_d if drain_enabled else float("inf")
-    mk = makeup or {S.ALK: 2.0, S.O2: 7.0, S.DIC: 10.0, S.NO3: 0.5, S.SO4: 0.0}
     conv_org = bp.conv_COD_VSS if bp.xmin_on else bp.conv_COD_MS
 
     def _quantite(serie: Sequence[float] | None, j: int) -> float:

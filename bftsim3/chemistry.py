@@ -211,6 +211,39 @@ def speciate_newton(
     return _solve_newton_core(alk, dic, tc, sal, po4, bor, ph_init)
 
 
+# Eau neuve sans pH mesuré : toute l'alcalinité carbonatée est supposée être du bicarbonate, soit
+# 1 mole de carbone par équivalent (≈ 12 g C/éq ; pH d'équilibre voisin de 8,3).
+C_PAR_EQ_BICARBONATE: float = 12.0
+
+
+def dic_depuis_alcalinite(alk_eq_m3: float, ph: float | None = None, t_c: float = 25.0,
+                          sal_ppt: float = 0.0, po4_gP_m3: float = 0.0,
+                          borate: bool = True) -> float:
+    """Carbone minéral dissous (g C/m³) d'une eau, d'après son ALK du modèle et son pH.
+
+    C'est l'équation de :func:`speciate_newton` résolue pour le carbone au lieu du pH : le pH
+    recalculé avec ce résultat est donc celui donné ici. Sans pH : voir ``C_PAR_EQ_BICARBONATE``."""
+    alk = max(0.0, float(alk_eq_m3))
+    po4 = max(0.0, float(po4_gP_m3))
+    if ph is None:
+        return C_PAR_EQ_BICARBONATE * max(0.0, alk - po4 / MOLAR_MASS_P)
+    t, sal = float(t_c), max(0.0, float(sal_ppt))
+    h = 10.0 ** (-float(ph))
+    k1, k2, kw = carbonate_k(t, sal)
+    reste = alk * 1e-3 - kw / h + h                    # alcalinité portée par les carbonates
+    if po4 > 0.0:
+        kp1, kp2, kp3 = phosphate_k(t, sal)
+        a, b, c = kp1, kp1 * kp2, kp1 * kp2 * kp3
+        reste -= (po4 / MOLAR_MASS_P * 1e-3 * (a * h * h + 2.0 * b * h + 3.0 * c)
+                  / (h ** 3 + a * h * h + b * h + c))
+    if borate and sal > 0.0:
+        tb = _BORON_MOL_KG_35 * (sal / 35.0) * seawater_density_kg_L(t, sal)
+        kb = borate_kb(t, sal)
+        reste -= tb * kb / (h + kb)
+    dic = reste * (h * h + k1 * h + k1 * k2) / (k1 * h + 2.0 * k1 * k2)
+    return max(0.0, dic) * MOLAR_MASS_C * 1000.0
+
+
 def alk_titree(alk_model_eq_m3: float, po4_gP_m3: float) -> float:
     """Alcalinité titrée (TA, eq/m³ = meq/L) à partir de l'ALK du modèle.
 

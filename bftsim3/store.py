@@ -96,6 +96,13 @@ CREATE TABLE IF NOT EXISTS programmes_aliments (
     maj_le    TEXT NOT NULL,
     PRIMARY KEY (email, nom)
 );
+CREATE TABLE IF NOT EXISTS eaux_utilisateur (
+    email     TEXT NOT NULL,
+    nom       TEXT NOT NULL,
+    analyse   TEXT NOT NULL,
+    maj_le    TEXT NOT NULL,
+    PRIMARY KEY (email, nom)
+);
 """
 
 
@@ -314,7 +321,7 @@ def enregistrer_programme(email: str, nom: str, tranches: list[dict[str, Any]],
     """Garde un programme sous un nom ; remplace celui du même nom (majuscules ignorées)."""
     with connexion(path) as con:
         con.execute("BEGIN IMMEDIATE")
-        _effacer_programme(con, _cle(email), nom)
+        _effacer_nomme(con, "programmes_aliments", _cle(email), nom)
         con.execute("INSERT INTO programmes_aliments (email, nom, tranches, maj_le) "
                     "VALUES (?, ?, ?, ?)", (_cle(email), nom, json.dumps(tranches), _maintenant()))
 
@@ -323,16 +330,50 @@ def supprimer_programme(email: str, nom: str, path: Path | None = None) -> bool:
     """Supprime un programme du compte ; False s'il n'existe pas."""
     with connexion(path) as con:
         con.execute("BEGIN IMMEDIATE")
-        return _effacer_programme(con, _cle(email), nom) > 0
+        return _effacer_nomme(con, "programmes_aliments", _cle(email), nom) > 0
 
 
-def _effacer_programme(con: sqlite3.Connection, cle: str, nom: str) -> int:
-    # Comparaison en Python : SQLite ne sait pas ignorer la casse des lettres accentuées.
+def eaux_de(email: str, path: Path | None = None) -> dict[str, dict[str, Any]]:
+    """Analyses d'eau claire (« Mon eau ») de ce compte, par ordre alphabétique."""
+    with connexion(path) as con:
+        rows = con.execute("SELECT nom, analyse FROM eaux_utilisateur WHERE email = ?",
+                           (_cle(email),)).fetchall()
+    lues: dict[str, dict[str, Any]] = {}
+    for r in rows:
+        try:
+            v = json.loads(r["analyse"])
+        except (TypeError, ValueError):
+            continue
+        if isinstance(v, dict):
+            lues[str(r["nom"])] = {**v, "nom": str(r["nom"])}
+    return {n: lues[n] for n in sorted(lues, key=str.casefold)}
+
+
+def enregistrer_eau(email: str, eau: dict[str, Any], path: Path | None = None) -> None:
+    """Garde une analyse d'eau ; remplace celle du même nom (majuscules ignorées)."""
+    nom = str(eau["nom"])
+    with connexion(path) as con:
+        con.execute("BEGIN IMMEDIATE")
+        _effacer_nomme(con, "eaux_utilisateur", _cle(email), nom)
+        con.execute("INSERT INTO eaux_utilisateur (email, nom, analyse, maj_le) "
+                    "VALUES (?, ?, ?, ?)", (_cle(email), nom, json.dumps(eau), _maintenant()))
+
+
+def supprimer_eau(email: str, nom: str, path: Path | None = None) -> bool:
+    """Supprime une analyse d'eau du compte ; False si elle n'existe pas."""
+    with connexion(path) as con:
+        con.execute("BEGIN IMMEDIATE")
+        return _effacer_nomme(con, "eaux_utilisateur", _cle(email), nom) > 0
+
+
+def _effacer_nomme(con: sqlite3.Connection, table: str, cle: str, nom: str) -> int:
+    # ``table`` vient toujours de ce fichier, jamais d'une saisie. Comparaison en Python :
+    # SQLite ne sait pas ignorer la casse des lettres accentuées.
     noms = [str(r["nom"]) for r in con.execute(
-        "SELECT nom FROM programmes_aliments WHERE email = ?", (cle,)).fetchall()]
+        f"SELECT nom FROM {table} WHERE email = ?", (cle,)).fetchall()]
     pareils = [n for n in noms if n.casefold() == nom.casefold()]
     for n in pareils:
-        con.execute("DELETE FROM programmes_aliments WHERE email = ? AND nom = ?", (cle, n))
+        con.execute(f"DELETE FROM {table} WHERE email = ? AND nom = ?", (cle, n))
     return len(pareils)
 
 

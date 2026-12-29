@@ -27,7 +27,8 @@ PRIX_OPTIONS: tuple[tuple[str, str], ...] = (
     ("fingerling_price", "Alevin"), ("fixed_cost_per_d", "Charges fixes et main-d'œuvre"))
 POSTES = {"feed": "Aliment", "carbon": "Carbone", "alk": "Bicarbonate", "salt": "Sel", "phosphorus": "Phosphore",
           "probiotic": "Probiotique",
-          "electricity": "Électricité", "water": "Eau", "fingerlings": "Alevins",
+          "electricity": "Électricité", "water": "Eau", "water_fill": "Eau du premier remplissage",
+          "fingerlings": "Alevins",
           "fixed_labor": "Charges fixes"}
 
 

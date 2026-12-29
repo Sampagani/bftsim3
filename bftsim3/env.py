@@ -55,6 +55,9 @@ class EnvParams:
     makeup_dic: float = 0.0
     makeup_o2: float = 0.0
     makeup_po4: float = 0.0
+    makeup_tan: float = 0.0
+    makeup_no2: float = 0.0
+    makeup_so4: float = 0.0
     # Partage TSS/aération
     k_La_20: float = 4.5
     theta_aer: float = 1.024
@@ -111,6 +114,9 @@ class EnvSystem:
             ("evap_dic", compile_reaction("evap_dic", {S.DIC: 1.0}, {}, (), external=True)),
             ("evap_o2", compile_reaction("evap_o2", {S.O2: 1.0}, {}, (), external=True)),
             ("evap_po4", compile_reaction("evap_po4", {S.PO4: 1.0}, {}, (), external=True)),
+            ("evap_tan", compile_reaction("evap_tan", {S.TAN: 1.0}, {}, (), external=True)),
+            ("evap_no2", compile_reaction("evap_no2", {S.NO2: 1.0}, {}, (), external=True)),
+            ("evap_so4", compile_reaction("evap_so4", {S.SO4: 1.0}, {}, (), external=True)),
         ]
         self.names = tuple(n for n, _ in specs)
         self.compiled = tuple(c for _, c in specs)
@@ -214,6 +220,7 @@ class EnvSystem:
         r_ev = (
             ev * p.makeup_sal, ev * p.makeup_cl, ev * p.makeup_alk,
             ev * p.makeup_no3, ev * p.makeup_dic, ev * p.makeup_o2, ev * p.makeup_po4,
+            ev * p.makeup_tan, ev * p.makeup_no2, ev * p.makeup_so4,
         )
 
         out = np.array([

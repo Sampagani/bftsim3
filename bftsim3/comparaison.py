@@ -13,7 +13,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-from bftsim3 import libelles
+from bftsim3 import eaux, libelles
 
 # (clé, libellé, unité, chiffres, sens : +1 = plus haut est mieux, -1 = plus bas, 0 = neutre)
 INDICATEURS: tuple[tuple[str, str, str, int, int], ...] = (
@@ -331,6 +331,7 @@ _AUTRES_LIBELLES = {
     "engine_opts.alk_min_cible": "Alcalinité minimum (mg CaCO₃/L)",
     "eco_opts.fingerling_price": "Prix d'un alevin",
     "eco_opts.fixed_cost_per_d": "Frais fixes par jour",
+    "eco_opts.premier_remplissage": "Eau du premier remplissage comptée",
 }
 
 
@@ -351,7 +352,10 @@ def entrees_modifiees(params: Sequence[tuple[str, Mapping[str, Any]]]) -> pd.Dat
     deux endroits n'est compté qu'une fois, tant que ses deux valeurs sont égales."""
     noms = [n for n, _ in params]
     lignes = _lignes_aliments(params)
-    df = ecarts_reglages([(n, {k: v for k, v in p.items() if k != "aliments"})
+    eaux_claires = {n: eaux.resume(p.get("eau")) for n, p in params}
+    if len(set(eaux_claires.values())) > 1:
+        lignes.append({"entrée": "Eau claire (analyse)", **eaux_claires})
+    df = ecarts_reglages([(n, {k: v for k, v in p.items() if k not in ("aliments", "eau")})
                           for n, p in params])
     df = df[~df["réglage"].isin(_ENTREES_IGNOREES)]
     textes = {str(r["réglage"]): [_valeur_lisible(r[n]) for n in noms] for _, r in df.iterrows()}

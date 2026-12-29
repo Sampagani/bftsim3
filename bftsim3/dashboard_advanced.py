@@ -37,7 +37,7 @@ import yaml
 from bftsim3.advisor import FarmCheckInput, PilotConfig, audit_farm_observations
 from bftsim3 import catalogue as cat
 from bftsim3 import comparaison as cmp
-from bftsim3 import admin, aliments, calage, comptes, croissance, etudes, ferme, fiches, jobs, journal_eco, libelles
+from bftsim3 import admin, aliments, calage, comptes, croissance, eaux, etudes, ferme, fiches, jobs, journal_eco, libelles
 from bftsim3 import guide, limites, sondes, strategie, suivi, systemes
 from bftsim3 import resultats as sims
 from bftsim3 import store
@@ -206,6 +206,11 @@ def _apply(cfg: ScenarioConfig, params: dict[str, Any]) -> ScenarioConfig:
         feeds = aliments.vers_moteur(al["programme"], al.get("catalogue") or {},
                                      cfg.eco.feed_per_kg)
         cfg = replace(cfg, fish=replace(cfg.fish, feeds=feeds))
+    if params.get("eau"):
+        # Analyse de l'eau claire : l'eau ajoutée au bassin, et ses sels dès le premier jour.
+        claire = {S[k]: x for k, x in eaux.vers_moteur(params["eau"]).items()}
+        cfg = replace(cfg, makeup=claire, init={
+            **cfg.init, **{S[k]: claire[S[k]] for k in eaux.IONS_DU_DEPART if S[k] in claire}})
     return cfg
 
 
@@ -259,7 +264,8 @@ def _simulate(params: dict[str, Any], yaml_path: str,
         speciate_newton(a, d, tc, s, po4_gP_m3=p, borate=True).co2_free_gC_m3
         for a, d, tc, s, p in zip(states["ALK"], states["DIC"], temp, sal, states["PO4"])
     ])
-    tn = states["TAN"] + states["NO2"] + states["NO3"] + states["N2"] + states["UREA"]
+    # Azote qui nourrit ou pollue : sans le diazote dissous (N2), un gaz inerte venu de l'air.
+    tn = states["TAN"] + states["NO2"] + states["NO3"] + states["UREA"]
     conv_org = bio.conv_COD_VSS if bio.xmin_on else bio.conv_COD_MS
     xsed_ms_m2 = (conv_org * states["XSED"] + states["XSED_MIN"]) * y[:, int(S.DEPTH)]
 
@@ -746,6 +752,7 @@ def _widget_defaults(base: ScenarioConfig, saved: dict[str, Any] | None) -> dict
         "hypoxia": _clamp(base.pilot.o2_hypoxia, 1.5, 5.0),
         "uia_alert": _clamp(base.pilot.uia_alert, 0.02, 0.30),
         "fcr_max": _clamp(base.pilot.fcr_target_max, 1.10, 1.60),
+        "eau": (saved or {}).get("eau") or None,         # analyse de l'eau claire
     }
 
 
@@ -924,6 +931,7 @@ def _params_curseurs(v: dict[str, Any], yaml_path: str, base: ScenarioConfig) ->
         # Monnaie des prix ci-dessus (choix du compte) : affichée avec chaque montant.
         "monnaie": str(v.get("monnaie") or ""),
         **_params_aliments(v, base),
+        **({"eau": eaux.nettoyer(v["eau"])} if v.get("eau") else {}),
     }
 
 
@@ -1227,6 +1235,102 @@ def _dialogue_programme(email: str, cle: str, programme: list[dict[str, Any]],
                 st.rerun()
 
 
+def _mes_eaux(email: str) -> dict[str, dict[str, Any]]:
+    """Analyses d'eau claire du compte ; aucune si la base ne répond pas."""
+    try:
+        return store.eaux_de(email)
+    except Exception:
+        return {}
+
+
+def _choisir_eau(cle: str, cle_choix: str, proposees: dict[str, dict[str, Any] | None]) -> None:
+    """L'eau choisie dans la liste devient celle du scénario affiché (None : non analysée)."""
+    nom = st.session_state.get(cle_choix)
+    if nom in proposees:
+        st.session_state[cle] = proposees[nom]
+
+
+def _bloc_eau(email: str, cle: str, eau: dict[str, Any] | None, yaml_path: str) -> None:
+    """« Mon eau » de la barre latérale : liste des analyses, valeurs, bouton de saisie."""
+    miennes = _mes_eaux(email)
+    proposees = eaux.proposees(miennes, eau)
+    cle_choix = f"choix::{cle}"
+    st.session_state[cle_choix] = eaux.nom_affiche(miennes, eau)
+    st.selectbox("Eau claire", list(proposees), key=cle_choix, on_change=_choisir_eau,
+                 args=(cle, cle_choix, proposees),
+                 help="L'eau du puits, du forage ou du réseau. Elle remplit le bassin, puis "
+                      "remplace l'eau purgée, renouvelée ou évaporée.")
+    if eau:
+        st.markdown("\n".join(["| Mesure | Valeur |", "|:--|--:|"]
+                              + [f"| {lib} | {x} |" for lib, x in eaux.lignes(eau)]))
+        st.caption("Ce qui n'est pas dans ce tableau garde la valeur du modèle.")
+    elif _base_config(yaml_path).makeup:
+        st.caption("Eau non analysée : la composition vient du fichier YAML de base.")
+    else:
+        st.caption("Eau non analysée : le modèle suppose 100 mg CaCO₃/L d'alcalinité, "
+                   "0,5 mg N/L de nitrate et pas de sel.")
+    if st.button("Mes analyses d'eau", icon=":material/water_drop:", width="stretch",
+                 help="Saisir ou modifier l'analyse de votre eau"):
+        _dialogue_eau(email, cle, eau)
+
+
+@st.dialog("Analyse de l'eau claire", width="large")
+def _dialogue_eau(email: str, cle: str, eau: dict[str, Any] | None) -> None:
+    st.caption("Recopiez le bulletin du laboratoire, dans l'unité écrite à côté de chaque case. "
+               "Laissez vide ce qui n'a pas été mesuré. Seuls le nom et l'alcalinité sont "
+               "obligatoires.")
+    miennes = _mes_eaux(email)
+    avant = eau or {}
+    actuel = str(avant.get("nom") or "")
+    base_cle = f"eau_saisie::{cle}::{actuel}"
+    saisie: dict[str, Any] = {"nom": st.text_input(
+        "Nom de cette eau", actuel, max_chars=eaux.NOM_MAX, key=f"{base_cle}::nom",
+        placeholder="ex. Forage, analyse de mars 2027",
+        help="Un autre nom crée une nouvelle analyse sans toucher à l'ancienne.")}
+    cols = st.columns(3)
+    for i, c in enumerate(eaux.CHAMPS):
+        x = avant.get(c.cle)
+        saisie[c.cle] = cols[i % 3].number_input(
+            f"{c.libelle} ({c.unite})" if c.unite else c.libelle, min_value=c.mini,
+            max_value=c.maxi, value=None if x is None else float(x), step=c.pas,
+            format="%.2f" if c.pas < 1.0 else "%.1f", placeholder="non mesuré", help=c.aide,
+            key=f"{base_cle}::{c.cle}")
+    saisie = eaux.nettoyer(saisie)
+    # Modifier sa propre analyse ne demande rien ; écraser une autre analyse, si.
+    a_moi = actuel in miennes and eaux.memes_valeurs(miennes[actuel], eau)
+    pris = next((n for n in miennes if n.casefold() == saisie["nom"].casefold()
+                 and not (a_moi and n == actuel)), None)
+    remplacer = (st.checkbox(f"Remplacer « {pris} », qui existe déjà", False) if pris else True)
+    if st.button("Garder cette eau", icon=":material/save:", type="primary",
+                 help="L'ajoute à votre liste et l'utilise pour le scénario affiché"):
+        erreurs = eaux.controler(saisie)
+        if not remplacer:
+            erreurs.append(f"« {pris} » existe déjà : changez le nom ou cochez « Remplacer »")
+        if erreurs:
+            st.error("À corriger : " + " ; ".join(erreurs) + ".", icon=":material/error:")
+        else:
+            try:
+                store.enregistrer_eau(email, saisie)
+            except Exception as exc:                 # rien n'est gardé : la fenêtre reste ouverte
+                st.error(f"Eau non gardée : {exc}", icon=":material/error:")
+                return
+            st.session_state[cle] = saisie
+            st.session_state["_toast"] = f"Eau « {saisie['nom']} » gardée"
+            st.rerun()
+    if a_moi:
+        st.divider()
+        st.caption(f"Supprimer « {actuel} » l'enlève de votre liste. Les scénarios et les bassins "
+                   "déjà enregistrés gardent leur analyse.")
+        if st.button(f"Supprimer « {actuel} »", icon=":material/delete:"):
+            try:
+                store.supprimer_eau(email, actuel)
+            except Exception as exc:
+                st.error(f"Eau non supprimée : {exc}", icon=":material/error:")
+            else:
+                st.session_state["_toast"] = f"Eau « {actuel} » supprimée"
+                st.rerun()
+
+
 _PRIX_RESUME = ("f_price", "fee_price", "fing_price", "kwh_price")
 
 
@@ -1391,6 +1495,9 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
         dv["programme"] = (prog_session if prog_session and not aliments.controler_programme(
             prog_session, list(catalogue)) else _programme_initial(base, email, list(catalogue)))
         reference = _build_params(dv, yaml_path, base)
+        cle_eau = f"eau::{choice}"
+        if cle_eau in st.session_state:          # eau choisie, pas encore enregistrée
+            dv["eau"] = st.session_state[cle_eau]
         exactes = {cmp.libelle_entree(c): x
                    for c, x in _valeurs_exactes(dv, yaml_path, base).items()}
         if exactes:
@@ -1419,6 +1526,10 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
             if st.button("Mes aliments", icon=":material/set_meal:", width="stretch",
                          help="Composition et prix de vos aliments"):
                 _dialogue_aliments(email, _mes_aliments(email, dv["fee_price"]))
+
+        with st.container(border=True):
+            st.markdown("**Mon eau**")
+            _bloc_eau(email, cle_eau, dv["eau"], yaml_path)
 
         with st.container(border=True):
             st.markdown("**Mes prix**")
@@ -1534,6 +1645,7 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
 
             v["programme"] = dv["programme"]
             v["catalogue"] = catalogue
+            v["eau"] = dv["eau"]
 
             if expert:
                 with st.expander("Système, aliment, économie", icon=":material/eco:"):
@@ -1789,6 +1901,12 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
             st.sidebar.error("Programme d'aliments à corriger : " + " ; ".join(erreurs) + ".",
                              icon=":material/error:")
             return st.session_state.get("params")
+        trop = eaux.controler_nitrate_vise(v["eau"], v["exch_no3"] if v["exch_on"] else None)
+        fautes_eau = (eaux.controler(v["eau"]) if v["eau"] else []) + ([trop] if trop else [])
+        if fautes_eau:
+            st.sidebar.error("Eau claire à corriger : " + " ; ".join(fautes_eau),
+                             icon=":material/error:")
+            return st.session_state.get("params")
         pannes = _pannes_a_corriger(v["outages"])
         if pannes:
             st.sidebar.error("Pannes à corriger : " + " ; ".join(pannes) + ".",
@@ -1853,7 +1971,8 @@ def _prix_lisible(x: float) -> str:
 @st.dialog("Vérifier les prix avant le calcul", width="large")
 def _dialogue_prix(p: dict[str, Any]) -> None:
     r = p["recap"]
-    st.markdown(f"**Monnaie** : {libelle_monnaie(r['monnaie'])}")
+    st.markdown(f"**Monnaie** : {libelle_monnaie(r['monnaie'])}  \n"
+                f"**Eau claire** : {eaux.resume(p['v'].get('eau'))}")
     if not r["monnaie"]:
         st.warning("Aucune monnaie choisie : les montants s'afficheront sans unité.",
                    icon=":material/currency_exchange:")
@@ -2324,9 +2443,9 @@ def _water(d: dict[str, Any]) -> None:
            alt="TAN, nitrite et ammoniac libre en échelle logarithmique, seuils de toxicité")
     zone = st.container()     # un graphique par ligne, pleine largeur
     with zone:
-        _chart(frame, [("NO₃ (g N/m³)", "no3"), ("N total (g N/m³)", "tn")],
-               "Nitrate et azote total", ylabel="g N/m³",
-               axis2=["N total (g N/m³)"], ylabel2="g N/m³", height=300)
+        _chart(frame, [("NO₃ (g N/m³)", "no3"), ("N dissous sans N₂ (g N/m³)", "tn")],
+               "Nitrate et azote dissous", ylabel="g N/m³",
+               axis2=["N dissous sans N₂ (g N/m³)"], ylabel2="g N/m³", height=300)
     with zone:
         _chart(frame, [("pH", "ph"), ("Température (°C)", "temp")], "pH et température",
                ylabel="pH", axis2=["Température (°C)"], ylabel2="°C",
@@ -2808,7 +2927,7 @@ def _csv_columns(d: dict[str, Any]) -> dict[str, Any]:
                  "H2S libre (mg S/L)": d["h2s_free"],
                  "Boue au fond (g MS/m²)": d["xsed_ms_m2"],
                  "O2 à saturation (mg/L)": d["o2sat"], "CO2 libre (g C/m³)": d["co2free"],
-                 "CO2 à saturation (g C/m³)": d["co2sat"], "Azote total (g N/m³)": d["tn"]})
+                 "CO2 à saturation (g C/m³)": d["co2sat"], "Azote dissous sans N2 (g N/m³)": d["tn"]})
     for key, name in (("w", "Poids moyen (g)"), ("biomass", "Biomasse (kg)"),
                       ("n", "Nombre de poissons"), ("feed_kg", "Aliment ingéré cumulé (kg)"),
                       ("fcr", "FCR cumulé"), ("feed_rate", "Aliment ingéré (kg/j)"),

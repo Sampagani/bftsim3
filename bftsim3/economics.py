@@ -44,8 +44,12 @@ def compute_economics(
     fingerling_price: float = 0.0,
     fixed_cost_per_d: float = 0.0,
     salt_per_kg: float = 0.20,
+    premier_remplissage: bool = True,
 ) -> dict[str, Any]:
-    """Calcule kWh soufflante, intrants exacts, chiffre d'affaires et marge nette."""
+    """Calcule kWh soufflante, intrants exacts, chiffre d'affaires et marge nette.
+
+    ``premier_remplissage`` : compter l'eau qui remplit le bassin au départ (faux quand le cycle
+    commence dans l'eau d'un bassin déjà en marche)."""
     eco: EcoParams = cfg.eco
     u = res.inputs_used
 
@@ -62,6 +66,8 @@ def compute_economics(
     alk_kg = float(u.get("alk_eq", 0.0)) * (0.084007 if cfg.bio.C_per_eq > 0.0 else 0.037046)
     kwh_aer = float(u.get("kwh_aer", 0.0))
     water_m3 = float(u.get("water_m3", 0.0))
+    # À part de ``water_m3`` (eau ajoutée pendant le cycle), déjà additionné au volume ailleurs.
+    fill_m3 = float(cfg.volume_m3) if premier_remplissage else 0.0
     salt_kg = float(u.get("salt_added_kg", 0.0))
     phosphore_kg = float(u.get("po4_added_gP", 0.0)) / 1000.0
 
@@ -81,6 +87,8 @@ def compute_economics(
         "electricity": kwh_aer * eco.kwh,
         "water": water_m3 * eco.water_per_m3,
     }
+    if fill_m3 > 0.0:
+        costs["water_fill"] = fill_m3 * eco.water_per_m3
     if probiotic_kg > 0.0:
         costs["probiotic"] = probiotic_kg * float(eco.probiotic_per_kg)
     if salt_kg > 0.0:
@@ -117,6 +125,7 @@ def compute_economics(
             "probiotic_unit_price": float(eco.probiotic_per_kg),
             "electricity_kwh": kwh_aer,
             "water_m3": water_m3,
+            "fill_m3": fill_m3,
             "purged_ms_kg": float(u.get("purged_ms_kg", 0.0)),
             "drained_ms_kg": float(u.get("drained_ms_kg", 0.0)),
         },

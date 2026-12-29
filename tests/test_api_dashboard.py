@@ -124,7 +124,7 @@ def test_formulaire_web_comme_la_barre_laterale():
     import inspect
 
     import bftsim3.dashboard_advanced as d
-    prix = {*d.CLES_PRIX, "monnaie", "_garder_prix", "programme", "catalogue"}
+    prix = {*d.CLES_PRIX, "monnaie", "_garder_prix", "programme", "catalogue", "eau"}
     vus = {}
     for n in ast.walk(ast.parse(inspect.getsource(d._sidebar))):
         if (isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Subscript)

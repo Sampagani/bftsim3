@@ -37,7 +37,7 @@ from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
 
-from bftsim3 import limites, terrain
+from bftsim3 import eaux, limites, terrain
 from bftsim3.engine import _HEURE_DEPART
 from bftsim3.store import aujourdhui, connexion
 
@@ -395,6 +395,10 @@ FICHE: tuple[Champ, ...] = (
           choix=(("mur", "Floc déjà mûr (eau d'un bassin en marche)"), ("neuve", "Eau neuve, sans floc")),
           aide="Important. En eau neuve, l'ammoniac et le nitrite montent les premières semaines : "
                "le plan en tient compte seulement si vous le dites ici."),
+    Champ("eau_analyse", "Analyse de l'eau claire", "choix", "Eau", defaut="",
+          choix=(("", eaux.NON_ANALYSEE),),
+          aide="Analyses gardées par le responsable de la ferme (« Mon eau » du tableau de bord). "
+               "Si vous en choisissez une, elle remplace l'alcalinité et le nitrate ci-dessous."),
     Champ("alcalinite_eau", "Alcalinité de l'eau neuve (puits, forage)", "nombre", "Eau",
           "mg CaCO₃/L", 0, 600, 5, defaut=100, aide="Sert quand l'eau est renouvelée ou complétée."),
     Champ("nitrate_eau", "Nitrate de l'eau neuve", "nombre", "Eau", "mg N/L", 0, 100, 0.5,
@@ -519,6 +523,20 @@ def aliments_du_responsable(ferme_id: int, path: Path | None = None) -> dict[str
             "catalogue": {n: dict(cat[n]) for n in sorted(utilises)}}
 
 
+def eaux_du_responsable(ferme_id: int, path: Path | None = None) -> dict[str, dict[str, Any]]:
+    """Analyses d'eau claire du responsable de la ferme qui peuvent servir au calcul."""
+    from bftsim3 import store
+
+    resp = responsable(ferme_id, path)
+    if not resp:
+        return {}
+    try:
+        gardees = store.eaux_de(resp)
+    except Exception:
+        return {}
+    return {n: e for n, e in gardees.items() if not eaux.controler(e)}
+
+
 def schema_fiche(ferme_id: int | None = None) -> list[dict[str, Any]]:
     """Champs de la fiche avec leurs valeurs par défaut (l'app mobile construit son formulaire
     à partir de cette liste). Avec ``ferme_id`` : préremplie avec les prix et la monnaie du
@@ -529,6 +547,9 @@ def schema_fiche(ferme_id: int | None = None) -> list[dict[str, Any]]:
         r = asdict(c)
         if c.cle == "carbone":
             r["choix"] = [list(x) for x in _choix_carbone()]
+        elif c.cle == "eau_analyse" and ferme_id is not None:
+            r["choix"] = [list(x) for x in c.choix] + [
+                [n, n] for n in eaux_du_responsable(ferme_id)]
         else:
             r["choix"] = [list(x) for x in c.choix]
         if c.defaut is not None:
@@ -568,18 +589,22 @@ def fiche_lisible(fiche: Mapping[str, Any]) -> list[dict[str, str]]:
         out.append({"Groupe": "Aliments par poids",
                     "Caractéristique": "Jusqu'à la récolte" if g is None else f"Jusqu'à {g:g} g",
                     "Valeur": str(t["aliment"])})
+    if fiche.get("eau"):
+        out += [{"Groupe": "Analyse de l'eau claire", "Caractéristique": lib, "Valeur": x}
+                for lib, x in eaux.lignes(fiche["eau"])]
     return sorted(out, key=lambda x: [y["Groupe"] for y in out].index(x["Groupe"]))
 
 
 def valider_fiche(entree: Mapping[str, Any], ferme_id: int | None = None) -> dict[str, Any]:
     """Fiche complète (valeurs par défaut ajoutées) ; lève ValueError avec tous les problèmes."""
-    defauts = {c["cle"]: c["defaut"] for c in schema_fiche(ferme_id)}
+    schema = {c["cle"]: c for c in schema_fiche(ferme_id)}
+    defauts = {cle: c["defaut"] for cle, c in schema.items()}
     fiche: dict[str, Any] = {}
     erreurs: list[str] = []
     for c in FICHE:
         v = entree.get(c.cle, defauts.get(c.cle))
-        if c.cle == "monnaie" and (v is None or not str(v).strip()):
-            fiche[c.cle] = ""                    # monnaie non précisée : permise
+        if c.cle in ("monnaie", "eau_analyse") and (v is None or not str(v).strip()):
+            fiche[c.cle] = ""                    # non précisée : permis
             continue
         if v is None or (isinstance(v, str) and not v.strip()):
             erreurs.append(f"{c.libelle} : manquant")
@@ -605,7 +630,7 @@ def valider_fiche(entree: Mapping[str, Any], ferme_id: int | None = None) -> dic
                     v = v.strip().lower() in ("1", "true", "oui", "vrai", "on")
                 fiche[c.cle] = bool(v)
             elif c.type == "choix":
-                options = [k for k, _ in (_choix_carbone() if c.cle == "carbone" else c.choix)]
+                options = [k for k, _ in schema[c.cle]["choix"]]
                 if str(v) not in options:
                     erreurs.append(f"{c.libelle} : « {v} » n'est pas dans {options}")
                     continue
@@ -650,6 +675,7 @@ def params_depuis_fiche(fiche: Mapping[str, Any], precision: str = "Standard") -
     al = fiche.get("aliments")                  # programme copié à la création du bassin
     if al:
         dv["programme"], dv["catalogue"] = al["programme"], al.get("catalogue") or {}
+    dv["eau"] = fiche.get("eau")                # analyse copiée à la création du bassin
     params = d._build_params(dv, d.DEFAULT_YAML, base)
     _reglages_de_ferme(params, fiche)
     return params
@@ -664,6 +690,7 @@ EAU_NEUVE = {"XAOB": 1e-3, "XNOB": 1e-3, "XH": 5.0, "XS": 5.0, "XALG": 1.0, "XEP
 def _reglages_de_ferme(params: dict[str, Any], fiche: Mapping[str, Any]) -> None:
     """Réglages de la fiche qui n'ont pas de curseur dans le tableau de bord."""
     from bftsim3.biology import pression_altitude_kpa
+    from bftsim3.chemistry import C_PAR_EQ_BICARBONATE
 
     top, sec = params["top"], params["sections"]
     # La capacité saisie est un maximum : pas de renfort automatique quand l'O₂ baisse.
@@ -676,17 +703,26 @@ def _reglages_de_ferme(params: dict[str, Any], fiche: Mapping[str, Any]) -> None
     if perte > 0.0:                              # les alevins morts ont quand même été payés
         top["n_fish"] = round(float(top["n_fish"]) * (1.0 - perte))
         params["eco_opts"]["fingerling_price"] /= 1.0 - perte
+    # Eau claire : l'analyse choisie si elle existe, sinon l'alcalinité et le nitrate de la fiche.
+    claire = (eaux.vers_moteur(fiche["eau"]) if fiche.get("eau")
+              else {"ALK": alk, "O2": eaux.O2_EAU_NEUVE, "DIC": C_PAR_EQ_BICARBONATE * alk,
+                    "NO3": no3, "SO4": 0.0})
     if fiche.get("eau_depart") == "neuve":
-        alk0 = max(ALCALINITE_MIN_PLAN / 50.0, alk)          # le plan la relève au plancher
-        top["init"] = {**EAU_NEUVE, "ALK": alk0, "DIC": 12.0 * alk0, "NO3": no3}
+        mesures = {k: claire[k] for k in ("SAL", "CL", "TAN", "NO2", "PO4", "SO4")
+                   if fiche.get("eau") and k in claire}
+        # Le plan relève l'alcalinité au plancher avec du bicarbonate : il apporte aussi du carbone.
+        manque = max(0.0, ALCALINITE_MIN_PLAN / 50.0 - claire["ALK"])
+        top["init"] = {**EAU_NEUVE, "ALK": claire["ALK"] + manque,
+                       "DIC": claire["DIC"] + C_PAR_EQ_BICARBONATE * manque,
+                       "NO3": claire.get("NO3", no3), **mesures}
         params["engine_opts"]["floc_seed_on"] = False
-    if (alk, no3) != (2.0, 0.5):                 # sinon : eau neuve par défaut du moteur
-        top["makeup"] = {"ALK": alk, "O2": 7.0, "DIC": 5.0 * alk, "NO3": no3, "SO4": 0.0}
+    else:                                        # l'eau d'un bassin en marche n'est pas rachetée
+        params["eco_opts"]["premier_remplissage"] = False
+    if not fiche.get("eau") and (alk, no3) != (2.0, 0.5):    # sinon : défaut du moteur, ou analyse
+        top["makeup"] = claire
     evap = float(fiche.get("evaporation_mm") or 0.0)
-    if evap > 0.0:
-        sec.setdefault("env", {}).update(
-            evap_rate_d=evap / 1000.0 / float(top["depth_m"]), makeup_alk=alk, makeup_dic=5.0 * alk,
-            makeup_no3=no3, makeup_o2=7.0)
+    if evap > 0.0:                               # remplacée par l'eau claire (``engine.run_v2``)
+        sec.setdefault("env", {})["evap_rate_d"] = evap / 1000.0 / float(top["depth_m"])
 
 
 # ------------------------------------------------------- ce que le plan doit dire à l'éleveur
@@ -820,10 +856,12 @@ def avertissements_plan(data: Mapping[str, Any], contenu: Mapping[str, Any],
          "Le modèle ne connaît ni les maladies, ni les coupures, ni les erreurs de conduite. Vos "
          "propres pertes des cycles passés sont un meilleur repère.")
     fixes = float(fiche.get("charges_fixes") or 0.0)
+    remplissage = ([] if fiche.get("eau_depart") == "neuve"
+                   else ["le premier remplissage (eau d'un bassin en marche)"])
     oublis = ([] if fixes > 0.0 else ["la main-d'œuvre et les charges fixes (0 dans la fiche)"]) + (
         [] if float(fiche.get("prix_probiotique") or 0.0) > 0.0 else ["le probiotique (prix 0)"])
     dire("couts", "info", "Pas compté dans la marge",
-         ", ".join([*oublis, "l'usure du matériel", "le transport", "les analyses",
+         ", ".join([*oublis, *remplissage, "l'usure du matériel", "le transport", "les analyses",
                     "l'électricité des pompes"]).capitalize() + ".")
     return out
 
@@ -879,6 +917,14 @@ def creer_bassin(ferme_id: int, entree: Mapping[str, Any], *, par: str = "",
     al = aliments_du_responsable(ferme_id, path)
     if al is not None:                           # figé avec la fiche, donc avec le plan
         fiche["aliments"] = al
+    if fiche["eau_analyse"]:                     # même règle pour l'analyse de l'eau
+        eau = eaux_du_responsable(ferme_id, path).get(fiche["eau_analyse"])
+        if eau is None:
+            raise ValueError(f"analyse d'eau « {fiche['eau_analyse']} » introuvable")
+        fiche["eau"] = eau
+        fiche["alcalinite_eau"] = float(eau["alcalinite"])
+        if eau.get("nitrate") is not None:
+            fiche["nitrate_eau"] = round(float(eau["nitrate"]) * eaux.N_PAR_NO3, 2)
     bassin = f"F{ferme_id}-{_slug(fiche['nom'])}"
     with _Db(path) as con:
         if con.execute("SELECT 1 FROM bassins_ferme WHERE ferme_id = ? AND nom = ?",

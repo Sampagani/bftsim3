@@ -56,6 +56,7 @@ et les précautions pour interpréter.
   V = volume × (MES − cible) / (c × MES floc + MES algues). Le même volume d'eau claire est remis
   aussitôt. La Synthèse donne l'eau purgée (m³, nombre de purges, part du volume du bassin),
   l'eau renouvelée et l'eau claire ajoutée au total (payée au prix de l'eau).
+- Eau claire (« Mon eau ») : analyse du laboratoire, ou valeurs du modèle si elle n'est pas analysée
 - Renouvellement d'eau quand les nitrates montent (interrupteur)
 - Curage des boues du fond (actif par défaut : 200 g MS/m², vérifié chaque jour) : il retire le
   **sédiment déposé au fond**, que la purge ne touche pas (elle ne retire que les MES en
@@ -182,7 +183,8 @@ manque (Monod), et un arrêt total de la nitrification à 42 °C.
 - Comptage des valeurs impossibles (NaN) et des flux coupés au plancher
 
 ### G. Économie
-- Coût par poste : aliment (détaillé par aliment), carbone, bicarbonate, électricité, eau, sel, alevins, coût fixe
+- Coût par poste : aliment (détaillé par aliment), carbone, bicarbonate, électricité, eau ajoutée, premier
+  remplissage du bassin, sel, alevins, coût fixe
 - Chiffre d'affaires, marge nette, coût par kg produit, kWh par kg produit
 
 ---
@@ -192,7 +194,7 @@ manque (Monod), et un arrêt total de la nitrification à 42 °C.
 ### A. Courbes dans le temps (une valeur par pas d'enregistrement)
 - **Poissons** : poids moyen, nombre, biomasse, densité, aliment, FCR, ration
 - **Eau** : O₂ et % de saturation, pH, température, CO₂ libre et saturation, salinité, chlorure
-- **Azote** : TAN, NH₃ libre, NO₂, NO₃, azote total, PO₄
+- **Azote** : TAN, NH₃ libre, NO₂, NO₃, azote dissous sans N₂, PO₄
 - **Floc** : MES, part minérale, boue au fond (g/m²), H₂S, sulfate
 - Niveau de probiotique
 - Consignes du pilote : ration, O₂ visé, carbone autorisé

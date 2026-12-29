@@ -2102,6 +2102,30 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Place dans le code :** défini `env.py:57` ; utilisé `env.py:216`
 - **À savoir :** Analyse de votre eau et climat du site.
 
+#### `env.makeup_tan` ⚙️
+
+- **À quoi il sert :** TAN de l'eau d'appoint (mg N/L).
+- **Valeur dans l'app :** 0
+- **Référentiel du projet :** absent : champ ajouté avec « Mon eau »
+- **Place dans le code :** défini et utilisé dans `env.py`
+- **À savoir :** Analyse de votre eau. Si tous les champs `env.makeup_*` sont à 0, l'eau évaporée est remplacée par la même eau claire que les purges.
+
+#### `env.makeup_no2` ⚙️
+
+- **À quoi il sert :** NO2 de l'eau d'appoint (mg N/L).
+- **Valeur dans l'app :** 0
+- **Référentiel du projet :** absent : champ ajouté avec « Mon eau »
+- **Place dans le code :** défini et utilisé dans `env.py`
+- **À savoir :** Analyse de votre eau. Si tous les champs `env.makeup_*` sont à 0, l'eau évaporée est remplacée par la même eau claire que les purges.
+
+#### `env.makeup_so4` ⚙️
+
+- **À quoi il sert :** Sulfate de l'eau d'appoint (mg S/L).
+- **Valeur dans l'app :** 0
+- **Référentiel du projet :** absent : champ ajouté avec « Mon eau »
+- **Place dans le code :** défini et utilisé dans `env.py`
+- **À savoir :** Analyse de votre eau. Si tous les champs `env.makeup_*` sont à 0, l'eau évaporée est remplacée par la même eau claire que les purges.
+
 #### `env.k_La_20` ⚙️
 
 - **À quoi il sert :** Aération utilisée par le module « fond » seulement s'il tourne seul ; dans une simulation normale, il reçoit l'aération réelle.
