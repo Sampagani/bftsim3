@@ -6,6 +6,7 @@ import { comparer, lireResultats, type Comparaison, type Resume } from '@/lib/ap
 import { date } from '@/lib/format';
 import { useSession } from './cadre';
 import { VueComparaison } from './comparaison';
+import { Icone } from './icones';
 
 export const LETTRES = ['A', 'B', 'C', 'D'] as const;
 /** Quatre places fixes : une lettre et sa couleur ne changent pas quand on décoche un autre résultat. */
@@ -98,7 +99,7 @@ export function Resultats() {
         {!liste && !erreurListe && <p className="discret" aria-busy="true">Chargement des résultats…</p>}
         {liste?.length === 0 && (
           <div className="carte info">
-            <h2 className="titre-lg">Aucun résultat enregistré</h2>
+            <h2 className="titre-lg avec-icone"><Icone nom="info" />Aucun résultat enregistré</h2>
             <p>Lancez un scénario dans l’écran Calculs : son résultat apparaîtra ici.</p>
           </div>
         )}
@@ -106,8 +107,11 @@ export function Resultats() {
         {liste && liste.length > 0 && (
           <>
             {liste.length > 6 && (
-              <input className="recherche" type="search" placeholder="Chercher un résultat" aria-label="Chercher un résultat"
-                value={cherche} onChange={(e) => setCherche(e.target.value)} />
+              <div className="recherche-boite">
+                <Icone nom="recherche" />
+                <input className="recherche" type="search" placeholder="Chercher un résultat" aria-label="Chercher un résultat"
+                  value={cherche} onChange={(e) => setCherche(e.target.value)} />
+              </div>
             )}
             <ul className="carte liste">
               {visibles?.map((r) => {
@@ -152,9 +156,13 @@ export function Resultats() {
           </div>
         ) : (
           !erreurVue && liste && liste.length > 0 && (
-            <div className="carte info">
+            <div className="carte info vide-vue">
+              <svg className="vague" viewBox="0 0 120 16" width="96" height="13" aria-hidden="true" focusable="false">
+                <path d="M1 8c10-7 20-7 30 0s20 7 30 0 20-7 30 0 20 7 28 0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
               <h2 className="titre-lg">{charge ? 'Lecture des résultats…' : 'Rien d’ouvert pour l’instant'}</h2>
               {!charge && <p>Le premier résultat coché sert de référence : les écarts sont calculés par rapport à lui.</p>}
+              {!charge && <p className="discret">Cochez un résultat à gauche, puis choisissez « Ouvrir le résultat ».</p>}
             </div>
           )
         )}

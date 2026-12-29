@@ -417,8 +417,7 @@ def spec_superposee(series: Sequence[tuple[str, np.ndarray, np.ndarray]], titre_
         traces.append({"name": nom, "type": "line", "showSymbol": False, "data": data,
                        "connectNulls": True, "lineStyle": {"width": 1.8}})
     return {
-        "animation": True, "animationDuration": 1400, "animationEasing": "cubicOut",
-        "animationThreshold": 50000,
+        "animation": False,
         "color": list(PALETTE),
         "tooltip": {"trigger": "axis", "valueFormatter": "%,.3g"},
         "legend": {"top": 0, "type": "scroll", "itemWidth": 14, "itemHeight": 8},

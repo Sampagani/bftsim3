@@ -97,14 +97,16 @@ export function Cadre({ children }: { children: ReactNode }) {
   return (
     <Contexte value={session}>
       <header className="haut">
-        <Marque />
-        <nav className="onglets" aria-label="Écrans">
-          {ECRANS.map(([chemin, nom]) => (
-            <Link key={chemin} href={session.vers(chemin)} aria-current={ici === chemin ? 'page' : undefined}>{nom}</Link>
-          ))}
-        </nav>
-        <span className="discret qui">{session.moi.email}</span>
-        {!exemple && <button className="btn tertiaire" onClick={() => void deconnexion()}>Se déconnecter</button>}
+        <div className="haut-contenu">
+          <Marque />
+          <nav className="onglets" aria-label="Écrans">
+            {ECRANS.map(([chemin, nom]) => (
+              <Link key={chemin} href={session.vers(chemin)} aria-current={ici === chemin ? 'page' : undefined}>{nom}</Link>
+            ))}
+          </nav>
+          <span className="discret qui">{session.moi.email}</span>
+          {!exemple && <button className="btn tertiaire" onClick={() => void deconnexion()}>Se déconnecter</button>}
+        </div>
       </header>
       {exemple && <p className="bandeau"><span aria-hidden="true" className="ocre">▲</span> Données inventées, pour voir l’écran. Aucun chiffre ne vient du modèle.</p>}
       {children}

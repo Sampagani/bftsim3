@@ -15,6 +15,9 @@ const GROUPES: [string, string[]][] = [
 /** Familles de courbes, d'après le début de leur clé. */
 const FAMILLES = [['Élevage et eau', ''], ['Décisions du pilote', 'pilot.'], ['Flux de gaz', 'gas.']] as const;
 
+/** Les quatre chiffres qui résument un cycle, dans l'ordre de lecture. */
+const ESSENTIEL = ['w_final', 'marge', 'o2_min', 'survie'];
+
 function grouper(lignes: Indicateur[]): [string, Indicateur[]][] {
   const connus = new Set(GROUPES.flatMap(([, c]) => c));
   return [
@@ -46,23 +49,79 @@ export function VueComparaison({ data, places, courbes, journalier, changer }: P
     <th key={r.id} scope="col"><span className={`lettre s${place(r.id)}`}>{LETTRES[place(r.id)]}</span><span className="cache"> {r.nom}</span></th>
   ));
 
+  const ref = data.resultats[0];
+  const lettreRef = LETTRES[place(ref.id)];
+  const jours = [...new Set(data.resultats.map((r) => r.duree_d))];
+  const monnaies = [...new Set(data.resultats.map((r) => r.monnaie).filter(Boolean))];
+  const repere = [
+    jours.length === 1 ? `${jours[0]} jours` : 'Durées différentes',
+    data.monnaie ?? (monnaies.length > 0 ? monnaies.join(' / ') : 'Monnaie non précisée'),
+  ].join(' · ');
+  const essentiel = ESSENTIEL.flatMap((cle) => {
+    const l = data.indicateurs.find((x) => x.cle === cle);
+    if (!l || l.valeurs.length === 0) return [];
+    return [{ l, gagnant: l.meilleur === null ? -1 : data.resultats.findIndex((r) => r.id === l.meilleur) }];
+  });
+
   return (
     <>
-      <h2 className="titre-page">{plusieurs ? `Comparaison de ${data.resultats.length} résultats` : data.resultats[0].nom}</h2>
-
-      {plusieurs && (
-        <ul className="legende">
-          {data.resultats.map((r, i) => (
-            <li key={r.id}><span className={`lettre s${place(r.id)}`} aria-hidden="true">{LETTRES[place(r.id)]}</span>{r.nom}{i === 0 && <span className="repere">référence</span>}</li>
-          ))}
-        </ul>
-      )}
+      <header className="entete-vue">
+        <div className="titre-vue">
+          <h2 className="titre-page">{plusieurs ? `Comparaison de ${data.resultats.length} résultats` : ref.nom}</h2>
+          <p className="repere">{repere}</p>
+        </div>
+        {plusieurs && (
+          <ul className="legende">
+            {data.resultats.map((r, i) => (
+              <li key={r.id}><span className={`lettre s${place(r.id)}`} aria-hidden="true">{LETTRES[place(r.id)]}</span>{r.nom}{i === 0 && <span className="repere">référence</span>}</li>
+            ))}
+          </ul>
+        )}
+      </header>
 
       {alertes.map((a) => (
         <p key={a} className="carte vigilance"><span aria-hidden="true" className="ocre">▲</span> {a}</p>
       ))}
 
-      <section className="carte" aria-labelledby="t-ind">
+      {essentiel.length > 0 && (
+        <section className="essentiel" aria-labelledby="t-essentiel">
+          <div className="tete-bloc">
+            <h3 id="t-essentiel">Chiffres clés</h3>
+            <span className="repere">{plusieurs ? `Référence ${lettreRef} · meilleur en dessous` : 'Fin de cycle'}</span>
+          </div>
+          <dl className="chiffres">
+            {essentiel.map(({ l, gagnant: iMieux }) => {
+              const vGagnant = iMieux >= 0 ? l.valeurs[iMieux] : null;
+              const gagnant = iMieux >= 0 ? data.resultats[iMieux] : null;
+              return (
+                <div key={l.cle} className="chiffre">
+                  <dt>
+                    {l.libelle}
+                    {plusieurs && <span className={`lettre s${place(ref.id)}`} aria-hidden="true">{lettreRef}</span>}
+                  </dt>
+                  <dd>
+                    <span className="valeur"><span>{nombre(l.valeurs[0], l.chiffres)}</span>{l.unite && <small>{l.unite}</small>}</span>
+                  </dd>
+                  {plusieurs && gagnant && vGagnant !== null && (
+                    <dd className="meilleur">
+                      <span>Meilleur :</span>
+                      <span className="gagnant">
+                        <span className={`lettre s${place(gagnant.id)}`} aria-hidden="true">{LETTRES[place(gagnant.id)]}</span>
+                        <span className="repere">
+                          <span className="cache">scénario {LETTRES[place(gagnant.id)]}, </span>
+                          {nombre(vGagnant, l.chiffres)}{l.unite && ` ${l.unite}`}
+                        </span>
+                      </span>
+                    </dd>
+                  )}
+                </div>
+              );
+            })}
+          </dl>
+        </section>
+      )}
+
+      <section className="panneau" aria-labelledby="t-ind">
         <h3 id="t-ind">{plusieurs ? 'Qui fait mieux, et de combien' : 'Résultats de fin de cycle'}</h3>
         {plusieurs && <p className="discret"><span className="mieux"><b>✓</b></span> meilleur pour cette ligne · % : écart à la référence</p>}
         <div className="defile" tabIndex={0} role="region" aria-labelledby="t-ind">
@@ -93,7 +152,7 @@ export function VueComparaison({ data, places, courbes, journalier, changer }: P
       </section>
 
       {plusieurs && (
-        <section className="carte" aria-labelledby="t-ent">
+        <section className="panneau" aria-labelledby="t-ent">
           <h3 id="t-ent">Réglages qui changent</h3>
           {data.entrees.length === 0 ? <p className="discret">Tous les réglages sont identiques.</p> : (
             <>
@@ -114,7 +173,7 @@ export function VueComparaison({ data, places, courbes, journalier, changer }: P
       )}
 
       {data.bilans.length > 0 && (
-        <section className="carte" aria-labelledby="t-bil">
+        <section className="panneau" aria-labelledby="t-bil">
           <h3 id="t-bil">Bilans du cycle</h3>
           <p className="discret">Aliment, floc, boues, eau et énergie, du premier au dernier jour.</p>
           <div className="defile" tabIndex={0} role="region" aria-labelledby="t-bil">

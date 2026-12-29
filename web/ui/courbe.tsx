@@ -106,7 +106,7 @@ export function GraphiqueCourbe({ courbe, places, noms }: { courbe: Courbe; plac
   const titre = `t-${courbe.cle}`;
   const bulleX = jour === null ? 0 : x(jour);
   return (
-    <section className="carte graphique" aria-labelledby={titre}>
+    <section className="panneau graphique" aria-labelledby={titre}>
       <h3 id={titre}>{courbe.libelle}</h3>
       <div ref={boite} className="toile">
         {vide ? <p className="discret">Aucune valeur à tracer.</p> : largeur > 0 && (

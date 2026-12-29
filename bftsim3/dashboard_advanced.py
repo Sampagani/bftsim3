@@ -457,8 +457,7 @@ def _fmt(v: Any, unit: str = "", digits: int = 1) -> str:
     return f"{fv:,.{digits}f}{unit}".replace(",", " ")
 
 
-# Couleurs des séries (ordre fixe, palette vérifiée pour le daltonisme) et animation des
-# courbes : tracé de gauche à droite à l'ouverture d'un graphique.
+# Couleurs des séries (ordre fixe, palette vérifiée pour le daltonisme).
 COULEURS = ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2",
             "#ec4647")
 # Au-delà de ce nombre de barres, plus de chiffres au-dessus : la couleur suit la quantité.
@@ -467,10 +466,8 @@ NOMS_TOUS_ECRITS_MAX = 6       # barres verticales : au-delà, ECharts choisit l
 # Échelle de chaleur (faible → élevé), lisible sur fond clair et sombre.
 CHALEUR = ("#2c7bb6", "#00a6ca", "#00ccbc", "#90eb9d", "#ffff8c", "#f9d057", "#f29e2e",
            "#e76818", "#d7191c")
-ANIMATION: dict[str, Any] = {
-    "animation": True, "animationDuration": 1400, "animationEasing": "cubicOut",
-    "animationDurationUpdate": 400, "animationThreshold": 50000,
-}
+# Graphiques fixes : pas d'animation à l'ouverture ni à la mise à jour.
+ANIMATION: dict[str, Any] = {"animation": False}
 
 
 def _couleurs(series: Sequence[tuple[str, str]]) -> list[str]:
@@ -5859,7 +5856,7 @@ def _strategie_page() -> None:
         with _panel("Trajectoire de production visée (t/an)",
                     "Ligne droite entre la production actuelle et chaque objectif."):
             st.echarts_chart({
-                **ANIMATION, "animationDuration": 2200,
+                **ANIMATION,
                 "tooltip": {"trigger": "axis", "valueFormatter": "%,.0f t"},
                 "grid": {"left": 12, "right": 24, "top": 24, "bottom": 8, "containLabel": True},
                 "xAxis": {"type": "category", "data": [str(a) for a, _ in traj], "boundaryGap": False},
@@ -5876,7 +5873,7 @@ def _strategie_page() -> None:
                              for s, x in r["par_systeme"].items()])
         with _panel(f"Répartition de la production ajoutée : {choix}"):
             st.echarts_chart({
-                **ANIMATION, "animationDuration": 1800, "color": list(COULEURS),
+                **ANIMATION, "color": list(COULEURS),
                 "tooltip": {"trigger": "item", "valueFormatter": "%,.0f t"},
                 "legend": {"bottom": 0},
                 "series": [{"type": "pie", "radius": ["42%", "72%"], "roseType": "radius",
