@@ -1468,6 +1468,9 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                                              ' %). Le pilote ne donne jamais plus ; il donne '
                                              "moins seulement quand l'eau devient dangereuse "
                                              'ou que le floc nourrit déjà les poissons.')
+                chaude = limites.texte_eau_chaude(float(v["t_c"]), float(v["ration"]))
+                if chaude:
+                    st.warning(chaude, icon=":material/thermostat:")
                 v["do"] = st.slider("Consigne O₂ (mg/L)", 3.0, 7.0, dv["do"], 0.25,
                     help="En dessous de cette valeur, l'aération est renforcée. Ce n'est ni l'O₂ "
                          "réel de l'eau ni un minimum garanti : l'aération de base (k_La) tourne "
@@ -4064,6 +4067,11 @@ def _croissance_page() -> None:
     if not math.isfinite(etudes.valeur_base(params, "racine.purge_tss_cible")):
         st.info("Ce scénario n'a pas de purge des MES. Le nouveau scénario en aura une.",
                 icon=":material/info:")
+    chaude = limites.texte_eau_chaude(
+        valeurs.get("racine.t_c", etudes.valeur_base(params, "racine.t_c")),
+        valeurs.get("pilot.feed_frac_base", etudes.valeur_base(params, "pilot.feed_frac_base")))
+    if chaude:
+        st.warning(chaude, icon=":material/thermostat:")
     modifies = croissance.changements(params, valeurs)
     if not modifies:
         st.success("Ce scénario a déjà ces valeurs : il n'y a rien à calculer ni à enregistrer.",

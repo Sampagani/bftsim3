@@ -20,6 +20,10 @@
   "texte": "Après un manque d'oxygène ou un pic de nitrite, le modèle fait repartir le poisson comme avant. En réalité il reste affaibli. Et deux stress en même temps sont pires que leur simple somme."
  },
  {
+  "titre": "L'eau au-dessus de 30 °C",
+  "texte": "Le poids calculé est probablement trop bas. Dans le modèle, la ration ne suit pas la température et tout manque d'énergie devient une perte de poids ; dans l'essai de Wageningen, le tilapia à 32 °C perd surtout du gras. Rien n'a été trouvé à cette température au-dessus de 140 g."
+ },
+ {
   "titre": "Le nitrate",
   "texte": "Le modèle ne freine pas la croissance quand le nitrate s'accumule. Restez sous 300 mg/L si possible, et jamais au-dessus de 500."
  },

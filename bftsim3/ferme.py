@@ -37,7 +37,7 @@ from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
 
-from bftsim3 import terrain
+from bftsim3 import limites, terrain
 from bftsim3.store import aujourdhui, connexion
 
 Rapport = Callable[[float, str], None]
@@ -788,6 +788,10 @@ def avertissements_plan(data: Mapping[str, Any], contenu: Mapping[str, Any],
              "Ce plan suppose que l'eau contient déjà un floc qui travaille. En eau neuve, "
              "l'ammoniac et le nitrite montent les premières semaines et des poissons peuvent mourir : "
              "choisissez alors « Eau neuve » dans la fiche.")
+    chaude = limites.texte_eau_chaude(float(fiche.get("temperature_c") or 0.0),
+                                      float(fiche.get("ration_pct") or 100.0) / 100.0)
+    if chaude:
+        dire("eau_chaude", "important", "Eau chaude : poids peut-être plus haut que prévu", chaude)
     no3, j = pic("no3")
     if no3 > terrain.REPERES["no3"][1]:
         dire("nitrate", "important", "Nitrate élevé",

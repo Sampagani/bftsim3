@@ -262,6 +262,18 @@ prudentes et réglables.
     - Densité : à 100, 150 et 200 poissons/m³ (départ 11,5 g, 90 jours), meilleur poids à 100, plus de kilos à
       150 et 200 (https://agris.fao.org/search/en/records/66263039d3a67e33644240c5).
 
+33. **Avertissement en eau chaude** (au-dessus de 30 °C, 29 décembre 2026 ; aucune formule changée) :
+    - Dey et al. 2023, résumé, résultats et tableaux lus (https://edepot.wur.nl/634101) : tilapias de 38 à 137 g, à 24 et 32 °C.
+      Entretien 51 et 83 kJ/kg⁰·⁸/j (+63 % ; l'app calcule +60 %), rendement de croissance semblable (70 et 72 %).
+      À 50 % de la satiété, l'indice de consommation moyen passe de 0,83 à 0,96 ; à 90 %, il ne change pas.
+      Gras déposé 58 et 47 kJ/kg⁰·⁸/j (−19 %), protéine déposée 45 et 42 (−7 %).
+    - Dans l'app, la ration ne suit pas la température et l'énergie du gain est fixe
+      (`fish.ed_inc_const`) : tout le manque d'énergie devient du poids perdu. Poids mesuré : 378 g à 28 °C,
+      266 g à 32 °C, ration 0,82.
+    - En sens contraire de la baisse : Likongwe 1996 (n° 31), ration fixe, pas de baisse de 28 à 32 °C de 5 à 31 g.
+    - Ration conseillée (environ 0,93 à 32 °C au lieu de 0,82) : **calcul du projet, pas une valeur publiée**.
+      Rien trouvé à 32 °C au-dessus de 140 g.
+
 ## Ce que ces sources ne disent pas
 
 - **Nitrite, alcalinité, pH, phosphate, MES, Imhoff, CO₂** : les seuils d'alerte sont des choix

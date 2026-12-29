@@ -320,3 +320,17 @@ def test_page_des_limites():
     at = AppTest.from_function(page, default_timeout=60).run()
     assert not at.exception
     assert any("maladies" in m.value for m in at.markdown)
+
+
+def test_eau_chaude_avertit_et_conseille_une_ration():
+    """Au-dessus de 30 °C seulement ; le conseil disparaît si la ration est déjà assez haute."""
+    from bftsim3 import limites
+    assert limites.texte_eau_chaude(30.0, 0.82) is None
+    assert limites.texte_eau_chaude(float("nan"), 0.82) is None
+    assert limites.ration_eau_chaude(28.0) == pytest.approx(0.82)
+    assert limites.ration_eau_chaude(32.0) == pytest.approx(0.82 * 1.13)
+    basse, haute = limites.texte_eau_chaude(32.0, 0.82), limites.texte_eau_chaude(32.0, 0.94)
+    assert "32,0 °C" in basse and "93 % de la table de ration au lieu de 82 %" in basse and "pas une valeur publiée" in basse
+    assert "trop bas" in haute and "de la table" not in haute
+    assert "eau_chaude" in cles(plan(temperature_c=32, ration_pct=82)[1])
+    assert "eau_chaude" not in cles(plan(temperature_c=28)[1])
