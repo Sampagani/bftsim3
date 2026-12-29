@@ -197,6 +197,23 @@ def test_prix_modifies_gardes_ou_pour_voir(cl, court, sans_simuler):
     assert x["monnaie"] == "DZD" and x["prix"][0]["prix"] == 650.0 and not x["prix"][0]["exemple"]
 
 
+def test_programmes_nommes(cl):
+    url = f"{R}/programmes"
+    corps = {"nom": " Mon  programme ", "tranches": [{"jusqu_a_g": None, "aliment": "Finition 28 %"}]}
+    r = cl.put(url, headers=_h(OPERATEUR), json=corps)
+    assert r.status_code == 200, r.text
+    assert [p["nom"] for p in r.json() if p["a_moi"]] == ["Mon programme"]
+    lus = cl.get(f"{R}/scenarios/Défaut/reglages", headers=_h(OPERATEUR)).json()["programmes"]
+    assert lus == r.json()
+    autres = cl.get(f"{R}/scenarios/Défaut/reglages", headers=_h(CHERCHEUR)).json()["programmes"]
+    assert not any(p["a_moi"] for p in autres)                          # à chaque compte les siens
+    reserve = cl.put(url, headers=_h(OPERATEUR), json={**corps, "nom": "Aliment du modèle"})
+    assert reserve.status_code in (400, 422)
+    nom = {"nom": "Mon programme"}
+    assert cl.delete(url, headers=_h(OPERATEUR), params=nom).status_code == 200
+    assert cl.delete(url, headers=_h(OPERATEUR), params=nom).status_code == 404
+
+
 def test_aliments_et_tranches(cl, court, sans_simuler):
     mien = {"nom": "Mon  aliment", "cp": 0.32, "fat": 0.06, "ash": 0.09, "fiber": 0.05,
             "moisture": 0.10, "P": 0.01, "DE": None, "prix": 190.0}

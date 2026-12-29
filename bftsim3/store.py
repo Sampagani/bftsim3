@@ -89,6 +89,13 @@ CREATE TABLE IF NOT EXISTS aliments_utilisateur (
     programme  TEXT NOT NULL DEFAULT '[]',
     maj_le     TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS programmes_aliments (
+    email     TEXT NOT NULL,
+    nom       TEXT NOT NULL,
+    tranches  TEXT NOT NULL,
+    maj_le    TEXT NOT NULL,
+    PRIMARY KEY (email, nom)
+);
 """
 
 
@@ -291,6 +298,42 @@ def enregistrer_aliments(email: str, *, aliments: list[dict[str, Any]] | None = 
         con.execute("INSERT INTO aliments_utilisateur (email, aliments, programme, maj_le) "
                     f"VALUES (?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET {maj}",
                     (_cle(email), a, pr, _maintenant()))
+
+
+def programmes_de(email: str, path: Path | None = None) -> dict[str, list[dict[str, Any]]]:
+    """Programmes d'aliments que ce compte garde sous un nom, par ordre alphabétique."""
+    with connexion(path) as con:
+        lignes = con.execute("SELECT nom, tranches FROM programmes_aliments WHERE email = ?",
+                             (_cle(email),)).fetchall()
+    lus = {str(r["nom"]): _liste_json(r["tranches"]) for r in lignes}
+    return {n: lus[n] for n in sorted(lus, key=str.casefold) if lus[n]}
+
+
+def enregistrer_programme(email: str, nom: str, tranches: list[dict[str, Any]],
+                          path: Path | None = None) -> None:
+    """Garde un programme sous un nom ; remplace celui du même nom (majuscules ignorées)."""
+    with connexion(path) as con:
+        con.execute("BEGIN IMMEDIATE")
+        _effacer_programme(con, _cle(email), nom)
+        con.execute("INSERT INTO programmes_aliments (email, nom, tranches, maj_le) "
+                    "VALUES (?, ?, ?, ?)", (_cle(email), nom, json.dumps(tranches), _maintenant()))
+
+
+def supprimer_programme(email: str, nom: str, path: Path | None = None) -> bool:
+    """Supprime un programme du compte ; False s'il n'existe pas."""
+    with connexion(path) as con:
+        con.execute("BEGIN IMMEDIATE")
+        return _effacer_programme(con, _cle(email), nom) > 0
+
+
+def _effacer_programme(con: sqlite3.Connection, cle: str, nom: str) -> int:
+    # Comparaison en Python : SQLite ne sait pas ignorer la casse des lettres accentuées.
+    noms = [str(r["nom"]) for r in con.execute(
+        "SELECT nom FROM programmes_aliments WHERE email = ?", (cle,)).fetchall()]
+    pareils = [n for n in noms if n.casefold() == nom.casefold()]
+    for n in pareils:
+        con.execute("DELETE FROM programmes_aliments WHERE email = ? AND nom = ?", (cle, n))
+    return len(pareils)
 
 
 def journaliser(email: str, action: str, detail: str = "", path: Path | None = None) -> None:

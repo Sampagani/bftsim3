@@ -46,8 +46,11 @@ floc, boues, coûts et marge. Il sert à **tester une conduite avant de la faire
 - **Bon réflexe** : enregistrer le scénario modifié avant de le lancer (un scénario modifié
   mais non enregistré ne se lance pas), et ne changer qu'une chose à la fois.
 - **Vos aliments** : dans la barre latérale, **Mes aliments** donne vos aliments (composition
-  de l'étiquette du fournisseur, prix par kg) ; **Tranches** choisit l'aliment de chaque
-  tranche de poids moyen des poissons.
+  de l'étiquette du fournisseur, prix par kg). La liste **Programme** choisit quel
+  aliment donner selon le poids des poissons : FAO, aliment du modèle ou un des vôtres.
+- **Créer un programme d'aliments** : **Modifier ou créer**, changer les tranches, donner un
+  nom, puis **Garder ce programme**. Un autre nom fait une copie. Un scénario enregistré garde
+  ses propres tranches, même si le programme est changé ou supprimé ensuite.
 - **Vos prix** : **Prix et monnaie** donne votre monnaie et vos prix (poisson, aliment,
   alevin, carbone, bicarbonate, sel, électricité, eau, charges fixes). Changer de monnaie ne
   convertit pas les prix. Décochez « Garder ces prix comme les miens » pour des **prix pour
@@ -312,7 +315,7 @@ Les seuils d'alerte de l'application :
 | Information | D'où elle vient | Ce que l'application en fait |
 |---|---|---|
 | Étiquette de l'aliment | Vous, dans **Mes aliments** | Calcule l'énergie digestible si vous ne la donnez pas ; fixe la croissance possible et les rejets d'azote et de phosphore |
-| Aliment par tranche de poids | Vous, dans **Tranches** | Change d'aliment quand le poisson atteint le poids indiqué |
+| Aliment par tranche de poids | Vous, dans **Programme** | Change d'aliment quand le poisson atteint le poids indiqué |
 | Ration du jour | Table selon le poids, baissée par le pilote si l'eau est mauvaise | Dans un scénario, c'est elle qui limite le plus souvent ce que le poisson mange |
 | Appétit (`a_F`, `b_F`) | Supposé | Maximum que le poisson peut manger ; il baisse si l'eau est froide, pauvre en oxygène ou chargée |
 | Plafond du floc (`f_floc_diet_max`) | Supposé : 40 % de la ration ; **à caler** | Limite le floc mangé, donc la nourriture gratuite |

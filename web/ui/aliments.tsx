@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-import { garderAliments, type Aliment, type Tranche } from '@/lib/api';
+import { garderAliments, garderProgramme, supprimerProgramme, type Aliment, type Programme, type Tranche } from '@/lib/api';
 import { prix as montant } from '@/lib/format';
 import { useSession } from './cadre';
 import { Champ, enTexte, Menu, Nombre } from './champs';
@@ -60,6 +60,74 @@ export function Tranches({ tranches, aliments, prixAliment, change }: {
         <button type="button" className="btn secondaire" onClick={() => change([...tranches.slice(0, -1), { jusqu_a_g: null, aliment: tranches[tranches.length - 1].aliment }, ...tranches.slice(-1)])}>Ajouter une tranche</button>
       </div>
     </details>
+  );
+}
+
+const PERSO = 'Personnalisé';
+const memes = (a: Tranche[], b: Tranche[]) =>
+  a.length === b.length && a.every((t, i) => t.jusqu_a_g === b[i].jusqu_a_g && t.aliment === b[i].aliment);
+
+/** Programmes d'aliments : ceux fournis et ceux du compte, à choisir, garder ou supprimer. */
+export function Programmes({ programmes, tranches, aliments, change, changeListe }: {
+  programmes: Programme[]; tranches: Tranche[]; aliments: Aliment[];
+  change: (t: Tranche[]) => void; changeListe: (p: Programme[]) => void;
+}) {
+  const { expliquer } = useSession();
+  const pareils = programmes.filter((p) => memes(p.tranches, tranches));
+  const [choisi, setChoisi] = useState(pareils[0]?.nom ?? '');
+  const actuel = pareils.find((p) => p.nom === choisi) ?? pareils[0];
+  const [nom, setNom] = useState(actuel?.a_moi ? actuel.nom : '');
+  const [envoi, setEnvoi] = useState(false);
+  const [message, setMessage] = useState<{ bon: boolean; texte: string } | null>(null);
+  const possibles = programmes.filter((p) => p === actuel || !fauteProgramme(p.tranches, aliments));
+  const absents = programmes.filter((p) => !possibles.includes(p));
+  const propre = nom.trim().replace(/\s+/g, ' ');
+  const pris = programmes.find((p) => p.a_moi && p.nom.toLocaleLowerCase('fr') === propre.toLocaleLowerCase('fr'));
+
+  async function agir(f: () => Promise<Programme[]>, texte: string, garde: string) {
+    setEnvoi(true);
+    setMessage(null);
+    try {
+      changeListe(await f());
+      setChoisi(garde);
+      setNom(garde);
+      setMessage({ bon: true, texte });
+    } catch (e) {
+      setMessage({ bon: false, texte: expliquer(e) ?? '' });
+    } finally {
+      setEnvoi(false);
+    }
+  }
+
+  return (
+    <section className="carte rang" aria-label="Programme d’aliments">
+      <Champ libelle="Programme d’aliments" aide="Aliments donnés selon le poids des poissons. Changez les tranches ci-dessous, puis donnez un nom pour garder votre programme.">
+        {(id) => (
+          <Menu id={id} valeur={actuel?.nom ?? ''} choix={[...(actuel ? [] : [['', PERSO] as const]), ...possibles.map((p) => [p.nom, p.nom] as const)]}
+            change={(x) => {
+              const p = programmes.find((y) => y.nom === x);
+              if (!p) return;
+              setChoisi(p.nom);
+              setNom(p.a_moi ? p.nom : '');
+              setMessage(null);
+              change(p.tranches);
+            }} />
+        )}
+      </Champ>
+      {absents.length > 0 && <p className="discret">Pas proposé, un aliment manque dans « Mes aliments » : {absents.map((p) => p.nom).join(', ')}.</p>}
+      <div className="trio">
+        <Champ libelle="Nom pour le garder" sousTexte={pris && pris !== actuel && <p className="discret"><span aria-hidden="true" className="ocre">▲</span> « {pris.nom} » sera remplacé.</p>}>
+          {(id) => <input id={id} className="saisie" maxLength={60} placeholder="ex. Mon fournisseur 32 %" value={nom} onChange={(e) => { setNom(e.target.value); setMessage(null); }} />}
+        </Champ>
+        <button type="button" className="btn secondaire" disabled={envoi || !propre || !!fauteProgramme(tranches, aliments)}
+          onClick={() => void agir(() => garderProgramme(propre, tranches), `Programme « ${propre} » gardé.`, propre)}>{envoi ? 'Envoi…' : 'Garder'}</button>
+        {actuel?.a_moi && (
+          <button type="button" className="btn tertiaire" disabled={envoi}
+            onClick={() => void agir(() => supprimerProgramme(actuel.nom), `Programme « ${actuel.nom} » supprimé. Les scénarios enregistrés gardent leurs tranches.`, '')}>Supprimer</button>
+        )}
+      </div>
+      <div role="status">{message && (message.bon ? <p className="toast">✓ {message.texte}</p> : <p className="note"><span aria-hidden="true" className="ocre">▲</span> {message.texte}</p>)}</div>
+    </section>
   );
 }
 

@@ -61,6 +61,7 @@ export type AlimentSaisi = {
   nom: string; cp: number; fat: number; ash: number; fiber: number; moisture: number; P: number; DE: number | null; prix: number;
 };
 export type Aliment = AlimentSaisi & { energie: number | null; a_moi: boolean; exemple: boolean };
+export type Programme = { nom: string; tranches: Tranche[]; a_moi: boolean };
 export type Reglages = {
   sections: Section[];
   valeurs: Valeurs;
@@ -70,6 +71,7 @@ export type Reglages = {
   monnaies: Record<string, string>;
   aliments: Aliment[];
   programme: Tranche[];
+  programmes: Programme[];
   secondes_par_jour: Record<string, number>;
 };
 export type Demande = {
@@ -151,6 +153,10 @@ export const lireReglages = (nom: string, s?: AbortSignal) => lire<Reglages>(`/s
 export const garderPrix = (prix: Record<string, number>, monnaie: string) =>
   lire<void>('/prix', undefined, { methode: 'PUT', corps: { prix, monnaie } });
 export const garderAliments = (liste: AlimentSaisi[]) => lire<Aliment[]>('/aliments', undefined, { methode: 'PUT', corps: liste });
+export const garderProgramme = (nom: string, tranches: Tranche[]) =>
+  lire<Programme[]>('/programmes', undefined, { methode: 'PUT', corps: { nom, tranches } });
+export const supprimerProgramme = (nom: string) =>
+  lire<Programme[]>(`/programmes?${new URLSearchParams({ nom })}`, undefined, { methode: 'DELETE' });
 export const lireCalculs = (s?: AbortSignal) => lire<Calcul[]>('/calculs', s);
 export const annulerCalcul = (id: number) => lire<Calcul>(`/calculs/${id}`, undefined, { methode: 'DELETE' });
 

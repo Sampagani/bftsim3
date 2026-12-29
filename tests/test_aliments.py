@@ -133,6 +133,47 @@ def test_aliments_par_compte(db):
     assert store.aliments_de("b@f.org") == {"aliments": [], "programme": []}
 
 
+def test_programmes_nommes(db):
+    un = [{"jusqu_a_g": 50.0, "aliment": "Alevin 40 %"}, {"jusqu_a_g": None, "aliment": al.DEFAUT}]
+    store.enregistrer_programme("a@f.org", "Été", un)
+    store.enregistrer_programme("a@f.org", "Autre", [dict(t) for t in al.PROGRAMME_DEFAUT])
+    store.enregistrer_programme("A@f.org", "ÉTÉ", un)                    # remplace « Été »
+    miens = store.programmes_de("a@f.org")
+    assert list(miens) == ["Autre", "ÉTÉ"] and miens["ÉTÉ"] == un
+    assert store.programmes_de("b@f.org") == {}
+
+    proposes = al.programmes_proposes(miens)
+    assert [p["nom"] for p in proposes if not p["a_moi"]] == list(al.PROGRAMMES_FOURNIS)
+    assert al.nom_du_programme(un, proposes) == "ÉTÉ"
+    assert al.nom_du_programme(al.PROGRAMME_DEFAUT, proposes, "Autre") == "Autre"
+    assert al.nom_du_programme(al.PROGRAMME_DEFAUT, proposes) == "Aliment du modèle"
+    assert al.nom_du_programme(un[1:] + un[:1], proposes) == al.PERSONNALISE
+    assert al.controler_nom_programme("fao (4 tranches)") and al.controler_nom_programme("")
+    assert not al.controler_nom_programme("Mon fournisseur")
+
+    assert store.supprimer_programme("a@f.org", "ÉTÉ")
+    assert not store.supprimer_programme("a@f.org", "ÉTÉ")
+
+
+def test_choix_du_programme_a_l_ecran(db, monkeypatch):
+    from streamlit.testing.v1 import AppTest
+    monkeypatch.setenv("BFTSIM_ROLE_LOCAL", "operateur")
+    store.enregistrer_programme("local", "Un seul", [{"jusqu_a_g": None, "aliment": "Finition 28 %"}])
+    at = AppTest.from_file(APP, default_timeout=120)
+    at.run()
+    assert not at.exception, at.exception
+
+    def liste():
+        return next(s for s in at.sidebar.selectbox if s.label == "Programme")
+    assert liste().value == "FAO (4 tranches)" and "Un seul" in liste().options
+    liste().set_value("Un seul")
+    at.run()
+    assert not at.exception, at.exception
+    assert liste().value == "Un seul"
+    tableau = next(m.value for m in at.sidebar.markdown if "| Poids |" in m.value)
+    assert "Finition 28" in tableau and "Alevin" not in tableau
+
+
 def test_ecran_aliments(db, monkeypatch):
     from streamlit.testing.v1 import AppTest
     monkeypatch.setenv("BFTSIM_ROLE_LOCAL", "operateur")
@@ -140,7 +181,7 @@ def test_ecran_aliments(db, monkeypatch):
     at.run()
     assert not at.exception, at.exception
     boutons = {b.label for b in at.sidebar.button}
-    assert {"Tranches", "Mes aliments"} <= boutons                  # aussi pour l'opérateur
+    assert {"Modifier ou créer", "Mes aliments"} <= boutons                  # aussi pour l'opérateur
     # Rien d'enregistré : programme FAO par défaut, en tableau.
     tableau = next(m.value for m in at.sidebar.markdown if "| Poids |" in m.value)
     nb = "\u00a0"

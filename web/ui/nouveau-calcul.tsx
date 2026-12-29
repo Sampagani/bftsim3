@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import {
   garderPrix, lancer, lireFiches, lireReglages, lireScenarios, type Fiche, type Reglages, type Scenario, type Valeur,
 } from '@/lib/api';
-import { MesAliments, Tranches, fauteProgramme } from './aliments';
+import { MesAliments, Programmes, Tranches, fauteProgramme } from './aliments';
 import { useSession } from './cadre';
 import { Bascule, Champ, Menu, Nombre } from './champs';
 import { Sections, differe, faute, visible } from './reglages';
@@ -103,6 +103,7 @@ function Formulaire({ nom, r, noms, fiche, touche, fini }: {
   const [aliments, setAliments] = useState(r.aliments);
   const [alimentsOuverts, setAlimentsOuverts] = useState(false);          // modifiés, pas encore gardés
   const [programme, setProgramme] = useState(r.programme);
+  const [programmes, setProgrammes] = useState(r.programmes);
   const [nommer, setNommer] = useState(false);
   const [titre, setTitre] = useState(nom === DEFAUT ? '' : nom);
   const [envoi, setEnvoi] = useState(false);
@@ -165,6 +166,7 @@ function Formulaire({ nom, r, noms, fiche, touche, fini }: {
       {modifie && <button type="button" className="btn tertiaire" onClick={() => changer(setValeurs)(r.valeurs)}>Revenir aux valeurs du scénario</button>}
 
       <h2>Aliments</h2>
+      <Programmes programmes={programmes} tranches={programme} aliments={aliments} change={changer(setProgramme)} changeListe={setProgrammes} />
       <Tranches tranches={programme} aliments={aliments} prixAliment={prix.fee_price} change={changer(setProgramme)} />
       <MesAliments aliments={aliments} prixAliment={prix.fee_price} change={changer(setAliments)} enAttente={setAlimentsOuverts} />
 

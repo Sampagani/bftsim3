@@ -6,6 +6,7 @@
   vérifier avec l'étiquette), et les aliments de chaque compte (« Mes aliments »), chacun avec
   son prix.
 * **Programme par défaut du tableau de bord** : ``PROGRAMME_FAO`` (10 g, 25 g, 100 g, fin).
+* **Programmes nommés** : ``PROGRAMMES_FOURNIS`` et ceux que chaque compte garde sous un nom.
 * **Programme** : une liste de tranches ``{"jusqu_a_g": poids de fin ou None, "aliment": nom}``.
   La dernière tranche reste ouverte (``None``). Un programme d'une seule tranche « Aliment par
   défaut » donne exactement le calcul sans programme.
@@ -53,6 +54,13 @@ PROGRAMME_FAO: tuple[dict[str, Any], ...] = (
     {"jusqu_a_g": 100.0, "aliment": "Grossissement 30 %"},
     {"jusqu_a_g": None, "aliment": "Finition 28 %"},
 )
+# Programmes toujours proposés, non modifiables ; chaque compte y ajoute les siens (``store``).
+PROGRAMMES_FOURNIS: dict[str, tuple[dict[str, Any], ...]] = {
+    "FAO (4 tranches)": PROGRAMME_FAO,
+    "Aliment du modèle": PROGRAMME_DEFAUT,
+}
+PERSONNALISE = "Personnalisé"          # programme en cours qui n'a pas de nom
+NOM_PROGRAMME_MAX = 60
 NOMS_EXEMPLES = frozenset(e["nom"] for e in EXEMPLES)
 
 
@@ -143,6 +151,35 @@ def controler_programme(programme: Sequence[Mapping[str, Any]],
         else:
             precedent = float(w)
     return out
+
+
+def controler_nom_programme(nom: str) -> list[str]:
+    """Problèmes du nom d'un programme à garder (liste vide s'il convient)."""
+    if not nom:
+        return ["donnez un nom au programme"]
+    if len(nom) > NOM_PROGRAMME_MAX:
+        return [f"nom du programme : {NOM_PROGRAMME_MAX} caractères au plus"]
+    if nom.casefold() in {n.casefold() for n in (*PROGRAMMES_FOURNIS, PERSONNALISE)}:
+        return [f"« {nom} » est réservé : choisissez un autre nom"]
+    return []
+
+
+def programmes_proposes(miens: Mapping[str, Sequence[Mapping[str, Any]]]) -> list[dict[str, Any]]:
+    """Programmes au choix : ceux fournis, puis ceux du compte."""
+    return [{"nom": n, "tranches": [dict(t) for t in p], "a_moi": a_moi}
+            for liste, a_moi in ((PROGRAMMES_FOURNIS, False), (miens, True))
+            for n, p in liste.items()]
+
+
+def nom_du_programme(programme: Sequence[Mapping[str, Any]],
+                     proposes: Sequence[Mapping[str, Any]], prefere: str | None = None) -> str:
+    """Nom du programme en cours : ``prefere`` si ses tranches sont les mêmes, sinon le premier
+    programme identique, sinon ``PERSONNALISE``."""
+    def cle(p: Sequence[Mapping[str, Any]]) -> list[tuple[Any, Any]]:
+        return [(None if t.get("jusqu_a_g") is None else float(t["jusqu_a_g"]), t.get("aliment"))
+                for t in p]
+    noms = [str(p["nom"]) for p in proposes if cle(p["tranches"]) == cle(programme)]
+    return prefere if prefere in noms and prefere else (noms[0] if noms else PERSONNALISE)
 
 
 def est_defaut(programme: Sequence[Mapping[str, Any]]) -> bool:

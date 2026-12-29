@@ -131,6 +131,17 @@ class AlimentPropose(Aliment):
     exemple: bool                      # composition et prix d'exemple, jamais gardés
 
 
+class ProgrammeAGarder(_Strict):
+    nom: str = Field(max_length=120)
+    tranches: list[Tranche] = Field(min_length=1, max_length=30)
+
+
+class ProgrammePropose(_Strict):
+    nom: str
+    tranches: list[Tranche]
+    a_moi: bool                        # false : fourni (FAO, modèle), non modifiable
+
+
 class PrixModifiable(LignePrix):
     cle: str
     maxi: float
@@ -146,6 +157,7 @@ class Reglages(_Strict):
     monnaies: dict[str, str]
     aliments: list[AlimentPropose]
     programme: list[Tranche]
+    programmes: list[ProgrammePropose]
     secondes_par_jour: dict[str, float]
 
 
@@ -434,6 +446,7 @@ def reglages_du_scenario(nom: str, u: dict[str, Any] = Depends(lanceur)) -> dict
             "monnaie": v["monnaie"], "monnaies": d.MONNAIES,
             "aliments": _aliments_proposes(v["catalogue"], u["email"]),
             "programme": v["programme"],
+            "programmes": d.aliments.programmes_proposes(store.programmes_de(u["email"])),
             "secondes_par_jour": {k: p[2] for k, p in d.PRECISIONS.items()}}
 
 
@@ -461,6 +474,33 @@ def garder_aliments(liste: Annotated[list[Aliment], Body(min_length=1, max_lengt
         a["exemple"] = al.est_exemple(a)
     store.enregistrer_aliments(u["email"], aliments=nouveaux)
     return _aliments_proposes({a["nom"]: a for a in nouveaux}, u["email"])
+
+
+@app.put("/programmes", response_model=list[ProgrammePropose])
+def garder_programme(p: ProgrammeAGarder,
+                     u: dict[str, Any] = Depends(lanceur)) -> list[dict[str, Any]]:
+    """Garde un programme d'aliments sous un nom ; remplace celui du même nom."""
+    al = _dash().aliments
+    nom = " ".join(p.nom.split())
+    tranches = [t.model_dump() for t in p.tranches]
+    # Un aliment peut venir du scénario ouvert : sa présence est vérifiée au lancement.
+    erreurs = (al.controler_nom_programme(nom)
+               + al.controler_programme(tranches, [t["aliment"] for t in tranches]))
+    miens = store.programmes_de(u["email"])
+    if len(miens) >= 50 and nom.casefold() not in {n.casefold() for n in miens}:
+        erreurs.append("50 programmes au plus : supprimez-en un")
+    if erreurs:
+        raise ValueError("Programme non gardé : " + " ; ".join(erreurs))
+    store.enregistrer_programme(u["email"], nom, tranches)
+    return al.programmes_proposes(store.programmes_de(u["email"]))
+
+
+@app.delete("/programmes", response_model=list[ProgrammePropose])
+def supprimer_programme(nom: str, u: dict[str, Any] = Depends(lanceur)) -> list[dict[str, Any]]:
+    """Supprime un programme du compte ; les scénarios enregistrés gardent leurs tranches."""
+    if not store.supprimer_programme(u["email"], nom):
+        raise HTTPException(404, "programme introuvable")
+    return _dash().aliments.programmes_proposes(store.programmes_de(u["email"]))
 
 
 def _fiches_visibles(u: Mapping[str, Any]) -> list[dict[str, Any]]:

@@ -1110,9 +1110,46 @@ def _dialogue_aliments(email: str, mes_aliments: list[dict[str, Any]]) -> None:
 _FIN = "fin du cycle"
 
 
-@st.dialog("Aliments par tranche de poids", width="large")
+def _mes_programmes(email: str) -> dict[str, list[dict[str, Any]]]:
+    """Programmes d'aliments nommés du compte ; aucun si la base ne répond pas."""
+    try:
+        return store.programmes_de(email)
+    except Exception:
+        return {}
+
+
+def _choisir_programme(cle: str, cle_choix: str, proposes: list[dict[str, Any]]) -> None:
+    """Le programme choisi dans la liste devient celui du scénario affiché. Il n'est retenu pour
+    le compte qu'au lancement d'un calcul."""
+    p = next((p for p in proposes if p["nom"] == st.session_state.get(cle_choix)), None)
+    if p is not None:
+        st.session_state[cle] = [dict(t) for t in p["tranches"]]
+        st.session_state[f"nom::{cle}"] = p["nom"]
+
+
+def _liste_programmes(cle: str, programme: list[dict[str, Any]], proposes: list[dict[str, Any]],
+                      noms: list[str]) -> str:
+    """Liste « Programme » de la barre latérale ; rend le nom du programme en cours."""
+    fautes = {p["nom"]: aliments.controler_programme(p["tranches"], noms) for p in proposes}
+    actuel = aliments.nom_du_programme(programme, proposes, st.session_state.get(f"nom::{cle}"))
+    options = [n for n, f in fautes.items() if not f or n == actuel]
+    if actuel not in options:
+        options.insert(0, actuel)
+    cle_choix = f"choix::{cle}"
+    st.session_state[cle_choix] = actuel
+    st.selectbox("Programme", options, key=cle_choix, on_change=_choisir_programme,
+                 args=(cle, cle_choix, proposes),
+                 help="Aliments donnés selon le poids des poissons. « Modifier ou créer » permet "
+                      "de garder vos propres programmes sous un nom.")
+    for n, f in fautes.items():
+        if f and n != actuel:
+            st.caption(f"« {n} » n'est pas proposé : {' ; '.join(f)}.")
+    return actuel
+
+
+@st.dialog("Programme d'aliments", width="large")
 def _dialogue_programme(email: str, cle: str, programme: list[dict[str, Any]],
-                        noms: list[str]) -> None:
+                        noms: list[str], actuel: str) -> None:
     st.caption("Une ligne par tranche de poids moyen. Pour chacune, gardez l'aliment par défaut "
                "(protéine selon le poids, prix « Aliment » de Mes prix) ou choisissez un de vos "
                f"aliments. La dernière tranche (« {_FIN} ») va jusqu'à la vente.")
@@ -1128,7 +1165,21 @@ def _dialogue_programme(email: str, cle: str, programme: list[dict[str, Any]],
             "Aliment": st.column_config.SelectboxColumn(
                 "Aliment", options=[aliments.DEFAUT] + noms, required=True,
                 default=aliments.DEFAUT, width="large")})
-    if st.button("Utiliser ces tranches", icon=":material/check:", type="primary"):
+    miens = _mes_programmes(email)
+    a_moi = actuel in miens
+    nom = " ".join(st.text_input(
+        "Nom du programme", actuel if a_moi else "", max_chars=aliments.NOM_PROGRAMME_MAX,
+        placeholder="ex. Mon fournisseur 32 %",
+        help="Nécessaire seulement pour garder ce programme dans votre liste. Un autre nom crée "
+             "une copie.").split())
+    pris = next((n for n in miens if n.casefold() == nom.casefold() and n != actuel), None)
+    remplacer = st.checkbox(f"Remplacer « {pris} », qui existe déjà", False) if pris else True
+    c1, c2 = st.columns(2)
+    garder = c1.button("Garder ce programme", icon=":material/save:", type="primary",
+                       width="stretch", help="L'ajoute à votre liste et l'utilise tout de suite")
+    utiliser = c2.button("Utiliser ces tranches", icon=":material/check:", width="stretch",
+                         help="Pour ce scénario, sans l'ajouter à votre liste")
+    if garder or utiliser:
         nouveau, erreurs = [], []
         for _, r in ed.iterrows():
             brut = "" if pd.isna(r["Jusqu'à (g)"]) else str(r["Jusqu'à (g)"]).strip()
@@ -1140,15 +1191,39 @@ def _dialogue_programme(email: str, cle: str, programme: list[dict[str, Any]],
             nouveau.append({"jusqu_a_g": poids, "aliment": aliments.DEFAUT
                             if pd.isna(r["Aliment"]) else str(r["Aliment"])})
         erreurs += aliments.controler_programme(nouveau, noms)
+        if garder:
+            erreurs += aliments.controler_nom_programme(nom)
+            if not remplacer:
+                erreurs.append(f"« {pris} » existe déjà : changez le nom ou cochez « Remplacer »")
         if erreurs:
             st.error("À corriger : " + " ; ".join(erreurs) + ".", icon=":material/error:")
         else:
-            st.session_state[cle] = nouveau
             try:
+                if garder:
+                    store.enregistrer_programme(email, nom, nouveau)
+                    st.session_state["_toast"] = f"Programme « {nom} » gardé"
                 store.enregistrer_aliments(email, programme=nouveau)
             except Exception as exc:
+                if garder:                       # rien n'est gardé : la fenêtre reste ouverte
+                    st.session_state.pop("_toast", None)
+                    st.error(f"Programme non gardé : {exc}", icon=":material/error:")
+                    return
                 st.toast(f"Programme non gardé : {exc}", icon=":material/warning:")
+            st.session_state[cle] = nouveau
+            st.session_state[f"nom::{cle}"] = nom if garder else actuel
             st.rerun()
+    if a_moi:
+        st.divider()
+        st.caption(f"Supprimer « {actuel} » l'enlève de votre liste. Les scénarios déjà enregistrés "
+                   "gardent leurs tranches.")
+        if st.button(f"Supprimer « {actuel} »", icon=":material/delete:"):
+            try:
+                store.supprimer_programme(email, actuel)
+            except Exception as exc:
+                st.error(f"Programme non supprimé : {exc}", icon=":material/error:")
+            else:
+                st.session_state["_toast"] = f"Programme « {actuel} » supprimé"
+                st.rerun()
 
 
 _PRIX_RESUME = ("f_price", "fee_price", "fing_price", "kwh_price")
@@ -1328,15 +1403,18 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
 
         with st.container(border=True):
             st.markdown("**Aliments par tranche de poids**")
+            actuel = _liste_programmes(cle_prog, dv["programme"], aliments.programmes_proposes(
+                _mes_programmes(email)), list(catalogue))
             st.markdown(_tableau_programme(dv["programme"], catalogue, dv["fee_price"],
                                            dv["monnaie"]))
             if all(t["aliment"] in aliments.NOMS_EXEMPLES or t["aliment"] == aliments.DEFAUT
                    for t in dv["programme"]):
                 st.caption("Par défaut : classes de poids et protéines repères de la FAO, "
                            "composition type. Modifiez-les avec vos aliments.")
-            if st.button("Tranches", icon=":material/scale:", width="stretch",
-                         help="Choisir l'aliment de chaque tranche de poids"):
-                _dialogue_programme(email, cle_prog, dv["programme"], list(catalogue))
+            if st.button("Modifier ou créer", icon=":material/scale:", width="stretch",
+                         help="Choisir l'aliment de chaque tranche de poids et garder le programme "
+                              "sous un nom"):
+                _dialogue_programme(email, cle_prog, dv["programme"], list(catalogue), actuel)
             if st.button("Mes aliments", icon=":material/set_meal:", width="stretch",
                          help="Composition et prix de vos aliments"):
                 _dialogue_aliments(email, _mes_aliments(email, dv["fee_price"]))

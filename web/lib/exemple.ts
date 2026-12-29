@@ -1,6 +1,6 @@
 /* Données INVENTÉES pour voir l'écran sans serveur (/?exemple, en développement seulement).
  * Aucun chiffre ne vient du modèle. */
-import type { Aliment, AlimentSaisi, Calcul, Comparaison, Demande, Moi, Reglages, Resume } from './api';
+import type { Aliment, AlimentSaisi, Calcul, Comparaison, Demande, Moi, Programme, Reglages, Resume, Tranche } from './api';
 // Formulaire : copie de bftsim3/reglages_web.py avec des valeurs inventées.
 import formulaire from './exemple-reglages.json';
 
@@ -92,6 +92,11 @@ let calculs: Calcul[] = [
   calcul(28, 'Essai sans aération · 120 j', 'echec', 140, { message: 'RuntimeError: simulation interrompue (valeurs non finies)' }),
 ];
 
+let programmes: Programme[] = [
+  { nom: 'Aliment du modèle', tranches: [{ jusqu_a_g: null, aliment: 'Aliment par défaut' }], a_moi: false },
+  { nom: 'Mon programme', tranches: (formulaire as unknown as Reglages).programme, a_moi: true },
+];
+
 const noms = ['Défaut', 'Densité basse', 'Densité moyenne', 'Densité haute'];
 
 /** Fait avancer les calculs inventés à chaque lecture. */
@@ -116,6 +121,13 @@ export function reponseExemple(chemin: string, envoi?: { methode: string; corps?
   }
   if (route === '/prix') return undefined;
   if (route === '/aliments') return (envoi!.corps as AlimentSaisi[]).map((a): Aliment => ({ ...a, energie: a.DE ?? 13, a_moi: true, exemple: false }));
+  if (route === '/programmes') {
+    const p = envoi!.corps as { nom: string; tranches: Tranche[] } | undefined;
+    const nom = p?.nom ?? new URLSearchParams(q).get('nom');
+    programmes = programmes.filter((x) => x.nom !== nom);
+    if (p) programmes = [...programmes, { ...p, a_moi: true }];
+    return programmes;
+  }
   if (envoi?.methode === 'DELETE') {
     const id = Number(route.split('/').pop());
     calculs = calculs.map((c) => (c.id === id ? { ...c, statut: 'annule' } : c));
@@ -123,7 +135,7 @@ export function reponseExemple(chemin: string, envoi?: { methode: string; corps?
   }
   if (route === '/scenarios') return noms.map((nom) => ({ nom, description: nom === 'Défaut' ? '' : 'Scénario inventé pour l’exemple.' }));
   if (route === '/fiches') return [{ id: 1, resume: 'Bassin pilote v1 (validée) · Bassin 1', statut: 'valide' }];
-  if (route.endsWith('/reglages')) return formulaire as unknown as Reglages;
+  if (route.endsWith('/reglages')) return { ...(formulaire as unknown as Reglages), programmes };
   if (route === '/calculs') return avancer();
   if (route === '/moi') return { email: 'exemple', nom: 'Exemple', role: 'chercheur', droits: ['simuler'] } satisfies Moi;
   if (route === '/resultats') return CAS;
