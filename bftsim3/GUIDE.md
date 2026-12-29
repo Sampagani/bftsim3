@@ -121,6 +121,20 @@ floc, boues, coûts et marge. Il sert à **tester une conduite avant de la faire
 - **Variante** : un scénario dont on change une seule valeur, sans l'enregistrer.
 - **Bon réflexe** : un seul changement par scénario, sinon les effets se mélangent.
 
+### Croissance (menu Recherche, chercheur et administrateur)
+
+- **À quoi ça sert** : voir et régler ce qui fait grossir le poisson, avec les études qui le
+  justifient. On choisit un scénario ; chaque variable part de sa valeur conseillée.
+- **La règle** : un curseur ne sort jamais de la plage publiée. Le bouton « Références » donne
+  la plage, la raison de la valeur conseillée et les liens. Une variable sans plage publiée est
+  listée en bas de page, sans curseur.
+- **Température, densité et biologie du poisson** restent celles du scénario tant que vous
+  n'allumez pas leur interrupteur.
+- **Ensuite** : « Calculer et comparer au scénario », puis enregistrer sous un nouveau nom.
+  Le scénario de départ n'est pas modifié.
+- **Attention** : « conseillé » ne veut pas dire « poids maximum ». Plusieurs valeurs sont celles
+  de l'app, dans la plage publiée, sans optimum publié ; la page le dit pour chacune.
+
 ### Sensibilité (menu Recherche)
 
 - **À quoi ça sert** : savoir quels réglages pèsent le plus sur un résultat (poids final,

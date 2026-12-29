@@ -249,6 +249,19 @@ prudentes et réglables.
     - La valeur 1 est **calée** sur ces essais, elle n'est pas publiée. Poissons de moins de 140 g : rien
       trouvé sur les plus gros. À 34 °C les études ne sont pas d'accord (Azaza 2008 : moins bien qu'à 26 °C).
 
+32. **Page Croissance** (29 décembre 2026) : plages et valeurs conseillées dans `bftsim3/croissance.py`.
+    Sources ajoutées, vues en **résumé de recherche seulement** (pages non lues) :
+    - Protéines : 298 g/kg de 400 à 700 g
+      (https://www.globalseafood.org/advocate/grow-out-protein-requirements-of-nile-tilapia-fed-fishmeal-free-diets/) ;
+      400, 340 et 300 g/kg sous 20 g, de 20 à 200 g et de 200 à 600 g ; à 96 et 264 g, différence seulement
+      entre 25 % et 30 à 45 % (Al Hafedh 1999, https://agris.fao.org/search/en/records/65de30adb766d82b18fc8d6d).
+    - Repas en biofloc : 4 par jour de 5 à 20 g (https://agris.fao.org/search/en/records/685144f253e52c13fc75eabb) ;
+      2 par jour chez l'alevin (https://www.was.org/Meetings/ShowAbstract.aspx?Id=43240) ; un essai vers 32 g
+      juge 1 repas suffisant (https://www.bdpa.cnptia.embrapa.br/consulta/marc?id=1123914). Pas d'accord entre
+      elles. L'app n'accepte pas moins de 2 repas.
+    - Densité : à 100, 150 et 200 poissons/m³ (départ 11,5 g, 90 jours), meilleur poids à 100, plus de kilos à
+      150 et 200 (https://agris.fao.org/search/en/records/66263039d3a67e33644240c5).
+
 ## Ce que ces sources ne disent pas
 
 - **Nitrite, alcalinité, pH, phosphate, MES, Imhoff, CO₂** : les seuils d'alerte sont des choix

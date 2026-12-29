@@ -37,7 +37,7 @@ import yaml
 from bftsim3.advisor import FarmCheckInput, PilotConfig, audit_farm_observations
 from bftsim3 import catalogue as cat
 from bftsim3 import comparaison as cmp
-from bftsim3 import admin, aliments, calage, comptes, etudes, ferme, fiches, jobs, journal_eco, libelles
+from bftsim3 import admin, aliments, calage, comptes, croissance, etudes, ferme, fiches, jobs, journal_eco, libelles
 from bftsim3 import guide, limites, sondes, strategie, suivi, systemes
 from bftsim3 import resultats as sims
 from bftsim3 import store
@@ -3218,6 +3218,8 @@ def main() -> None:
         "Recherche": ([
             st.Page(_comparer_page, title="Comparer des scénarios", icon=":material/compare:"),
         ] if "comparer" in droits else []) + ([
+            st.Page(_croissance_page, title="Croissance", icon=":material/set_meal:"),
+        ] if "reglages_experts" in droits else []) + ([
             st.Page(_sensibilite_page, title="Sensibilité", icon=":material/tune:"),
             st.Page(_optimisation_page, title="Optimisation", icon=":material/trending_up:"),
             st.Page(_calage_page, title="Calage", icon=":material/model_training:"),
@@ -3978,6 +3980,127 @@ def _soumis(id_: int) -> None:
 
 
 # ----------------------------------------------------------------- sensibilité
+def _nombre_fr(var: croissance.Variable, x: float) -> str:
+    return "pas de réglage" if not math.isfinite(x) else (var.format % x).replace(".", ",")
+
+
+def _variable_croissance(var: croissance.Variable, actuelle: float, scen: str) -> float:
+    """Une variable : curseur borné à la plage publiée, valeur du scénario et références."""
+    c1, c2, c3 = st.columns([5, 3, 2], vertical_alignment="center")
+    entier = var.format == "%d"
+    nb = int if entier else float
+    x = c1.slider(var.libelle, nb(var.bas), nb(var.haut), nb(var.conseille), nb(var.pas),
+                  format=var.format, key=f"crois::{scen}::{var.cle}", help=var.pourquoi)
+    hors = math.isfinite(actuelle) and not var.bas - 1e-9 <= actuelle <= var.haut + 1e-9
+    c2.caption(f"Conseillé **{_nombre_fr(var, var.conseille)}** · scénario "
+               f"**{_nombre_fr(var, actuelle)}**" + (" (hors plage publiée)" if hors else ""))
+    with c3.popover("Références", icon=":material/menu_book:"):
+        st.markdown(f"**Plage publiée** : {var.plage}")
+        st.markdown(f"**Valeur conseillée** : {var.pourquoi}")
+        for src in var.sources:
+            st.markdown(f"- {f'[{src.titre}]({src.url})' if src.url else src.titre} "
+                        f"({src.lecture})")
+    return float(x)
+
+
+def _croissance_page() -> None:
+    """Variables du grossissement, à leur valeur conseillée, réglables dans la plage publiée."""
+    email, droits = _acces()
+    if "reglages_experts" not in droits:
+        st.error("Page réservée aux chercheurs et administrateurs.", icon=":material/lock:")
+        return
+    st.title("Croissance", icon=":material/set_meal:", anchor=False)
+    st.caption("Les variables qui font grossir le poisson. Chacune part de sa valeur conseillée et "
+               "ne se règle que dans la plage publiée. Votre scénario n'est pas modifié : vous "
+               "enregistrez le résultat sous un autre nom.")
+
+    noms = [DEFAULT_SCENARIO] + [n for n in list_scenarios() if not _is_default_name(n)]
+    c1, c2 = st.columns([3, 2], vertical_alignment="bottom")
+    scen = c1.selectbox("Scénario", noms, key="crois_scen")
+    prefixe = f"crois::{scen}::"
+
+    def _remettre() -> None:
+        for k in [k for k in st.session_state if str(k).startswith(prefixe)]:
+            del st.session_state[k]
+
+    c2.button("Remettre les valeurs conseillées", icon=":material/restart_alt:",
+              on_click=_remettre)
+    params = _params_compares([scen], [], None, None, email)[0][1]
+    volume = etudes.valeur_base(params, "racine.volume_m3")
+    st.caption(f"Gardés du scénario : durée {params['top']['duration_d']:.0f} jours, volume "
+               f"{volume:g} m³, poids de départ {params['top']['w0_g']:g} g et programme "
+               "d'aliments.")
+
+    aides = {
+        "conduite": "",
+        "bassin": "Votre eau et votre nombre de poissons viennent du bassin réel. Laissez éteint "
+                  "pour les garder, allumez pour les régler.",
+        "poisson": "Ces valeurs décrivent le tilapia, pas votre conduite : il n'y a pas "
+                   "d'« optimum » à chercher, seulement une valeur de référence. Laissez éteint "
+                   "pour garder celles du scénario, par exemple après un calage.",
+    }
+    valeurs: dict[str, float] = {}
+    for groupe, titre in croissance.GROUPES.items():
+        with st.container(border=True):
+            st.markdown(f"**{titre}**")
+            if aides[groupe]:
+                st.caption(aides[groupe])
+                if not st.toggle(f"Régler : {titre.lower()}", key=f"crois_{groupe}"):
+                    continue
+            for var in croissance.VARIABLES:
+                if var.groupe == groupe:
+                    valeurs[var.cle] = _variable_croissance(
+                        var, croissance.valeur_scenario(params, var), scen)
+            if croissance.DENSITE in valeurs and groupe == "bassin":
+                st.caption(f"Soit {valeurs[croissance.DENSITE] * volume:,.0f} poissons dans "
+                           f"{volume:g} m³.".replace(",", " "))
+    with st.expander("Variables sans plage publiée, non réglables ici",
+                     icon=":material/help_center:"):
+        for cle, texte in croissance.SANS_PLAGE.items():
+            st.markdown(f"- {texte} Scénario : "
+                        f"{etudes.valeur_base(params, cle):g}".replace(".", ",")
+                        + f" (`{cle}`)")
+
+    if not math.isfinite(etudes.valeur_base(params, "racine.purge_tss_cible")):
+        st.info("Ce scénario n'a pas de purge des MES. Le nouveau scénario en aura une.",
+                icon=":material/info:")
+    modifies = croissance.changements(params, valeurs)
+    if not modifies:
+        st.success("Ce scénario a déjà ces valeurs : il n'y a rien à calculer ni à enregistrer.",
+                   icon=":material/check:")
+        return
+    nouveaux = etudes.appliquer(params, modifies)
+
+    st.markdown(f"**{len(modifies)} valeur(s) différente(s) du scénario « {scen} »**")
+    demande = [(scen, params), ("Réglages de cette page", nouveaux)]
+    signature = json.dumps(_plain(demande), sort_keys=True, default=str)
+    if st.button("Calculer et comparer au scénario", type="primary", icon=":material/play_arrow:"):
+        st.session_state["crois_calcule"] = signature
+    if st.session_state.get("crois_calcule") == signature:
+        try:
+            with st.spinner("Calcul des deux cycles…"):
+                resultats = [(nom, *_calculer_compare(p)[:2]) for nom, p in demande]
+        except Exception as exc:
+            st.error(f"Calcul impossible : {type(exc).__name__}: {exc}", icon=":material/error:")
+        else:
+            _afficher_comparaison(resultats, demande, cle="crois")
+
+    if "enregistrer_scenario" in droits:
+        with st.container(horizontal=True, vertical_alignment="bottom"):
+            nom = st.text_input("Enregistrer comme nouveau scénario",
+                                placeholder="ex. Biskra croissance", key="crois_nom")
+            if st.button("Enregistrer", icon=":material/save:", key="crois_save",
+                         disabled=not nom.strip() or not _remplacement_accepte(nom, "crois")):
+                if _is_default_name(nom):
+                    st.error("« Défaut » est protégé.", icon=":material/lock:")
+                else:
+                    path = save_scenario(nom, nouveaux)
+                    _journaliser(email, "scénario enregistré",
+                                 f"{path.stem} (croissance, depuis « {scen} »)")
+                    st.success(f"Scénario « {path.stem} » enregistré : il apparaît dans "
+                               "Simulation et Comparer.", icon=":material/check:")
+
+
 def _sensibilite_page() -> None:
     acces = _droit_calculs()
     if acces is None:
