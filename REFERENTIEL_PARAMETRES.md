@@ -305,7 +305,7 @@ L'app recalcule chaque vitesse à la température du moment. « 28 °C = 100 » 
 | Calcul | Réglage | À 23 °C | À 28 °C | À 32 °C | Référence |
 |---|---|---|---|---|---|
 | Entretien du poisson | `fish.q10_maint` = 1,8 | 75 | 100 | 127 | Wageningen et J. Thermal Biology 2022 (web 91 et 107) |
-| Appétit du poisson | `fish.T_min` 16, `T_opt` 28,5, `T_max` 38, `b_T` 4 | 57 | 100 | 70 | Revue 2025 et étude tunisienne (web 40 et 41) ; forme de la courbe sans référence publiée |
+| Appétit du poisson | `fish.T_min` 16, `T_opt` 28,5, `T_max` 38, `b_T` 4, `b_T_high` 1 | 57 | 100 | 91 | Revue 2025 et étude tunisienne (web 40 et 41) ; côté chaud calé sur trois essais (`REFERENCES.md` n° 31) ; côté froid sans référence publiée |
 | Vidange de l'estomac | `fish.q10_gut` = 1,9 | 73 | 100 | 129 | 1,7 publié (web 85) : proche |
 | Bactéries du floc et déchets (`k_H`, `k_H_XF`…) | `bio.T_min_bact` 5, `T_opt_bact` 30, `T_max_bact` 42, `b_T_bact` 4 | 83 | 100 | 95 | Bactéries mésophiles, optimum 30 à 37 °C (fiche `bio.T_opt_bact`) ; forme de la courbe sans référence publiée |
 | Ammoniac → nitrite | `bio.theta_nit` = 1,08 | 68 | 100 | 136 | 1,079 mesuré en RAS (fiche `bio.theta_nit`) |
@@ -344,6 +344,7 @@ Ces valeurs sont dans le code. Leur effet n'est pas encore mesuré : `outils/con
 | `fish.R_stom_max` | 0,06 | 0,02 | plus gros repas mesuré : 1,27 à 1,96 % du poids |
 | `fish.d_floc_um` | 400 | 74 | moyenne mesurée par Ekasari 2014 |
 | `fish.a_ES` et `fish.b_ES` | 124 et 0,2 | 40 et 0 | écart publié d'environ 40 µm, presque fixe ; unités à confirmer. À changer avec `d_floc_um` |
+| `fish.b_T_high` (29 décembre) | 4 | 1 | à 32 °C le tilapia grossit au moins autant qu'à 28 °C (`REFERENCES.md` n° 31) |
 | `fish.W_vis` | 100 | 25 | l'adulte ne chasse plus à vue ; la FAO appelle adulte un poisson de plus de 25 g |
 | `fish.Z_0` et `fish.b_Z` | 0,0015 et 0,42 | **garder** | les mesures de Lorenzen viennent d'étangs et de cages ; en biofloc, la survie publiée est de 85 à 99 %, et l'app donne 95 % |
 
@@ -2315,14 +2316,12 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 #### `fish.b_T_high` 🟡
 
 - **À quoi il sert :** Forme de la courbe de température (côté chaud).
-- **Valeur dans l'app :** 4 ; plage de l'app : 2 à 6 (exploratoire ×0,5–×1,5 (non validée))
-- **Plage publiée :** à 34 °C le poisson mange encore environ 2 fois plus qu’aux températures basses, mais grossit moins (résumé de recherche seulement)
-- **Référence :** [Azaza et Dhraief 2020, température et appétit du tilapia du Nil](https://www.researchgate.net/publication/343009134_Modeling_the_Effects_of_Water_Temperature_on_Growth_Rates_Gastric_Evacuation_and_the_Return_of_Appetite_in_Juvenile_Nile_Tilapia_Oreochromis_niloticus_L)
-- **Référentiel consolidé :** 4 ; plage [2 ; 6], preuve D. Source : Cuenco 1985, même exposant des deux côtés (éq. 1.4)
-- **Au minimum (2) :** aucun effet visible
-- **Au maximum (6) :** aucun effet visible
+- **Valeur dans l'app :** 1 ; plage de l'app : 0,5 à 1,5 (exploratoire ×0,5–×1,5 (non validée))
+- **Plage publiée :** pas de nombre publié. Croissance à 32 °C égale ou meilleure qu'à 28 °C, plus basse à 34 °C et au-delà
+- **Référence :** [Likongwe et al. 1996](https://ecowin.org/pdf/documents/Likongwe%201996%20effect%20of%20water%20temperature%20and%20salinity%20of%20tilapia%20growth.pdf) ; [Workagegn, 24 à 34 °C](https://thefishsite.com/articles/evaluation-of-growth-performance-feed-utilization-efficiency-and-survival-rate-of-juvenile-nile-tilapia-reared-at-different-water-temperature) ; [Wageningen 2023](https://edepot.wur.nl/634101)
+- **Référentiel consolidé :** 4 ; plage [2 ; 6], preuve D. Source : Cuenco 1985, même exposant des deux côtés (éq. 1.4). Écarté : il donnait 69 % d'appétit à 32 °C, contraire aux trois essais
 - **Place dans le code :** défini `fish.py:173` ; utilisé `fish.py:377`
-- **À savoir :** L'app baisse l'appétit à 32 % de son maximum à 34 °C et à 70 % à 32 °C : peut-être trop sévère en eau chaude. **À vérifier dans l'article entier, car vos bassins vont jusqu'à 32 °C.**
+- **À savoir :** valeur calée, pas publiée : 99 % d'appétit à 30 °C, 91 % à 32 °C, 75 % à 34 °C. Essais faits sur des poissons de moins de 140 g. Sans effet sous 28,5 °C.
 
 #### `fish.ration_ft_on` ⚙️
 

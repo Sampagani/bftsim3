@@ -170,7 +170,7 @@ class FishParams:
     T_opt: float = 28.5
     T_max: float = 38.0
     b_T: float = 4.0
-    b_T_high: float = 4.0
+    b_T_high: float = 1.0           # 91 % d'appétit à 32 °C ; calé sur des essais, REFERENCES.md n° 31
     ration_ft_on: bool = False       # False = ration table fixe (historique) ; True = modulée par f_T
     # True : l'éleveur arrête de nourrir quand les poissons ne mangent plus (la ration ne dépasse
     # pas ce qu'ils peuvent manger, perte normale comprise). False : table donnée en entier.

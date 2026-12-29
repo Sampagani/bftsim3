@@ -264,6 +264,17 @@ Références : `REFERENCES.md` n° 30. Plusieurs ne sont connues que par un rés
 - **Alevins de moins de 17 g environ** : avec 3 repas par jour, un repas de la table dépasse l'estomac de 0,02 ; le reste part dans l'eau (calcul à la main, 28 °C). La mesure publiée va de 10 à 200 g, pas en dessous.
 - **Effet sur le poids, le FCR et la marge** : pas encore mesuré. Contrôle : `python outils/controle_croissance.py`. Le scénario de référence de la page Stratégie est à refaire après ce contrôle.
 
+## Changement de modèle : appétit en eau chaude
+
+`fish.b_T_high` passe de 4 à **1**. L'app coupait trop l'appétit au-dessus de 28,5 °C, alors que les essais publiés donnent à 32 °C une croissance au moins égale à celle de 28 °C (`REFERENCES.md` n° 31).
+
+| Température du bassin | 28,5 °C ou moins | 30 °C | 32 °C | 34 °C |
+|---|---|---|---|---|
+| Appétit avant | inchangé | 95 % | 69 % | 32 % |
+| Appétit maintenant | inchangé | 99 % | 91 % | 75 % |
+
+La valeur 1 est calée sur ces essais (poissons de moins de 140 g), elle n'est pas publiée. Effet sur le poids : pas encore mesuré, contrôle avec `python outils/controle_croissance.py`.
+
 ## Changements à connaître pour un scénario existant
 
 - **Pression atmosphérique** : 101,325 kPa par défaut (niveau de la mer). Indiquer l'altitude du site

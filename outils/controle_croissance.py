@@ -1,7 +1,8 @@
 """Contrôle de la croissance : essais publiés rejoués et scénario par défaut.
 
-Compare trois réglages : « Avant » (valeurs d'avant les corrections n° 30 de REFERENCES.md),
-« Estomac 0,06 » (toutes les corrections, sauf l'estomac) et « Actuel » (valeurs du code). Chaque essai
+Compare quatre réglages : « Avant » (valeurs d'avant les corrections n° 30 et 31 de REFERENCES.md),
+« Estomac 0,06 » (toutes les corrections, sauf l'estomac), « Appétit avant » (toutes, sauf l'appétit en
+eau chaude) et « Actuel » (valeurs du code). Chaque essai
 reçoit la quantité d'aliment réellement donnée par ses auteurs : le poids calculé doit donc
 tomber près du poids mesuré. N'écrit rien dans l'app.
 
@@ -27,12 +28,13 @@ logging.disable(logging.CRITICAL)
 VERSIONS: dict[str, dict[str, dict[str, float]]] = {
     "Avant": {
         "fish": {"TSS_gill_crit": 600.0, "ADC_phos": 0.75, "R_stom_max": 0.06, "d_floc_um": 400.0,
-                 "a_ES": 124.0, "b_ES": 0.20, "W_vis": 100.0},
+                 "a_ES": 124.0, "b_ES": 0.20, "W_vis": 100.0, "b_T_high": 4.0},
         "bio": {"K_N_ALG": 0.50, "K_CO2_ALG": 0.50, "k_light_tss": 0.005},
         "pilot": {"tss_gill_alert": 700.0, "tss_cible": 550.0},
         "top": {"purge_tss_cible": 550.0},
     },
     "Estomac 0,06": {"fish": {"R_stom_max": 0.06}},
+    "Appétit avant": {"fish": {"b_T_high": 4.0}},   # n° 31 : ne joue qu'au-dessus de 28,5 °C
     "Actuel": {},
 }
 TEMPERATURES = (23.0, 28.0, 32.0)          # scénario par défaut

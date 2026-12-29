@@ -235,6 +235,18 @@ prudentes et réglables.
       unités de l'étude à confirmer.
     - Chasse à vue (`fish.W_vis` = 25) : l'adulte ne chasse plus à vue, Northcott 1988 et Zoologia 2015,
       résumés ; 25 g = taille adulte d'un tableau de la FAO.
+31. **Appétit du tilapia en eau chaude** (`fish.b_T_high` : 4 → 1, 29 décembre 2026) :
+    - Likongwe et al. 1996, lu (https://ecowin.org/pdf/documents/Likongwe%201996%20effect%20of%20water%20temperature%20and%20salinity%20of%20tilapia%20growth.pdf) :
+      56 jours en eau douce, départ 4,75 g. Poids final 24,4 g à 24 °C, 30,8 g à 28 °C, 31,5 g à 32 °C ;
+      pas de différence significative entre 28 et 32 °C. Ration fixe de 3 % par jour.
+    - Workagegn, lu (https://thefishsite.com/articles/evaluation-of-growth-performance-feed-utilization-efficiency-and-survival-rate-of-juvenile-nile-tilapia-reared-at-different-water-temperature) :
+      90 jours. Classement 32 > 30 > 28 > 34 > 26 > 24 °C ; à 34 °C, 24,6 % de poids en moins qu'à 32 °C.
+    - Wageningen 2023, lu (https://edepot.wur.nl/634101) : à la ration haute (90 % de la satiété mesurée avant l'essai), les
+      poissons de 40 à 130 g reçoivent 1,7 à 1,9 g/j à 32 °C et 1,7 g/j à 24 °C.
+    - Pandit et Nakamura 2010, résumé (https://www.nepjol.info/index.php/ON/article/view/4331) : croissance et
+      survie réduites à 35 et 37 °C par rapport à 27 et 32 °C.
+    - La valeur 1 est **calée** sur ces essais, elle n'est pas publiée. Poissons de moins de 140 g : rien
+      trouvé sur les plus gros. À 34 °C les études ne sont pas d'accord (Azaza 2008 : moins bien qu'à 26 °C).
 
 ## Ce que ces sources ne disent pas
 
