@@ -213,7 +213,7 @@ Effet sur le scénario par défaut (180 j) : poids final 478 → 498 g, FCR 1,21
 
 `fish.a_E` vaut désormais **0,28** au lieu de 0,20, soit 70 kJ/kg⁰·⁸ par jour au lieu de 50. Source : Schrama et al. 2018 (doi:10.1017/S0007114518000259), 8 essais de tilapia, 56 à 89, moyenne 71. Plage du catalogue : 0,22 à 0,35.
 
-Effet : poids final plus bas, FCR plus haut, marge plus basse. Les scénarios déjà enregistrés sont signalés « modèle ancien » : les recalculer, et refaire les calages. Les chiffres du catalogue et de `SCENARIOS_EXEMPLES.md` ont été mesurés avant ce changement ; le scénario de référence de la page Stratégie a été refait (433 g, 2 327 kg récoltés).
+Effet : poids final plus bas, FCR plus haut, marge plus basse. Les scénarios déjà enregistrés sont signalés « modèle ancien » : les recalculer, et refaire les calages. Les chiffres du catalogue et de `SCENARIOS_EXEMPLES.md` ont été mesurés avant ce changement ; le scénario de référence de la page Stratégie a été refait, puis mis à jour le 29 décembre (430 g, 2 310 kg récoltés).
 
 Contrôle sur les essais publiés (ancienne et nouvelle valeur côte à côte) : `python outils/controle_croissance.py`. Résultat :
 
@@ -272,7 +272,11 @@ Références : `REFERENCES.md` n° 30. Plusieurs ne sont connues que par un rés
 | Appétit avant | inchangé | 95 % | 69 % | 32 % |
 | Appétit maintenant | inchangé | 99 % | 91 % | 75 % |
 
-La valeur 1 est calée sur ces essais (poissons de moins de 140 g), elle n'est pas publiée. Effet sur le poids : pas encore mesuré, contrôle avec `python outils/controle_croissance.py`.
+La valeur 1 est calée sur ces essais (poissons de moins de 140 g), elle n'est pas publiée.
+
+Effet mesuré (`python outils/controle_croissance.py`, 29 décembre 2026), scénario par défaut : 257 → 312 g à 32 °C ; rien ne change à 23 °C (350 g) et à 28 °C (430 g).
+
+**Reste à 32 °C** : 312 g contre 430 g à 28 °C. D'après un calcul à la main, cet écart vient de l'entretien, plus fort de 27 % à 32 °C, alors que la ration de la table ne change pas avec la température. Aucun essai trouvé à 32 °C sur des poissons de plus de 140 g ; chez les petits, les essais ne montrent pas cette baisse. Au-dessus de 30 °C, le poids calculé est donc probablement trop bas.
 
 ## Changements à connaître pour un scénario existant
 

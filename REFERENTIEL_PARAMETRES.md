@@ -330,7 +330,7 @@ L'app recalcule chaque vitesse à la température du moment. « 28 °C = 100 » 
 
 ### 2.10 Valeurs corrigées le 28 décembre 2026
 
-Ces valeurs sont dans le code. Contrôle du 29 décembre (`outils/controle_croissance.py`, sur PC, sans la ligne `b_T_high`) : écart moyen avec 7 essais publiés 18 %, comme avant. Les effets écrits dans les fiches et dans les autres tableaux de la partie 2 datent d'avant ces corrections.
+Ces valeurs sont dans le code. Contrôle du 29 décembre (`outils/controle_croissance.py`, sur PC) : écart moyen avec 7 essais publiés 18 %, comme avant ; scénario par défaut 433 → 430 g à 28 °C, 270 → 312 g à 32 °C. Les effets écrits dans les fiches et dans les autres tableaux de la partie 2 datent d'avant ces corrections.
 
 | Paramètre | Avant | Maintenant | Pourquoi |
 |---|---|---|---|

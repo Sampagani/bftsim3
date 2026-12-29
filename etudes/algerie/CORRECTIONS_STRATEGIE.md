@@ -90,3 +90,18 @@ Ce document liste les corrections demandées le 22/12/2026 et leur état. Il est
 
 - Coûts avec les prix de départ de la page, pour 33 000 t ajoutées. La présentation
   `presentation_gains_2030.html` garde les anciens chiffres : elle n'a pas été refaite.
+
+### 29/12/2026 : scénario de référence mis à jour après les corrections n° 30 et 31
+
+- Dix valeurs du modèle et l'appétit en eau chaude (`REFERENCES.md` n° 30 et 31). Le scénario par
+  défaut a été recalculé avec `outils/controle_croissance.py`, et `REF_DEFAUT` mis à jour.
+
+| | 28/12 | 29/12 |
+|---|---|---|
+| Poids final | 433 g | 430 g |
+| Récolte | 2 327 kg | 2 310 kg |
+| Eau | 112 m³ | 120 m³ |
+| Coût du biofloc | 395 DA/kg | 397 DA/kg |
+| Stratégie B : coût moyen | 436 DA/kg | 437 DA/kg |
+| Stratégie B : alevins | 80 millions | 81 millions |
+| Stratégie B : biofloc, nombre de fois le scénario | 4 254 | 4 286 |

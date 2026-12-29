@@ -23,15 +23,15 @@ NOMS = {"biofloc": "Biofloc sous serre", "ras_aere": "RAS aéré", "ras_non_aere
         "etang_aere": "Étang ou bassin agricole aéré", "etang_non_aere": "Étang non aéré"}
 ETANGS = ("etang_aere", "etang_non_aere")
 
-# Scénario biofloc par défaut du simulateur (180 j, 10 → 433 g), utilisé sans résultat choisi.
+# Scénario biofloc par défaut du simulateur (180 j, 10 → 430 g), utilisé sans résultat choisi.
 # Ligne donnée par outils/controle_croissance.py : à refaire quand le modèle change.
 REF_DEFAUT = S.Reference(volume_m3=100.0, duree_j=180.0, poids_initial_g=10.0,
-                         poids_final_g=433.19, biomasse_initiale_kg=56.0,
-                         biomasse_finale_kg=2327.30, aliment_kg=2858.48,
-                         kwh=14805.74, eau_m3=112.05, survie=0.9594,
+                         poids_final_g=429.92, biomasse_initiale_kg=56.0,
+                         biomasse_finale_kg=2309.68, aliment_kg=2848.80,
+                         kwh=14804.18, eau_m3=119.82, survie=0.9594,
                          # Carbone au besoin (TAN > 2 mg/L) : aucun apport de mélasse sur ce scénario ;
-                         # 0,165 kg de NaHCO3 par kg d'aliment (la nitrification consomme l'alcalinité).
-                         melasse_kg=0.0, bicarbonate_kg=471.51)
+                         # 0,170 kg de NaHCO3 par kg d'aliment (la nitrification consomme l'alcalinité).
+                         melasse_kg=0.0, bicarbonate_kg=484.09)
 
 # Chaque paramètre : (libellé, valeur, unité, source ou « hypothèse »).
 PARAMETRES: dict[str, tuple[str, float, str, str]] = {
