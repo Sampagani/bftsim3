@@ -94,7 +94,7 @@ class EcoParams:
 
 @dataclass
 class ScenarioConfig:
-    duration_d: float = 180.0          # défaut: 180 j (10 g -> 498 g, FCR 1,15 avec ed_inc_const 6,5)
+    duration_d: float = 180.0          # défaut: 180 j (10 g -> 430 g, FCR 1,26 avec l'aliment du modèle)
     dt_max_min: float = 15.0
     record_min: float = 60.0
     volume_m3: float = 100.0
@@ -106,7 +106,7 @@ class ScenarioConfig:
     solar_max: float = 650.0          # W/m² : ensoleillement maximal
     sunrise_h: float = 6.0            # lever du jour (heure civile) ; défaut = 12 h jour / 12 h nuit
     day_length_h: float = 12.0
-    n_fish: float = 5600.0            # défaut 5600 -> ~27 kg/m³ à 180 j (498 g, survie 96 %)
+    n_fish: float = 5600.0            # défaut 5600 -> ~23 kg/m³ à 180 j (430 g avec l'aliment du modèle, survie 96 %)
     w0_g: float = 10.0                # défaut: 10 g (juvénile)
     init: dict[S, float] = field(default_factory=dict)
     bio: BioParams = field(default_factory=BioParams)

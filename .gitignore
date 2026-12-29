@@ -7,3 +7,4 @@ data/
 .env
 sauvegardes/
 audit/
+outils/chiffres_mesures.json
