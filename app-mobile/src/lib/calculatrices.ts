@@ -15,7 +15,8 @@ export const RATIO_DCO_N = 16.14;
 export const O2_MIN_CARBONE = 2.5;
 export const RAMPE_O2_CARBONE = 0.5;
 export const CONCENTRATION_PURGE = 4.5;
-export const MES_CIBLE = 550;
+/** Cible de purge du modèle, comme calculatrices.py ; 200 à 500 mg/L : Hargreaves 2013. */
+export const MES_CIBLE = 400;
 export const IMHOFF_HAUT = 50;
 
 /** Table de ration du modèle (fish._RATE_TABLE) : poids (g) → part de la biomasse par jour. */

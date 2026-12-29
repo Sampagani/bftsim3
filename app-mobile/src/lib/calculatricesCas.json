@@ -257,7 +257,7 @@
    ],
    "out": {
     "purger": true,
-    "volume_m3": 4.762,
+    "volume_m3": 9.524,
     "raison": "mes"
    }
   },
@@ -275,7 +275,7 @@
   {
    "in": [
     100,
-    500,
+    380,
     60
    ],
    "out": {
@@ -304,7 +304,7 @@
    ],
    "out": {
     "purger": true,
-    "volume_m3": 12.037,
+    "volume_m3": 14.815,
     "raison": "mes"
    }
   }

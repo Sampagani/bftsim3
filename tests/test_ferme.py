@@ -525,7 +525,7 @@ def test_plan_ne_demande_pas_plus_que_l_appetit(db):
 ])
 def test_alertes_et_conseils_du_jour(db, mesures, attendu, interdit):
     fid = ferme.creer_ferme("Ferme A")
-    b = ferme.creer_bassin(fid, _fiche())                             # 2 000 poissons, MES visées 400, alerte à 550
+    b = ferme.creer_bassin(fid, _fiche())                             # 2 000 poissons, MES visées 400, alerte à 500
     terrain.enregistrer(b, date.today(), mesures, par="t")
     d = ferme.journee(ferme.bassin_de_ferme(b, fid), 3)
     if attendu is None:
@@ -540,7 +540,7 @@ def test_seuils_propres_au_bassin():
     r = ferme.reperes_bassin({"n_poissons": 2000, "mes_cible": 650})
     assert r["tss"]["haut"] == 780 and r["morts"]["haut"] == 10
     r = ferme.reperes_bassin({"n_poissons": 100, "mes_cible": 300})
-    assert r["tss"]["haut"] == 550 and r["morts"]["haut"] == 5
+    assert r["tss"]["haut"] == 500 and r["morts"]["haut"] == 5
 
 
 def _donnees(jours_calcules, duree=4, **meta):

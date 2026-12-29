@@ -57,7 +57,7 @@ def _journees() -> list[dict[str, float]]:
     """Cas choisis (juste au seuil, de part et d'autre) puis tirages au hasard (graine fixe)."""
     cas: list[dict[str, float]] = [
         {}, {"o2": 3.0}, {"o2": 2.99}, {"o2": 5.5}, {"no2": 2.0}, {"no2": 2.01},
-        {"tss": 550}, {"tss": 551}, {"imhoff": 50}, {"imhoff": 60}, {"alk": 79}, {"alk": 81},
+        {"tss": 500}, {"tss": 501}, {"imhoff": 50}, {"imhoff": 60}, {"alk": 79}, {"alk": 81},
         {"po4": 0.05}, {"po4": 0.04}, {"co2": 25}, {"co2": 20},
         {"no3": 300}, {"no3": 301}, {"temp": 23}, {"temp": 22.9}, {"temp": 32}, {"temp": 32.1},
         {"ph": 6.5}, {"ph": 6.49}, {"ph": 8.5}, {"ph": 8.51},

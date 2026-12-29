@@ -2,7 +2,7 @@
 
 <context>
 Les alertes sont aujourd'hui calculées par le serveur (`terrain.alertes`, seuils `REPERES` : O₂ < 3,
-NO₂ > 2, MES > 550, alcalinité basse, PO₄ < 0,05, NH₃ libre > 0,08, pH hors 6,5–8,5) et affichées
+NO₂ > 2, MES > 500, alcalinité basse, PO₄ < 0,05, NH₃ libre > 0,08, pH hors 6,5–8,5) et affichées
 dans l'onglet Jour. Il n'y a ni notifications ni rappels. Pas de chat temps réel : les messages du
 conseiller passent par `/messages`.
 </context>

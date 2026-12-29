@@ -1,5 +1,5 @@
 {
- "date": "2026-12-27",
+ "date": "2026-12-29",
  "source": "bftsim3.terrain.reperes()",
  "reperes": {
   "o2": {
@@ -22,9 +22,9 @@
    "libelle": "Matières en suspension (MES)",
    "unite": "mg/L",
    "bas": null,
-   "haut": 550.0,
-   "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
-   "source": "terrain (seuil prudent)"
+   "haut": 500.0,
+   "texte": "branchies gênées et appétit en baisse : purger (haut de la plage conseillée)",
+   "source": "Hargreaves 2013, SRAC 4503 : 200 à 500 mg/L conseillés en biofloc"
   },
   "imhoff": {
    "libelle": "Cône Imhoff",

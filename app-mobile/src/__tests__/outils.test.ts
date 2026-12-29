@@ -40,7 +40,7 @@ describe('calculatrices de l’onglet Outils', () => {
   });
   it('sel et MES donnent un résultat', () => {
     expect(res(calc('sel', { volume: '30', no2: '3' })).ton).toBe('attention');
-    expect(res(calc('mes', { volume: '30', mes: '800' })).chiffre).toBe('2,1');
+    expect(res(calc('mes', { volume: '30', mes: '800' })).chiffre).toBe('3,3');
   });
 });
 

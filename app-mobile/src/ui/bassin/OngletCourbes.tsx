@@ -91,7 +91,7 @@ export function OngletCourbes({ bassin, jour }: { bassin: string; jour: number }
   );
 }
 
-/** Légende de la zone d'alerte : « alerte < 3 », « alerte > 550 », « alerte hors 6,5–8,5 ». */
+/** Légende de la zone d'alerte : « alerte < 3 », « alerte > 500 », « alerte hors 6,5–8,5 ». */
 function texteBande(r: RepereSeuil): string {
   const f = (x: number) => nombre(x, x < 10 ? 2 : 0).replace(/,00$/, '').replace(/(,\d)0$/, '$1');
   const bas = r.bas ?? null, haut = r.haut ?? null;

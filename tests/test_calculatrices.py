@@ -36,10 +36,12 @@ def test_carbone_plafonne_par_o2():
 
 
 def test_purge():
+    from bftsim3.scenario import ScenarioConfig
+    assert c.MES_CIBLE == ScenarioConfig().purge_tss_cible              # une seule consigne
     assert c.purge(100, 400) == {"purger": False, "volume_m3": 0.0, "raison": ""}
     r = c.purge(100, 700)
-    assert r["purger"] and r["volume_m3"] == pytest.approx(100 * 150 / (4.5 * 700), abs=1e-3)
-    assert c.purge(100, 500, 60)["raison"] == "imhoff"
+    assert r["purger"] and r["volume_m3"] == pytest.approx(100 * 300 / (4.5 * 700), abs=1e-3)
+    assert c.purge(100, 380, 60)["raison"] == "imhoff"
 
 
 def test_cas_de_l_app_a_jour():

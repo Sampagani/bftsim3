@@ -42,6 +42,6 @@ LIMITES: tuple[tuple[str, str], ...] = (
      "Au-delà d'environ 40 kg de poisson par m³, ou si le tilapia grossit plus vite que dans les "
      "meilleurs essais publiés (de 79 à 814 g en 24 semaines), ne vous fiez pas aux résultats."),
     ("Les seuils d'alerte",
-     "Ce sont des repères prudents. Ceux de l'oxygène, des MES et des morts du jour sont des choix de "
+     "Ce sont des repères prudents. Ceux de l'oxygène et des morts du jour sont des choix de "
      "terrain, pas des limites démontrées."),
 )

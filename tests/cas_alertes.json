@@ -47,14 +47,14 @@
   },
   {
    "valeurs": {
-    "tss": 550
+    "tss": 500
    },
    "alertes": [],
    "nh3_libre": null
   },
   {
    "valeurs": {
-    "tss": 551
+    "tss": 501
    },
    "alertes": [
     "tss"

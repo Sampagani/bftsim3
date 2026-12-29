@@ -3351,8 +3351,8 @@
      "unite": "mg/L",
      "bas": null,
      "haut": 660,
-     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
-     "source": "terrain (seuil prudent)"
+     "texte": "branchies gênées et appétit en baisse : purger (haut de la plage conseillée)",
+     "source": "Hargreaves 2013, SRAC 4503 : 200 à 500 mg/L conseillés en biofloc"
     },
     "morts": {
      "libelle": "Morts",
@@ -5221,8 +5221,8 @@
      "unite": "mg/L",
      "bas": null,
      "haut": 660,
-     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
-     "source": "terrain (seuil prudent)"
+     "texte": "branchies gênées et appétit en baisse : purger (haut de la plage conseillée)",
+     "source": "Hargreaves 2013, SRAC 4503 : 200 à 500 mg/L conseillés en biofloc"
     },
     "morts": {
      "libelle": "Morts",
@@ -5582,8 +5582,8 @@
      "unite": "mg/L",
      "bas": null,
      "haut": 660,
-     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
-     "source": "terrain (seuil prudent)"
+     "texte": "branchies gênées et appétit en baisse : purger (haut de la plage conseillée)",
+     "source": "Hargreaves 2013, SRAC 4503 : 200 à 500 mg/L conseillés en biofloc"
     },
     "morts": {
      "libelle": "Morts",
@@ -5903,8 +5903,8 @@
      "unite": "mg/L",
      "bas": null,
      "haut": 660,
-     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
-     "source": "terrain (seuil prudent)"
+     "texte": "branchies gênées et appétit en baisse : purger (haut de la plage conseillée)",
+     "source": "Hargreaves 2013, SRAC 4503 : 200 à 500 mg/L conseillés en biofloc"
     },
     "morts": {
      "libelle": "Morts",
@@ -6211,8 +6211,8 @@
      "unite": "mg/L",
      "bas": null,
      "haut": 660,
-     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
-     "source": "terrain (seuil prudent)"
+     "texte": "branchies gênées et appétit en baisse : purger (haut de la plage conseillée)",
+     "source": "Hargreaves 2013, SRAC 4503 : 200 à 500 mg/L conseillés en biofloc"
     },
     "morts": {
      "libelle": "Morts",
@@ -6645,8 +6645,8 @@
      "unite": "mg/L",
      "bas": null,
      "haut": 660,
-     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
-     "source": "terrain (seuil prudent)"
+     "texte": "branchies gênées et appétit en baisse : purger (haut de la plage conseillée)",
+     "source": "Hargreaves 2013, SRAC 4503 : 200 à 500 mg/L conseillés en biofloc"
     },
     "morts": {
      "libelle": "Morts",
@@ -6998,8 +6998,8 @@
      "unite": "mg/L",
      "bas": null,
      "haut": 660,
-     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
-     "source": "terrain (seuil prudent)"
+     "texte": "branchies gênées et appétit en baisse : purger (haut de la plage conseillée)",
+     "source": "Hargreaves 2013, SRAC 4503 : 200 à 500 mg/L conseillés en biofloc"
     },
     "morts": {
      "libelle": "Morts",
@@ -7458,7 +7458,7 @@
    },
    "alertes": [
     "Alcalinité titrée 40 mg CaCO₃/L < 80.1 : alcalinité basse : tamponner (seuil du pilote)",
-    "Matières en suspension (MES) 900 mg/L > 660 : approche du colmatage des branchies (seuil prudent de terrain)"
+    "Matières en suspension (MES) 900 mg/L > 660 : branchies gênées et appétit en baisse : purger (haut de la plage conseillée)"
    ],
    "actions_alerte": [
     "MES hautes : purgez le décanteur aujourd'hui.",
@@ -7473,8 +7473,8 @@
      "unite": "mg/L",
      "bas": null,
      "haut": 660,
-     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
-     "source": "terrain (seuil prudent)"
+     "texte": "branchies gênées et appétit en baisse : purger (haut de la plage conseillée)",
+     "source": "Hargreaves 2013, SRAC 4503 : 200 à 500 mg/L conseillés en biofloc"
     },
     "morts": {
      "libelle": "Morts",
@@ -7834,8 +7834,8 @@
      "unite": "mg/L",
      "bas": null,
      "haut": 660,
-     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
-     "source": "terrain (seuil prudent)"
+     "texte": "branchies gênées et appétit en baisse : purger (haut de la plage conseillée)",
+     "source": "Hargreaves 2013, SRAC 4503 : 200 à 500 mg/L conseillés en biofloc"
     },
     "morts": {
      "libelle": "Morts",
@@ -8140,7 +8140,7 @@
    },
    "alertes": [
     "Nitrate 320 mg N/L > 300 : nitrate accumulé : stress chronique, 500 au plus pour le tilapia",
-    "Matières en suspension (MES) 670 mg/L > 660 : approche du colmatage des branchies (seuil prudent de terrain)",
+    "Matières en suspension (MES) 670 mg/L > 660 : branchies gênées et appétit en baisse : purger (haut de la plage conseillée)",
     "Température 33.50 °C hors de 23–32 °C (plage du plan pour le tilapia)"
    ],
    "actions_alerte": [
@@ -8155,8 +8155,8 @@
      "unite": "mg/L",
      "bas": null,
      "haut": 660,
-     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
-     "source": "terrain (seuil prudent)"
+     "texte": "branchies gênées et appétit en baisse : purger (haut de la plage conseillée)",
+     "source": "Hargreaves 2013, SRAC 4503 : 200 à 500 mg/L conseillés en biofloc"
     },
     "morts": {
      "libelle": "Morts",
@@ -8477,8 +8477,8 @@
      "unite": "mg/L",
      "bas": null,
      "haut": 660,
-     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
-     "source": "terrain (seuil prudent)"
+     "texte": "branchies gênées et appétit en baisse : purger (haut de la plage conseillée)",
+     "source": "Hargreaves 2013, SRAC 4503 : 200 à 500 mg/L conseillés en biofloc"
     },
     "morts": {
      "libelle": "Morts",
@@ -8530,8 +8530,8 @@
      "unite": "mg/L",
      "bas": null,
      "haut": 660,
-     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
-     "source": "terrain (seuil prudent)"
+     "texte": "branchies gênées et appétit en baisse : purger (haut de la plage conseillée)",
+     "source": "Hargreaves 2013, SRAC 4503 : 200 à 500 mg/L conseillés en biofloc"
     },
     "morts": {
      "libelle": "Morts",
@@ -8569,8 +8569,8 @@
      "unite": "mg/L",
      "bas": null,
      "haut": 660,
-     "texte": "approche du colmatage des branchies (seuil prudent de terrain)",
-     "source": "terrain (seuil prudent)"
+     "texte": "branchies gênées et appétit en baisse : purger (haut de la plage conseillée)",
+     "source": "Hargreaves 2013, SRAC 4503 : 200 à 500 mg/L conseillés en biofloc"
     },
     "morts": {
      "libelle": "Morts",

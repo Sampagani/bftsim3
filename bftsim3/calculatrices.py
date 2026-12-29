@@ -26,7 +26,8 @@ PART_N_REJETEE = 0.5
 PROTEINE_PAR_N = 6.25
 # Purge : le floc décanté sort concentré (engine.purge_c_conc par défaut).
 CONCENTRATION_PURGE = 4.5
-MES_CIBLE = 550.0
+# Cible de purge du modèle (scenario.purge_tss_cible) ; 200 à 500 : Hargreaves 2013, SRAC 4503.
+MES_CIBLE = 400.0
 IMHOFF_HAUT = 50.0
 
 
@@ -98,7 +99,7 @@ def cas_reference() -> dict[str, list[dict[str, Any]]]:
         "ration": [{"in": a, "out": ration(*a)} for a in ([5000, 10, 3], [2000, 80, 4], [1000, 300, 2, 0.8], [500, 0.5, 5], [100, 3000, 3])],
         "carbone": [{"in": a, "out": carbone(*a)} for a in (
             [10, 30], [10, 30, "wheat_flour"], [5, 35, "molasses", 2.7], [5, 35, "rice_bran", 2.0], [8, 28, "wheat_bran", 6])],
-        "purge": [{"in": a, "out": purge(*a)} for a in ([100, 700], [100, 400], [100, 500, 60], [50, None, 30], [100, 1200, 70])],
+        "purge": [{"in": a, "out": purge(*a)} for a in ([100, 700], [100, 400], [100, 380, 60], [50, None, 30], [100, 1200, 70])],
     }
 
 
