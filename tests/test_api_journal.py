@@ -267,9 +267,12 @@ def test_o2_horaire(db):
     c = cl.get(f"/api/bassins/{b}/plan", headers=h).json()["contenu"]
     o2 = c["o2_horaire"]
     assert len(o2) == c["duree_d"] and all(len(jour) == 24 for jour in o2)
-    assert all(v is not None and 0 < v < 20 for jour in o2 for v in jour)
-    # le minimum du jour du plan reste proche du minimum horaire (même série du modèle)
-    assert min(o2[5]) >= c["series"]["o2"][5] - 0.05
+    # Heure civile : le calcul commence à 6 h, rien n'est prévu avant le premier jour.
+    assert o2[0][:6] == [None] * 6
+    plat = [v for jour in o2 for v in jour][6:]
+    assert all(v is not None and 0 < v < 20 for v in plat)
+    # Une journée civile chevauche deux jours du calcul (6 h à 6 h), même série du modèle.
+    assert min(o2[5]) >= min(c["series"]["o2"][4:6]) - 0.05
     jr = cl.get(f"/api/bassins/{b}/jour/2", headers=h).json()
     assert jr["o2_horaire"] == o2[2]
 

@@ -320,6 +320,8 @@ class CohortsL0:
         self.feed_ration_g = 0.0
         # Rejeu terrain : aliment réellement distribué (g/j pour le bassin) ; None = ration du modèle
         self.ration_imposee_g_d: float | None = None
+        # Rejeu terrain : poissons morts notés ce jour-là (par jour) ; None = mortalité du modèle
+        self.morts_imposees_d: float | None = None
         self.eaten_by_feed: dict[str, float] = {}
         self.ration_by_feed: dict[str, float] = {}
         self.cp_last = 0.0
@@ -647,6 +649,9 @@ class CohortsL0:
         Z = min(1.0, z_base + z_stress)
         if o2 < p.O2_anoxie:
             Z += p.Z_anoxie_max * (1.0 - o2 / p.O2_anoxie)
+        if self.morts_imposees_d is not None:            # répartis sur la journée, jamais plus que N
+            Z = min(max(0.0, self.morts_imposees_d) / max(1e-9, self.N), 1.0 / max(1e-9, dt_macro))
+            z_uia_avoided = 0.0
         dead_mass = Z * self.N * self.W
 
         feces = dig * (1.0 - adc_dm_feed)

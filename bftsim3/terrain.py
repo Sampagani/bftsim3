@@ -96,7 +96,7 @@ MESURES: tuple[Mesure, ...] = (
            aide="Pour le cahier d'élevage : le modèle ne le rejoue pas (il suppose l'effet "
                 "du probiotique entretenu tout le cycle)."),
 )
-# Apports et retraits notés que le calage rejoue : clé de saisie → argument du moteur.
+# Apports, retraits et morts notés que le calage rejoue : clé de saisie → argument du moteur.
 REJEU_ACTIONS = {
     "carbone": "carbone_impose_kg_j",
     "bicarbonate": "bicarbonate_impose_kg_j",
@@ -105,6 +105,7 @@ REJEU_ACTIONS = {
     "sel_kg": "sel_impose_kg_j",
     "phosphore_g": "phosphore_impose_g_j",
     "curage_m3": "curage_impose_m3_j",
+    "morts": "morts_imposees_j",
 }
 PAR_CLE = {m.cle: m for m in MESURES}
 GROUPES = tuple(dict.fromkeys(m.groupe for m in MESURES))

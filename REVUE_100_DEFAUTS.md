@@ -606,3 +606,15 @@ la partie 5 sont celles **d'avant** les corrections.
 - **Correction** : Aucune : je ne peux pas inventer ces mesures. La partie 4 dit quoi noter.
 - **Test** : Aucun possible.
 - **Résultat** : À faire avec votre premier cycle.
+
+### Relecture du 29/12/2026 : huit défauts de plus (🟡 Corrigés, tests à lancer)
+
+- **Heures du plan** : le calcul commence à 6 h, le plan comptait depuis minuit. L'eau « à 7 h » était celle de 13 h, et l'alerte d'oxygène de nuit regardait la matinée. `ferme.construire_plan`, relevés de sonde. L'oxygène heure par heure des anciens plans est remis à l'heure à la lecture ; leur eau prévue reste celle de 13 h.
+- **Morts notés** : rejoués par le calage à la place de la mortalité du modèle ; les pertes à la mise en charge sont retirées du départ, comme dans le plan.
+- **Empreinte du modèle** : comprend `economics.py` et `aliments.py`.
+- **Réseau** : `bftsim3.lancer` n'ouvre le tableau de bord que sur le poste (`BFTSIM_ADRESSE_TDB` pour l'ouvrir).
+- **Calculs en attente** : une erreur passagère de la base n'arrête plus le travailleur.
+- **Température du chercheur** : 23 à 32 °C, comme partout.
+- **Compte Google** : la liaison réussit même si la copie vers Supabase échoue ; l'échec est noté au journal.
+- **Page Stratégie** : la référence de 430 g s'appelle « Référence du modèle, un seul aliment ».
+- **Test** : `tests/test_verdict_final.py`. Aucune équation de croissance n'a changé.

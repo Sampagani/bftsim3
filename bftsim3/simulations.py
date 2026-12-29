@@ -26,7 +26,7 @@ from bftsim3 import scenarios_exemples as se
 # Curseurs que l'app peut régler : (clé du tableau de bord, libellé, unité, mini, maxi, pas).
 REGLAGES: tuple[tuple[str, str, str, float, float, float], ...] = (
     ("duration", "Durée du cycle", "j", 30.0, 240.0, 10.0),
-    ("t_c", "Température de l'eau", "°C", 20.0, 34.0, 0.5),
+    ("t_c", "Température de l'eau", "°C", 23.0, 32.0, 0.5),
     ("densite", "Densité (× celle du scénario)", "×", 0.5, 2.0, 0.1),
 )
 PAR_REGLAGE = {r[0]: r for r in REGLAGES}

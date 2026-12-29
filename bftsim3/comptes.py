@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import threading
 import time
@@ -48,6 +49,8 @@ CREATE TABLE IF NOT EXISTS comptes_ferme (
     actif INTEGER NOT NULL DEFAULT 1
 );
 """
+
+journal = logging.getLogger("bftsim3.comptes")
 
 _CACHE_S = 300.0
 _cache: dict[str, tuple[float, dict[str, Any] | None]] = {}
@@ -150,7 +153,10 @@ def acces_par_compte(user_id: str, path: Path | None = None) -> dict[str, Any] |
 
 def lier(u: dict[str, Any], code: str, path: Path | None = None) -> dict[str, Any]:
     """Relie le compte ``u`` à la ferme du code d'accès ``code``. Lève ValueError si le code
-    est inconnu ou désactivé."""
+    est inconnu ou désactivé.
+
+    Le lien est fait ici. Si Supabase ne répond pas, il reste valable et ``recopie_faite`` vaut
+    False : relier de nouveau le compte refait la copie (position et photos de la ferme)."""
     a = ferme.acces_par_code(code, path)
     if a is None:
         raise ValueError("code d'accès inconnu ou désactivé")
@@ -162,8 +168,15 @@ def lier(u: dict[str, Any], code: str, path: Path | None = None) -> dict[str, An
             "lie_le = excluded.lie_le, acces_id = excluded.acces_id, actif = 1",
             (u["id"], int(a["ferme_id"]), u.get("email", ""), " ".join(str(u.get("nom", "")).split())[:80],
              ferme._maintenant(), a["id"]))
-    recopier_dans_supabase(u["id"], int(a["ferme_id"]), str(a["ferme"]))
-    return {"ferme_id": a["ferme_id"], "ferme": a["ferme"], "nom": u.get("nom", "")}
+    faite = True
+    try:
+        recopier_dans_supabase(u["id"], int(a["ferme_id"]), str(a["ferme"]))
+    except (OSError, ValueError, LookupError, TypeError) as e:   # réseau, refus, réponse inattendue
+        faite = False
+        journal.warning("compte relié à la ferme %s, copie Supabase échouée : %s",
+                        a["ferme_id"], type(e).__name__)
+    return {"ferme_id": a["ferme_id"], "ferme": a["ferme"], "nom": u.get("nom", ""),
+            "recopie_faite": faite}
 
 
 def delier(user_id: str, path: Path | None = None) -> bool:

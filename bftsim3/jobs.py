@@ -15,6 +15,7 @@ Statuts : en_attente → en_cours → termine | echec | annule.
 from __future__ import annotations
 
 import json
+import logging
 import math
 import os
 import subprocess
@@ -29,6 +30,8 @@ from pathlib import Path
 from typing import IO, Any
 
 from bftsim3.store import chemin_db, connexion
+
+journal = logging.getLogger("bftsim3.jobs")
 
 STATUTS_ACTIFS = ("en_attente", "en_cours")
 LIBELLE_STATUT = {"en_attente": "En attente", "en_cours": "En cours", "termine": "Terminé",
@@ -228,51 +231,81 @@ def _fin_erreurs(sortie: IO[bytes], n: int = 4000) -> str:
     return sortie.read().decode("utf-8", errors="replace").strip()
 
 
+def _surveiller(actifs: dict[int, tuple[subprocess.Popen, IO[bytes]]],
+                path: Path | None = None) -> None:
+    """Applique les annulations et la durée maximale, puis range les calculs finis."""
+    for id_, (proc, erreurs) in list(actifs.items()):
+        job = lire(id_, path)
+        if job and proc.poll() is None and _age_min(job["debut"]) > 60 * DUREE_MAX_H:
+            proc.kill()
+            proc.wait(10)
+            _maj(id_, path, statut="echec", fin=_maintenant(),
+                 message=f"Le calcul a dépassé {DUREE_MAX_H} heures : il a été arrêté. "
+                         "Relancez-le avec moins d'évaluations.")
+        elif job and job["annuler"] and proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(10)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+            _annule_en_cours(id_, path)
+        if proc.poll() is not None:
+            job = lire(id_, path)
+            if job and job["statut"] == "en_cours":   # mort sans rien écrire
+                trace = _fin_erreurs(erreurs)
+                _maj(id_, path, statut="echec", fin=_maintenant(),
+                     message="Le calcul a été interrompu (ordinateur en veille, redémarré, ou "
+                             "mémoire pleine). Relancez-le.",
+                     resultat=_json({"trace": f"code {proc.returncode}\n{trace}".strip()}))
+            del actifs[id_]                          # après l'écriture : une erreur la refait
+            erreurs.close()
+
+
+def _lancer_suivant(actifs: dict[int, tuple[subprocess.Popen, IO[bytes]]], db: str,
+                    path: Path | None = None) -> bool:
+    """Lance le premier calcul en attente ; faux s'il n'y en a pas."""
+    id_ = _reserver(path)
+    if id_ is None:
+        return False
+    try:
+        erreurs = tempfile.TemporaryFile()
+        proc = subprocess.Popen([sys.executable, "-m", "bftsim3.jobs", "executer", str(id_)],
+                                env=dict(os.environ, BFTSIM_DB=db),
+                                cwd=str(Path(__file__).resolve().parents[1]),
+                                stdout=subprocess.DEVNULL, stderr=erreurs)
+    except OSError as exc:                           # mémoire ou disque plein
+        _maj(id_, path, statut="echec", fin=_maintenant(),
+             message=f"Le calcul n'a pas pu démarrer ({exc}). Relancez-le.")
+        return True
+    actifs[id_] = (proc, erreurs)
+    _maj(id_, path, pid=proc.pid)
+    return True
+
+
 def travailleur(arret: threading.Event, *, paralleles: int = 1, pause_s: float = 1.0,
                 path: Path | None = None) -> None:
     """Boucle : lance les calculs en attente (``paralleles`` à la fois), applique les
-    annulations, détecte les processus morts."""
+    annulations, détecte les processus morts.
+
+    Une erreur passagère (base verrouillée, disque plein) n'arrête pas la boucle : elle est écrite
+    dans la console et le travail reprend un peu plus tard."""
     db = str(path or chemin_db())
-    _orphelins(path)
     actifs: dict[int, tuple[subprocess.Popen, IO[bytes]]] = {}
+    nettoye, echecs = False, 0
     while not arret.is_set():
-        for id_, (proc, erreurs) in list(actifs.items()):
-            job = lire(id_, path)
-            if job and proc.poll() is None and _age_min(job["debut"]) > 60 * DUREE_MAX_H:
-                proc.kill()
-                proc.wait(10)
-                _maj(id_, path, statut="echec", fin=_maintenant(),
-                     message=f"Le calcul a dépassé {DUREE_MAX_H} heures : il a été arrêté. "
-                             "Relancez-le avec moins d'évaluations.")
-            elif job and job["annuler"] and proc.poll() is None:
-                proc.terminate()
-                try:
-                    proc.wait(10)
-                except subprocess.TimeoutExpired:
-                    proc.kill()
-                _annule_en_cours(id_, path)
-            if proc.poll() is not None:
-                del actifs[id_]
-                job = lire(id_, path)
-                if job and job["statut"] == "en_cours":   # mort sans rien écrire
-                    trace = _fin_erreurs(erreurs)
-                    _maj(id_, path, statut="echec", fin=_maintenant(),
-                         message="Le calcul a été interrompu (ordinateur en veille, redémarré, ou "
-                                 "mémoire pleine). Relancez-le.",
-                         resultat=_json({"trace": f"code {proc.returncode}\n{trace}".strip()}))
-                erreurs.close()
-        while len(actifs) < paralleles:
-            id_ = _reserver(path)
-            if id_ is None:
-                break
-            env = dict(os.environ, BFTSIM_DB=db)
-            erreurs = tempfile.TemporaryFile()
-            proc = subprocess.Popen([sys.executable, "-m", "bftsim3.jobs", "executer", str(id_)],
-                                    env=env, cwd=str(Path(__file__).resolve().parents[1]),
-                                    stdout=subprocess.DEVNULL, stderr=erreurs)
-            _maj(id_, path, pid=proc.pid)
-            actifs[id_] = (proc, erreurs)
-        arret.wait(pause_s)
+        try:
+            if not nettoye:
+                _orphelins(path)
+                nettoye = True
+            _surveiller(actifs, path)
+            while len(actifs) < paralleles and _lancer_suivant(actifs, db, path):
+                pass
+            echecs = 0
+        except Exception as exc:
+            echecs += 1
+            journal.warning("travailleur de calculs : %s: %s (nouvel essai)",
+                            type(exc).__name__, exc)
+        arret.wait(min(60.0, pause_s * 2 ** min(echecs, 6)))
     for proc, _ in actifs.values():
         proc.terminate()
 

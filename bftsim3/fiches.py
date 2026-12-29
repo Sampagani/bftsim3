@@ -76,7 +76,8 @@ CREATE TABLE IF NOT EXISTS fiches_validations (
 
 # Fichiers dont le contenu définit le comportement du modèle.
 _FICHIERS_MODELE = ("engine.py", "fish.py", "biology.py", "chemistry.py", "env.py", "states.py",
-                    "solver.py", "scenario.py", "advisor.py", "calib.py")
+                    "solver.py", "scenario.py", "advisor.py", "calib.py",
+                    "economics.py", "aliments.py")
 # Fonctions de dashboard_advanced.py qui font partie du calcul (_simulate et ses aides).
 _FONCTIONS_TABLEAU = ("_simulate", "_apply", "_base_config", "_plain", "_clamp")
 

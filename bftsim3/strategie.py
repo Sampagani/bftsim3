@@ -23,8 +23,11 @@ NOMS = {"biofloc": "Biofloc sous serre", "ras_aere": "RAS aéré", "ras_non_aere
         "etang_aere": "Étang ou bassin agricole aéré", "etang_non_aere": "Étang non aéré"}
 ETANGS = ("etang_aere", "etang_non_aere")
 
-# Scénario biofloc par défaut du simulateur (180 j, 10 → 430 g), utilisé sans résultat choisi.
+# Référence biofloc utilisée sans résultat choisi : le scénario par défaut nourri avec l'aliment
+# unique du modèle (180 j, 10 → 430 g). Ce n'est pas ce que l'app affiche au départ : avec le
+# programme FAO à 4 aliments, le même scénario donne 378 g (catalogue.SENSIBILITE_REF).
 # Ligne donnée par outils/controle_croissance.py : à refaire quand le modèle change.
+REF_DEFAUT_NOM = "Référence du modèle, un seul aliment"
 REF_DEFAUT = S.Reference(volume_m3=100.0, duree_j=180.0, poids_initial_g=10.0,
                          poids_final_g=429.92, biomasse_initiale_kg=56.0,
                          biomasse_finale_kg=2309.68, aliment_kg=2848.80,

@@ -64,6 +64,8 @@ Sur un poste, une seule commande lance le tableau de bord (port 8501), l'API et 
 python -m bftsim3.lancer
 ```
 
+Le tableau de bord ne s'ouvre que sur ce poste : sans connexion réglée, il donne les droits d'administrateur. Pour l'ouvrir au réseau (réglez d'abord la connexion, voir plus haut), donner `BFTSIM_ADRESSE_TDB=0.0.0.0` avant la commande.
+
 L'app mobile est à `http://<adresse du poste>:8000/`. Il faut **un seul travailleur de calculs par base** : sans `bftsim3.lancer`, c'est celui de Streamlit (démarré à l'ouverture d'une page du tableau de bord), ou `python -m bftsim3.jobs travailleur`, ou `BFTSIM_TRAVAILLEUR_API=1` sur l'API ; avec Docker, c'est le service `api`. Documentation de l'API : `/api/docs`.
 
 1. **Administration → Fermes et app mobile** : créer la ferme, puis un code d'accès par personne. Le code s'affiche une seule fois, avec un lien `…/#code=…` qui ouvre l'app et l'enregistre sur le téléphone. Un code donne accès à une seule ferme ; on peut le désactiver (téléphone perdu).

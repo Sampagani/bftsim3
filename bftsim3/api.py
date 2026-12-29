@@ -162,7 +162,9 @@ def lier(corps: Liaison, request: Request) -> dict[str, Any]:
     u = _compte(_jeton(request))
     r = comptes.lier(u, corps.code.strip())
     store.journaliser(f"ferme{r['ferme_id']}:{u['email'] or u['id']}", "compte Google relié (mobile)",
-                      str(r["ferme_id"]))
+                      str(r["ferme_id"]) + ("" if r["recopie_faite"] else
+                                            " · copie Supabase échouée : relier de nouveau pour la "
+                                            "position et les photos"))
     return {"ferme": r["ferme"], "ferme_id": r["ferme_id"], "nom": u["nom"]}
 
 

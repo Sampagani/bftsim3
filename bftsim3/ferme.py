@@ -38,6 +38,7 @@ from typing import Any, Callable, Mapping, Sequence
 import numpy as np
 
 from bftsim3 import limites, terrain
+from bftsim3.engine import _HEURE_DEPART
 from bftsim3.store import aujourdhui, connexion
 
 Rapport = Callable[[float, str], None]
@@ -1087,7 +1088,7 @@ SERIES = (("poids_moyen", "w", "Poids moyen", "g"), ("biomasse", "biomass", "Bio
           ("nh3_libre", "nh3", "NH₃ libre", "mg N/L"))
 
 
-HEURE_MESURE_H = 7.0
+HEURE_MESURE_H = 7.0             # heure civile ; le calcul commence à _HEURE_DEPART (6 h)
 SERIES_EAU = ("temp", "ph", "tan", "no2", "no3", "po4", "alk", "tss", "nh3_libre")
 
 
@@ -1109,7 +1110,8 @@ def construire_plan(data: Mapping[str, Any], duree: int, repas: tuple[float, ...
     idx = [int(min(n - 1, np.searchsorted(t, j - 1e-9))) for j in range(duree + 1)]
     # Valeurs prévues à l'heure où l'on mesure : eau à 7 h ; oxygène = minimum du jour (on
     # demande la mesure du matin avant le repas, la plus basse) ; poissons en début de journée.
-    matin = [int(min(n - 1, np.searchsorted(t, j + HEURE_MESURE_H / 24.0 - 1e-9)))
+    matin = [int(min(n - 1, np.searchsorted(
+        t, j + (HEURE_MESURE_H - _HEURE_DEPART) / 24.0 - 1e-9)))
              for j in range(duree + 1)]
     # Aliment à distribuer : la ration offerte (perte comprise), pas seulement la part mangée.
     feed = np.asarray(data["ration_kg"], dtype=float)
@@ -1124,12 +1126,14 @@ def construire_plan(data: Mapping[str, Any], duree: int, repas: tuple[float, ...
         else:
             series[cle] = [_num(v[i]) for i in idx]
     series["aliment_kg"] = [_num(feed[idx[j + 1]] - feed[idx[j]]) for j in range(duree)] + [None]
-    # R11 : oxygène prévu heure par heure (0 h … 23 h), pour les rappels de nuit (le creux est
-    # avant l'aube). Interpolé sur la grille du modèle ; 24 valeurs par jour du cycle.
+    # R11 : oxygène prévu heure par heure (0 h … 23 h, heure civile), pour les rappels de nuit (le
+    # creux est avant l'aube). Interpolé sur la grille du modèle ; 24 valeurs par jour du cycle.
+    # Le calcul commence à 6 h : rien n'est prévu avant, le premier jour.
     o2 = np.asarray(fr["o2"], dtype=float)
-    heures = np.arange(duree * 24, dtype=float) / 24.0
+    heures = (np.arange(duree * 24, dtype=float) - _HEURE_DEPART) / 24.0
     o2_h = np.interp(heures, t, o2)
-    o2_horaire = [[_num(o2_h[j * 24 + h], 2) for h in range(24)] for j in range(duree)]
+    o2_horaire = [[None if heures[j * 24 + h] < 0.0 else _num(o2_h[j * 24 + h], 2)
+                   for h in range(24)] for j in range(duree)]
 
     par_jour: dict[int, dict[str, float]] = {}
     for a in data["actions"]:
@@ -1410,6 +1414,16 @@ def plans_du_bassin(bassin: str, path: Path | None = None) -> list[dict[str, Any
 BOUE_KG_MS_M3 = 20.0            # boue du fond : 20 kg de matière sèche par m³ (défaut du moteur)
 
 
+def _o2_en_heure_civile(o2: list[list[float | None]]) -> list[list[float | None]]:
+    """Plan d'avant : ses 24 valeurs par jour partaient de 6 h (début du calcul), pas de minuit.
+    Reconnu à sa toute première valeur, remplie ; un plan récent n'a rien avant 6 h le jour 0."""
+    if not o2 or not o2[0] or o2[0][0] is None:
+        return o2
+    d = int(_HEURE_DEPART)
+    plat = [None] * d + [v for jour in o2 for v in jour]
+    return [plat[24 * j:24 * (j + 1)] for j in range(len(o2))]
+
+
 def contenu_plan(plan_id: int, path: Path | None = None, *,
                  avec_taches: bool = True) -> dict[str, Any] | None:
     """Contenu d'un plan prêt, avec ``taches[j]`` dérivées des consignes (voir :func:`taches`)."""
@@ -1422,6 +1436,8 @@ def contenu_plan(plan_id: int, path: Path | None = None, *,
     for c in contenu["consignes"]:            # plan d'avant : curage connu en matière sèche seulement
         if c.get("curage_boues_kg") and "curage_m3" not in c:
             c["curage_m3"] = round(float(c["curage_boues_kg"]) / BOUE_KG_MS_M3, 3)
+    if contenu.get("o2_horaire"):
+        contenu["o2_horaire"] = _o2_en_heure_civile(contenu["o2_horaire"])
     if not avec_taches:
         return contenu
     fiche = json.loads(r["fiche"])

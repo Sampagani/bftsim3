@@ -26,10 +26,16 @@ def main(argv: list[str] | None = None) -> int:
     port_api = argv[1] if len(argv) > 1 else "8000"
     env = dict(os.environ, BFTSIM_TRAVAILLEUR="0", BFTSIM_TRAVAILLEUR_API="0")
     env.setdefault("BFTSIM_URL_MOBILE", f"http://localhost:{port_api}")
+    # Sans connexion Google réglée, le tableau de bord s'ouvre en administrateur : il n'écoute donc
+    # que sur cet ordinateur. BFTSIM_ADRESSE_TDB=0.0.0.0 l'ouvre au réseau. L'API reste ouverte aux
+    # téléphones, qui doivent donner un code d'accès.
+    adresse = os.environ.get("BFTSIM_ADRESSE_TDB", "").strip() or "127.0.0.1"
     procs = [
         subprocess.Popen([sys.executable, "-m", "streamlit", "run",
                           str(_ROOT / "bftsim3" / "dashboard_advanced.py"),
-                          "--server.port", port_tdb, "--browser.gatherUsageStats", "false"],
+                          "--server.port", port_tdb, "--server.address", adresse,
+                          "--browser.serverAddress", "localhost",
+                          "--browser.gatherUsageStats", "false"],
                          cwd=_ROOT, env=env),
         subprocess.Popen([sys.executable, "-m", "uvicorn", "bftsim3.api:app",
                           "--host", "0.0.0.0", "--port", port_api], cwd=_ROOT, env=env),

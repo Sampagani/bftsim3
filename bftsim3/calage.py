@@ -4,9 +4,9 @@ Principe :
 
 * les **actions notées** au bassin sont **rejouées** telles quelles par le moteur : aliment
   distribué et température du jour (un jour non noté reprend la valeur du modèle), puis carbone,
-  bicarbonate, purge, renouvellement d'eau, sel et phosphore. Pour ces apports, dès qu'un seul
-  jour est noté, l'action automatique du modèle est coupée pour tout le cycle et un jour non noté
-  compte comme « rien fait » ;
+  bicarbonate, purge, renouvellement d'eau, sel, phosphore et poissons morts. Pour ceux-là, dès
+  qu'un seul jour est noté, le modèle ne décide plus rien pour tout le cycle et un jour non noté
+  compte comme « rien fait » (ou aucun mort) ;
 * les **mesures** (pesées, TAN, NO2, NO3, MES…) servent de cible ;
 * on cale **par blocs**, peu de paramètres à la fois (croissance, puis nitrification, puis
   solides), avec :func:`bftsim3.calib.calibrate_v2`.
@@ -164,12 +164,23 @@ def donnees_bassin(bassin: str, path: Path | None = None) -> dict[str, Any]:
     w0 = next((o["w_mean_g"] for o in obs if o["t_d"] == 0 and "w_mean_g" in o), None)
     return {
         "bassin": bassin, "mise_en_eau": debut.isoformat(), "duree_d": max(duree, 2),
-        "volume_m3": info.get("volume_m3"), "n_poissons": info.get("n_poissons"), "w0_g": w0,
+        "volume_m3": info.get("volume_m3"), "w0_g": w0,
+        "n_poissons": _poissons_vivants(bassin, info.get("n_poissons"), path),
         "aliment_kg_j": aliment, "temp_c": temp, "observations": obs,
         "jours_aliment": sum(1 for a in aliment if a == a),
         "actions": actions,
         "imhoff": imhoff,
     }
+
+
+def _poissons_vivants(bassin: str, n: Any, path: Path | None = None) -> float | None:
+    """Poissons mis en eau, moins les pertes à la mise en charge de la fiche (comme le plan)."""
+    from bftsim3 import ferme
+    if not n:
+        return None
+    b = ferme.bassin_de_ferme(bassin, None, path)
+    perte = float(((b or {}).get("fiche") or {}).get("pertes_depart_pct") or 0.0) / 100.0
+    return float(round(float(n) * (1.0 - perte))) if perte > 0.0 else float(n)
 
 
 # R10 : seuils à partir desquels un recalage vaut la peine (un calage sur trop peu de points

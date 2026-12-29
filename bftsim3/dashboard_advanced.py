@@ -45,6 +45,7 @@ from bftsim3 import terrain
 from bftsim3.biology import CARBON_SOURCES, BioParams
 from bftsim3.chemistry import MOLAR_MASS_P, co2_sat_weiss, o2_sat_bk, pka_h2s, pka_nh4, speciate_newton
 from bftsim3.economics import MONNAIES, compute_economics, libelle_monnaie, run_from_config
+from bftsim3.engine import _HEURE_DEPART
 from bftsim3.scenario import EcoParams, ScenarioConfig, load_scenario_v2
 from bftsim3.states import PARTICULATE_COD, S, tss_gMS_m3
 
@@ -4555,10 +4556,11 @@ def _calage_page() -> None:
                 if rejoues:
                     st.info("**Apports rejoués tels que notés** : " + ", ".join(rejoues)
                             + ". Pour ceux-là, le modèle ne décide plus rien : un jour sans "
-                              "valeur compte comme « rien fait ».", icon=":material/replay:")
+                              "valeur compte comme « rien fait » (ou aucun mort).",
+                            icon=":material/replay:")
                 if auto:
                     st.caption("Décidés par le modèle (jamais notés pour ce bassin) : "
-                               + ", ".join(auto) + ". Si la ferme les a faits autrement, le "
+                               + ", ".join(auto) + ". Si c'était différent dans la ferme, le "
                                "calage en sera faussé : notez-les.")
                 imh = don.get("imhoff") or {}
                 if imh.get("jours_convertis"):
@@ -5358,9 +5360,11 @@ def _releves_24h(bassin: str, debut: date | None, email: str, droits: Sequence[s
         if charge is not None:
             d = charge[0]
             t = np.asarray(d["t"], dtype=float)
-            sel = (t >= k) & (t <= k + 1 + 1e-9)
+            # Le calcul commence à 6 h : t = k est le jour k à 6 h, pas à minuit.
+            heure = (t - k) * 24.0 + _HEURE_DEPART
+            sel = (heure >= -1e-6) & (heure <= 24.0 + 1e-6)
             if sel.any():
-                modele = pd.DataFrame({"t": (t[sel] - k) * 24.0,
+                modele = pd.DataFrame({"t": heure[sel],
                                        **{c: np.asarray(d["frame"][c], dtype=float)[sel]
                                           for c in ("o2", "temp", "ph") if c in d["frame"]}})
             else:
@@ -5733,7 +5737,7 @@ def _sn_cartes(cartes: Sequence[tuple[str, str, str, float]]) -> None:
 
 def _sn_reference(reg_ref: str) -> tuple[Any, str]:
     if reg_ref == "defaut":
-        return (strategie.REF_DEFAUT, "Scénario par défaut du simulateur (180 j, 10 → "
+        return (strategie.REF_DEFAUT, f"{strategie.REF_DEFAUT_NOM} (180 j, 10 → "
                 f"{strategie.REF_DEFAUT.poids_final_g:.0f} g)")
     try:
         c = sims.charger(int(reg_ref))
@@ -5743,7 +5747,7 @@ def _sn_reference(reg_ref: str) -> tuple[Any, str]:
                 return ref, f"Résultat enregistré n° {reg_ref}"
     except Exception:
         pass
-    return strategie.REF_DEFAUT, "Scénario par défaut du simulateur (résultat choisi illisible)"
+    return strategie.REF_DEFAUT, f"{strategie.REF_DEFAUT_NOM} (résultat choisi illisible)"
 
 
 def _sn_garder_reference(cle: str, email: str) -> None:
@@ -5780,7 +5784,7 @@ def _strategie_page() -> None:
     with st.container(border=True):
         liste = [r for r in sims.lister() if r.get("indicateurs")]
         noms = {**{str(r["id"]): _nom_resultat(r) for r in liste},
-                "defaut": "Scénario par défaut du simulateur"}
+                "defaut": strategie.REF_DEFAUT_NOM}
         opts = list(noms)
         ref_choix = str(base.get("reference", "defaut"))
         ref_id = st.selectbox(
@@ -5794,7 +5798,7 @@ def _strategie_page() -> None:
                        icon=":material/warning:")
         elif ref_id != "defaut" and ref is strategie.REF_DEFAUT:
             st.warning("Ce résultat ne peut pas servir de référence (pas de croissance ou données "
-                       "manquantes) : la page utilise le scénario par défaut.",
+                       "manquantes) : la page utilise la référence du modèle.",
                        icon=":material/warning:")
         st.caption("Le biofloc est pris tel que le simulateur l'a calculé (aliment, survie, poids "
                    "final, électricité, eau, mélasse, bicarbonate) : la stratégie nationale le "

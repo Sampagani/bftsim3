@@ -328,6 +328,8 @@ def run_v2(
     sel_impose_kg_j: Sequence[float] | None = None,          # NaCl (kg/j)
     phosphore_impose_g_j: Sequence[float] | None = None,     # phosphore (g P/j)
     curage_impose_m3_j: Sequence[float] | None = None,       # boue retirée du fond (m³/j)
+    # Poissons morts notés chaque jour : remplacent la mortalité du modèle, répartis sur le jour.
+    morts_imposees_j: Sequence[float] | None = None,
 ) -> RunResult:
     t0_wall = time.perf_counter()
     if duration_d <= 0.0 or dt_max_min <= 0.0 or record_min < dt_max_min or volume_m3 <= 0.0 or depth_m <= 0.0:
@@ -342,6 +344,12 @@ def run_v2(
         )
     if temp_amp_c < 0.0:
         raise ValueError("temp_amp_c doit être >= 0")
+
+    if morts_imposees_j is not None:
+        morts = sum(max(0.0, float(m)) for m in morts_imposees_j if math.isfinite(m))
+        if n_fish and morts >= n_fish:
+            raise ValueError(f"{morts:.0f} poissons morts notés pour {n_fish:.0f} mis en eau : "
+                             "vérifiez les morts saisis et le nombre de poissons du bassin")
 
     dt_split = dt_max_min / 1440.0
     record_d = record_min / 1440.0
@@ -752,6 +760,8 @@ def run_v2(
             if fish is not None:
                 r_jour = _du_jour(ration_imposee_kg_j, t_sub)
                 fish.ration_imposee_g_d = None if r_jour is None else 1000.0 * max(0.0, r_jour)
+                fish.morts_imposees_d = None if morts_imposees_j is None else (
+                    max(0.0, _du_jour(morts_imposees_j, t_sub) or 0.0))
                 fex = fish.exchange(y, dt_macro)
                 ex_vec = fex.rates
                 load = fex.tan_load_gN_m3_d * advice["carbon_scale"]
