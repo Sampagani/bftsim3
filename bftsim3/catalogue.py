@@ -164,7 +164,6 @@ PLAGES_LITTERATURE: dict[str, tuple[float, float, str]] = {
     "fish.ADC_phos": (0.41, 0.65, "littérature (sans phytase 0,41 à 0,49 ; avec phytase 0,65)"),
     "fish.TSS_gill_crit": (200.0, 500.0, "littérature (Hargreaves 2013, SRAC 4503)"),
     "pilot.tss_gill_alert": (300.0, 500.0, "littérature (Hargreaves 2013, SRAC 4503)"),
-    "fish.R_stom_max": (0.0127, 0.02, "littérature (Nawwab 1987, résumé)"),
     "fish.d_floc_um": (50.0, 1000.0, "littérature (Ekasari et al. 2014 : moyenne 74 ; revues)"),
 }
 

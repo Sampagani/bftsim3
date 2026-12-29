@@ -9,8 +9,8 @@ Ce document liste **tout ce qui entre dans le calcul** de BFTSim : 389 paramètr
 | Signe | Sens | Nombre |
 |---|---|---|
 | ✅ | Dans la plage publiée | 103 |
-| 🟡 | Proche, ou preuve partielle | 106 |
-| ❌ | Hors de la plage publiée | 2 |
+| 🟡 | Proche, ou preuve partielle | 105 |
+| ❌ | Hors de la plage publiée | 3 |
 | ⬜ | Aucune référence trouvée | 23 |
 | ⚙️ | Réglage, saisie ou choix | 141 |
 | 📐 | Constante ou convention | 14 |
@@ -330,7 +330,7 @@ L'app recalcule chaque vitesse à la température du moment. « 28 °C = 100 » 
 
 ### 2.10 Valeurs corrigées le 28 décembre 2026
 
-Ces valeurs sont dans le code. Leur effet n'est pas encore mesuré : `outils/controle_croissance.py`, à lancer sur PC. Les effets écrits dans les fiches et dans les autres tableaux de la partie 2 datent d'avant ces corrections.
+Ces valeurs sont dans le code. Contrôle du 29 décembre (`outils/controle_croissance.py`, sur PC, sans la ligne `b_T_high`) : écart moyen avec 7 essais publiés 18 %, comme avant. Les effets écrits dans les fiches et dans les autres tableaux de la partie 2 datent d'avant ces corrections.
 
 | Paramètre | Avant | Maintenant | Pourquoi |
 |---|---|---|---|
@@ -341,7 +341,7 @@ Ces valeurs sont dans le code. Leur effet n'est pas encore mesuré : `outils/con
 | `bio.K_CO2_ALG` | 0,5 | 0,03 | Chlorella 2,5 µmol/L (Ji et al. 2017). À changer avec la ligne au-dessus |
 | `bio.K_N_ALG` | 0,5 | 0,02 | 0,01 à 0,045 (article 28) |
 | `fish.ADC_phos` | 0,75 | 0,45 | 0,41 à 0,49 sans phytase (0,65 avec phytase) |
-| `fish.R_stom_max` | 0,06 | 0,02 | plus gros repas mesuré : 1,27 à 1,96 % du poids |
+| `fish.R_stom_max` | 0,06 | **garder 0,06** | 0,02 essayé : l'essai de nurserie finit 53 % trop bas (contrôle du 29 décembre) |
 | `fish.d_floc_um` | 400 | 74 | moyenne mesurée par Ekasari 2014 |
 | `fish.a_ES` et `fish.b_ES` | 124 et 0,2 | 40 et 0 | écart publié d'environ 40 µm, presque fixe ; unités à confirmer. À changer avec `d_floc_um` |
 | `fish.b_T_high` (29 décembre) | 4 | 1 | à 32 °C le tilapia grossit au moins autant qu'à 28 °C (`REFERENCES.md` n° 31) |
@@ -2527,17 +2527,17 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Au maximum (33) :** poids final 513 g (+3 %) ; marge 2291
 - **Place dans le code :** défini `fish.py:257` ; utilisé `fish.py:485`
 
-#### `fish.R_stom_max` 🟡
+#### `fish.R_stom_max` ❌
 
 - **À quoi il sert :** Capacité de l'estomac (g d'aliment/g de poisson).
-- **Valeur dans l'app :** 0,02 (avant : 0,06)
+- **Valeur dans l'app :** 0,06 ; plage de l'app : 0,03 à 0,09 (exploratoire ×0,5–×1,5 (non validée))
 - **Plage publiée :** 0,0127 à 200 g et 0,0196 à 10 g (plus gros repas pris en une fois) (résumé de recherche seulement)
 - **Référence :** [Nawwab 1987, thèse, université de Stirling, prise alimentaire du tilapia du Nil](https://www.storre.stir.ac.uk/handle/1893/31334)
 - **Référentiel du projet :** 0,2 g MS/g/j ; plage [0,15 ; 0,25] g MS/g/j ; littérature, preuve B. Source : R2 M2 — Jobling (1995) ; capacité stomacale journalière
 - **Au minimum (0,03) :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (0,09) :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Place dans le code :** défini `fish.py:268` ; utilisé `fish.py:493`, `539`
-- **À savoir :** Avant : 0,06. Correct vers 10 g, un peu haut à 200 g. **Sous 17 g environ, avec 3 repas par jour, un repas de la table ne tient plus dans l'estomac** et le reste part dans l'eau (calcul à la main) ; aucune mesure publiée sous 10 g.
+- **À savoir :** hors plage exprès. Avec 0,02, l'essai de nurserie (0,66 g au départ) finit 53 % trop bas ; les six autres essais, à partir de 10 g, ne changent pas entre 0,02 et 0,06. Aucune mesure publiée sous 10 g.
 
 #### `fish.feed_plan_on` ⚙️
 

@@ -242,7 +242,7 @@ Quatre essais s'améliorent, trois se dégradent : le biofloc reste surtout trop
 
 Le tableau de tout ce qui suit la température est dans `REFERENTIEL_PARAMETRES.md`, partie 2.9.
 
-## Changement de modèle : onze valeurs ramenées dans la plage publiée
+## Changement de modèle : dix valeurs ramenées dans la plage publiée
 
 Références : `REFERENCES.md` n° 30. Plusieurs ne sont connues que par un résumé.
 
@@ -255,14 +255,13 @@ Références : `REFERENCES.md` n° 30. Plusieurs ne sont connues que par un rés
 | `bio.K_CO2_ALG` | 0,5 | 0,03 g C/m³ |
 | `bio.K_N_ALG` | 0,5 | 0,02 mg N/L |
 | `fish.ADC_phos` | 0,75 | 0,45 |
-| `fish.R_stom_max` | 0,06 | 0,02 |
 | `fish.d_floc_um` | 400 | 74 µm |
 | `fish.a_ES` et `fish.b_ES` | 124 et 0,2 | 40 et 0 |
 | `fish.W_vis` | 100 | 25 g |
 
 - **Scénarios enregistrés** : ils gardent leur MES cible (550, par exemple) et prennent les autres valeurs. Pour eux, le pilote n'agit qu'au-dessus de 1,2 × leur MES cible ; sinon il couperait la ration en continu.
-- **Alevins de moins de 17 g environ** : avec 3 repas par jour, un repas de la table dépasse l'estomac de 0,02 ; le reste part dans l'eau (calcul à la main, 28 °C). La mesure publiée va de 10 à 200 g, pas en dessous.
-- **Effet sur le poids, le FCR et la marge** : pas encore mesuré. Contrôle : `python outils/controle_croissance.py`. Le scénario de référence de la page Stratégie est à refaire après ce contrôle.
+- **Estomac (`fish.R_stom_max`)** : essayé à 0,02, puis remis à 0,06. Avec 0,02, l'essai publié en nurserie (0,66 g au départ) finit 53 % trop bas, au lieu de 21 % trop haut ; les six autres essais ne changent pas. La mesure publiée va de 10 à 200 g, pas en dessous.
+- **Effet mesuré** (contrôle du 29 décembre 2026, estomac à 0,06) : écart moyen avec 7 essais publiés 18 %, comme avant ; scénario par défaut 433 → 430 g à 28 °C. Ces valeurs suivent les publications, elles ne rendent pas le poids plus précis.
 
 ## Changement de modèle : appétit en eau chaude
 

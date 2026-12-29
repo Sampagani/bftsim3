@@ -229,8 +229,9 @@ prudentes et réglables.
     - Algues et CO₂ (`bio.K_CO2_ALG` = 0,03) : Chlorella 2,5 µmol/L, Ji et al. 2017, résumé.
     - Algues et azote (`bio.K_N_ALG` = 0,02) : 0,01 à 0,045 mg N/L, manuel de Cornell, chapitre 12, lu.
     - Phosphore digéré (`fish.ADC_phos` = 0,45) : 0,41 à 0,49 sans phytase, 0,64 à 0,65 avec.
-    - Estomac (`fish.R_stom_max` = 0,02) : 0,0196 à 10 g et 0,0127 à 200 g, Nawwab 1987, résumé
-      (https://www.storre.stir.ac.uk/handle/1893/31334).
+    - Estomac (`fish.R_stom_max`) : 0,0196 à 10 g et 0,0127 à 200 g, Nawwab 1987, résumé
+      (https://www.storre.stir.ac.uk/handle/1893/31334). **Non retenu** : rien de mesuré sous 10 g, et 0,02 fait
+      finir l'essai de nurserie (0,66 g au départ) 53 % trop bas. L'app garde 0,06.
     - Taille du floc (`fish.d_floc_um` = 74) : Ekasari et al. 2014. Écart des branchiospines (40 µm) :
       unités de l'étude à confirmer.
     - Chasse à vue (`fish.W_vis` = 25) : l'adulte ne chasse plus à vue, Northcott 1988 et Zoologia 2015,

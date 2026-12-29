@@ -521,11 +521,11 @@ def test_plan_ne_demande_pas_plus_que_l_appetit(db):
     ({"temp": 38.0}, "Eau trop chaude", "Eau trop froide"),
     ({"no3": 800.0}, "Nitrate haut", None),                                        # point 30
     ({"tss": 700.0}, "MES hautes", None),
-    ({"morts": 10.0, "temp": 28.0, "no3": 250.0, "ph": 7.4, "tss": 600.0}, None, None),  # normal
+    ({"morts": 10.0, "temp": 28.0, "no3": 250.0, "ph": 7.4, "tss": 500.0}, None, None),  # normal
 ])
 def test_alertes_et_conseils_du_jour(db, mesures, attendu, interdit):
     fid = ferme.creer_ferme("Ferme A")
-    b = ferme.creer_bassin(fid, _fiche())                             # 2 000 poissons, MES visées 550
+    b = ferme.creer_bassin(fid, _fiche())                             # 2 000 poissons, MES visées 400, alerte à 550
     terrain.enregistrer(b, date.today(), mesures, par="t")
     d = ferme.journee(ferme.bassin_de_ferme(b, fid), 3)
     if attendu is None:

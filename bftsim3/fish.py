@@ -265,7 +265,7 @@ class FishParams:
     eta_mucus: float = 0.28
     eta_max_vis: float = 0.50
     W_vis: float = 25.0              # poids où la capture visuelle s'efface (g) ; l'adulte ne chasse plus à vue : Northcott 1988, Zoologia 2015
-    R_stom_max: float = 0.02         # capacité de l'estomac (g d'aliment/g de poisson) ; 0,0127 à 0,0196 de 200 à 10 g : Nawwab 1987
+    R_stom_max: float = 0.06         # capacité de l'estomac (g d'aliment/g de poisson) ; 0,02 affame les alevins : REFERENCES.md n° 30
     f_floc_diet_max: float = 0.40
     edibilite_ALG: float = 0.7
     K_refuge_ALG: float = 10.0

@@ -142,11 +142,12 @@ def test_rejeu_des_apports():
     assert iu["carbon_product_g"] == 0 and iu["alk_eq"] == 0 and iu["water_m3"] == 0
     assert iu["salt_added_kg"] == 0 and iu["po4_added_gP"] == 0
     # Chaque apport noté arrive en entier, le jour noté ; le bilan de matière reste fermé.
-    r2 = run_from_config(cfg, carbone_impose_kg_j=carb, bicarbonate_impose_kg_j=[0.5] * n,
-                         purge_imposee_m3_j=[0.0] * 3 + [2.0] + [0.0] * (n - 4),
-                         echange_impose_m3_j=[0.0] * 6 + [5.0] + [0.0] * (n - 7),
-                         sel_impose_kg_j=[0.0] * 4 + [3.0] + [0.0] * (n - 5),
-                         phosphore_impose_g_j=[0.0] * 8 + [20.0] + [0.0] * (n - 9))
+    apports = {"carbone_impose_kg_j": carb,
+               "purge_imposee_m3_j": [0.0] * 3 + [2.0] + [0.0] * (n - 4),
+               "echange_impose_m3_j": [0.0] * 6 + [5.0] + [0.0] * (n - 7),
+               "sel_impose_kg_j": [0.0] * 4 + [3.0] + [0.0] * (n - 5),
+               "phosphore_impose_g_j": [0.0] * 8 + [20.0] + [0.0] * (n - 9)}
+    r2 = run_from_config(cfg, bicarbonate_impose_kg_j=[0.5] * n, **apports)
     iu = r2.inputs_used
     assert iu["alk_eq"] == pytest.approx(n * 500.0 / 84.007)
     assert iu["purged_water_m3"] == pytest.approx(2.0)
@@ -156,7 +157,9 @@ def test_rejeu_des_apports():
              and a["kind"] != "carbon" and a["kind"] != "bicarbonate"}
     assert jours == {"purge": 3.0, "exchange": 6.0, "salt": 4.0, "po4_dose": 8.0}
     assert max(r2.drift_max.values()) < 1e-10
-    assert r2.y[-1, S.ALK] > rien.y[-1, S.ALK]                   # le bicarbonate tamponne
+    # Le bicarbonate tamponne : seule différence entre les deux calculs.
+    r3 = run_from_config(cfg, bicarbonate_impose_kg_j=[0.0] * n, **apports)
+    assert r2.y[-1, S.ALK] > r3.y[-1, S.ALK]
 
 
 def test_donnees_bassin_avec_apports(db, params):
@@ -185,8 +188,10 @@ def test_curage_rejoue():
     warnings.simplefilter("ignore")
     n = 10
     cfg = replace(ScenarioConfig(), duration_d=float(n))
-    sans = run_from_config(cfg, curage_impose_m3_j=[0.0] * n)
-    avec = run_from_config(cfg, curage_impose_m3_j=[0.0] * 8 + [0.5, 0.0])
+    # Pas de purge : l'eau utilisée est celle du curage seul.
+    pas = {"purge_imposee_m3_j": [0.0] * n}
+    sans = run_from_config(cfg, curage_impose_m3_j=[0.0] * n, **pas)
+    avec = run_from_config(cfg, curage_impose_m3_j=[0.0] * 8 + [0.5, 0.0], **pas)
     from bftsim3.states import S
     assert sans.inputs_used["drained_ms_kg"] == 0
     assert avec.inputs_used["drained_ms_kg"] > 0 and avec.inputs_used["water_m3"] == pytest.approx(0.5)
