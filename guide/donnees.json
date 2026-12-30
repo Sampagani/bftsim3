@@ -351,6 +351,10 @@
    "Demande chimique en oxygène. Mesure la matière organique par l’oxygène qu’il faut pour la brûler."
   ],
   [
+   "DGRSDT",
+   "Direction générale de la recherche scientifique et du développement technologique, l’organisme du ministère de l’Enseignement supérieur qui pilote la recherche en Algérie."
+  ],
+  [
    "EPS",
    "Colle produite par les bactéries. Elle tient le floc ensemble."
   ],
@@ -395,6 +399,10 @@
    "Valeur fixée dans le modèle, par exemple l’énergie d’entretien du poisson."
   ],
   [
+   "PNR",
+   "Programme national de recherche : les appels à projets de la DGRSDT, répartis en axes prioritaires dont la sécurité alimentaire."
+  ],
+  [
    "Probiotique",
    "Micro-organisme vivant donné au poisson ou mis dans l’eau pour améliorer sa santé, sa digestion ou la qualité de l’eau. En biofloc, le floc en fait déjà le travail."
   ],
@@ -421,6 +429,10 @@
   [
    "Souche",
    "Une lignée précise d’une espèce de bactérie, par exemple <i>Bacillus subtilis</i> DSM 32315. Deux souches de la même espèce n’ont pas le même effet."
+  ],
+  [
+   "Souche halotolérante",
+   "Souche de bactérie qui supporte une eau salée. Utile pour les forages du Sud algérien."
   ],
   [
    "TAN",

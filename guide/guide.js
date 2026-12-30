@@ -131,6 +131,12 @@ curseurs($("#o-maj"),()=>{const x={n:v("mn-n"),v:v("mn-v"),r0:v("mn-r0"),r1:v("m
 $("#mn-s").innerHTML=`<div class="gr">+${nb(m.dt)} <small>tonnes par an</small></div><p>Sur ${nb(m.vol)} m³ déjà creusés, sans acheter un mètre carré de terrain.</p>`;
 $("#mn-s2").innerHTML=c(nb(m.inv/1e6,1),"millions de DA","d’équipement, une seule fois")+c(nb(m.parkg)+" DA","par kg ajouté","la première année, investissement seul")+c(nb(m.kwhkg,1),"kWh par kg","d’électricité d’aération")+c(nb(m.elec)+" DA","par kg","de courant, à ajouter au coût de revient")});
 
+/* --- chapitre 13 : PROBIO MIX --- */
+const pdz=x=>{const n=Math.ceil(x.j/x.i),L=n*x.d*x.v/1000,cout=L*x.x;return{n,L,cout,parkg:cout/Math.max(1,x.r),parm3:cout/Math.max(1,x.v)}};
+window.CALCULS.pdz=pdz;
+curseurs($("#o-pdz"),()=>{const x={v:v("pz-v"),j:v("pz-j"),d:v("pz-d"),i:v("pz-i"),x:v("pz-x"),r:v("pz-r")},m=pdz(x);
+$("#pz-s").innerHTML=`<div class="gr">${nb(m.parkg,2)} <small>DA par kg de poisson</small></div><p>${m.n} apports, ${nb(m.L,1)} litres sur le cycle, ${nb(m.cout/1000,1)} milliers de DA, soit ${nb(m.parm3)} DA par m³.</p>`});
+
 /* --- annexes --- */
 const rech=(q,l)=>{const m=net(q).split(/\s+/).filter(Boolean);return l.filter(x=>m.every(k=>x.z.includes(k)))};
 D.formules.forEach(f=>f.z=net([f.n,f.t,f.f,f.p].join(" ")));D.params.forEach(p=>p.z=net([p.n,p.r,p.v].join(" ")));D.lexique.forEach(l=>l.z=net(l.join(" ")));

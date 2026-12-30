@@ -4959,3 +4959,8 @@ Trouvées en décembre 2026 par recherche web, résumés seulement. Les sources 
 160. [Bactéries lactiques de poissons au large de Mostaganem](https://doi.org/10.3390/life13091833)
 161. [Biofloc et Bacillus en bassins de terre sans bâche, AACL Bioflux 2022](https://bioflux.com.ro/docs/2022.424-435.pdf)
 162. [Bassins agricoles empoissonnés en Algérie, thèse de l’université de Biskra](http://thesis.univ-biskra.dz/6949/1/Th%C3%A8se%20doctorat%20finale%20Mechouma%20hakim%20010.pdf)
+163. [Bacillus subtilis et licheniformis dans l’eau d’élevage du tilapia](https://doi.org/10.1007/s10499-024-01503-6)
+164. [Bacillus velezensis S141 dans l’aliment du tilapia du Nil](https://pubmed.ncbi.nlm.nih.gov/42309366/)
+165. [Bacillus velezensis AAHM-BV2302 et Streptococcus agalactiae](https://doi.org/10.3390/antiox14111356)
+166. [Mélange de deux Bacillus en aquaponie, tilapia du Mozambique](https://doi.org/10.1080/10454438.2021.1986192)
+167. [DGRSDT, programmes nationaux de recherche](https://pnr.dgrsdt.dz/)

@@ -362,6 +362,35 @@ un même travail. Elle ne change aucune valeur du modèle.
     l'échelle de 100 L, 1,5 × 10⁹ spores/mL (extrait de recherche). Aucune étude trouvée sur le
     sirop de datte comme milieu de culture : c'est un sujet ouvert.
 
+## Souches d'un produit algérien et cadre du projet (30 décembre 2026)
+
+Cette partie justifie le chapitre 13 du guide, qui décrit un produit de l'équipe du projet.
+Elle ne change aucune valeur du modèle, et aucun essai de ce produit n'a été mesuré.
+
+47. **Les trois souches de PROBIO MIX, cherchées une par une** (extraits de recherche, sauf
+    mention contraire) :
+    - *Bacillus subtilis* : déjà couvert par les sources 17 (Liao 2023, protection contre
+      l'ammoniac) et 38 (Maas 2021, enzymes et indice de conversion), toutes deux lues en entier.
+    - *Bacillus licheniformis* : avec *B. subtilis* dans l'eau d'élevage, qualité d'eau,
+      croissance et résistance à une infection améliorées chez le tilapia du Nil
+      (<https://doi.org/10.1007/s10499-024-01503-6>) ; même association en aquaponie
+      (<https://doi.org/10.1080/10454438.2021.1986192>). En biofloc, le mélange multisouche de
+      la source 16 baisse les composés azotés sans gain de croissance.
+    - *Bacillus velezensis* : dans l'aliment, souche S141, croissance et immunité améliorées à
+      10⁶ et 10⁸ UFC/g sur 90 jours (<https://pubmed.ncbi.nlm.nih.gov/42309366/>) ; souche
+      AAHM-BV2302, protection contre *Streptococcus agalactiae*
+      (<https://doi.org/10.3390/antiox14111356>). En biofloc à forte densité, la souche AP193
+      n'améliore pas la croissance : c'est la source 12, lue en entier.
+    - Les trois souches ensemble n'ont été trouvées dans aucun essai publié.
+
+48. **Cadre institutionnel** : la DGRSDT, direction générale de la recherche scientifique et du
+    développement technologique, dépend du ministère de l'Enseignement supérieur et de la
+    recherche scientifique. Elle lance les PNR, programmes nationaux de recherche, répartis en
+    trois axes dont la sécurité alimentaire. Appels et résultats sur
+    <https://pnr.dgrsdt.dz/> et <https://www.dgrsdt.dz/>. Aucune page publique confirmant le
+    numéro ni la série du projet cité au chapitre 13 n'a été trouvée : ces éléments viennent de
+    l'équipe et sont à recopier de la lettre de la DGRSDT.
+
 ## Mise à niveau des bassins existants (30 décembre 2026)
 
 Cette partie justifie la section « Commencer par les bassins qui existent déjà » du chapitre 13.
