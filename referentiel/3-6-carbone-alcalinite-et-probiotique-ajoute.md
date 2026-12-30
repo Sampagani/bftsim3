@@ -8,7 +8,7 @@
 - **Référence :** [Bacillus multisouche en biofloc tilapia](https://www.mdpi.com/2673-9496/6/3/33) ; [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016) ; [Zabidi et al. 2021, tilapia rouge en biofloc avec probiotique](https://doi.org/10.3390/ani11123514)
 - **Au minimum (500000) :** aucun effet visible
 - **Au maximum (1,5 million) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:72` ; utilisé `biology.py:346`, `342`, `345`, `347`
+- **Place dans le code :** défini `biology.py:72` ; utilisé `biology.py:346`, `348`
 - **À savoir :** Effet réel mais variable ; la durée de vie dans l'eau n'a pas été trouvée.
 
 #### `bio.probiotic_ref_cfu` 🟡
@@ -19,7 +19,7 @@
 - **Référence :** [Bacillus multisouche en biofloc tilapia](https://www.mdpi.com/2673-9496/6/3/33) ; [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016) ; [Zabidi et al. 2021, tilapia rouge en biofloc avec probiotique](https://doi.org/10.3390/ani11123514)
 - **Au minimum (500000) :** poids final 501 g (+0,55 %)
 - **Au maximum (1,5 million) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:73` ; utilisé `biology.py:346`, `342`, `346`, `347`
+- **Place dans le code :** défini `biology.py:73` ; utilisé `biology.py:346`, `348`
 - **À savoir :** Effet réel mais variable ; la durée de vie dans l'eau n'a pas été trouvée.
 
 #### `bio.k_probiotic` 🟡
