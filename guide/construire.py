@@ -29,6 +29,13 @@ from bftsim3 import calage, limites, strategie, terrain  # noqa: E402
 MOIS = ("janvier février mars avril mai juin juillet août septembre octobre novembre décembre").split()
 
 
+def referentiel() -> str:
+    """Le référentiel des paramètres, relu depuis ses chapitres (`referentiel/`)."""
+    sys.path[:0] = [str(RACINE)]
+    from outils import referentiel as r
+    return r.texte()
+
+
 def lire(nom: str) -> str:
     return (RACINE / nom).read_text(encoding="utf-8")
 
@@ -82,7 +89,7 @@ def formules() -> tuple[list[dict[str, str]], list[list[str]]]:
 
 
 def parametres() -> list[dict[str, str]]:
-    t = lire("REFERENTIEL_PARAMETRES.md")
+    t = referentiel()
     t = t[t.index("## 3. Fiches"):t.index("## 7. Page Stratégie")]
     out = []
     for f in re.split(r"(?m)^#### ", t)[1:]:
@@ -95,7 +102,7 @@ def parametres() -> list[dict[str, str]]:
 
 
 def variables() -> list[list[str]]:
-    t = lire("REFERENTIEL_PARAMETRES.md")
+    t = referentiel()
     t = t[t.index("## 4. Variables"):t.index("## 5. Constantes")]
     return [[md(c) for c in cellules(li)[:4]] for li in t.splitlines() if li.startswith("| `")]
 
@@ -108,7 +115,7 @@ def sensibilite() -> list[dict[str, object]]:
             "Y_H": "Rendement des bactéries", "a_E": "Énergie d’entretien", "volume_m3": "Volume du bassin",
             "f_prot_floc": "Protéine utile du floc", "DENS_50": "Effet de la densité", "a_P": "Perte de protéines",
             "k_La_20": "Puissance d’aération", "w0_g": "Poids de départ", "day_length_h": "Durée du jour"}
-    t = lire("REFERENTIEL_PARAMETRES.md")
+    t = referentiel()
     t = t[t.index("### 2.5"):t.index("### 2.6")]
     out = []
     for li in t.splitlines():
@@ -120,7 +127,7 @@ def sensibilite() -> list[dict[str, object]]:
 
 
 def biblio() -> tuple[str, str, int]:
-    t = lire("REFERENTIEL_PARAMETRES.md")
+    t = referentiel()
     t = t[t.index("### 10.1"):]
     lus, web = t.split("### 10.2 Recherche web")
     n_lus = sorted(re.findall(r"(?m)^(\d+)\. (.+)$", lus), key=lambda x: int(x[0]))

@@ -305,3 +305,29 @@ Les trois outils du dossier `outils/` peuvent être relancés à chaque changeme
     python outils/lignes_calcul.py     # chaque calcul, et la formule qui le décrit
     python outils/verifier_fiches.py   # chaque fiche, contre le code
 
+## Étape 5, faite le 30 décembre 2026
+
+`REFERENTIEL_PARAMETRES.md` faisait 5 170 lignes. Son contenu est découpé, **sans rien changer**,
+en 28 chapitres dans `referentiel/`, derrière `referentiel/index.md`. La somme des chapitres est
+mot pour mot l'ancien fichier : le contrôle de remontage le vérifie. Le plus gros chapitre fait
+512 lignes.
+
+L'annexe des lignes de calcul est découpée de la même façon, un fichier par fichier de code, dans
+`referentiel/lignes/`. Les deux anciens noms restent, comme index.
+
+`outils/referentiel.py` relit le tout comme un seul texte, donc `guide/construire.py`,
+`rapport/construire.py`, `outils/inventaire.py` et `outils/verifier_fiches.py` n'ont changé que
+d'une ligne. Les trois contrôles répondent toujours zéro et les deux documents se construisent à
+l'identique : 413 fiches, 261 formules au rapport, 291 au guide.
+
+| Document | Avant | Après |
+|---|---|---|
+| `REFERENTIEL_PARAMETRES.md` | 5 170 lignes | 62 lignes d'index + 28 chapitres |
+| `REFERENTIEL_FORMULES_LIGNES.md` | 1 483 lignes | 42 lignes d'index + 29 fichiers |
+| Plus gros document du référentiel | 5 170 | **512** |
+
+**Reste un document au-dessus de mille lignes : `projet_corrige.md`, 6 189 lignes.** C'est une
+copie commentée du code, pas un référentiel, et elle date : elle montre encore des valeurs que le
+code a changées depuis. Elle n'est lue par aucun programme. À supprimer ou à dater, au choix de
+l'utilisateur.
+

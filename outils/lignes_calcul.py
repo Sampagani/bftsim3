@@ -16,6 +16,7 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parent.parent
 PAQUET = RACINE / "bftsim3"
 ANNEXE = RACINE / "REFERENTIEL_FORMULES_LIGNES.md"
+DOSSIER_LIGNES = RACINE / "referentiel" / "lignes"
 FORMULES = RACINE / "REFERENTIEL_FORMULES.md"
 
 # Les fichiers d'interface, de compte et de réseau ne font pas partie du moteur.
@@ -106,13 +107,19 @@ def fonction_de(arbre: ast.AST, ligne: int) -> str:
     return nom
 
 
+def _annexe_texte() -> str:
+    """L'annexe, qu'elle soit d'un seul tenant ou découpée dans `referentiel/lignes/`."""
+    morceaux = sorted(DOSSIER_LIGNES.glob("*.md")) if DOSSIER_LIGNES.exists() else []
+    if morceaux:
+        return "\n".join(p.read_text(encoding="utf-8") for p in morceaux)
+    return ANNEXE.read_text(encoding="utf-8") if ANNEXE.exists() else ""
+
+
 def annexe_actuelle() -> dict[str, dict[str, str]]:
     """Fichier → code de la ligne → numéro de formule, tel qu'écrit aujourd'hui."""
-    if not ANNEXE.exists():
-        return {}
     out: dict[str, dict[str, str]] = {}
     fichier = ""
-    for li in ANNEXE.read_text(encoding="utf-8").splitlines():
+    for li in _annexe_texte().splitlines():
         m = re.match(r"^#{2,3} \[?`?([\w.]+\.py)", li)
         if m:
             fichier = m.group(1)
@@ -202,16 +209,26 @@ def ecrire(lignes: list[dict[str, object]]) -> None:
            "première ligne.", "",
            "| Fichier | Instructions de calcul | Sans formule |", "|---|---|---|"]
     for f, v in sorted(par_fichier.items()):
-        out.append(f"| [`{f}`](#{f.replace('.', '')}) | {len(v)} | "
+        out.append(f"| [`{f}`](referentiel/lignes/{f[:-3]}.md) | {len(v)} | "
                    f"{sum(1 for x in v if not x['formule'])} |")
+    DOSSIER_LIGNES.mkdir(parents=True, exist_ok=True)
+    for ancien in DOSSIER_LIGNES.glob("*.md"):
+        ancien.unlink()
     for f, v in sorted(par_fichier.items()):
-        out += ["", f"## `{f}`", "", "| Ligne | N° | Fonction | Code |", "|---|---|---|---|"]
+        corps = ["", f"## `{f}`", "", "| Ligne | N° | Fonction | Code |", "|---|---|---|---|"]
         for x in sorted(v, key=lambda y: int(str(y["ligne"]))):
             code = str(x["code"]).replace("|", "\\|")
-            out.append(f"| {x['ligne']} | {x['formule'] or '**à documenter**'} | "
-                       f"`{x['fonction'] or '(module)'}` | `{code}` |")
-    ANNEXE.write_text("\n".join(out) + "\n", encoding="utf-8")
-    print(f"{ANNEXE.name} réécrit : {len(lignes)} instructions, {sans} sans formule")
+            corps.append(f"| {x['ligne']} | {x['formule'] or '**à documenter**'} | "
+                         f"`{x['fonction'] or '(module)'}` | `{code}` |")
+        (DOSSIER_LIGNES / f"{f[:-3]}.md").write_text("\n".join(corps).strip() + "\n",
+                                                     encoding="utf-8")
+    cle = "| Fichier | Instructions de calcul | Sans formule |"
+    i = out.index(cle)
+    entete = out[:i] + ["Le détail est dans `referentiel/lignes/`, un fichier par fichier de code.",
+                        ""] + out[i:]
+    ANNEXE.write_text("\n".join(entete) + "\n", encoding="utf-8")
+    print(f"{ANNEXE.name} et referentiel/lignes/ réécrits : {len(lignes)} instructions, "
+          f"{sans} sans formule")
 
 
 def main() -> None:

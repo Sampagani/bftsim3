@@ -39,7 +39,7 @@ dont beaucoup n'ont pas de fiche. C'est là que le travail commence.
 
 | Fichier | Lignes | Ce qu'il contient | Comment l'utiliser |
 |---|---|---|---|
-| `REFERENTIEL_PARAMETRES.md` | 4 960 | 392 fiches de paramètres, au format `#### \`classe.nom\`` + statut | **La base.** Garde son format exactement. |
+| `referentiel/` | 28 fichiers | 413 fiches de paramètres, au format `#### \`classe.nom\`` + statut, derrière `referentiel/index.md` | **La base.** Garde son format exactement. Se relit d'un bloc avec `outils/referentiel.py`. |
 | `REFERENTIEL_FORMULES.md` | 759 | 278 formules, groupes A à V | **La base** pour les formules. Les groupes R, S et V sont hors périmètre (interfaces). |
 | `REFERENTIEL_FORMULES_LIGNES.md` | 3 325 | chaque formule reliée à sa ligne de code | Sert à vérifier qu'une formule existe encore après un changement de code. |
 | `REFERENTIEL_RAS_ETANG.md` | 220 | les 21 hypothèses de `systemes.py`, avec valeurs bas/moyen/haut et sources | **À convertir en fiches.** Les sources y sont déjà. |
@@ -98,8 +98,8 @@ dont beaucoup n'ont pas de fiche. C'est là que le travail commence.
    - **À savoir :** ce qui nuance, ce qui manque, ce qui contredit
    ```
 5. **Six statuts, et un seul vocabulaire.** ✅ dans la plage publiée · 🟡 proche, ou preuve
-   partielle · ❌ aucune référence trouvée · ⬜ non vérifié · ⚙️ réglage de calcul · 📐 constante
-   physique. Le vocabulaire de `REFERENTIEL_RAS_ETANG.md` (« sourcé », « vendeur », « hypothèse »)
+   partielle · ❌ hors de la plage publiée · ⬜ aucune valeur publiée trouvée · ⚙️ réglage de
+   calcul · 📐 constante physique. Le vocabulaire de `REFERENTIEL_RAS_ETANG.md` (« sourcé », « vendeur », « hypothèse »)
    doit être ramené à ces six.
 6. **Les formules en LaTeX.** `rapport/construire.py` contient déjà le convertisseur et KaTeX est
    embarqué dans le dépôt (`rapport/katex/`, licence MIT).

@@ -18,6 +18,7 @@ import argparse
 import ast
 import json
 import re
+import sys
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[1]
@@ -92,8 +93,11 @@ def referenciés() -> tuple[set[str], set[str], int]:
     statut) ou une simple **mention en tableau**, qui donne souvent la valeur et la source mais
     jamais le statut de preuve. Les deux sont relevées, car elles ne demandent pas le même travail.
     """
+    sys.path[:0] = [str(RACINE)]
+    from outils import referentiel
     docs = {p.name: p.read_text(encoding="utf-8") for p in RACINE.glob("*.md")
             if p.name != "REFERENTIEL_PLAN_DE_TRAVAIL.md"}
+    docs["REFERENTIEL_PARAMETRES.md"] = referentiel.texte()
     fiches = {m.rsplit(".", 1)[-1]
               for m in re.findall(r"(?m)^#### `([^`]+)`", docs.get("REFERENTIEL_PARAMETRES.md", ""))}
     cites = {n.rsplit(".", 1)[-1] for t in docs.values()

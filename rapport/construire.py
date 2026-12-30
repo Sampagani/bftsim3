@@ -203,7 +203,7 @@ def manques() -> list[list[str]]:
     import ast
     src = (RACINE / "bftsim3" / "systemes.py").read_text(encoding="utf-8")
     deja = {m.rsplit(".", 1)[-1] for m in re.findall(r"(?m)^#### `([^`]+)`",
-                                                     g.lire("REFERENTIEL_PARAMETRES.md"))}
+                                                     g.referentiel())}
     out = []
     for n in ast.walk(ast.parse(src)):
         if isinstance(n, ast.ClassDef) and n.name == "Hypotheses":

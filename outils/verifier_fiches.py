@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Contrôle les fiches de `REFERENTIEL_PARAMETRES.md` contre le code et contre elles-mêmes.
+"""Contrôle les fiches du référentiel (dossier `referentiel/`) contre le code.
 
 Ne lance aucune simulation : les fichiers sont lus, pas exécutés.
 
@@ -15,7 +15,7 @@ from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
 PAQUET = RACINE / "bftsim3"
-FICHES = RACINE / "REFERENTIEL_PARAMETRES.md"
+
 
 STATUTS = {"✅": "dans la plage publiée", "🟡": "proche, ou preuve partielle",
            "❌": "hors de la plage publiée", "⬜": "aucune valeur publiée trouvée",
@@ -60,7 +60,9 @@ def defauts_du_code() -> dict[str, str]:
 
 
 def fiches() -> list[dict[str, str]]:
-    texte = FICHES.read_text(encoding="utf-8")
+    sys.path[:0] = [str(RACINE)]
+    from outils import referentiel
+    texte = referentiel.texte()
     out = []
     for bloc in re.split(r"(?m)^#### ", texte)[1:]:
         tete = re.match(r"`([^`]+)` (\S+)", bloc)
