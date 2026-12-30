@@ -3,6 +3,8 @@
 Simulateur de bassin biofloc (BFT) pour le tilapia : chimie de l'eau, floc bactérien,
 nitrification, croissance des poissons, pilote adaptatif, diagnostic et économie du cycle.
 
+**Guide pour les centres de recherche :** ouvrir `guide/GUIDE_BFTSIM.html` dans un navigateur (un seul fichier, sans réseau). Après un changement des référentiels, le refaire avec `python guide/construire.py`.
+
 ## Installation
 
 ```bash

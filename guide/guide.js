@@ -1,0 +1,115 @@
+(()=>{"use strict";
+const D=window.DONNEES,$=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const nb=(x,d=0)=>Number(x).toLocaleString("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const net=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/₂/g,"2").replace(/₃/g,"3").replace(/₄/g,"4").toLowerCase();
+const mem={lire(k,d){try{return JSON.parse(localStorage.getItem("bftsim-guide-"+k))??d}catch{return d}},ecrire(k,v){try{localStorage.setItem("bftsim-guide-"+k,JSON.stringify(v))}catch{}}};
+document.documentElement.classList.add("js");
+
+/* --- calculs repris du moteur (vérifiés contre calculatricesCas.json) --- */
+const RATION=[[.1,.30],[1,.10],[5,.06],[20,.04],[100,.03],[250,.02],[500,.015],[2000,.012]];
+const taux=w=>{w=Math.max(1e-3,w);if(w<=RATION[0][0])return RATION[0][1];for(let i=1;i<RATION.length;i++){const[a,x]=RATION[i-1],[b,y]=RATION[i];if(w<=b)return x+(Math.log(w)-Math.log(a))/(Math.log(b)-Math.log(a))*(y-x)}return RATION.at(-1)[1]};
+const ration=(n,w,part=1)=>taux(w)*n*w/1000*part;
+const partO2=o=>Math.min(1,Math.max(0,(o-2.5)/.5));
+const carbone=(kg,prot,dco,o2)=>16.14*(kg*prot/100/6.25*.5)/dco*(o2==null?1:partO2(o2));
+const nh3=(tan,ph,t)=>tan/(1+10**(.09018+2729.92/(t+273.15)-ph));
+window.CALCULS={taux,ration,carbone,nh3};
+
+/* --- navigation --- */
+const secs=$$("section.ch"),nav=$("nav.som"),lus=new Set(mem.lire("lus",[]));
+const chap=secs.filter(s=>/^\d/.test(s.dataset.n||"")),ann=secs.filter(s=>/^[A-F]$/.test(s.dataset.n||""));
+const lien=s=>`<a href="#${s.id}"><i>${s.dataset.n||""}</i><span>${s.dataset.t}</span></a>`;
+nav.innerHTML=`<p>Guide</p><a href="#accueil"><i></i><span>Accueil</span></a>${chap.map(lien).join("")}<p>Annexes</p>${ann.map(lien).join("")}`;
+secs.forEach((s,i)=>{const a=secs[i-1],b=secs[i+1],d=document.createElement("div");d.className="suite";d.innerHTML=(a?`<a href="#${a.id}"><small>Précédent</small>${a.dataset.t}</a>`:"")+(b?`<a href="#${b.id}"><small>Suivant</small>${b.dataset.t}</a>`:"");s.append(d)});
+let cour=null;
+function maj(){const h=document.documentElement,m=h.scrollHeight-innerHeight,p=m>0?scrollY/m:1;$(".avance").style.width=100*p+"%";if(p>.9&&cour?.dataset.n&&!lus.has(cour.id)){lus.add(cour.id);mem.ecrire("lus",[...lus]);marque()}}
+const marque=()=>$$("a",nav).forEach(a=>{const id=a.hash.slice(1);a.classList.toggle("lu",lus.has(id));id===cour?.id?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current")});
+function aller(){const id=decodeURIComponent(location.hash.slice(1))||"accueil",el=document.getElementById(id),s=el?.closest("section.ch")||secs[0],neuf=s!==cour;cour=s;secs.forEach(x=>x.classList.toggle("vu",x===s));nav.classList.remove("ouvert");$("#menu").setAttribute("aria-expanded","false");document.title=(s.dataset.n?s.dataset.t+" | ":"")+"Guide BFTSim";if(el&&el!==s)el.scrollIntoView();else if(neuf)scrollTo({top:0,behavior:"instant"});marque();setTimeout(maj,50)}
+addEventListener("hashchange",aller);addEventListener("scroll",maj,{passive:true});
+$("#menu").onclick=()=>{const o=nav.classList.toggle("ouvert");$("#menu").setAttribute("aria-expanded",o)};
+$(".imp").onclick=()=>print();
+
+/* --- petits outils --- */
+const puces=(el,items,choisir,init=0)=>{el.innerHTML=items.map((t,i)=>`<button type="button" aria-pressed="false">${t}</button>`).join("");const bs=$$("button",el),f=i=>{bs.forEach((b,j)=>b.setAttribute("aria-pressed",i===j));choisir(i)};bs.forEach((b,i)=>b.onclick=()=>f(i));f(init);return f};
+const curseurs=(racine,f)=>{const m=()=>{$$("input[type=range]",racine).forEach(i=>{const b=$("b",i.closest("label"));if(b)b.textContent=nb(i.value,(i.step.split(".")[1]||"").length)+(i.dataset.u||"")});f()};racine.addEventListener("input",m);m()};
+const petit=()=>innerWidth<641;
+const v=id=>+$("#"+id).value;
+const telecharger=(nom,txt)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+txt],{type:"text/csv;charset=utf-8"}));a.download=nom;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+
+/* --- chapitre 2 --- */
+puces($("#o-besoin .puces"),D.besoins.map(b=>b.q),i=>{const b=D.besoins[i];$("#o-besoin .sortie").innerHTML=`<h3>Page « ${b.page} »</h3><p>${b.fait}</p><p><strong>Il faut :</strong> ${b.faut}</p><p><strong>Attention :</strong> ${b.att}</p>`});
+
+/* --- chapitre 3 --- */
+const zones=$$("#simulateur .bassin [data-z]"),zone=k=>{const z=D.zones[k];zones.forEach((g,i)=>{const o=g.dataset.z===k;g.setAttribute("aria-pressed",o);$$("#zones button")[i]?.setAttribute("aria-pressed",o)});$("#zone").innerHTML=`<h3>${z.t}</h3><p>${z.d}</p><div class="duo"><div><strong>À mesurer</strong><p>${z.m}</p></div><div><strong>Point faible</strong><p>${z.f}</p></div></div><p class="note">Formules : <a href="#annexe-a" data-gr="${z.g}">annexe A, partie ${z.g}</a></p>`;$("#zone a").onclick=()=>filA(z.g)};
+zones.forEach(g=>{g.setAttribute("role","button");g.setAttribute("tabindex","0");g.setAttribute("aria-label",D.zones[g.dataset.z].t);g.onclick=()=>zone(g.dataset.z);g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();zone(g.dataset.z)}}});puces($("#zones"),zones.map(g=>D.zones[g.dataset.z].t),i=>zone(zones[i].dataset.z),zones.findIndex(g=>g.dataset.z==="poisson"));
+
+curseurs($("#o-nh3"),()=>{const t=v("tan"),p=v("ph"),c=v("tc"),x=nh3(t,p,c),e=x>.08?["mal","Au-dessus du repère : baissez la ration, vérifiez le pH"]:x>.05?["att","Proche du repère : à surveiller"]:["ok","Sous le repère"];
+$("#nh3-s").innerHTML=`<div class="gr">${nb(x,3)} <small>mg N/L de NH₃ libre</small></div><p style="margin-top:.8rem"><span class="etat ${e[0]}">${e[1]}</span></p><p>Soit ${nb(100*x/t,1)} % du TAN mesuré.</p>`;
+const W=petit()?380:680,H=210,X=q=>50+(q-6.5)/2.5*(W-70),max=Math.max(.2,nh3(t,9,c)),Y=y=>H-32-y/max*(H-52);let d="";for(let q=6.5;q<=9.001;q+=.05)d+=(d?"L":"M")+X(q).toFixed(1)+" "+Y(nh3(t,q,c)).toFixed(1);
+$("#nh3-g").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="NH₃ libre selon le pH, pour le TAN et la température choisis"><g font-size="13" fill="#5E5D59">${[6.5,7,7.5,8,8.5,9].map(q=>`<text x="${X(q)}" y="${H-10}" text-anchor="middle">${nb(q,1)}</text>`).join("")}<text x="44" y="${Y(0)+4}" text-anchor="end">0</text><text x="44" y="${Y(max)+4}" text-anchor="end">${nb(max,2)}</text><text x="56" y="${Y(.08)-6}" fill="#A8472A">repère 0,08</text><text x="${W-20}" y="${H-38}" text-anchor="end">pH</text></g><line x1="50" x2="${W-20}" y1="${Y(0)}" y2="${Y(0)}" stroke="#141413"/><line x1="50" x2="${W-20}" y1="${Y(.08)}" y2="${Y(.08)}" stroke="#A8472A" stroke-dasharray="5 5"/><path d="${d}" fill="none" stroke="#3F76AB" stroke-width="3"/><circle cx="${X(p)}" cy="${Y(x)}" r="7" fill="#141413"/></svg>`});
+$("#o-repas").addEventListener("change",()=>$("#o-repas").dispatchEvent(new Event("input")));
+curseurs($("#o-repas"),()=>{const w=v("pm"),r=ration(v("nb"),w,v("pt")/100),o=v("ox"),c=carbone(r,v("pr"),+$("#sc").value,o);$("#repas-s").innerHTML=`<div><div class="gr">${nb(r,1)} <small>kg d’aliment par jour</small></div><p>${nb(100*taux(w)*v("pt")/100,1)} % de la biomasse, qui est de ${nb(v("nb")*w/1000)} kg.</p></div><div><div class="gr">${nb(c,1)} <small>kg de source de carbone</small></div><p>${partO2(o)===0?'<span class="etat mal">Oxygène trop bas : aucun carbone</span>':partO2(o)<1?'<span class="etat att">Dose réduite car l’oxygène est bas</span>':"Dose complète, en mode « une fois par jour »."}</p></div>`});
+
+/* --- barres --- */
+const barres=(lignes,max,fmt)=>lignes.map(l=>`<button type="button" class="brr" data-k="${esc(l.k??"")}"><span>${l.t}</span><i><b style="width:${100*l.v/max}%;background:${l.c}"></b></i><em>${fmt(l)}</em></button>`).join("");
+const pr=D.preuve;$("#preuve-g").innerHTML=barres(pr.map(p=>({k:p.s,t:p.t,v:p.n,c:p.c})),Math.max(...pr.map(p=>p.n)),l=>l.v);
+$$("#preuve-g .brr").forEach(b=>b.onclick=()=>{filB(b.dataset.k);location.hash="annexe-b"});
+
+/* --- fiche de résultat --- */
+{const maf=()=>{$("#f-out").textContent=[["Résultat","nom"],["Scénario","sce"],["Version","ver"],["Date","dat"],["Réglages","reg"],["Personne","per"]].map(([t,k])=>(t+" ").padEnd(11,".")+" "+($("#f-"+k).value||"à remplir")).join("\n")+"\nValidation . modèle non calé sur ce bassin"};const d=new Date();$("#f-dat").value=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");$("#o-fiche").addEventListener("input",maf);maf();
+$("#f-cop").onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($("#f-out").textContent);ok=true}catch{const r=document.createRange();r.selectNodeContents($("#f-out"));const s=getSelection();s.removeAllRanges();s.addRange(r);try{ok=document.execCommand("copy")}catch{}}$("#f-ok").textContent=ok?"Fiche copiée":"Texte sélectionné : faites Ctrl + C"}}
+
+/* --- chapitre 5 --- */
+const dess=i=>{const L=D.essais.filter(e=>i===0||(i===1)===e.b),W=petit()?380:700,h=58,G=petit()?92:150,H=L.length*h+30,X=g=>G+g/430*(W-G-65);
+$("#essais-g").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Poids mesuré et poids calculé pour chaque essai">${L.map((e,j)=>{const y=j*h+8,p=e.p;return`<g data-e="${e.n}" style="cursor:pointer"><rect x="0" y="${y-4}" width="${W}" height="${h-6}" fill="transparent"/><text x="0" y="${y+20}" font-size="15" font-weight="600">${e.n}</text><text x="0" y="${y+37}" font-size="13" fill="#5E5D59">${e.b?"biofloc":"eau claire"}</text><rect x="${G}" y="${y+4}" width="${X(e.m)-G}" height="16" rx="4" fill="#141413"/><rect x="${G}" y="${y+23}" width="${X(e.c)-G}" height="16" rx="4" fill="#D97757"/><text x="${X(Math.max(e.m,e.c))+10}" y="${y+27}" font-size="16" font-weight="600">${p>0?"+":"−"}${nb(Math.abs(p))} %</text></g>`}).join("")}<g font-size="13" fill="#5E5D59"><rect x="${G}" y="${H-16}" width="12" height="12" rx="3" fill="#141413"/><text x="${G+18}" y="${H-5}">mesuré</text><rect x="${G+90}" y="${H-16}" width="12" height="12" rx="3" fill="#D97757"/><text x="${G+108}" y="${H-5}">calculé</text></g></svg>`;
+const det=n=>{const e=D.essais.find(x=>x.n===n);$("#essais-d").innerHTML=`<p><strong>${e.n}.</strong> ${e.d} Mesuré ${nb(e.m,1)} g, calculé ${nb(e.c,1)} g. ${e.l?`<a href="${e.l}">${e.s}</a>`:e.s}</p>`};$$("#essais-g [data-e]").forEach(g=>g.onclick=()=>det(g.dataset.e));det(L[0].n)};
+puces($("#o-essais .puces"),["Tous","Biofloc","Eau claire"],dess);
+puces($("#o-sens .puces"),["Biologie et aliment","Réglages de l’éleveur"],i=>{const L=D.sens.filter(s=>s.r===(i===1)).slice(0,12),P=petit(),W=P?380:700,h=P?50:36,H=L.length*h+34,X=g=>P?28+g/700*(W-60):230+g/700*(W-250);
+$("#sens-g").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Poids final aux deux bornes de chaque paramètre"><line x1="${X(498)}" x2="${X(498)}" y1="0" y2="${H-24}" stroke="#141413" stroke-dasharray="4 4"/><text x="${X(498)}" y="${H-6}" font-size="13" text-anchor="middle">498 g, départ</text>${L.map((s,j)=>{const a=Math.min(s.a,s.b),b=Math.max(s.a,s.b),y=j*h+(P?20:4);return`<text x="0" y="${P?y-3:y+18}" font-size="14">${esc(s.t)}</text><rect x="${X(a)}" y="${y+5}" width="${Math.max(3,X(b)-X(a))}" height="17" rx="5" fill="#6A9BCC"/><text x="${X(a)-6}" y="${y+18}" font-size="12.5" text-anchor="end" fill="#5E5D59">${nb(a)}</text><text x="${X(b)+6}" y="${y+18}" font-size="12.5" fill="#5E5D59">${nb(b)}</text>`}).join("")}</svg>`});
+{const T=[[23,350],[28,430],[32,312]];$("#temp-g").innerHTML=barres(T.map(([t,g])=>({t:t+" °C",v:g,c:t===32?"#D97757":"#788C5D"})),430,l=>l.v+" g").replace(/<button type="button"/g,"<div").replace(/<\/button>/g,"</div>")}
+
+/* --- chapitre 6 --- */
+{const S=["Tout",...new Set(D.cas.map(c=>c.s))];puces($("#o-cas .puces"),S,i=>{$("#o-cas .sortie").innerHTML=D.cas.filter(c=>!i||c.s===S[i]).map((c,j)=>`<details ${j===0?"open":""}><summary>${c.t}</summary><p><strong>Question :</strong> ${c.q}</p><p><strong>Dans l’app :</strong> ${c.a}</p><p><strong>À mesurer :</strong> ${c.m}</p><p><strong>Limite :</strong> ${c.l}</p></details>`).join("")})}
+
+/* --- chapitre 7 --- */
+const faits=new Set(mem.lire("faits",[]));
+const cocher=(el,liste,pre,apres)=>{el.innerHTML=liste.map((t,i)=>`<label class="coche"><input type="checkbox" value="${pre+i}" ${faits.has(pre+i)?"checked":""}><span>${t}</span></label>`).join("");$$("input",el).forEach(c=>c.onchange=()=>{c.checked?faits.add(c.value):faits.delete(c.value);mem.ecrire("faits",[...faits]);apres?.()})};
+puces($("#o-phase .puces"),D.phases.map(p=>p.t),i=>{const p=D.phases[i],s=$("#o-phase .sortie");s.innerHTML=`<p><strong>Durée proposée :</strong> ${p.d}</p><div class="li"></div><p style="margin-top:1rem"><strong>On passe à la suite si</strong> ${p.c}</p>`;cocher($(".li",s),p.l,"p"+i+"-")});
+{const o=$("#o-pret");o.innerHTML='<div class="li"></div><div class="bil" aria-live="polite"></div>';const bil=()=>{const m=D.pret.filter((_,i)=>!faits.has("q"+i)),n=D.pret.length-m.length;$(".bil",o).innerHTML=`<div class="gr" style="margin-top:1rem">${n} <small>sur ${D.pret.length}</small></div><p>${m.length===0?"Tout est en place. Vous pouvez fixer la date de mise en eau.":n<4?"Commencez par la phase 1. Il manque encore des bases.":"Presque prêt. Il reste "+m.length+" point"+(m.length>1?"s":"")+" à régler avant la mise en eau."}</p>`};cocher($(".li",o),D.pret,"q",bil);bil()}
+
+/* --- chapitre 8 --- */
+let graine=(Math.random()*1e6)|0,plan=[];
+const alea=g=>()=>{g=g+0x6D2B79F5|0;let t=Math.imul(g^g>>>15,1|g);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const nomT=i=>i?"Traitement "+String.fromCharCode(64+i):"Témoin",coulT=["#E3DACC","#BCD1CA","#A9C5E0","#EBB49E","#CBCADB","#B9C4A4"];
+const jours=j=>{const p=D.protocoles[$("#e-p").value],s=j%7,a=["température","O₂","pH","aliment distribué","morts"];if(p.tan.includes(s))a.push("TAN","nitrite");if(p.no3.includes(s))a.push("nitrate","phosphate");if(p.tss.includes(s))a.push("MES","cône Imhoff");if(p.alk.includes(s))a.push("alcalinité");if(j%p.pesee_j===0||j===v("e-j"))a.push("pesée de 30 poissons");if(j===v("e-j"))a.push("comptage et poids total à la récolte");return a};
+const tirer=()=>{const T=v("e-t"),R=v("e-r"),r=alea(graine);plan=[];for(let t=0;t<T;t++)for(let k=0;k<R;k++)plan.push(t);for(let i=plan.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[plan[i],plan[j]]=[plan[j],plan[i]]}};
+const essai=()=>{tirer();const T=v("e-t"),R=v("e-r"),n=T*R,par=Math.round(v("e-v")*v("e-d")),dl=T*(R-1),q=D.t[Math.min(dl,D.t.length)-1],delta=q*v("e-cv")*Math.sqrt(2/R);let tan=0,mes=0,pes=0;for(let j=0;j<=v("e-j");j++){const a=jours(j);tan+=a.includes("TAN");mes+=a.includes("MES");pes+=a.includes("pesée de 30 poissons")}
+$("#essai-s").innerHTML=`<div class="duo"><div><div class="gr">${n} <small>bacs, ${nb(n*par)} poissons</small></div><p>${nb(par)} poissons par bac. Prévoyez aussi une réserve pour les pertes du transport.</p></div><div><div class="gr">${nb(delta)} % <small>de différence minimale visible</small></div><p>${delta>25?'<span class="etat mal">Essai trop faible : ajoutez des bacs</span>':delta>15?'<span class="etat att">Seuls les gros effets seront visibles</span>':'<span class="etat ok">Assez sensible pour un effet moyen</span>'}</p></div></div><p>Travail d’analyse pour tout l’essai : <strong>${nb(tan*n)}</strong> dosages de TAN et autant de nitrite, <strong>${nb(mes*n)}</strong> MES, <strong>${nb(pes*n)}</strong> pesées.</p>`;
+$("#essai-b").innerHTML=plan.map((t,i)=>`<div class="bac" style="background:${coulT[t]}"><b>${i+1}</b>${nomT(t)}</div>`).join("")};
+$("#e-p").addEventListener("change",essai);curseurs($("#o-essai"),essai);
+$("#e-tir").onclick=()=>{graine=(Math.random()*1e6)|0;essai()};
+$("#e-csv1").onclick=()=>telecharger("plan_essai_bftsim.csv","Bac;Traitement;Volume (m³);Poissons;Numéro du tirage\r\n"+plan.map((t,i)=>[i+1,nomT(t),String(v("e-v")).replace(".",","),Math.round(v("e-v")*v("e-d")),graine].join(";")).join("\r\n"));
+const collecte=()=>{const C=["Jour","Date","Bac","Traitement","Heure","Température (°C)","O₂ (mg/L)","pH","TAN (mg N/L)","Nitrite (mg N/L)","Nitrate (mg N/L)","Phosphate (mg P/L)","Alcalinité (mg CaCO₃/L)","MES (mg/L)","Imhoff (mL/L)","Aliment (kg)","Morts","Poids moyen (g)","Poissons pesés","Carbone (kg)","Bicarbonate (kg)","Sel (kg)","Purge (m³)","Eau neuve (m³)","Compteur électrique (kWh)","Poissons récoltés","Biomasse récoltée (kg)","Personne","Remarques","À mesurer ce jour"],L=[C.join(";")];for(let j=0;j<=v("e-j");j++)plan.forEach((t,i)=>L.push([j,"",i+1,nomT(t),...Array(C.length-5).fill(""),jours(j).join(", ")].join(";")));telecharger("fiche_collecte_bftsim.csv",L.join("\r\n"))};
+$("#e-csv2").onclick=collecte;$("#d-csv").onclick=collecte;
+
+/* --- annexes --- */
+const rech=(q,l)=>{const m=net(q).split(/\s+/).filter(Boolean);return l.filter(x=>m.every(k=>x.z.includes(k)))};
+D.formules.forEach(f=>f.z=net([f.n,f.t,f.f,f.p].join(" ")));D.params.forEach(p=>p.z=net([p.n,p.r,p.v].join(" ")));D.lexique.forEach(l=>l.z=net(l.join(" ")));
+let gA=0,gB=0;const GA=["Toutes",...D.groupes.map(g=>g[0]+". "+g[1])],GB=["Tous",...pr.map(p=>p.s+" "+p.t)];
+const lA=()=>{const r=rech($("#qa").value,D.formules).filter(f=>!gA||f.n[0]===D.groupes[gA-1][0]);$("#ca").textContent=`${r.length} formule${r.length>1?"s":""}`;$("#la").innerHTML=r.map(f=>`<article><h4>${f.n}. ${f.t}</h4><p>${f.f}</p><p class="note">${f.v}${f.l?" Code : "+f.l:""}</p></article>`).join("")||"<p>Aucune formule. Essayez un mot plus court.</p>"};
+const lB=()=>{const r=rech($("#qb").value,D.params).filter(p=>!gB||p.s===pr[gB-1].s);$("#cb").textContent=`${r.length} paramètre${r.length>1?"s":""}`;$("#lb").innerHTML=r.map(p=>`<article><h4>${p.s} ${p.n}</h4><p>${p.r}</p><p><strong>Valeur :</strong> ${p.v}</p>${p.pl?`<p><strong>Plage publiée :</strong> ${p.pl}</p>`:""}${p.ref?`<p><strong>Référence :</strong> ${p.ref}</p>`:""}${p.av?`<p class="note">${p.av}</p>`:""}</article>`).join("")||"<p>Aucun paramètre. Essayez un mot plus court.</p>"};
+const cA=puces($("#pa"),GA,i=>{gA=i;lA()}),cB=puces($("#pb"),GB,i=>{gB=i;lB()});
+const filA=g=>{$("#qa").value="";cA(D.groupes.findIndex(x=>x[0]===g)+1)},filB=s=>{$("#qb").value="";cB(pr.findIndex(x=>x.s===s)+1)};
+$("#qa").oninput=lA;$("#qb").oninput=lB;
+const lF=()=>{const r=rech($("#qf").value,D.lexique);$("#cf").textContent=`${r.length} mot${r.length>1?"s":""}`;$("#lf").innerHTML=r.map(l=>`<article><h4>${l[0]}</h4><p>${l[1]}</p></article>`).join("")||"<p>Ce mot n’est pas encore dans le lexique.</p>"};$("#qf").oninput=lF;lF();
+{const f=()=>{const[k,u]=$("#cv-u").value.split("|"),x=v("cv-v")/k;$("#cv-s").innerHTML=nb(x,x<10?2:0)+` <small>${u}</small>`};$("#o-conv").addEventListener("input",f);$("#o-conv").addEventListener("change",f);f()}
+
+/* --- recherche générale --- */
+const idx=secs.flatMap(s=>[{t:s.dataset.t,o:s.dataset.n?(/\d/.test(s.dataset.n)?"Chapitre ":"Annexe ")+s.dataset.n:"Guide",h:s.id},...$$("h2,summary",s).map((h,i)=>{h.id||=s.id+"-"+i;return{t:h.textContent,o:s.dataset.t,h:h.id}})]).map(x=>({...x,z:net(x.t+" "+x.o)}));
+const dlg=$("dialog"),ouvrir=()=>{dlg.showModal();$("#q").select();chercher()};
+const chercher=()=>{const q=$("#q").value.trim();if(!q){$("#res").innerHTML="<p>Cherchez un mot : aération, nitrite, protocole, a_E.</p>";return}const a=rech(q,idx).slice(0,8).map(x=>`<a href="#${x.h}">${esc(x.t)}<small>${esc(x.o)}</small></a>`),l=rech(q,D.lexique).slice(0,3).map(x=>`<a href="#annexe-f" data-f="${esc(x[0])}">${x[0]}<small>Lexique : ${x[1]}</small></a>`),p=rech(q,D.params).slice(0,6).map(x=>`<a href="#annexe-b" data-b="${esc(x.n)}">${x.n}<small>Paramètre : ${x.r}</small></a>`),f=rech(q,D.formules).slice(0,5).map(x=>`<a href="#annexe-a" data-a="${x.n}">${x.n}. ${x.t}<small>Formule</small></a>`);
+$("#res").innerHTML=[...a,...l,...p,...f].join("")||"<p>Rien trouvé. Essayez un autre mot.</p>";$$("#res a").forEach(x=>x.onclick=()=>{if(x.dataset.a){cA(0);$("#qa").value=x.dataset.a;lA()}if(x.dataset.b){cB(0);$("#qb").value=x.dataset.b;lB()}if(x.dataset.f){$("#qf").value=x.dataset.f;lF()}dlg.close();const el=document.getElementById(x.hash.slice(1));if(el?.tagName==="SUMMARY")el.parentElement.open=true})};
+$("#ch").onclick=ouvrir;$("#q").oninput=chercher;$("dialog form").onsubmit=e=>{e.preventDefault();$("#res a")?.click()};$("#ferme").onclick=()=>dlg.close();dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
+addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="k"){e.preventDefault();ouvrir()}});
+aller();
+})();

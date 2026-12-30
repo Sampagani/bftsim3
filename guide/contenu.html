@@ -1,0 +1,234 @@
+<section class="ch" id="accueil" data-t="Accueil">
+<div class="couv"><div>
+<h1>Simuler, mesurer, vérifier</h1>
+<p class="ch-t">Guide de BFTSim, simulateur d’élevage de tilapia en biofloc, pour les centres de recherche qui veulent le mettre à l’épreuve sur de vrais bassins.</p>
+<div class="acts"><a class="bt plein" href="#avant-propos">Commencer la lecture</a><a class="bt" href="#protocole">Préparer un essai</a></div>
+</div><div class="ill">{{SVG_COUV}}</div></div>
+<dl class="fiche">
+<div><dt>Statut scientifique</dt><dd>Modèle non encore validé sur un cycle réel</dd></div>
+<div><dt>Version du code</dt><dd>{{VERSION}}</dd></div>
+<div><dt>Date du guide</dt><dd>{{DATE}}</dd></div>
+<div><dt>Auteur et contact</dt><dd>À compléter</dd></div>
+</dl>
+<div class="corps">
+<h2>Par où commencer</h2>
+<div class="tab"><table><thead><tr><th>Vous êtes</th><th>Lisez d’abord</th><th>Vous saurez</th></tr></thead><tbody>
+<tr><td>Responsable de centre</td><td><a href="#avant-propos">1</a>, <a href="#outils">2</a> et <a href="#feuille-de-route">7</a></td><td>Si un essai commun vaut la peine, et ce qu’il demande</td></tr>
+<tr><td>Enseignant ou chercheur</td><td><a href="#simulateur">3</a>, <a href="#preuves">5</a> et <a href="#cas-usage">6</a></td><td>Ce que le modèle calcule, ses preuves et ses trous</td></tr>
+<tr><td>Doctorant ou technicien</td><td><a href="#protocole">8</a> et la <a href="#annexe-d">fiche de collecte</a></td><td>Quoi mesurer, quand et comment</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="ch" id="avant-propos" data-n="1" data-t="Avant-propos">
+<div class="entete f-avoine"><div><span class="n">Chapitre 1</span><h1>Pourquoi ce guide</h1></div><img src="{{img:sud}}" alt="Bassin rond d’eau verte dans une ferme en zone aride"></div>
+<div class="corps">
+<p class="bref">Nous avons un modèle complet et documenté. Il lui manque l’essentiel : des mesures faites dans de vrais bassins algériens.</p>
+<h2>Le besoin</h2>
+{{ALGERIE}}
+<p>Produire plus demande de l’aliment, des alevins, de l’électricité et de l’eau. Chaque essai en bassin dure cinq à huit mois et coûte cher. Un simulateur peut aider à choisir <strong>quels essais méritent d’être faits</strong>.</p>
+<h2>Ce que BFTSim apporte</h2>
+<ul><li><strong>Une hypothèse chiffrée avant l’essai :</strong> poids, oxygène, azote, boues et coût, jour par jour.</li><li><strong>Une lecture commune après l’essai :</strong> l’écart entre calcul et mesure montre ce que l’on comprend mal.</li><li><strong>Un modèle ouvert à la critique :</strong> chaque formule et chaque valeur est listée en annexe, avec sa source ou la mention qu’elle n’en a pas.</li></ul>
+<h2>Ce que nous ne promettons pas</h2>
+<p>Un poids final, une survie ou un bénéfice. Aujourd’hui les résultats servent à <strong>comparer deux conduites</strong>, pas à garantir un chiffre.</p>
+<div class="duo"><div><h3>Usages prévus</h3><ul><li>Comparer des scénarios</li><li>Choisir les traitements d’un essai</li><li>Former des étudiants</li><li>Étudier la sensibilité d’un paramètre</li></ul></div><div><h3>Usages à éviter</h3><ul><li>Garantir un rendement à un éleveur</li><li>Prévoir une maladie</li><li>Remplacer une mesure d’oxygène</li><li>Décider seul d’un traitement</li></ul></div></div>
+<div class="inconnu"><h3>Ce qu’on ne sait pas encore</h3><p>Si le modèle reste juste avec les eaux de forage du Sahara, les aliments fabriqués en Algérie et la conduite des fermes locales. C’est la raison de ce guide.</p></div>
+<div class="faire"><h3>À faire</h3><p>Écrivez en une phrase la question que votre centre aimerait trancher. Vous la retrouverez au <a href="#cas-usage">chapitre 6</a>.</p></div>
+</div></section>
+
+<section class="ch" id="outils" data-n="2" data-t="Quel outil pour quel besoin">
+<div class="entete f-ciel"><div><span class="n">Chapitre 2</span><h1>Quel outil pour quel besoin</h1></div><img src="{{img:allee}}" alt="Allée centrale d’une serre entre deux rangées de bassins"></div>
+<div class="corps">
+<p class="bref">Le tableau de bord sert au chercheur, l’app mobile sert au bord du bassin. Les deux utilisent le même moteur de calcul.</p>
+<div class="outil" id="o-besoin"><h3>Que voulez-vous faire ?</h3><div class="puces"></div><div class="sortie" aria-live="polite"></div></div>
+<h2>L’app mobile au bord du bassin</h2>
+<p>Le technicien lit les consignes du jour, note ses mesures et voit l’écart avec le plan. Les saisies faites sans réseau partent quand il revient.</p>
+<div class="ecrans">
+<figure><img src="{{img:app-journee}}" alt="Écran Ma journée : alerte d’oxygène bas et tâches du matin"><figcaption>Les tâches et les alertes du jour</figcaption></figure>
+<figure><img src="{{img:app-courbes}}" alt="Écran Courbes : poids prévu sur 180 jours"><figcaption>La courbe prévue au jour 0</figcaption></figure>
+<figure><img src="{{img:app-donnees}}" alt="Écran Données : comparaison de l’oxygène entre bassins"><figcaption>Les bassins comparés par le chercheur</figcaption></figure>
+<figure><img src="{{img:app-limites}}" alt="Écran Limites du modèle"><figcaption>Les limites, visibles dans l’app</figcaption></figure></div>
+<p class="note" style="margin-top:.8rem">Captures de décembre 2026 avec des données d’exemple. Aucun chiffre ne vient d’une vraie ferme.</p>
+<h2>Qui a accès à quoi</h2>
+<div class="tab"><table><thead><tr><th>Rôle</th><th>Peut faire</th></tr></thead><tbody><tr><td>Opérateur</td><td>Lancer un scénario enregistré, saisir les mesures, suivre la check-list</td></tr><tr><td>Chercheur</td><td>Créer des scénarios, comparer, étudier la sensibilité, optimiser</td></tr><tr><td>Administrateur</td><td>Tout, plus les comptes, les fermes et la stratégie nationale</td></tr></tbody></table></div>
+<div class="inconnu"><h3>Ce qu’on ne sait pas encore</h3><p>Quel temps de saisie un technicien accepte chaque jour sur un cycle complet. Le pilote doit le mesurer.</p></div>
+<div class="faire"><h3>À faire</h3><p>Choisissez une personne pour le tableau de bord et une autre pour les mesures. Ce ne sont pas les mêmes journées de travail.</p></div>
+</div></section>
+
+<section class="ch" id="simulateur" data-n="3" data-t="Présentation du simulateur">
+<div class="entete f-cactus"><div><span class="n">Chapitre 3</span><h1>Ce qui se passe dans le bassin</h1></div><img src="{{img:ferme}}" alt="Bassins de tilapia rouge alignés sous serre"></div>
+<div class="corps">
+<p class="bref">Le modèle suit l’aliment à la trace : ce que le poisson garde, ce qu’il rejette, et ce que les bactéries en font.</p>
+<h2>Explorez le bassin</h2>
+<div class="outil"><p class="note">Touchez une partie du bassin pour voir ce que le modèle calcule.</p>{{SVG_BASSIN}}<div class="puces" id="zones"></div><div id="zone" aria-live="polite"></div></div>
+<h2>Ce qui entre, ce qui sort</h2>
+<div class="duo"><div><h3>Vous donnez</h3><ul><li>Bassin : volume, profondeur, aération</li><li>Poissons : nombre et poids de départ</li><li>Eau : analyse du forage, température</li><li>Aliment : protéines, lipides, cendres, prix</li><li>Conduite : ration, carbone, purge, oxygène visé</li></ul></div><div><h3>Vous obtenez</h3><ul><li>Poids, biomasse et survie jour par jour</li><li>O₂, pH, TAN, nitrite, nitrate, MES</li><li>Aliment, eau et électricité consommés</li><li>Coût par kg et marge</li><li>Journal daté de chaque action</li></ul></div></div>
+<p>Le moteur suit <strong>{{N_VAR}} grandeurs</strong> dans l’eau, le fond et le poisson. Il vérifie en continu que l’azote, le carbone, l’oxygène chimique, le phosphore, le soufre et la charge électrique ne se créent ni ne se perdent.</p>
+<h2>Essayez deux formules</h2>
+<p>Ces calculs se font dans votre navigateur, avec les formules du moteur. Ce n’est pas une simulation complète.</p>
+<div class="outil" id="o-nh3"><h3>L’ammoniac toxique dépend surtout du pH</h3><div class="duo"><div><label class="r"><span>TAN <b></b></span><input type="range" id="tan" min="0.1" max="8" step="0.1" value="2" data-u=" mg N/L"></label><label class="r"><span>pH <b></b></span><input type="range" id="ph" min="6.5" max="9" step="0.05" value="7.5" data-u=""></label><label class="r"><span>Température <b></b></span><input type="range" id="tc" min="23" max="32" step="0.5" value="28" data-u=" °C"></label></div><div aria-live="polite" id="nh3-s"></div></div><div id="nh3-g"></div><p class="note">Formule A11 de l’annexe A (Emerson 1975), eau douce. Le repère 0,08 mg N/L est celui de l’app. El-Shafai et al. 2004 : aucun effet à 0,068, croissance réduite à 0,144.</p></div>
+<div class="outil" id="o-repas"><h3>La ration et le carbone d’une journée</h3><div class="duo"><div><label class="r"><span>Poissons <b></b></span><input type="range" id="nb" min="100" max="10000" step="100" value="5000" data-u=""></label><label class="r"><span>Poids moyen <b></b></span><input type="range" id="pm" min="5" max="600" step="5" value="100" data-u=" g"></label><label class="r"><span>Part de la table de ration <b></b></span><input type="range" id="pt" min="60" max="100" step="1" value="82" data-u=" %"></label></div><div><label class="r"><span>Protéines de l’aliment <b></b></span><input type="range" id="pr" min="20" max="45" step="1" value="30" data-u=" %"></label><label class="r"><span>Oxygène mesuré <b></b></span><input type="range" id="ox" min="2" max="7" step="0.1" value="5" data-u=" mg/L"></label><label class="r">Source de carbone<select id="sc"><option value="0.7">Mélasse de canne</option><option value="1.05">Farine de blé</option><option value="0.95">Son de blé</option><option value="1.15">Son de riz</option></select></label></div></div><div class="duo" id="repas-s" aria-live="polite"></div><p class="note">La moitié de l’azote de l’aliment est supposée rejetée en ammonium (Avnimelech 1999). Le carbone s’arrête sous 2,5 mg/L d’oxygène, car sa dégradation en consomme.</p></div>
+<h2>Domaine de validité</h2>
+<div class="tab"><table><thead><tr><th>Grandeur</th><th>Domaine</th><th>Au-delà</th></tr></thead><tbody><tr><td>Espèce</td><td>Tilapia du Nil et tilapia rouge</td><td>Non prévu</td></tr><tr><td>Température</td><td>23 à 32 °C</td><td>Au-dessus de 30 °C, le poids calculé est probablement trop bas</td></tr><tr><td>Densité</td><td>Jusqu’à environ 40 kg/m³</td><td>Ne pas se fier au résultat</td></tr><tr><td>Durée</td><td>Essais publiés rejoués : 44 à 180 jours</td><td>Aucune comparaison faite</td></tr><tr><td>Poids</td><td>Essais publiés rejoués : 0,7 à 317 g</td><td>Aucune comparaison faite dans ces essais</td></tr></tbody></table></div>
+<details><summary>Ce que le modèle ignore : {{N_LIM}} limites</summary><div>{{LIMITES}}</div></details>
+<div class="inconnu"><h3>Ce qu’on ne sait pas encore</h3><p>La part du floc dans le repas du poisson. C’est la valeur la plus incertaine du modèle : 0,24 à 0,56 g par g d’aliment d’après une étude, autour de 0,18 d’après nos essais rejoués.</p></div>
+<div class="faire"><h3>À faire</h3><p>Vérifiez que votre futur essai entre dans le domaine de validité. Sinon, dites-le dans le protocole : c’est aussi un sujet de recherche.</p></div>
+</div></section>
+
+<section class="ch" id="tracabilite" data-n="4" data-t="Traçabilité">
+<div class="entete f-bruyere"><div><span class="n">Chapitre 4</span><h1>Retrouver l’origine de chaque chiffre</h1></div><img src="{{img:carnet}}" alt="Carnet de terrain et sonde posés sur une table au bord d’un bassin"></div>
+<div class="corps">
+<p class="bref">Un résultat sans son scénario, sa version et sa date n’est pas un résultat. C’est une anecdote.</p>
+<h2>Les cinq règles</h2>
+<ol><li><strong>Garder l’origine :</strong> scénario, version du code, date, commande.</li><li><strong>Signaler ce qui n’a pas de preuve :</strong> chaque valeur a une source, ou la mention « hypothèse ».</li><li><strong>Faire refaire le calcul :</strong> une autre personne doit retrouver le même résultat.</li><li><strong>Décrire la méthode depuis le code :</strong> les formules de l’annexe viennent du programme.</li><li><strong>Commencer petit :</strong> un centre, un cycle, un point par semaine.</li></ol>
+<h2>D’où viennent les valeurs du modèle</h2>
+<div class="outil" id="o-preuve"><h3>{{N_PAR}} paramètres, classés par qualité de preuve</h3><div id="preuve-g"></div><p class="note">Touchez une ligne pour voir ces paramètres dans l’annexe B. « Dans la plage publiée » vient souvent d’un résumé d’article, pas de l’article entier : l’annexe C le précise.</p></div>
+<h2>Votre fiche de résultat</h2>
+<p>Remplissez-la à chaque simulation importante et gardez-la avec le fichier du scénario.</p>
+<div class="outil" id="o-fiche"><div class="duo"><label class="r">Nom du résultat<input type="text" id="f-nom" placeholder="Aliment 24 % contre 30 %"></label><label class="r">Scénario<input type="text" id="f-sce" placeholder="biskra_01"></label><label class="r">Version du code<input type="text" id="f-ver" value="{{VERSION}}"></label><label class="r">Date<input type="date" id="f-dat"></label><label class="r">Réglages changés<input type="text" id="f-reg" placeholder="protéines 24 %"></label><label class="r">Personne<input type="text" id="f-per"></label></div><pre id="f-out"></pre><button class="bt plein" id="f-cop">Copier la fiche</button> <span role="status" id="f-ok"></span></div>
+<div class="inconnu"><h3>Ce qu’on ne sait pas encore</h3><p>Certaines sources n’ont été lues qu’en résumé. Une relecture par votre bibliothèque serait une aide précieuse.</p></div>
+<div class="faire"><h3>À faire</h3><p>Donnez un résultat à un collègue sans explication. S’il ne peut pas le refaire avec la fiche seule, la fiche est incomplète.</p></div>
+</div></section>
+
+<section class="ch" id="preuves" data-n="5" data-t="Preuves et incertitudes">
+<div class="entete f-avoine"><div><span class="n">Chapitre 5</span><h1>Ce qui est prouvé, ce qui ne l’est pas</h1></div><img src="{{img:cone}}" alt="Deux cônes Imhoff remplis d’eau de biofloc"></div>
+<div class="corps">
+<p class="bref">Le calcul est cohérent. Face aux essais publiés, il se trompe de 17 à 18 % en moyenne. Face à un vrai bassin algérien, on ne sait pas.</p>
+<ol class="echelle"><li class="ok"><b>1. Le calcul est cohérent</b>Fait. Bilans de matière fermés, à environ 10⁻¹⁵ près.</li><li class="att"><b>2. Il ressemble aux essais publiés</b>En partie. 7 essais rejoués, écart moyen 17 à 18 %.</li><li class="mal"><b>3. Il prévoit un vrai bassin</b>Pas fait. C’est l’objet du pilote.</li></ol>
+<h2>Sept essais publiés, rejoués</h2>
+<p>Chaque essai reçoit la quantité d’aliment donnée par ses auteurs. Le poids calculé doit donc tomber près du poids mesuré.</p>
+<div class="outil" id="o-essais"><div class="puces"></div><div id="essais-g"></div><div id="essais-d" aria-live="polite"></div><p class="note">Commande : <code>python outils/controle_croissance.py</code>. Détail par essai calculé le 28 décembre 2026 (écart moyen 17 %). Après les corrections du 29 décembre, l’écart moyen est de 18 % ; le détail par essai reste à relancer.</p></div>
+<p>Le biofloc sort surtout trop haut et l’eau claire trop basse. Le floc mangé est le premier suspect pour le biofloc. Il n’explique pas l’écart en eau claire.</p>
+<h2>Les paramètres qui pèsent le plus</h2>
+<div class="outil" id="o-sens"><p>Poids final quand un seul paramètre va à une borne de sa plage.</p><div class="puces"></div><div id="sens-g"></div><p class="note">Mesuré avant les dernières corrections, quand le scénario par défaut donnait 498 g. L’ordre des paramètres reste utile, les grammes ne le sont plus. Les plages sont parfois larges et irréalistes.</p></div>
+<h2>L’effet de la température</h2>
+<div class="outil" id="o-temp"><div id="temp-g"></div><p>Scénario par défaut : 100 m³, 5 600 poissons de 10 g, 180 jours. La baisse à 32 °C est <strong>probablement une erreur du modèle</strong> : les essais publiés sur des petits poissons n’en montrent pas. Rien n’a été trouvé au-dessus de 140 g.</p><p class="note">Contrôle du 29 décembre 2026, avant la correction du carbone de l’eau neuve. À confirmer sur la version actuelle.</p></div>
+<h2>Refaites ce contrôle vous-même</h2>
+<p>Depuis le dossier de l’app, sous Windows :</p>
+<pre><code>.\.venv\Scripts\python outils\controle_croissance.py</code></pre>
+<p>Résultats attendus pour le scénario par défaut : <strong>350 g à 23 °C, 430 g à 28 °C, 312 g à 32 °C</strong>. Un écart signale une version différente ou un effet des corrections récentes : notez-le.</p>
+<div class="inconnu"><h3>Ce qu’on ne sait pas encore</h3><p>La fourchette d’erreur de chaque résultat. L’app donne trois marges, prudente, prévue et bonne, mais ce sont des exemples, pas une probabilité.</p></div>
+<div class="faire"><h3>À faire</h3><p>Choisissez l’essai publié le plus proche de vos conditions. Son écart est la meilleure idée actuelle de l’erreur chez vous.</p></div>
+</div></section>
+
+<section class="ch" id="cas-usage" data-n="6" data-t="Cas d’usage par spécialité">
+<div class="entete f-olive"><div><span class="n">Chapitre 6</span><h1>Trouver un sujet pour votre équipe</h1></div><img src="{{img:labo}}" alt="Table de laboratoire avec échantillons, cahier et microscope, devant des bassins"></div>
+<div class="corps">
+<p class="bref">L’app fait les essais qui ne coûtent rien. Le laboratoire fait ceux qui comptent.</p>
+<div class="outil" id="o-cas"><h3>Choisissez une spécialité</h3><div class="puces"></div><div class="sortie" aria-live="polite"></div></div>
+<div class="inconnu"><h3>Ce qu’on ne sait pas encore</h3><p>Si ces sujets sont nouveaux. Nous n’avons pas fait la recherche bibliographique : c’est au directeur de recherche de la confirmer.</p></div>
+<div class="faire"><h3>À faire</h3><p>Retenez un seul sujet pour le pilote. Les autres pourront utiliser les mêmes données.</p></div>
+</div></section>
+
+<section class="ch" id="feuille-de-route" data-n="7" data-t="Feuille de route en 3 phases">
+<div class="entete f-argile"><div><span class="n">Chapitre 7</span><h1>De la première visite au réseau de bassins</h1></div><img src="{{img:poisson}}" alt="Tilapia qui saute hors de l’eau d’un bassin"></div>
+<div class="corps">
+<p class="bref">Trois phases, et une condition à remplir avant de passer à la suivante.</p>
+<div class="outil" id="o-phase"><div class="puces"></div><div class="sortie"></div><p class="note">Vos cases restent enregistrées dans ce navigateur.</p></div>
+<h2>Le test des quatre semaines</h2>
+<p>Donnez le premier résultat à une autre personne quatre semaines plus tard. Elle doit pouvoir le refaire seule, avec la fiche du <a href="#tracabilite">chapitre 4</a>. Si elle échoue, corrigez la méthode avant d’étendre l’essai.</p>
+<h2>Votre centre est-il prêt ?</h2>
+<div class="outil" id="o-pret"></div>
+<div class="inconnu"><h3>Ce qu’on ne sait pas encore</h3><p>Les durées sont des propositions. Un cycle réel dépend de l’arrivée des alevins et de la température.</p></div>
+<div class="faire"><h3>À faire</h3><p>Fixez la date de mise en eau, puis comptez à rebours : l’analyse de l’eau et la mesure de l’aérateur viennent avant.</p></div>
+</div></section>
+
+<section class="ch" id="protocole" data-n="8" data-t="Protocole d’essai et mesures">
+<div class="entete f-ciel"><div><span class="n">Chapitre 8</span><h1>Préparer un essai qui prouve quelque chose</h1></div><img src="{{img:sonde}}" alt="Sondes plongées dans un bassin, reliées à un boîtier"></div>
+<div class="corps">
+<p class="bref">Un témoin, des répétitions, un tirage au sort. Sans eux, on ne sait pas si l’effet vient du traitement ou du bac.</p>
+<h2>Composez votre essai</h2>
+<div class="outil" id="o-essai"><div class="duo"><div><label class="r"><span>Traitements, témoin compris <b></b></span><input type="range" id="e-t" min="2" max="6" value="2" data-u=""></label><label class="r"><span>Bacs par traitement <b></b></span><input type="range" id="e-r" min="2" max="8" value="3" data-u=""></label><label class="r"><span>Différence naturelle entre bacs <b></b></span><input type="range" id="e-cv" min="3" max="20" value="8" data-u=" %"></label></div><div><label class="r"><span>Volume d’un bac <b></b></span><input type="range" id="e-v" min="0.5" max="50" step="0.5" value="5" data-u=" m³"></label><label class="r"><span>Densité <b></b></span><input type="range" id="e-d" min="10" max="150" step="5" value="50" data-u=" poissons/m³"></label><label class="r"><span>Durée <b></b></span><input type="range" id="e-j" min="42" max="210" step="7" value="126" data-u=" jours"></label></div></div>
+<label class="r">Protocole de mesures<select id="e-p"><option value="allege">Allégé</option><option value="standard" selected>Standard (conseillé)</option><option value="intensif">Intensif</option></select></label>
+<div id="essai-s" aria-live="polite"></div>
+<h3>Plan tiré au sort</h3><div class="bacs" id="essai-b"></div>
+<div class="acts"><button class="bt" id="e-tir">Tirer un autre plan</button><button class="bt" id="e-csv1">Télécharger le plan (CSV)</button><button class="bt plein" id="e-csv2">Télécharger la fiche de collecte (CSV)</button></div>
+<p class="note" style="margin-top:1rem">Plus petite différence visible : test bilatéral à 5 %, puissance 80 %, comparaison de deux moyennes de bacs, sans correction pour comparaisons multiples. L’unité statistique est le <strong>bac</strong>, pas le poisson. La valeur de 8 % est un exemple : prenez celle de vos anciens essais.</p></div>
+<h2>Quoi mesurer</h2>
+{{MESURES}}
+<h2>Les règles de l’essai</h2>
+<ol><li><strong>Fixez le critère avant de commencer.</strong> Par exemple : poids calculé à moins de 15 % du poids mesuré. Écrivez-le et datez-le.</li><li><strong>Tirez les bacs au sort.</strong> Une rangée près de la porte n’a pas la même température.</li><li><strong>Pesez toujours de la même façon :</strong> 30 poissons ou plus, à jeun, à la même heure.</li><li><strong>Notez tout l’aliment distribué.</strong> Une erreur de 10 % sur l’aliment décale fortement le calage de la croissance.</li><li><strong>Gardez des bacs que personne n’utilise pour caler.</strong> Ils servent à vérifier.</li></ol>
+<h2>Bien-être des poissons et arrêt</h2>
+<p>Voici les repères d’alerte de l’app. Le comité d’éthique et le vétérinaire du centre fixent les seuils d’arrêt.</p>
+{{REPERES}}
+<h2>Caler, puis vérifier</h2>
+<div class="tab"><table><thead><tr><th>Ordre</th><th>Mesures utilisées</th><th>Ce qui est ajusté</th></tr></thead><tbody><tr><td>1. Croissance</td><td>Pesées et aliment de chaque jour</td><td>Part maximale du floc dans le repas</td></tr><tr><td>2. Nitrification</td><td>TAN, nitrite, nitrate, 3 fois par semaine</td><td>Vitesse des deux groupes de bactéries</td></tr><tr><td>3. Solides</td><td>MES filtrée et séchée, chaque semaine</td><td>Vitesse de dégradation des matières lentes</td></tr></tbody></table></div>
+<p>Avant l’essai, la page « Calage » propose une <strong>expérience jumelle</strong> : l’app invente des mesures dont elle connaît la réponse, puis vérifie qu’elle la retrouve. On sait ainsi si le protocole choisi suffit.</p>
+<div class="inconnu"><h3>Ce qu’on ne sait pas encore</h3><p>La variabilité entre bacs en biofloc dans vos installations. C’est pourtant elle qui fixe le nombre de répétitions.</p></div>
+<div class="faire"><h3>À faire</h3><p>Téléchargez la fiche de collecte et remplissez-la à la main pendant trois jours. Ce qui est pénible à noter ne sera pas noté.</p></div>
+</div></section>
+
+<section class="ch" id="collaboration" data-n="9" data-t="Règles de collaboration">
+<div class="entete f-cactus"><div><span class="n">Chapitre 9</span><h1>Se mettre d’accord avant le premier poisson</h1></div><img src="{{img:air}}" alt="Colonne de bulles dans un aquarium de laboratoire"></div>
+<div class="corps">
+<p class="bref">Les données, les noms sur l’article et les mauvais résultats : on en parle avant, pas après.</p>
+<h2>Qui fait quoi</h2>
+<div class="tab"><table><thead><tr><th>Tâche</th><th>Centre de recherche</th><th>Équipe BFTSim</th></tr></thead><tbody><tr><td>Question et protocole</td><td>Décide</td><td>Propose les simulations</td></tr><tr><td>Bassins, poissons, éthique</td><td>Responsable</td><td>—</td></tr><tr><td>Mesures</td><td>Responsable</td><td>Fournit la fiche et l’app</td></tr><tr><td>Simulations et calage</td><td>Vérifie</td><td>Responsable</td></tr><tr><td>Publication</td><td>Ensemble</td><td>Ensemble</td></tr></tbody></table></div>
+<h2>Six points à décider ensemble</h2>
+<p>Nous proposons un point de départ. Rien n’est signé.</p>
+<details><summary>À qui appartiennent les mesures ?</summary><p>Proposition : au centre qui les a faites. BFTSim reçoit le droit de les utiliser pour caler le modèle.</p></details>
+<details><summary>Qui peut publier, et quand ?</summary><p>Proposition : les deux parties, après relecture par l’autre dans un délai fixé, par exemple 30 jours.</p></details>
+<details><summary>Que fait-on d’un mauvais résultat ?</summary><p>Proposition : il est publié comme un bon. Un écart de 40 % bien mesuré fait plus avancer le modèle qu’un accord obtenu par hasard.</p></details>
+<details><summary>Qui signe l’article ?</summary><p>Proposition : les personnes qui ont conçu, mesuré, calculé ou écrit. L’ordre est fixé au début.</p></details>
+<details><summary>Où et combien de temps garder les données ?</summary><p>Proposition : une copie au centre et une copie avec le code, avec le scénario et la version. La durée suit la règle du centre.</p></details>
+<details><summary>Quelle licence pour le code ?</summary><p>À décider. Aucune licence n’est encore attachée au dépôt : le centre doit demander l’accès et connaître ses droits d’usage.</p></details>
+<div class="inconnu"><h3>Ce qu’on ne sait pas encore</h3><p>Les règles propres à votre établissement. Elles passent avant ces propositions.</p></div>
+<div class="faire"><h3>À faire</h3><p>Répondez aux six points dans une lettre d’une page, signée par les deux parties.</p></div>
+</div></section>
+
+<section class="ch" id="questions" data-n="10" data-t="Questions fréquentes">
+<div class="entete f-avoine"><div><span class="n">Chapitre 10</span><h1>Les questions qu’on nous posera</h1></div><img src="{{img:carbone}}" alt="Mélasse, bécher et granulés d’aliment sur une paillasse"></div>
+<div class="corps">
+<h2>Sur la science</h2>
+<details><summary>Le modèle est-il validé ?</summary><p>Non. Il est cohérent et il a été comparé à sept essais publiés. Aucun cycle réel suivi pour lui n’a encore servi à le vérifier.</p></details>
+<details><summary>Pourquoi ne pas simplement utiliser une table de croissance ?</summary><p>Une table donne un poids. Elle ne relie pas la ration à l’ammoniac, à l’oxygène, aux boues et à l’électricité. Pour un simple objectif de poids, une table locale suffit.</p></details>
+<details><summary>Peut-on tester un aliment local, avec des dattes par exemple ?</summary><p>En partie. On peut changer les protéines, les lipides, les cendres, les fibres et l’énergie. Le modèle ne connaît pas les acides aminés ni les facteurs antinutritionnels : un essai de nutrition reste indispensable.</p></details>
+<details><summary>Le modèle prévoit-il les maladies ?</summary><p>Non. Une simulation peut annoncer 96 % de survie alors qu’une maladie viderait le bassin.</p></details>
+<details><summary>Et si nos résultats contredisent le modèle ?</summary><p>C’est le résultat le plus utile. On cherche d’abord une erreur de mesure, puis on corrige le modèle avec une source ou une mesure à l’appui.</p></details>
+<h2>Sur la pratique</h2>
+<details><summary>De quel matériel a-t-on besoin ?</summary><p>Un ordinateur avec Python pour le tableau de bord. Pour les mesures : une sonde O₂, température et pH, une balance, et de quoi doser TAN, nitrite, nitrate, alcalinité et MES.</p></details>
+<details><summary>Faut-il Internet au bord du bassin ?</summary><p>Non pour saisir : l’app mobile garde les mesures et les envoie au retour du réseau.</p></details>
+<details><summary>Combien de temps prend une simulation ?</summary><p>Environ 30 secondes pour un plan de 180 jours. Une étude de sensibilité ou un calage en lance beaucoup et prend bien plus longtemps.</p></details>
+<details><summary>Combien coûte l’utilisation ?</summary><p>À compléter par l’équipe du projet. Le coût principal du pilote sera celui des bassins, de l’aliment et des analyses.</p></details>
+<details><summary>Peut-on faire l’essai en RAS ou en étang ?</summary><p>Pas avec le moteur. Il simule un bassin en biofloc. Les autres systèmes sont seulement comparés avec des chiffres publiés, voir l’<a href="#annexe-e">annexe E</a>.</p></details>
+</div></section>
+
+<section class="ch" id="annexe-a" data-n="A" data-t="Formules"><div class="corps"><h1 style="font-size:2.6rem;margin:2rem 0 1rem">Annexe A. Les formules</h1>
+<p class="bref">{{N_FOR}} formules relevées dans le code, fichier par fichier.</p>
+<p>✅ même formule que la référence ou formule classique. 🟡 la référence fait autrement, ou seulement une partie. ⬜ absente de la référence. ⚙️ simple gestion. ⚠️ courbe fictive, qui ne vient pas du moteur. Le relevé date du 28 décembre 2026, complété le 29 : les numéros de lignes ont pu bouger.</p>
+<div class="outil"><label class="r">Chercher une formule<input type="search" id="qa" placeholder="ammoniac, entretien, E34"></label><div class="puces" id="pa"></div><p class="compte" id="ca" role="status"></p><div class="liste long" id="la"></div></div></div></section>
+
+<section class="ch" id="annexe-b" data-n="B" data-t="Paramètres"><div class="corps"><h1 style="font-size:2.6rem;margin:2rem 0 1rem">Annexe B. Les paramètres</h1>
+<p class="bref">{{N_PAR}} fiches. Les valeurs ont été comparées au code de cette version : elles concordent.</p>
+<div class="outil"><label class="r">Chercher un paramètre<input type="search" id="qb" placeholder="oxygène, fish.a_E, floc"></label><div class="puces" id="pb"></div><p class="compte" id="cb" role="status"></p><div class="liste long" id="lb"></div></div>
+<h2>Les {{N_VAR}} variables d’état</h2><p>Les grandeurs que le moteur calcule à chaque pas.</p>{{VARIABLES}}</div></section>
+
+<section class="ch" id="annexe-c" data-n="C" data-t="Bibliographie"><div class="corps"><h1 style="font-size:2.6rem;margin:2rem 0 1rem">Annexe C. La bibliographie</h1>
+<p class="bref">Un article lu et un résumé aperçu ne valent pas la même chose. Nous les séparons.</p>
+<h2>Articles, thèses et livres lus</h2><p>Lus par passages pour la plupart : méthodes, résultats et tableaux utiles.</p>{{BIB_LUS}}
+<h2>Vus en résumé seulement</h2><p>À ouvrir avant de s’appuyer dessus.</p><details><summary>{{N_WEB}} sources</summary><div>{{BIB_WEB}}</div></details>
+<h2>Sources à remplacer</h2><p>Une partie des valeurs de départ vient de synthèses préparées avec une intelligence artificielle, notées R1 à R3 dans l’ancien référentiel. Elles ne sont <strong>pas des preuves</strong>. Quand l’article d’origine manque, la valeur est à traiter comme une hypothèse.</p></div></section>
+
+<section class="ch" id="annexe-d" data-n="D" data-t="Fiche de collecte"><div class="corps"><h1 style="font-size:2.6rem;margin:2rem 0 1rem">Annexe D. La fiche de collecte</h1>
+<p class="bref">Une ligne par bac et par jour. La dernière colonne dit ce qu’il faut mesurer ce jour-là.</p>
+<p>La fiche suit l’essai composé au <a href="#protocole">chapitre 8</a> : mêmes bacs, même durée, même protocole. Elle s’ouvre dans Excel.</p>
+<p><button class="bt plein" id="d-csv">Télécharger la fiche de collecte (CSV)</button></p>
+<h2>Conversions à ne pas oublier</h2><p>L’app compte l’azote et le phosphore en élément. Beaucoup de kits donnent l’ion entier.</p>
+<div class="outil" id="o-conv"><div class="duo"><label class="r">Résultat du kit<input type="number" id="cv-v" value="10" min="0" step="0.1"></label><label class="r">Unité du kit<select id="cv-u"><option value="1.29|mg N/L">mg NH₄⁺/L</option><option value="3.28|mg N/L">mg NO₂⁻/L</option><option value="4.43|mg N/L">mg NO₃⁻/L</option><option value="3.07|mg P/L">mg PO₄³⁻/L</option><option value="0.1|mg CaCO₃/L">degré français (°f)</option><option value="0.02|mg CaCO₃/L">meq/L</option></select></label></div><div class="gr" id="cv-s" aria-live="polite"></div></div>
+</div></section>
+
+<section class="ch" id="annexe-e" data-n="E" data-t="RAS et étang"><div class="corps"><h1 style="font-size:2.6rem;margin:2rem 0 1rem">Annexe E. RAS et étang</h1>
+<p class="bref">Ces chiffres viennent de publications. L’app ne simule pas ces systèmes.</p>{{RAS}}<p>Rendements d’étang par cycle. Source détaillée : <code>REFERENTIEL_RAS_ETANG.md</code>.</p></div></section>
+
+<section class="ch" id="annexe-f" data-n="F" data-t="Lexique et versions"><div class="corps"><h1 style="font-size:2.6rem;margin:2rem 0 1rem">Annexe F. Lexique et versions</h1>
+<div class="outil"><label class="r">Chercher un mot<input type="search" id="qf" placeholder="TAN, floc, FCR"></label><p class="compte" id="cf" role="status"></p><div class="liste" id="lf"></div></div>
+<h2>Ce qui a changé depuis le rapport du 29 novembre 2026</h2>
+<div class="tab"><table><thead><tr><th>Sujet</th><th class="c">Rapport</th><th class="c">Aujourd’hui</th><th>Pourquoi</th></tr></thead><tbody>
+<tr><td>Entretien du poisson <code>a_E</code></td><td class="c">0,18</td><td class="c">0,28</td><td>Moyenne de 8 essais, Schrama et al. 2018</td></tr>
+<tr><td>Entretien selon la température</td><td class="c">—</td><td class="c">× 1,8 par 10 °C</td><td>Mesures de Wageningen, 24 et 32 °C</td></tr>
+<tr><td>MES cible</td><td class="c">500</td><td class="c">400 mg/L</td><td>Plage de 200 à 500, Hargreaves 2013</td></tr>
+<tr><td>Limite d’ingestion</td><td class="c">0,20</td><td class="c">0,06 g/g/j</td><td>Essais publiés rejoués</td></tr>
+<tr><td>Oxygène visé</td><td class="c">désactivé</td><td class="c">4,5 mg/L</td><td>Conduite réelle d’un bassin</td></tr>
+<tr><td>Mortalité due au stress</td><td class="c">non appliquée</td><td class="c">appliquée</td><td>O₂, NH₃, nitrite, H₂S, température</td></tr>
+<tr><td>Eau du forage</td><td class="c">—</td><td class="c">« Mon eau »</td><td>Analyse du laboratoire et contrôle des ions</td></tr>
+</tbody></table></div>
+<p>Les contrôles E1 à F11 de ce rapport concernaient l’ancien moteur. Ils ne sont pas repris ici comme preuves.</p></div></section>

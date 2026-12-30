@@ -1,0 +1,434 @@
+{
+ "besoins": [
+  {
+   "q": "Voir ce que donne une conduite",
+   "page": "Simulation",
+   "fait": "Calcule le cycle jour par jour : poids, oxygène, azote, boues, coût. Le résultat s’exporte en CSV.",
+   "faut": "un scénario enregistré avec le bassin, les poissons, l’eau et l’aliment.",
+   "att": "lisez la tendance avant le chiffre exact."
+  },
+  {
+   "q": "Choisir entre deux traitements",
+   "page": "Comparer",
+   "fait": "Met les scénarios côte à côte, superpose les courbes et liste les réglages qui diffèrent.",
+   "faut": "des scénarios qui ne diffèrent que par une chose.",
+   "att": "si deux réglages changent, on ne sait plus lequel a joué."
+  },
+  {
+   "q": "Savoir ce qui pèse le plus",
+   "page": "Sensibilité",
+   "fait": "Pousse chaque paramètre à ses deux bornes, un à la fois, et classe les effets.",
+   "faut": "un scénario de départ et du temps de calcul.",
+   "att": "les effets combinés de deux paramètres ne sont pas vus."
+  },
+  {
+   "q": "Chercher la meilleure conduite",
+   "page": "Optimisation",
+   "fait": "Cherche la ration, l’oxygène visé et la MES cible qui donnent la meilleure marge, sans dépasser les limites sanitaires.",
+   "faut": "vos vrais prix.",
+   "att": "un optimum calculé reste une hypothèse à tester."
+  },
+  {
+   "q": "Ajuster le modèle à mes mesures",
+   "page": "Calage",
+   "fait": "Ajuste la croissance, puis la nitrification, puis les solides, et affiche l’écart qui reste.",
+   "faut": "un cycle suivi, avec l’aliment noté chaque jour.",
+   "att": "gardez des bacs non utilisés pour vérifier."
+  },
+  {
+   "q": "Entrer l’analyse de mon eau",
+   "page": "Mon eau",
+   "fait": "Lit le bulletin du laboratoire, convertit les unités et contrôle l’équilibre des ions.",
+   "faut": "pH, alcalinité, chlorure, sulfate et azote du forage.",
+   "att": "fer, dureté et conductivité sont gardés pour information, sans effet sur le calcul."
+  },
+  {
+   "q": "Suivre un bassin tous les jours",
+   "page": "App mobile et Suivi des bassins",
+   "fait": "Donne les tâches du jour, reçoit les mesures et signale l’écart avec le plan.",
+   "faut": "un téléphone par équipe et un code d’accès.",
+   "att": "en cas d’alerte sur l’oxygène, agissez avant de regarder le plan."
+  }
+ ],
+ "zones": {
+  "poisson": {
+   "t": "Le poisson",
+   "g": "E",
+   "d": "Il mange selon son poids et la ration choisie. L’énergie digérée paie d’abord l’entretien, puis la croissance. Le modèle dit si c’est l’énergie ou la protéine qui limite. Le reste part en ammonium, en CO₂ et en fèces.",
+   "m": "Pesée de 30 poissons, morts du jour, aliment distribué.",
+   "f": "Tous les poissons ont le même poids. Un stress passé ne laisse aucune trace."
+  },
+  "floc": {
+   "t": "Le floc",
+   "g": "C",
+   "d": "Des bactéries se nourrissent des déchets et du carbone ajouté. Elles captent l’ammonium pour construire leurs cellules. Le poisson en mange une partie.",
+   "m": "MES filtrée et séchée, cône Imhoff, composition du floc.",
+   "f": "La part du floc dans le repas du poisson est très incertaine."
+  },
+  "nitri": {
+   "t": "Les bactéries nitrifiantes",
+   "g": "C",
+   "d": "Un premier groupe change l’ammoniac en nitrite, un second change le nitrite en nitrate. Elles consomment de l’oxygène et de l’alcalinité.",
+   "m": "TAN, nitrite et nitrate, trois fois par semaine.",
+   "f": "La durée d’installation dans une eau neuve varie beaucoup d’une ferme à l’autre."
+  },
+  "eau": {
+   "t": "La chimie de l’eau",
+   "g": "A",
+   "d": "Le pH est recalculé à chaque pas à partir de l’alcalinité, du CO₂, de l’ammonium, du phosphate et du bore. Il fixe la part toxique de l’ammoniac.",
+   "m": "pH, alcalinité, température, salinité, analyse du forage.",
+   "f": "La dureté et le dépôt de calcaire ne sont pas calculés : gênant pour une eau très dure."
+  },
+  "air": {
+   "t": "L’air et les gaz",
+   "g": "C",
+   "d": "L’aération apporte l’oxygène et chasse le CO₂. Son efficacité baisse quand l’eau se charge en floc.",
+   "m": "Oxygène en continu, k_La de l’aérateur, compteur électrique.",
+   "f": "Seule l’aération est comptée dans l’électricité, ni les pompes ni l’éclairage."
+  },
+  "fond": {
+   "t": "Le fond du bassin",
+   "g": "D",
+   "d": "Les matières qui se déposent forment des boues. Sans oxygène, elles relâchent de l’ammonium et peuvent produire du H₂S à partir du sulfate.",
+   "m": "Épaisseur et volume des boues curées, sulfate, H₂S si possible.",
+   "f": "Cette partie n’a jamais été comparée à un vrai bassin."
+  },
+  "pilote": {
+   "t": "La conduite",
+   "g": "H",
+   "d": "Le pilote automatique règle la ration, l’aération, le carbone, le bicarbonate et la purge selon l’état de l’eau. On peut aussi rejouer ce que la ferme a réellement fait.",
+   "m": "Chaque apport, avec l’heure et la quantité.",
+   "f": "Un pilote parfait n’oublie jamais rien. Un vrai opérateur, si."
+  }
+ },
+ "essais": [
+  {
+   "n": "Article 1",
+   "b": true,
+   "m": 314.8,
+   "c": 363.0,
+   "d": "71 g au départ, 107 jours, 50 poissons/m³, 24,9 °C.",
+   "s": "Silva et al. 2026",
+   "l": "https://doi.org/10.1590/0001-3765202620250607",
+   "p": 15
+  },
+  {
+   "n": "Article 4",
+   "b": true,
+   "m": 251.0,
+   "c": 315.2,
+   "d": "10,5 g au départ, 180 jours, 50 poissons/m³, 27 °C.",
+   "s": "Sallam et al. 2025",
+   "l": "https://doi.org/10.1038/s41598-025-28812-x",
+   "p": 26
+  },
+  {
+   "n": "Article 11",
+   "b": true,
+   "m": 252.9,
+   "c": 263.2,
+   "d": "71 g au départ, 109 jours, 32 poissons/m³, 26,6 °C.",
+   "s": "Aquaculture Nutrition 2025",
+   "l": "https://doi.org/10.1155/anu/5868806",
+   "p": 4
+  },
+  {
+   "n": "Article 5",
+   "b": true,
+   "m": 18.7,
+   "c": 23.1,
+   "d": "Alevins de 0,66 g, 44 jours, 200 poissons/m³, 28 °C.",
+   "s": "Silva B.C. et al. 2022",
+   "l": "https://doi.org/10.1590/1413-7054202246022321",
+   "p": 23
+  },
+  {
+   "n": "Article 2",
+   "b": true,
+   "m": 33.4,
+   "c": 28.9,
+   "d": "11,4 g au départ, 63 jours, 538 poissons/m³, 26,7 °C.",
+   "s": "Bambi Langa et al. 2026",
+   "l": "https://doi.org/10.1155/are/6748659",
+   "p": -13
+  },
+  {
+   "n": "Article 1 bis",
+   "b": false,
+   "m": 317.1,
+   "c": 294.2,
+   "d": "76 g au départ, 107 jours, 50 poissons/m³, 25,5 °C.",
+   "s": "Silva et al. 2026",
+   "l": "https://doi.org/10.1590/0001-3765202620250607",
+   "p": -7
+  },
+  {
+   "n": "Article 2 bis",
+   "b": false,
+   "m": 63.4,
+   "c": 42.3,
+   "d": "11,4 g au départ, 63 jours, 538 poissons/m³, 26,7 °C.",
+   "s": "Bambi Langa et al. 2026",
+   "l": "https://doi.org/10.1155/are/6748659",
+   "p": -33
+  }
+ ],
+ "cas": [
+  {
+   "s": "Nutrition",
+   "t": "Poisson et dattes",
+   "q": "Les rebuts de dattes peuvent-ils remplacer une partie des céréales de l’aliment ?",
+   "a": "Fiche aliment et Comparer : poids, ammoniac et coût de chaque recette.",
+   "m": "Croissance, digestibilité, composition du poisson et de l’aliment.",
+   "l": "Le modèle ne connaît pas les acides aminés."
+  },
+  {
+   "s": "Nutrition",
+   "t": "La protéine minimale à chaque poids",
+   "q": "Jusqu’où baisser la protéine quand le poisson mange aussi du floc ?",
+   "a": "Programmes d’aliment par tranche de poids, puis Sensibilité.",
+   "m": "Croissance et protéine déposée, avec au moins trois niveaux de protéine.",
+   "l": "La part du floc est incertaine : c’est elle que l’essai doit mesurer."
+  },
+  {
+   "s": "Nutrition",
+   "t": "La part réelle du floc",
+   "q": "Quelle part de la croissance vient du floc ?",
+   "a": "Calage de la croissance, avec et sans floc.",
+   "m": "Isotopes stables, ou bacs jumeaux en biofloc et en eau claire.",
+   "l": "La méthode à l’azote 15 a ses propres biais."
+  },
+  {
+   "s": "Eau et sol",
+   "t": "Quelles eaux de forage conviennent ?",
+   "q": "Comment l’alcalinité, le chlorure et le sulfate changent-ils un cycle ?",
+   "a": "« Mon eau », puis une simulation par forage.",
+   "m": "Analyse complète du forage, TAN et nitrite au démarrage.",
+   "l": "Fer et dureté n’ont pas d’effet dans le calcul."
+  },
+  {
+   "s": "Eau et sol",
+   "t": "Le minimum d’eau par kilo de poisson",
+   "q": "Jusqu’où réduire la purge sans freiner la croissance ?",
+   "a": "Purge et renouvellement, puis Comparer.",
+   "m": "Compteur d’eau, MES, nitrate, salinité.",
+   "l": "L’évaporation se saisit à la main."
+  },
+  {
+   "s": "Eau et sol",
+   "t": "Le poisson, puis le palmier",
+   "q": "L’eau et les boues peuvent-elles fertiliser une palmeraie ?",
+   "a": "Azote et phosphore contenus dans les purges.",
+   "m": "Salinité du sol, rendement de la culture.",
+   "l": "L’app ne simule pas les cultures : partie à développer."
+  },
+  {
+   "s": "Microbiologie",
+   "t": "Démarrer le floc plus vite",
+   "q": "Quelles conditions réduisent le pic d’ammoniac puis de nitrite ?",
+   "a": "Simulation en eau neuve : densité, ration, alcalinité, carbone.",
+   "m": "TAN, nitrite et nitrate chaque jour pendant six semaines.",
+   "l": "Aucune espèce de bactérie n’est distinguée."
+  },
+  {
+   "s": "Microbiologie",
+   "t": "Sulfate, boues et H₂S",
+   "q": "Une eau riche en sulfate rend-elle les boues dangereuses ?",
+   "a": "Sédiment, curage et H₂S dans Simulation.",
+   "m": "H₂S, sulfate, épaisseur des boues.",
+   "l": "Partie du modèle jamais comparée à un bassin."
+  },
+  {
+   "s": "Énergie",
+   "t": "Aérer juste ce qu’il faut",
+   "q": "Quel oxygène viser pour économiser l’électricité sans perdre de croissance ?",
+   "a": "Optimisation et Comparer, en changeant l’oxygène visé.",
+   "m": "Oxygène en continu, kWh, k_La.",
+   "l": "Le rendement de l’aérateur doit être mesuré sur place."
+  },
+  {
+   "s": "Énergie",
+   "t": "Tenir pendant une coupure",
+   "q": "Combien de temps le bassin tient-il sans air ?",
+   "a": "Pannes d’aération programmées dans Simulation.",
+   "m": "Chute de l’oxygène, sans poisson ou avec un arrêt très court et surveillé.",
+   "l": "La mortalité sans oxygène est réglée sur d’autres espèces de tilapia."
+  },
+  {
+   "s": "Économie",
+   "t": "Densité et revenu",
+   "q": "Quelle densité rapporte le plus sans risque inutile ?",
+   "a": "Comparer et Optimisation, avec vos prix.",
+   "m": "Prix réels, survie, tri à la récolte.",
+   "l": "Un seul prix de vente pour toutes les tailles."
+  },
+  {
+   "s": "Modélisation",
+   "t": "Quel crédit donner au modèle ?",
+   "q": "Quels paramètres peut-on vraiment retrouver avec des mesures de ferme ?",
+   "a": "Expérience jumelle, Sensibilité et Calage.",
+   "m": "Deux ou trois cycles bien suivis, dont un gardé pour vérifier.",
+   "l": "L’app ne calcule pas encore de fourchette probabiliste."
+  }
+ ],
+ "phases": [
+  {
+   "t": "1. Préparer",
+   "d": "1 mois",
+   "l": [
+    "Nommer un responsable scientifique et un technicien",
+    "Installer l’app et refaire le contrôle du chapitre 5",
+    "Faire analyser l’eau du forage",
+    "Mesurer le k_La de l’aérateur",
+    "Écrire le protocole et le critère de réussite",
+    "Signer la lettre de collaboration"
+   ],
+   "c": "le centre retrouve seul un résultat de référence."
+  },
+  {
+   "t": "2. Pilote",
+   "d": "6 à 7 mois",
+   "l": [
+    "Tirer les bacs au sort et mettre en eau",
+    "Suivre un cycle complet",
+    "Faire un point chaque semaine",
+    "Refaire un résultat après quatre semaines, par une autre personne",
+    "Caler sur une partie des bacs, vérifier sur les autres",
+    "Écrire l’écart, bon ou mauvais"
+   ],
+   "c": "les mesures sont complètes et l’écart est publié ou partagé."
+  },
+  {
+   "t": "3. Étendre",
+   "d": "6 à 12 mois",
+   "l": [
+    "Garder le calage du pilote sans y toucher",
+    "Tester un autre bassin, une autre eau ou une autre saison",
+    "Inviter un deuxième centre",
+    "Mettre les données en commun",
+    "Rédiger l’article"
+   ],
+   "c": "l’écart reste sous le seuil fixé avant l’essai."
+  }
+ ],
+ "pret": [
+  "Nous avons une question écrite en une phrase",
+  "Nous pouvons réserver au moins six bacs identiques",
+  "Un secours électrique existe pour l’aération",
+  "Une personne peut mesurer chaque jour, week-end compris",
+  "Nous pouvons doser TAN, nitrite, nitrate, alcalinité et MES",
+  "Nous avons une sonde O₂, température et pH étalonnée",
+  "Le comité d’éthique ou le vétérinaire est informé",
+  "Le critère de réussite est écrit et daté"
+ ],
+ "lexique": [
+  [
+   "Alcalinité",
+   "Capacité de l’eau à résister à une baisse du pH. En mg de CaCO₃ par litre. 1 degré français vaut 10 mg/L."
+  ],
+  [
+   "AOB et NOB",
+   "Les deux groupes de bactéries nitrifiantes. AOB : ammoniac vers nitrite. NOB : nitrite vers nitrate."
+  ],
+  [
+   "Biofloc",
+   "Élevage où des bactéries en suspension recyclent les déchets des poissons dans le bassin."
+  ],
+  [
+   "Biomasse",
+   "Poids total des poissons du bassin, en kg."
+  ],
+  [
+   "Calage",
+   "Ajuster quelques valeurs du modèle pour qu’il suive les mesures d’un bassin."
+  ],
+  [
+   "C/N",
+   "Rapport entre carbone et azote. Dans l’app, le carbone est compté en DCO."
+  ],
+  [
+   "DCO",
+   "Demande chimique en oxygène. Mesure la matière organique par l’oxygène qu’il faut pour la brûler."
+  ],
+  [
+   "EPS",
+   "Colle produite par les bactéries. Elle tient le floc ensemble."
+  ],
+  [
+   "Expérience jumelle",
+   "Essai sur des mesures inventées dont on connaît la réponse, pour tester la méthode de calage."
+  ],
+  [
+   "FCR",
+   "Indice de conversion : kg d’aliment distribué par kg de poisson gagné. Plus il est bas, mieux c’est."
+  ],
+  [
+   "H₂S",
+   "Gaz toxique produit dans les boues sans oxygène."
+  ],
+  [
+   "Imhoff",
+   "Cône gradué où l’on laisse décanter un litre d’eau pour lire le volume de floc."
+  ],
+  [
+   "k_La",
+   "Vitesse à laquelle l’aération fait entrer l’oxygène dans l’eau, par heure."
+  ],
+  [
+   "Limite de validité",
+   "Conditions au-delà desquelles un résultat n’est plus fiable."
+  ],
+  [
+   "MES",
+   "Matières en suspension, filtrées, séchées et pesées. En mg/L. TSS en anglais."
+  ],
+  [
+   "NH₃ libre",
+   "Forme toxique de l’ammoniac. Elle augmente avec le pH et la température."
+  ],
+  [
+   "Nitrification",
+   "Transformation de l’ammoniac en nitrite puis en nitrate par des bactéries."
+  ],
+  [
+   "Paramètre",
+   "Valeur fixée dans le modèle, par exemple l’énergie d’entretien du poisson."
+  ],
+  [
+   "Ration",
+   "Quantité d’aliment par jour, en part de la biomasse."
+  ],
+  [
+   "RAS",
+   "Élevage en circuit fermé avec filtres. En français : système aquacole recirculé."
+  ],
+  [
+   "Répétition",
+   "Bac qui reçoit le même traitement qu’un autre. Sans répétition, pas de statistique."
+  ],
+  [
+   "Scénario",
+   "Ensemble des réglages d’une simulation, enregistré sous un nom."
+  ],
+  [
+   "Sensibilité",
+   "Étude de l’effet d’un paramètre sur le résultat."
+  ],
+  [
+   "TAN",
+   "Azote ammoniacal total : ammonium et ammoniac ensemble, en mg d’azote par litre."
+  ],
+  [
+   "Témoin",
+   "Bacs conduits de la façon habituelle, pour comparer."
+  ],
+  [
+   "Validation",
+   "Comparer le modèle à des mesures qui n’ont pas servi à le régler."
+  ],
+  [
+   "Variable d’état",
+   "Grandeur que le moteur fait évoluer à chaque pas, comme l’oxygène."
+  ]
+ ]
+}
