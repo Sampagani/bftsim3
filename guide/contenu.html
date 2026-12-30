@@ -15,7 +15,7 @@
 <div class="tab"><table><thead><tr><th>Vous êtes</th><th>Lisez d’abord</th><th>Vous saurez</th></tr></thead><tbody>
 <tr><td>Responsable de centre</td><td><a href="#avant-propos">1</a>, <a href="#outils">2</a> et <a href="#feuille-de-route">7</a></td><td>Si un essai commun vaut la peine, et ce qu’il demande</td></tr>
 <tr><td>Enseignant ou chercheur</td><td><a href="#simulateur">3</a>, <a href="#preuves">5</a> et <a href="#cas-usage">6</a></td><td>Ce que le modèle calcule et sur quoi il s’appuie</td></tr>
-<tr><td>Doctorant ou technicien</td><td><a href="#protocole">8</a> et <a href="#fiches">9</a></td><td>Quoi mesurer, quand et avec quelle fiche</td></tr><tr><td>Éleveur ou investisseur</td><td><a href="#capteurs">10</a> et <a href="#rentabilite">11</a></td><td>Comment équiper la ferme, et ce que cela peut rapporter</td></tr><tr><td>Décideur public</td><td><a href="#strategie">12</a></td><td>Ce que l’outil apporte à une stratégie nationale</td></tr>
+<tr><td>Doctorant ou technicien</td><td><a href="#protocole">8</a> et <a href="#fiches">9</a></td><td>Quoi mesurer, quand et avec quelle fiche</td></tr><tr><td>Éleveur ou investisseur</td><td><a href="#capteurs">10</a>, <a href="#rentabilite">11</a> et <a href="#probiotiques">12</a></td><td>Comment équiper la ferme, et ce que cela peut rapporter</td></tr><tr><td>Décideur public</td><td><a href="#strategie">13</a></td><td>Ce que l’outil apporte à une stratégie nationale</td></tr>
 </tbody></table></div>
 </div></section>
 
@@ -243,8 +243,68 @@
 <div class="faire"><h3>À faire</h3><p>Entrez vos trois dernières factures d’aliment et d’électricité dans le calcul. Vous saurez en cinq minutes où se cache votre marge.</p></div>
 </div></section>
 
-<section class="ch" id="strategie" data-n="12" data-t="Stratégie nationale">
-<div class="entete f-argile"><div><span class="n">Chapitre 12</span><h1>D’un bassin réglé à une stratégie nationale</h1></div><img src="{{img:sud}}" alt="Bassin rond d’eau verte dans une ferme en zone aride, palmiers au fond"></div>
+<section class="ch" id="probiotiques" data-n="12" data-t="Le floc, un probiotique vivant">
+<div class="entete f-cactus"><div><span class="n">Chapitre 12</span><h1>Le biofloc est déjà un probiotique</h1></div><img src="{{img:labo}}" alt="Paillasse de laboratoire avec microscope, flacons et cahier, devant des bassins d’élevage"></div>
+<div class="corps">
+<p class="bref">Un bassin en biofloc, c’est un élevage de bactéries qui nourrit des poissons. Ajouter un probiotique, c’est choisir quelles bactéries y travaillent. Les deux font le même métier.</p>
+
+<h2>Le même travail, deux noms</h2>
+<p>La littérature appelle « effet probiotique naturel » ce que fait le floc : des bactéries vivantes, en grand nombre, autour du poisson et dans son intestin. Un probiotique du commerce ajoute des souches connues au même milieu. Dans les deux cas, quatre choses se passent.</p>
+<div class="portes">{{MECA}}</div>
+<p class="note">Avnimelech l’écrit ainsi dans son manuel du biofloc : les bactéries qui apparaissent d’elles-mêmes, et non des souches choisies, suffisent déjà à protéger l’animal ; le système fait écran autour du poisson. Les revues récentes du biofloc reprennent la même idée.</p>
+
+<h2>Ce que les essais ont mesuré</h2>
+<p>Six essais, lus un par un. Ils ne disent pas tous la même chose, et il vaut mieux le savoir avant de promettre quoi que ce soit.</p>
+<div class="outil" id="o-prob"><div class="puces"></div><div class="sortie"></div></div>
+<p class="note">Un essai comparatif cité dans une revue de 2024 range quatre conduites dans cet ordre d’indice de conversion : eau claire 1,89, eau claire avec <i>Bacillus</i> 1,80, biofloc 1,54, biofloc avec <i>Bacillus</i> 1,41. Chiffres lus dans la revue, pas dans l’article d’origine.</p>
+
+<h2>Ce qu’il faut retenir</h2>
+<div class="tab"><table><thead><tr><th>Effet</th><th>Preuve</th><th>Ce que l’app en fait</th></tr></thead><tbody>
+<tr><td>Résister à une maladie ou à un pic d’ammoniac</td><td>Forte et répétée</td><td>Jusqu’à 65 % de la mortalité due à l’ammoniac évitée, 30 % du stress</td></tr>
+<tr><td>Mieux digérer l’aliment</td><td>Faible, souvent non significative</td><td>+4 % de digestibilité au plus, seulement si le probiotique est donné</td></tr>
+<tr><td>Nettoyer l’eau</td><td>Bonne en biofloc</td><td>Bactéries plus rapides : +24 % quand l’eau passe de 10⁶ à 10⁸ UFC/mL</td></tr>
+<tr><td>Survivre mieux en temps normal</td><td>Aucune preuve</td><td>Rien. La mortalité de fond ne bouge pas</td></tr></tbody></table></div>
+<p>Le simulateur garde le probiotique à zéro par défaut. Vous l’activez dans « Réglages avancés », panneau Probiotique, et les trois effets ci-dessus suivent la dose.</p>
+
+<h2>Est-ce rentable chez vous ?</h2>
+<div class="outil" id="o-pro"><div class="duo"><div><h3 style="margin-top:0">Le produit</h3>
+<label class="r"><span>Volume du bassin <b></b></span><input type="range" id="p-v" min="10" max="2000" step="10" value="100" data-u=" m³"></label>
+<label class="r"><span>Durée du cycle <b></b></span><input type="range" id="p-j" min="60" max="300" step="10" value="180" data-u=" jours"></label>
+<label class="r"><span>Dose par apport <b></b></span><input type="range" id="p-d" min="0.1" max="10" step="0.1" value="3" data-u=" g/m³"></label>
+<label class="r"><span>Un apport tous les <b></b></span><input type="range" id="p-i" min="1" max="30" step="1" value="3" data-u=" jours"></label>
+<label class="r"><span>Prix du produit <b></b></span><input type="range" id="p-x" min="200" max="6000" step="50" value="1500" data-u=" DA/kg"></label></div>
+<div><h3 style="margin-top:0">Ce que vous en attendez</h3>
+<label class="r"><span>Récolte du cycle <b></b></span><input type="range" id="p-r" min="200" max="40000" step="100" value="4000" data-u=" kg"></label>
+<label class="r"><span>Aliment par kg récolté <b></b></span><input type="range" id="p-f" min="1" max="2.6" step="0.05" value="1.6" data-u=" kg"></label>
+<label class="r"><span>Prix de l’aliment <b></b></span><input type="range" id="p-a" min="80" max="400" step="5" value="170" data-u=" DA/kg"></label>
+<label class="r"><span>Prix de vente <b></b></span><input type="range" id="p-pv" min="300" max="1200" step="10" value="650" data-u=" DA/kg"></label>
+<label class="r"><span>Aliment économisé <b></b></span><input type="range" id="p-ga" min="0" max="15" step="1" value="5" data-u=" %"></label>
+<label class="r"><span>Poissons sauvés <b></b></span><input type="range" id="p-gs" min="0" max="15" step="1" value="3" data-u=" %"></label>
+<div id="p-s" aria-live="polite"></div></div></div>
+<p class="note">Dose par défaut : 3 g/m³ tous les 3 jours, prix supposé de 1 500 DA/kg, les deux repris du simulateur et à remplacer par le devis de votre fournisseur. Les deux derniers curseurs sont vos hypothèses, pas des résultats garantis : les essais ci-dessus vont de « aucun effet » à « 8 % d’aliment en moins ». Un produit plus concentré s’emploie à une dose bien plus faible : comparez les UFC par gramme, pas les kilos.</p>
+
+<h2>Choisir un produit sans se tromper</h2>
+<ol><li><strong>Les souches sont nommées</strong> sur l’étiquette, genre et espèce, pas « bactéries bénéfiques ».</li><li><strong>Les UFC par gramme sont écrites</strong>, avec une date limite. C’est ce qui se paie.</li><li><strong>Le fournisseur fournit l’analyse</strong> : absence de gènes de résistance aux antibiotiques transférables. La FAO le demande explicitement pour <i>Bacillus</i>, <i>Lactobacillus</i> et <i>Enterococcus</i>.</li><li><strong>Le produit se conserve</strong> à la température de votre magasin, pas en chambre froide seulement.</li><li><strong>Un bassin témoin reste sans produit</strong> pendant un cycle entier. Sinon vous ne saurez jamais s’il sert.</li></ol>
+
+<h2>Pourquoi cela compte pour le pays</h2>
+<p>Un probiotique ne fait pas pousser le poisson tout seul. Il agit sur trois postes qui pèsent lourd à l’échelle d’un pays : l’aliment importé, les poissons perdus et les antibiotiques.</p>
+<div class="outil" id="o-nprob"><label class="r"><span>Tonnes de poisson produites par an <b></b></span><input type="range" id="np-t" min="1000" max="40000" step="500" value="13000" data-u=" t"></label>
+<label class="r"><span>Aliment économisé <b></b></span><input type="range" id="np-a" min="0" max="15" step="1" value="5" data-u=" %"></label>
+<label class="r"><span>Poissons sauvés <b></b></span><input type="range" id="np-s" min="0" max="15" step="1" value="3" data-u=" %"></label>
+<div class="besoins" id="np-s2" aria-live="polite"></div>
+<p class="note">Calcul simple : 1,6 kg d’aliment par kg de poisson, aliment à 170 DA/kg, poisson à 650 DA/kg. Ce sont les effets d’un pourcentage que vous fixez, appliqués à une production que vous fixez. Rien ici n’est mesuré en Algérie : c’est l’ordre de grandeur de ce qu’un essai national irait vérifier.</p></div>
+<div class="rythme">
+<div><h3>Moins d’aliment importé</h3><p>Le soja et le maïs de l’aliment viennent de l’étranger. Le pays a trituré près de 2 millions de tonnes de tourteau de soja en 2026 et importe la quasi-totalité de son maïs. Chaque point d’indice de conversion gagné, c’est de la devise qui reste.</p></div>
+<div><h3>Moins d’antibiotiques</h3><p>Les probiotiques sont la solution de remplacement la plus étudiée face aux infections à streptocoques du tilapia. Un élevage qui démarre sans habitude d’antibiotique garde ses traitements efficaces, et son poisson exportable.</p></div>
+<div><h3>Une filière locale possible</h3><p>Les <i>Bacillus</i> se produisent sur mélasse, à portée d’un laboratoire universitaire. Des souches halotolérantes ont déjà été isolées de sebkhas algériennes, dont celle d’Oran, avec une activité antimicrobienne. Isoler, tester et produire sur place est un sujet de thèse, pas un projet d’usine.</p></div>
+<div><h3>Un chaînon qui manque</h3><p>L’usine d’aliment de Ouargla et les écloseries fixent le volume produit. Le probiotique, lui, agit sur le rendement de chaque bassin. Les deux se décident ensemble.</p></div></div>
+
+<div class="inconnu"><h3>Ce que vos mesures vont apporter</h3><p>Aucun essai de probiotique sur tilapia n’a été trouvé en Algérie. Le premier qui sera fait ici, avec un vrai bassin témoin, aura de la valeur partout : eaux salées du Sud, chaleur d’été, souches locales. C’est une thèse entière, et elle manque.</p></div>
+<div class="faire"><h3>À faire</h3><p>Avant d’acheter : notez pendant un cycle l’indice de conversion et la survie de deux bassins conduits comme d’habitude. C’est votre point de comparaison. Sans lui, aucun produit ne pourra rien prouver.</p></div>
+</div></section>
+
+<section class="ch" id="strategie" data-n="13" data-t="Stratégie nationale">
+<div class="entete f-argile"><div><span class="n">Chapitre 13</span><h1>D’un bassin réglé à une stratégie nationale</h1></div><img src="{{img:sud}}" alt="Bassin rond d’eau verte dans une ferme en zone aride, palmiers au fond"></div>
 <div class="corps">
 <p class="bref">Un pays ne pilote bien que ce qu’il mesure. Si chaque ferme note les mêmes grandeurs de la même façon, la décision nationale repose sur des faits.</p>
 <h2>L’enjeu</h2>
@@ -273,8 +333,8 @@
 <div class="faire"><h3>À faire</h3><p>Réunissez une ferme, une faculté et un centre de recherche autour d’un seul objectif de la liste. Un premier résultat commun convainc mieux qu’un grand plan.</p></div>
 </div></section>
 
-<section class="ch" id="collaboration" data-n="13" data-t="Règles de collaboration">
-<div class="entete f-cactus"><div><span class="n">Chapitre 13</span><h1>Se mettre d’accord avant le premier poisson</h1></div><img src="{{img:air}}" alt="Colonne de bulles dans un aquarium de laboratoire"></div>
+<section class="ch" id="collaboration" data-n="14" data-t="Règles de collaboration">
+<div class="entete f-cactus"><div><span class="n">Chapitre 14</span><h1>Se mettre d’accord avant le premier poisson</h1></div><img src="{{img:air}}" alt="Colonne de bulles dans un aquarium de laboratoire"></div>
 <div class="corps">
 <p class="bref">Les données, les noms sur l’article et les mauvais résultats : on en parle avant, pas après.</p>
 <h2>Qui fait quoi</h2>
@@ -291,8 +351,8 @@
 <div class="faire"><h3>À faire</h3><p>Répondez aux six points dans une lettre d’une page, signée par les deux parties.</p></div>
 </div></section>
 
-<section class="ch" id="questions" data-n="14" data-t="Questions fréquentes">
-<div class="entete f-avoine"><div><span class="n">Chapitre 14</span><h1>Vos questions, nos réponses</h1></div><img src="{{img:carbone}}" alt="Mélasse, bécher et granulés d’aliment sur une paillasse"></div>
+<section class="ch" id="questions" data-n="15" data-t="Questions fréquentes">
+<div class="entete f-avoine"><div><span class="n">Chapitre 15</span><h1>Vos questions, nos réponses</h1></div><img src="{{img:carbone}}" alt="Mélasse, bécher et granulés d’aliment sur une paillasse"></div>
 <div class="corps">
 <h2>Sur la science</h2>
 <details><summary>Où en est la validation ?</summary><p>Les bilans de matière sont fermés et le calcul a été comparé à sept essais publiés. L’étape suivante se fait avec vous : régler le modèle sur un cycle suivi, puis le contrôler sur des bacs gardés à part. C’est l’objet du pilote.</p></details>

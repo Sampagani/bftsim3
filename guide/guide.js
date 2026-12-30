@@ -114,6 +114,15 @@ puces($("#o-nat .puces"),D.national.map(n=>n.t),i=>{k=i;if($("#n-s"))f()},1);cur
 const n2=document.createElement("p");n2.className="note";$("#o-nat .puces").after(n2);const dire=()=>n2.textContent=Object.entries(D.national[k].mix).map(([a,b])=>a+" "+b+" %").join(", ");$("#o-nat .puces").addEventListener("click",dire);dire()}
 {const S=["Les dix",...new Set(D.objectifs.map(o=>o.c))];puces($("#o-obj .puces"),S,i=>{$("#o-obj .sortie").innerHTML=D.objectifs.map((o,n)=>({...o,n:n+1})).filter(o=>!i||o.c===S[i]).map((o,j)=>`<details ${j===0?"open":""}><summary>${o.n}. ${o.t}</summary><p><span class="etat ok">${o.c}</span></p><p><strong>On le mesure par :</strong> ${o.m}</p><p><strong>Avec :</strong> ${o.q}</p><p><strong>Rôle de l’app :</strong> ${o.a}</p></details>`).join("")})}
 
+/* --- chapitre 12 : probiotiques --- */
+{const E=D.probio;puces($("#o-prob .puces"),E.map(e=>e.n),i=>{const e=E[i];$("#o-prob .sortie").innerHTML=`<h3>${e.n}</h3><p><span class="etat ok">${e.s}</span></p><p>${e.r}</p><p class="note">${e.e} <a href="${e.l}">Lire l’étude</a></p>`})}
+const probio=x=>{const n=Math.ceil(x.j/x.i),kg=n*x.d*x.v/1000,cout=kg*x.x,al=x.r*x.f*(x.ga/100)*x.a,sv=x.r*(x.gs/100)*(x.pv-x.f*(1-x.ga/100)*x.a);return{n,kg,cout,al,sv,solde:al+sv-cout}};
+window.CALCULS.probio=probio;
+curseurs($("#o-pro"),()=>{const x={};for(const k of ["v","j","d","i","x","r","f","a","pv","ga","gs"])x[k]=v("p-"+k);const m=probio(x),pk=m.cout/Math.max(1,x.r);
+$("#p-s").innerHTML=`<div class="gr">${m.solde>=0?"+":"−"}${nb(Math.abs(m.solde)/1000)} <small>milliers de DA par cycle</small></div><p>${m.n} apports, ${nb(m.kg,1)} kg de produit, ${nb(m.cout/1000)} milliers de DA, soit <strong>${nb(pk,2)} DA par kg de poisson</strong>.</p><p>${m.solde>0?'<span class="etat ok">Le produit se paie si vos deux hypothèses se vérifient</span>':'<span class="etat mal">Le produit coûte plus qu’il ne rapporte avec ces hypothèses</span>'} Aliment économisé ${nb(m.al/1000)}, poissons sauvés ${nb(m.sv/1000)} milliers de DA.</p>`});
+curseurs($("#o-nprob"),()=>{const t=v("np-t"),a=v("np-a")/100,s=v("np-s")/100,F=1.6,PA=170,PV=650,c=(x,u,l)=>`<div><b>${x}</b><small>${u}</small><p>${l}</p></div>`;
+$("#np-s2").innerHTML=c(nb(t*F*a),"tonnes","d’aliment en moins par an")+c(nb(t*F*a*PA/1e6,1),"millions de DA","de matière première, en grande partie importée")+c(nb(t*s),"tonnes","de poisson sauvées")+c(nb(t*s*PV/1e6,1),"millions de DA","de vente en plus")});
+
 /* --- annexes --- */
 const rech=(q,l)=>{const m=net(q).split(/\s+/).filter(Boolean);return l.filter(x=>m.every(k=>x.z.includes(k)))};
 D.formules.forEach(f=>f.z=net([f.n,f.t,f.f,f.p].join(" ")));D.params.forEach(p=>p.z=net([p.n,p.r,p.v].join(" ")));D.lexique.forEach(l=>l.z=net(l.join(" ")));

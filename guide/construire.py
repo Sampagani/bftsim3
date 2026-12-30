@@ -219,6 +219,7 @@ def main() -> None:
                               x["actions"].replace("Choisir A, B ou C selon", "Choisir la répartition des systèmes selon"),
                               x["indicateur"]]
                              for x in strategie.defaut()["feuille"]]),
+        "MECA": "".join(f"<div><b>{x['t']}</b><p>{x['d']}</p></div>" for x in d["meca"]),
         "N_FICHES": str(len(fiches.FICHES)),
         "XLSX": "data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,"
                 + base64.b64encode(xlsx).decode(),

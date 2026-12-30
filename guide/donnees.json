@@ -339,12 +339,12 @@
    "Poids total des poissons du bassin, en kg."
   ],
   [
-   "Calage",
-   "Ajuster quelques valeurs du modèle pour qu’il suive les mesures d’un bassin."
-  ],
-  [
    "C/N",
    "Rapport entre carbone et azote. Dans l’app, le carbone est compté en DCO."
+  ],
+  [
+   "Calage",
+   "Ajuster quelques valeurs du modèle pour qu’il suive les mesures d’un bassin."
   ],
   [
    "DCO",
@@ -395,12 +395,16 @@
    "Valeur fixée dans le modèle, par exemple l’énergie d’entretien du poisson."
   ],
   [
-   "Ration",
-   "Quantité d’aliment par jour, en part de la biomasse."
+   "Probiotique",
+   "Micro-organisme vivant donné au poisson ou mis dans l’eau pour améliorer sa santé, sa digestion ou la qualité de l’eau. En biofloc, le floc en fait déjà le travail."
   ],
   [
    "RAS",
    "Élevage en circuit fermé avec filtres. En français : système aquacole recirculé."
+  ],
+  [
+   "Ration",
+   "Quantité d’aliment par jour, en part de la biomasse."
   ],
   [
    "Répétition",
@@ -415,12 +419,20 @@
    "Étude de l’effet d’un paramètre sur le résultat."
   ],
   [
+   "Souche",
+   "Une lignée précise d’une espèce de bactérie, par exemple <i>Bacillus subtilis</i> DSM 32315. Deux souches de la même espèce n’ont pas le même effet."
+  ],
+  [
    "TAN",
    "Azote ammoniacal total : ammonium et ammoniac ensemble, en mg d’azote par litre."
   ],
   [
    "Témoin",
    "Bacs conduits de la façon habituelle, pour comparer."
+  ],
+  [
+   "UFC",
+   "Unité formant colonie : une bactérie vivante capable de se multiplier. On compte les probiotiques en UFC par mL d’eau ou par g d’aliment."
   ],
   [
    "Validation",
@@ -533,6 +545,68 @@
    "m": "Fermes suivies chaque semaine, puis tonnes mesurées",
    "q": "Fermes, banques, centres de recherche",
    "a": "Suivi des bassins, bilan de marge, rapports comparables"
+  }
+ ],
+ "probio": [
+  {
+   "n": "Zabidi 2021",
+   "s": "Tilapia rouge, biofloc, 4 semaines, mélange de 3 souches à 5×10⁸ UFC/mL",
+   "r": "Indice de conversion 1,39 en eau claire, 0,92 en biofloc seul, 0,76 en biofloc avec le mélange. Survie après infection par <i>Streptococcus agalactiae</i> : 40 % sans rien, 83 % avec biofloc et mélange. Nitrite moyen 2,0 → 0,84 mg/L.",
+   "l": "https://doi.org/10.3390/ani11123514",
+   "e": "Le plus gros effet vient de la maladie, pas de la croissance ordinaire."
+  },
+  {
+   "n": "Asha 2024",
+   "s": "Tilapia du Nil, biofloc 200 L, 90 jours, 3 produits du commerce",
+   "r": "Survie 67,7 %, 86,0 % et 85,7 % selon le produit. Indice 0,73, 0,71 et 0,67 (différence non significative). Villosités intestinales presque de moitié plus longues avec le produit qui contient aussi des enzymes.",
+   "l": "https://doi.org/10.3390/biology13050299",
+   "e": "Aucun bassin témoin sans probiotique : on compare des produits entre eux, pas au rien."
+  },
+  {
+   "n": "Oliveira 2025",
+   "s": "Tilapia du Nil, biofloc 3 785 L, deux essais de 90 et 109 jours",
+   "r": "Gros poissons : aucun gain (indice 1,38 témoin contre 1,27 et 1,44). Juvéniles : indice 1,12 → 1,05 et 1,03 (p = 0,005) ; survie 76 → 87 et 90 % (non significatif).",
+   "l": "https://doi.org/10.1155/anu/5868806",
+   "e": "L’effet dépend de la dose et de la taille des poissons. Un essai honnête peut ne rien trouver."
+  },
+  {
+   "n": "Padeniya 2023",
+   "s": "Tilapia du Nil, biofloc, 16 semaines, deux infections par <i>Streptococcus iniae</i>",
+   "r": "Mortalité plus basse dans les deux groupes probiotiques que dans le témoin, aux deux infections (p < 0,05). Les pourcentages sont dans l’article payant.",
+   "l": "https://doi.org/10.1111/jfd.13833",
+   "e": "Résumé seul : la direction est sûre, l’ampleur ne l’est pas."
+  },
+  {
+   "n": "Maas 2021",
+   "s": "Tilapia du Nil en eau claire, 42 jours, 3 souches de <i>Bacillus amyloliquefaciens</i>",
+   "r": "Indice 1,33 → 1,25 avec le probiotique seul, croissance +5,5 %. Avec des enzymes, l’indice descend à 1,11, et ajouter le probiotique n’améliore plus rien.",
+   "l": "https://doi.org/10.1016/j.aquaculture.2020.736226",
+   "e": "Essai lu en entier. Le probiotique aide, les enzymes aident davantage, les deux ensemble ne s’additionnent pas."
+  },
+  {
+   "n": "Liao 2023",
+   "s": "Tilapia du Nil, <i>B. subtilis</i> dans l’aliment, puis ammoniac à 43,6 mg/L pendant 48 h",
+   "r": "Mortalité moyenne 25 % sans probiotique, 8,75 % à la dose de 0,3 % de l’aliment. La dose intermédiaire de 0,2 % n’a rien donné (28,75 %).",
+   "l": "https://doi.org/10.1016/j.aninu.2023.05.016",
+   "e": "Seule mesure chiffrée de la protection contre l’ammoniac. La réponse à la dose n’est pas régulière."
+  }
+ ],
+ "meca": [
+  {
+   "t": "Le poisson mange les bactéries",
+   "d": "Le floc contient 30 à 50 % de protéines et peut couvrir une part du besoin du tilapia. Le probiotique ajouté devient lui aussi de la nourriture."
+  },
+  {
+   "t": "Les bonnes bactéries prennent la place",
+   "d": "Elles occupent le support et la matière organique que cherchaient les pathogènes, et produisent des substances qui les gênent."
+  },
+  {
+   "t": "L’azote part dans la biomasse",
+   "d": "Avec du carbone, les hétérotrophes prennent l’ammoniac avant qu’il ne devienne toxique ; les nitrifiantes finissent le travail."
+  },
+  {
+   "t": "L’intestin et la défense suivent",
+   "d": "Villosités plus longues, enzymes digestives plus actives, immunité renforcée : c’est ce que mesurent la plupart des essais."
   }
  ]
 }
