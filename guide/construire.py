@@ -83,7 +83,7 @@ def formules() -> tuple[list[dict[str, str]], list[list[str]]]:
 
 def parametres() -> list[dict[str, str]]:
     t = lire("REFERENTIEL_PARAMETRES.md")
-    t = t[t.index("## 3. Fiches"):t.index("## 4. Variables")]
+    t = t[t.index("## 3. Fiches"):t.index("## 7. Page Stratégie")]
     out = []
     for f in re.split(r"(?m)^#### ", t)[1:]:
         m = re.match(r"`([^`]+)` (\S+)", f)

@@ -4588,31 +4588,221 @@ Limites cachées dans les formules :
 
 ## 6. Comparaison des systèmes (RAS, étangs)
 
-Ces valeurs servent seulement à la page de comparaison des systèmes, pas à la simulation du bassin. Bas et haut : résultat le plus favorable ou le moins favorable.
+Ces 21 valeurs servent seulement à la page de comparaison des systèmes, pas à la simulation du
+bassin. Chacune a trois niveaux : **bas** (le cas le plus favorable), **central** (ce que l'app
+utilise) et **haut** (le moins favorable). Elles sont passées en fiches le 30 décembre 2026 ; elles
+étaient jusque-là dans un tableau, avec leurs sources mais sans statut de preuve. Cinq d'entre
+elles n'ont aucune source et portent maintenant ❌.
 
-| Paramètre | Bas | Central | Haut | Source |
-|---|---|---|---|---|
-| `dens_ras_aere` : RAS aéré : densité à la récolte (kg/m³) | 32 | 37 | 46 | Gullian-Klanian et Arámburu-Adame 2013 (37,1 à 46,4 kg/m³) ; Kim et al. 2020 (environ 32 kg/m³ à 894 g). |
-| `dens_ras_non_aere` : RAS non aéré : densité à la récolte (kg/m³) | 10 | 15 | 20 | Hypothèse : aucun RAS sans aération n'a été trouvé dans la littérature. |
-| `rdt_etang_aere` : Étang aéré : rendement par cycle (t/ha) | 9,6 | 15,1 | 20 | Sultana et al. 2017 (9,6 t/ha en 100 j) ; Roy et al. 2026 (15,1 t/ha en 120 j, aération de surface) ; El-Sayed 2013, FAO (15 à 20 t/ha, étangs intensifs d'Égypte). |
-| `rdt_etang_non_aere` : Étang non aéré : rendement par cycle (t/ha) | 5,8 | 6,5 | 10,2 | Salger et al. 2020 (5,8 à 6,6 t/ha) ; Sultana et al. 2017 (6,5 t/ha) ; Roy et al. 2026 (10,2 t/ha, 10 poissons/m²). |
-| `profondeur_etang` : Étang : profondeur moyenne (m) | 1,2 | 1,2 | 1,2 | Hypothèse ; les études citées ont 1 à 1,56 m d'eau. |
-| `surv_ras_aere` : RAS aéré : survie | 0,89 | 0,92 | 0,96 | Gullian-Klanian 2013 (89,5 à 93,6 %) ; Sri-uam 2016 (91 %) ; Kim 2020 (96 %). |
-| `surv_ras_non_aere` : RAS non aéré : survie | 0,89 | 0,92 | 0,96 | Mêmes valeurs que le RAS aéré (pas d'étude sans aération). |
-| `surv_etang_aere` : Étang aéré : survie | 0,91 | 0,95 | 0,97 | Roy et al. 2026 (90,8 à 96,9 %). |
-| `surv_etang_non_aere` : Étang non aéré : survie | 0,87 | 0,92 | 0,98 | Bahnasawy 2003 (87 %) ; Roy 2026 (92,3 %) ; Salger 2020 (97,7 %). |
-| `debit_l_min_par_kg_j` : RAS : débit de recirculation (L/min par kg d'aliment donné par jour) | 42 | 63 | 84 | SRAC 453 (Malone 2013) : 42 à 84 L/min par kg d'aliment par jour. |
-| `hauteur_pompe_m` : RAS : hauteur de pompage (m) | 3 | 3 | 8 | SRAC 453 : environ 3 m dans les RAS récents, 8 m dans les anciens. |
-| `rendement_pompe` : Rendement des pompes | 0,7 | 0,65 | 0,55 | Hypothèse (rendement courant d'une pompe centrifuge). |
-| `o2_par_kg_aliment` : RAS aéré : oxygène consommé (kg O₂ par kg d'aliment) | 0,3 | 0,5 | 0,75 | SRAC 451 (Masser, Rakocy, Losordo) : 0,3 à 0,75 kg O₂ par kg d'aliment. |
-| `kg_o2_par_kwh` : RAS aéré : oxygène apporté par kWh (kg O₂/kWh) | 1,8 | 1,2 | 0,6 | SRAC 3700 (Tucker 2005) : diffuseurs à 1 m de fond, 1 à 3 lb O₂/ch·h = 0,6 à 1,8 kg O₂/kWh. |
-| `aerateur_kw_ha` : Étang aéré : puissance des aérateurs (kW/ha) | 1,84 | 3,7 | 5,5 | SRAC 3700 : 1 à 3 ch par acre couramment = 1,84 à 5,5 kW/ha. |
-| `aerateur_h_j` : Étang aéré : heures d'aération par jour | 3 | 4,5 | 9 | SRAC 3700 : 500 à 1 000 h par saison, soit 3 à 6 h par jour ; Sultana 2017 : 9 h. |
-| `hauteur_pompage_etang_m` : Étang : hauteur de pompage de l'eau (m) | 3 | 5 | 10 | Hypothèse (dépend du puits ou du canal). |
-| `eau_neuve_ras` : RAS : eau neuve par jour (part du volume) | 0,02 | 0,05 | 0,1 | Gullian-Klanian 2013 : 2,1 % par jour ; SRAC 452 : 5 à 10 % par jour. |
-| `evaporation_mm_j` : Étang : évaporation (mm/jour) | 3 | 5 | 7 | FAO (manuel de formation, eau des étangs) : évaporation du bac classe A × 0,75. Mettre la valeur de la station météo locale. |
-| `infiltration_mm_j` : Étang : infiltration (mm/jour) | 1,25 | 2,5 | 10 | FAO (même manuel) : argile 1,25 à 10 mm/jour ; limon tassé 2 à 3 mm/jour. |
-| `renouvellement_etang` : Étang : renouvellement d'eau (part du volume par jour) | 0 | 0,01 | 0,03 | Hypothèse : les études citées ne font qu'un appoint (Bahnasawy 2003). |
+#### `systemes.dens_ras_aere` ✅
+
+- **À quoi il sert :** Combien de kilos de poisson un mètre cube de RAS aéré porte à la récolte.
+- **Valeur dans l'app :** 37 (bas 32, haut 46) ; modifiable dans la page de comparaison des systèmes
+- **Plage publiée :** 32 à 46
+- **Référence :** Gullian-Klanian et Arámburu-Adame 2013 (37,1 à 46,4 kg/m³) ; Kim et al. 2020 (environ 32 kg/m³ à 894 g).
+- **Au minimum (32) :** moins de poisson par m³, plus de bassins à construire
+- **Au maximum (46) :** plus de poisson par m³, eau plus difficile à tenir
+- **Place dans le code :** défini `systemes.py:35` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+
+#### `systemes.dens_ras_non_aere` ❌
+
+- **À quoi il sert :** Combien de kilos un mètre cube de RAS sans aération porte à la récolte.
+- **Valeur dans l'app :** 15 (bas 10, haut 20) ; modifiable dans la page de comparaison des systèmes
+- **Plage publiée :** **aucune** : aucun RAS sans aération n'a été trouvé dans la littérature
+- **Référence :** Hypothèse : aucun RAS sans aération n'a été trouvé dans la littérature.
+- **Au minimum (10) :** RAS très peu chargé
+- **Au maximum (20) :** densité que rien ne vient confirmer
+- **Place dans le code :** défini `systemes.py:36` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+
+#### `systemes.rdt_etang_aere` ✅
+
+- **À quoi il sert :** Ce qu'un hectare d'étang aéré produit en un cycle.
+- **Valeur dans l'app :** 15,1 (bas 9,6, haut 20) ; modifiable dans la page de comparaison des systèmes
+- **Plage publiée :** 9,6 à 20
+- **Référence :** Sultana et al. 2017 (9,6 t/ha en 100 j) ; Roy et al. 2026 (15,1 t/ha en 120 j, aération de surface) ; El-Sayed 2013, FAO (15 à 20 t/ha, étangs intensifs d'Égypte).
+- **Au minimum (9,6) :** rendement d'un étang peu chargé
+- **Au maximum (20) :** rendement des étangs intensifs d'Égypte
+- **Place dans le code :** défini `systemes.py:37` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+
+#### `systemes.rdt_etang_non_aere` ✅
+
+- **À quoi il sert :** Ce qu'un hectare d'étang sans aération produit en un cycle.
+- **Valeur dans l'app :** 6,5 (bas 5,8, haut 10,2) ; modifiable dans la page de comparaison des systèmes
+- **Plage publiée :** 5,8 à 10,2
+- **Référence :** Salger et al. 2020 (5,8 à 6,6 t/ha) ; Sultana et al. 2017 (6,5 t/ha) ; Roy et al. 2026 (10,2 t/ha, 10 poissons/m²).
+- **Au minimum (5,8) :** étang peu chargé ou nourri un jour sur deux
+- **Au maximum (10,2) :** étang chargé à 10 poissons/m²
+- **Place dans le code :** défini `systemes.py:38` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+
+#### `systemes.profondeur_etang` 🟡
+
+- **À quoi il sert :** La hauteur d'eau moyenne de l'étang, qui sert à passer des tonnes par hectare aux kilos par m³.
+- **Valeur dans l'app :** 1,2 (bas 1,2, haut 1,2) ; modifiable dans la page de comparaison des systèmes
+- **Plage publiée :** 1 à 1,56 m d'eau dans les études citées ; la valeur 1,2 m y est, mais elle a été fixée d'avance
+- **Référence :** Hypothèse ; les études citées ont 1 à 1,56 m d'eau.
+- **Au minimum (1,2) :** sans objet : la valeur ne varie pas
+- **Au maximum (1,2) :** sans objet : la valeur ne varie pas
+- **Place dans le code :** défini `systemes.py:39` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+
+#### `systemes.surv_ras_aere` ✅
+
+- **À quoi il sert :** Part des poissons encore vivants à la récolte en RAS aéré.
+- **Valeur dans l'app :** 0,92 (bas 0,89, haut 0,96) ; modifiable dans la page de comparaison des systèmes
+- **Plage publiée :** 0,89 à 0,96
+- **Référence :** Gullian-Klanian 2013 (89,5 à 93,6 %) ; Sri-uam 2016 (91 %) ; Kim 2020 (96 %).
+- **Au minimum (0,89) :** un poisson sur dix perdu
+- **Au maximum (0,96) :** quatre poissons sur cent perdus
+- **Place dans le code :** défini `systemes.py:41` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+
+#### `systemes.surv_ras_non_aere` ❌
+
+- **À quoi il sert :** Part des poissons encore vivants à la récolte en RAS sans aération.
+- **Valeur dans l'app :** 0,92 (bas 0,89, haut 0,96) ; modifiable dans la page de comparaison des systèmes
+- **Plage publiée :** **aucune** pour un RAS sans aération ; les valeurs sont celles du RAS aéré, faute d'essai
+- **Référence :** Mêmes valeurs que le RAS aéré (pas d'étude sans aération).
+- **Au minimum (0,89) :** un poisson sur dix perdu
+- **Au maximum (0,96) :** quatre poissons sur cent perdus
+- **Place dans le code :** défini `systemes.py:42` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+
+#### `systemes.surv_etang_aere` ✅
+
+- **À quoi il sert :** Part des poissons encore vivants à la récolte en étang aéré.
+- **Valeur dans l'app :** 0,95 (bas 0,91, haut 0,97) ; modifiable dans la page de comparaison des systèmes
+- **Plage publiée :** 0,91 à 0,97
+- **Référence :** Roy et al. 2026 (90,8 à 96,9 %).
+- **Au minimum (0,91) :** neuf poissons sur dix
+- **Au maximum (0,97) :** presque tous
+- **Place dans le code :** défini `systemes.py:43` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+
+#### `systemes.surv_etang_non_aere` ✅
+
+- **À quoi il sert :** Part des poissons encore vivants à la récolte en étang sans aération.
+- **Valeur dans l'app :** 0,92 (bas 0,87, haut 0,98) ; modifiable dans la page de comparaison des systèmes
+- **Plage publiée :** 0,87 à 0,98
+- **Référence :** Bahnasawy 2003 (87 %) ; Roy 2026 (92,3 %) ; Salger 2020 (97,7 %).
+- **Au minimum (0,87) :** treize poissons sur cent perdus
+- **Au maximum (0,98) :** deux sur cent perdus
+- **Place dans le code :** défini `systemes.py:44` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+
+#### `systemes.debit_l_min_par_kg_j` ✅
+
+- **À quoi il sert :** Combien d'eau le RAS fait tourner par kilo d'aliment donné dans la journée.
+- **Valeur dans l'app :** 63 (bas 42, haut 84) ; modifiable dans la page de comparaison des systèmes
+- **Plage publiée :** 42 à 84
+- **Référence :** SRAC 453 (Malone 2013) : 42 à 84 L/min par kg d'aliment par jour.
+- **Au minimum (42) :** pompage deux fois moins cher, eau moins bien tenue
+- **Au maximum (84) :** pompage deux fois plus cher
+- **Place dans le code :** défini `systemes.py:46` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+
+#### `systemes.hauteur_pompe_m` ✅
+
+- **À quoi il sert :** De combien de mètres la pompe du RAS doit relever l'eau.
+- **Valeur dans l'app :** 3 (bas 3, haut 8) ; modifiable dans la page de comparaison des systèmes
+- **Plage publiée :** 3 à 8
+- **Référence :** SRAC 453 : environ 3 m dans les RAS récents, 8 m dans les anciens.
+- **Au minimum (3) :** RAS récent, pompage à plat
+- **Au maximum (8) :** RAS ancien, pompage coûteux
+- **Place dans le code :** défini `systemes.py:47` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+
+#### `systemes.rendement_pompe` ❌
+
+- **À quoi il sert :** Part de l'électricité de la pompe qui devient vraiment du débit.
+- **Valeur dans l'app :** 0,65 (bas 0,7, haut 0,55) ; modifiable dans la page de comparaison des systèmes
+- **Plage publiée :** **aucune** : rendement courant d'une pompe centrifuge, repris sans source
+- **Référence :** Hypothèse (rendement courant d'une pompe centrifuge).
+- **Au minimum (0,7) :** pompe efficace, moins de kWh
+- **Au maximum (0,55) :** pompe usée, plus de kWh
+- **Place dans le code :** défini `systemes.py:48` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+
+#### `systemes.o2_par_kg_aliment` ✅
+
+- **À quoi il sert :** Combien d'oxygène il faut fournir par kilo d'aliment donné.
+- **Valeur dans l'app :** 0,5 (bas 0,3, haut 0,75) ; modifiable dans la page de comparaison des systèmes
+- **Plage publiée :** 0,3 à 0,75
+- **Référence :** SRAC 451 (Masser, Rakocy, Losordo) : 0,3 à 0,75 kg O₂ par kg d'aliment.
+- **Au minimum (0,3) :** élevage peu exigeant en oxygène
+- **Au maximum (0,75) :** élevage très exigeant
+- **Place dans le code :** défini `systemes.py:49` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+
+#### `systemes.kg_o2_par_kwh` ✅
+
+- **À quoi il sert :** Combien d'oxygène un kilowattheure met dans l'eau.
+- **Valeur dans l'app :** 1,2 (bas 1,8, haut 0,6) ; modifiable dans la page de comparaison des systèmes
+- **Plage publiée :** 1,8 à 0,6
+- **Référence :** SRAC 3700 (Tucker 2005) : diffuseurs à 1 m de fond, 1 à 3 lb O₂/ch·h = 0,6 à 1,8 kg O₂/kWh.
+- **Au minimum (1,8) :** aération efficace, moins de courant
+- **Au maximum (0,6) :** aération médiocre, trois fois plus de courant
+- **Place dans le code :** défini `systemes.py:50` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+
+#### `systemes.aerateur_kw_ha` ✅
+
+- **À quoi il sert :** Puissance d'aérateur installée par hectare d'étang.
+- **Valeur dans l'app :** 3,7 (bas 1,84, haut 5,5) ; modifiable dans la page de comparaison des systèmes
+- **Plage publiée :** 1,84 à 5,5
+- **Référence :** SRAC 3700 : 1 à 3 ch par acre couramment = 1,84 à 5,5 kW/ha.
+- **Au minimum (1,84) :** un cheval par acre
+- **Au maximum (5,5) :** trois chevaux par acre
+- **Place dans le code :** défini `systemes.py:52` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+
+#### `systemes.aerateur_h_j` ✅
+
+- **À quoi il sert :** Combien d'heures par jour les aérateurs de l'étang tournent.
+- **Valeur dans l'app :** 4,5 (bas 3, haut 9) ; modifiable dans la page de comparaison des systèmes
+- **Plage publiée :** 3 à 9
+- **Référence :** SRAC 3700 : 500 à 1 000 h par saison, soit 3 à 6 h par jour ; Sultana 2017 : 9 h.
+- **Au minimum (3) :** trois heures, surtout avant l'aube
+- **Au maximum (9) :** neuf heures, comme dans l'essai de Sultana
+- **Place dans le code :** défini `systemes.py:53` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+
+#### `systemes.hauteur_pompage_etang_m` ❌
+
+- **À quoi il sert :** De combien de mètres on relève l'eau qui entre dans l'étang.
+- **Valeur dans l'app :** 5 (bas 3, haut 10) ; modifiable dans la page de comparaison des systèmes
+- **Plage publiée :** **aucune** : dépend du puits ou du canal de la ferme
+- **Référence :** Hypothèse (dépend du puits ou du canal).
+- **Au minimum (3) :** canal proche, pompage bon marché
+- **Au maximum (10) :** puits profond, pompage coûteux
+- **Place dans le code :** défini `systemes.py:54` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+
+#### `systemes.eau_neuve_ras` ✅
+
+- **À quoi il sert :** Part du volume du RAS renouvelée chaque jour.
+- **Valeur dans l'app :** 0,05 (bas 0,02, haut 0,1) ; modifiable dans la page de comparaison des systèmes
+- **Plage publiée :** 0,02 à 0,1
+- **Référence :** Gullian-Klanian 2013 : 2,1 % par jour ; SRAC 452 : 5 à 10 % par jour.
+- **Au minimum (0,02) :** 2 % par jour, comme chez Gullian-Klanian
+- **Au maximum (0,1) :** 10 % par jour, haut de SRAC 452
+- **Place dans le code :** défini `systemes.py:56` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+
+#### `systemes.evaporation_mm_j` ✅
+
+- **À quoi il sert :** Hauteur d'eau que l'étang perd par évaporation chaque jour.
+- **Valeur dans l'app :** 5 (bas 3, haut 7) ; modifiable dans la page de comparaison des systèmes
+- **Plage publiée :** 3 à 7
+- **Référence :** FAO (manuel de formation, eau des étangs) : évaporation du bac classe A × 0,75. Mettre la valeur de la station météo locale.
+- **Au minimum (3) :** climat doux
+- **Au maximum (7) :** plein été
+- **Place dans le code :** défini `systemes.py:57` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+
+#### `systemes.infiltration_mm_j` ✅
+
+- **À quoi il sert :** Hauteur d'eau que l'étang perd dans le sol chaque jour.
+- **Valeur dans l'app :** 2,5 (bas 1,25, haut 10) ; modifiable dans la page de comparaison des systèmes
+- **Plage publiée :** 1,25 à 10
+- **Référence :** FAO (même manuel) : argile 1,25 à 10 mm/jour ; limon tassé 2 à 3 mm/jour.
+- **Au minimum (1,25) :** fond argileux bien tassé
+- **Au maximum (10) :** fond perméable, pertes huit fois plus fortes
+- **Place dans le code :** défini `systemes.py:58` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+
+#### `systemes.renouvellement_etang` ❌
+
+- **À quoi il sert :** Part du volume de l'étang changée chaque jour.
+- **Valeur dans l'app :** 0,01 (bas 0, haut 0,03) ; modifiable dans la page de comparaison des systèmes
+- **Plage publiée :** **aucune** : les études citées ne font qu'un appoint (Bahnasawy 2003)
+- **Référence :** Hypothèse : les études citées ne font qu'un appoint (Bahnasawy 2003).
+- **Au minimum (0) :** aucun renouvellement, appoint seulement
+- **Au maximum (0,03) :** 3 % par jour
+- **Place dans le code :** défini `systemes.py:59` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
 
 ### Indices de conversion publiés
 
@@ -4640,6 +4830,25 @@ Ces valeurs servent seulement à la page de comparaison des systèmes, pas à la
 | Étang fertilisé, aliment un jour sur deux (Bangladesh) | 0,93 | 0,93 à 0,93 | [Salger S.A. et al. 2020. PLOS ONE 15(7):e0236100](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0236100) |
 | Étangs semi-intensifs d'Égypte, granulé | 1,55 | 1,3 à 1,8 | [El-Sayed A.-F.M. 2013. Pratiques d'alimentation du tilapia en Égypte, dans FAO Fisheries and Aquaculture Technical Paper 583, p. 101-129](https://www.fao.org/fishery/docs/CDrom/T583/root/04.pdf) |
 | Étang fumé au fumier de poule (Thaïlande) | 0,6 | 0,6 à 0,6 | [Bhujel R.C. 2013. Pratiques d'alimentation du tilapia en Thaïlande, dans FAO Fisheries and Aquaculture Technical Paper 583](https://www.fao.org/fishery/docs/CDrom/T583/root/06.pdf) |
+
+## 6 bis. Les 43 champs du code qui n'ont pas de fiche, et pourquoi
+
+Le code compte 455 champs de classe. 412 ont une fiche. Les 43 qui n'en ont pas ne sont pas des
+réglages : ce sont des boîtes qui transportent un résultat, ou des cases d'écran. Chacun est listé
+ici, pour que rien du code ne reste sans décision.
+
+| Classe et fichier | Champs | Pourquoi aucune fiche |
+|---|---|---|
+| `RunResult` (`engine.py`) | `action_log`, `clipped_fish_flux`, `closure_residual`, `feed_ts`, `gas_flux`, `inputs_used`, `mass_injected`, `n_ts`, `pilot_ts`, `probiotic_ts`, `ration_ts` | **Résultats de la simulation**, pas des entrées. Ce sont les séries que le moteur remplit pendant le calcul : aliment jour par jour, azote, gaz échangés, écart de bilan de masse. Rien à régler, rien à sourcer. |
+| `ScenarioConfig` (`scenario.py`) | `bio`, `eco`, `env`, `farm_checks`, `fish`, `init`, `makeup`, `outages`, `pilot`, `warnings` | **Des boîtes qui contiennent d'autres réglages.** `bio` contient les 90 paramètres bactériens, `fish` les 146 du poisson, et ainsi de suite. Les fiches sont sur ce qu'elles contiennent, pas sur la boîte. |
+| `Champ` (`ferme.py`, `eaux.py`) | `aide`, `choix`, `dv`, `facteur`, `maxi`, `mini`, `pas`, `unite`, `utilise` | **La description d'une case d'écran** : son unité, son pas, son texte d'aide, ses bornes de saisie. C'est de la présentation, pas du modèle. |
+| `Mesure` (`terrain.py`) | `aide`, `cle_calage`, `facteur_calage`, `pas` | Même chose pour les mesures de terrain : comment la case est affichée et à quel paramètre elle se rattache. |
+| `CycleDiagnostic` (`advisor.py`) | `max_h2s_free_mgS_L`, `min_alk_titree_eq_m3` | **Deux résultats de diagnostic** : le pire H₂S libre et la plus basse alcalinité titrée du cycle. Le moteur les calcule, personne ne les entre. Les seuils qui servent à les juger, eux, ont leurs fiches. |
+| `Resultat`, `Reference` (`systemes.py`) | `bicarbonate_kg`, `details`, `melasse_kg`, `rendement_t_ha` | **Sorties de la page de comparaison** : ce que chaque système consomme et produit, une fois le calcul fait. |
+| `FishParams.feeds`, `FishExchange.limiting_nutrient` | | `feeds` est la **liste des aliments** du programme, décrite au chapitre 3.13 ; `limiting_nutrient` dit **lequel des nutriments a limité la croissance** ce jour-là : c'est une réponse du calcul. |
+| `Exemple.curseurs` (`scenarios_exemples.py`) | | Les positions de curseur d'un scénario d'exemple, c'est-à-dire des valeurs déjà fichées ailleurs, rangées pour l'affichage. |
+
+**Donc : 455 champs, 412 fiches, 43 décisions écrites, 0 champ laissé sans réponse.**
 
 ## 7. Page Stratégie
 
