@@ -723,7 +723,7 @@ Comment l'oxygène entre et comment le CO₂, l'azote et l'ammoniac sortent.
 #### `bio.P_atm_kPa` 📐
 
 - **À quoi il sert :** Pression de l'air (kPa) ; baisse avec l'altitude.
-- **Valeur dans l'app :** 101,3 ; plage de l'app : 80 à 101,3 (physique : niveau de la mer à ~1900 m)
+- **Valeur dans l'app :** 101,325 ; plage de l'app : 80 à 101,3 (physique : niveau de la mer à ~1900 m)
 - **Plage publiée :** 101,325 kPa au niveau de la mer ; environ 425 ppm
 - **Référentiel du projet :** 93,76 kPa ; plage [70 ; 105] kPa ; littérature, preuve A. Source : R2 M4 (site 650 m = 93,76 kPa ; niveau de la mer = 101,325 kPa) ; facteur de pression Benson & Krause (1984) — pression atmosphérique locale du bassin ; utilisée par la correction de pression B&K, pas par la solubilité de Henry se
 - **Au minimum (80) :** poids final 491 g (−1,5 %) ; O₂ minimum 3,7 mg/L ; électricité 6,29 kWh/kg ; marge 1836
@@ -761,7 +761,7 @@ Comment l'oxygène entre et comment le CO₂, l'azote et l'ammoniac sortent.
 - **Au maximum (3) :** aucun effet visible
 - **Place dans le code :** défini `biology.py:58` ; utilisé `biology.py:409`, `engine.py:525`, `539`
 
-#### `bio.f_CO2_O2` ✅
+#### `bio.f_CO2_O2` 🟡
 
 - **À quoi il sert :** Dégazage du CO2 relatif à l'O2.
 - **Valeur dans l'app :** 0,88 ; plage de l'app : 0,44 à 1 (exploratoire ×0,5–×1,5 (non validée))
@@ -1307,6 +1307,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **À quoi il sert :** Température au-delà de laquelle la nitrification freine (°C).
 - **Valeur dans l'app :** 34 ; plage de l'app : 29 à 39 (exploratoire ±5 °C (non validée))
 - **Plage publiée :** meilleure nitrification entre 30 et 38 °C selon les sources (résumé de recherche seulement)
+- **Référence :** résumés de recherche sur la nitrification en eau chaude ; aucune page précise n'a pu être vérifiée, donc aucun lien n'est donné ici
 - **Au minimum (29) :** aucun effet visible
 - **Au maximum (39) :** aucun effet visible
 - **Place dans le code :** défini `biology.py:116` ; utilisé `biology.py:181`, `182`, `371`, `372`
@@ -2133,7 +2134,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel du projet :** 4,5 /h ; plage [2 ; 10] /h ; littérature, preuve B. Source : R2 M4 — transfert volumique O2 @20°C ; ×24 pour passer en /j
 - **Au minimum (2,25) :** aucun effet visible
 - **Au maximum (6,75) :** aucun effet visible
-- **Place dans le code :** défini `env.py:59` ; utilisé `env.py:152`, `engine.py:377`, `384`, `526` et 1 autre ligne
+- **Place dans le code :** défini `env.py:62` ; utilisé `env.py:152`, `engine.py:377`, `384`, `526` et 1 autre ligne
 - **À savoir :** Dépend de votre aérateur : à demander au vendeur ou à mesurer.
 
 #### `env.theta_aer` 📐
@@ -2144,7 +2145,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel du projet :** 1,024 ; plage [1,015 ; 1,03] ; littérature, preuve B. Source : R2 M4 — ASCE (2007)
 - **Au minimum (1,012) :** aucun effet visible
 - **Au maximum (1,04) :** aucun effet visible
-- **Place dans le code :** défini `env.py:60` ; utilisé `env.py:152`, `engine.py:377`, `384`, `526`
+- **Place dans le code :** défini `env.py:63` ; utilisé `env.py:152`, `engine.py:377`, `384`, `526`
 - **À savoir :** Classique ; non relue dans un article ici.
 
 #### `env.alpha_aer` 🟡
@@ -2156,7 +2157,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel du projet :** 0,85 ; plage [0,7 ; 0,95] ; littérature, preuve B. Source : R2 M4 — Timmons & Ebeling (2010)
 - **Au minimum (0,425) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
-- **Place dans le code :** défini `env.py:61` ; utilisé `env.py:151`, `engine.py:377`, `384`, `527`
+- **Place dans le code :** défini `env.py:64` ; utilisé `env.py:151`, `engine.py:377`, `384`, `527`
 - **À savoir :** Peu d'accord entre les sources : 0,3 à 1,1.
 
 #### `env.alpha_tss_k` ✅
@@ -2168,7 +2169,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel du projet :** 0 m3/g MS ; plage [0 ; 0,005] m3/g MS ; hypothèse, preuve C. Source : α = α_aer·exp(−k·TSS) : décroissance exponentielle avec les solides (Günder 2001 ; Fröse 2001, via Henkel 2010 ; Krampe & Krauth 2003)
 - **Au minimum (0,00003855) :** aucun effet visible
 - **Au maximum (0,0001157) :** aucun effet visible
-- **Place dans le code :** défini `env.py:62` ; utilisé `env.py:151`, `engine.py:378`, `385`, `527`
+- **Place dans le code :** défini `env.py:65` ; utilisé `env.py:151`, `engine.py:378`, `385`, `527`
 - **À savoir :** 0,0771 par g/L donne 0,39 à 10 g/L (avec 0,85 au départ) : dans la plage.
 
 #### `env.conv_COD_VSS` 📐
@@ -2179,7 +2180,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel du projet :** 0,7042 g MS/g COD ; plage [0,65 ; 0,75] g MS/g COD ; littérature, preuve C. Source : matière volatile 1/1,42 (Ash=0) ; cendres explicites dans water.x_min — utilisé seulement si xmin_on=1
 - **Au minimum (0,3521) :** aucun effet visible
 - **Au maximum (1,056) :** aucun effet visible
-- **Place dans le code :** défini `env.py:63` ; utilisé `env.py:149`, `engine.py:378`, `385`, `420` et 7 autres lignes
+- **Place dans le code :** défini `env.py:66` ; utilisé `env.py:149`, `engine.py:378`, `385`, `420` et 7 autres lignes
 - **À savoir :** Valeur classique du traitement des eaux.
 
 #### `env.conv_COD_MS` ✅
@@ -2191,7 +2192,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel du projet :** 0,873 g MS/g COD ; plage [0,85 ; 0,9] g MS/g COD ; littérature, preuve C. Source : R2 M5 : 1/[1,42(1-Ash_floc)] — conversion COD -> TSS pour alpha_tss_k
 - **Au minimum (0,4365) :** aucun effet visible
 - **Au maximum (1,31) :** aucun effet visible
-- **Place dans le code :** défini `env.py:64` ; utilisé `env.py:149`, `engine.py:379`, `386`, `420` et 7 autres lignes
+- **Place dans le code :** défini `env.py:67` ; utilisé `env.py:149`, `engine.py:379`, `386`, `420` et 7 autres lignes
 - **À savoir :** 0,873 = 1/1,42 divisé par 0,81 : cela suppose 19 % de cendres dans le floc. Sert seulement si xmin_on = off.
 
 #### `env.xmin_on` ⚙️
@@ -2200,7 +2201,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Valeur dans l'app :** on
 - **Référentiel du projet :** 0 ; hypothèse, preuve B. Source : commutateur TSS VSS+X_min (ADR-0039)
 - **Si on le met sur off :** aucun effet visible
-- **Place dans le code :** défini `env.py:65` ; utilisé `env.py:149`, `165`, `203`, `engine.py:379` et 11 autres lignes
+- **Place dans le code :** défini `env.py:68` ; utilisé `env.py:149`, `165`, `203`, `engine.py:379` et 11 autres lignes
 
 ### 3.8 Poisson : appétit et table de ration
 
@@ -3070,7 +3071,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Livre, thèses et article lus :** mesures à 20 et 26 °C, poisson au repos, Q10 calculé ici : environ 2,4 à 4 g ; 1,9 à 44 g ; 1,1 à 104 g ; aucun effet à 180 g ([article 25](https://eprints.lib.hokudai.ac.jp/repo/huscap/all/23635/29%282%29_P100-109.pdf)). L'effet de la température est donc net chez l'alevin et faible, au repos, chez le gros poisson
 - **Au minimum (1,5) :** entretien de 57 kJ/kg⁰·⁸/j à 23 °C et 82 à 32 °C (calcul). Effet sur le poids : pas encore mesuré
 - **Au maximum (2,0) :** entretien de 49 kJ/kg⁰·⁸/j à 23 °C et 92 à 32 °C (calcul). Effet sur le poids : pas encore mesuré
-- **Place dans le code :** défini `fish.py:178` ; utilisé `fish.py:582`
+- **Place dans le code :** défini `fish.py:181` ; utilisé `fish.py:582`
 - **À savoir :** **corrigé de 1 à 1,8.** À 28 °C rien ne change. À 23 °C l'entretien baisse de 25 %, à 32 °C il monte de 27 %. L'article 25 dit le contraire pour les gros poissons (presque aucun effet au-dessus de 100 g), mais il s'arrête à 26 °C.
 
 #### `fish.t_ref_maint` 📐
@@ -4604,7 +4605,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Au maximum (46) :** plus de poisson par m³, eau plus difficile à tenir
 - **Place dans le code :** défini `systemes.py:35` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
 
-#### `systemes.dens_ras_non_aere` ❌
+#### `systemes.dens_ras_non_aere` ⬜
 
 - **À quoi il sert :** Combien de kilos un mètre cube de RAS sans aération porte à la récolte.
 - **Valeur dans l'app :** 15 (bas 10, haut 20) ; modifiable dans la page de comparaison des systèmes
@@ -4639,7 +4640,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **À quoi il sert :** La hauteur d'eau moyenne de l'étang, qui sert à passer des tonnes par hectare aux kilos par m³.
 - **Valeur dans l'app :** 1,2 (bas 1,2, haut 1,2) ; modifiable dans la page de comparaison des systèmes
 - **Plage publiée :** 1 à 1,56 m d'eau dans les études citées ; la valeur 1,2 m y est, mais elle a été fixée d'avance
-- **Référence :** Hypothèse ; les études citées ont 1 à 1,56 m d'eau.
+- **Référence :** Sultana et al. 2017 (1 m) ; Roy et al. 2026 (1,56 m) ; Bahnasawy 2003 (1,2 m) — voir `REFERENTIEL_RAS_ETANG.md`. La valeur 1,2 m reste un choix : aucune étude ne la donne comme profondeur de référence.
 - **Au minimum (1,2) :** sans objet : la valeur ne varie pas
 - **Au maximum (1,2) :** sans objet : la valeur ne varie pas
 - **Place dans le code :** défini `systemes.py:39` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
@@ -4654,7 +4655,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Au maximum (0,96) :** quatre poissons sur cent perdus
 - **Place dans le code :** défini `systemes.py:41` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
 
-#### `systemes.surv_ras_non_aere` ❌
+#### `systemes.surv_ras_non_aere` ⬜
 
 - **À quoi il sert :** Part des poissons encore vivants à la récolte en RAS sans aération.
 - **Valeur dans l'app :** 0,92 (bas 0,89, haut 0,96) ; modifiable dans la page de comparaison des systèmes
@@ -4704,7 +4705,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Au maximum (8) :** RAS ancien, pompage coûteux
 - **Place dans le code :** défini `systemes.py:47` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
 
-#### `systemes.rendement_pompe` ❌
+#### `systemes.rendement_pompe` ⬜
 
 - **À quoi il sert :** Part de l'électricité de la pompe qui devient vraiment du débit.
 - **Valeur dans l'app :** 0,65 (bas 0,7, haut 0,55) ; modifiable dans la page de comparaison des systèmes
@@ -4754,7 +4755,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Au maximum (9) :** neuf heures, comme dans l'essai de Sultana
 - **Place dans le code :** défini `systemes.py:53` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
 
-#### `systemes.hauteur_pompage_etang_m` ❌
+#### `systemes.hauteur_pompage_etang_m` ⬜
 
 - **À quoi il sert :** De combien de mètres on relève l'eau qui entre dans l'étang.
 - **Valeur dans l'app :** 5 (bas 3, haut 10) ; modifiable dans la page de comparaison des systèmes
@@ -4794,7 +4795,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Au maximum (10) :** fond perméable, pertes huit fois plus fortes
 - **Place dans le code :** défini `systemes.py:58` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
 
-#### `systemes.renouvellement_etang` ❌
+#### `systemes.renouvellement_etang` ⬜
 
 - **À quoi il sert :** Part du volume de l'étang changée chaque jour.
 - **Valeur dans l'app :** 0,01 (bas 0, haut 0,03) ; modifiable dans la page de comparaison des systèmes

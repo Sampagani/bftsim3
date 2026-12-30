@@ -168,7 +168,7 @@ def donnees() -> dict[str, object]:
     pa = parametres()
     d = json.loads((ICI / "donnees.json").read_text(encoding="utf-8"))
     sens = {"✅": ("Dans la plage publiée", "#788C5D"), "🟡": ("Proche, ou preuve partielle", "#C9A24B"),
-            "❌": ("Hors de la plage publiée", "#A8472A"), "⬜": ("Aucune référence trouvée", "#D97757"),
+            "❌": ("Hors de la plage publiée", "#A8472A"), "⬜": ("Aucune valeur publiée trouvée", "#D97757"),
             "⚙️": ("Réglage ou saisie", "#6A9BCC"), "📐": ("Constante", "#8C8A80")}
     d["preuve"] = [{"s": s, "t": t, "c": c, "n": sum(p["s"] == s for p in pa)} for s, (t, c) in sens.items()]
     assert sum(x["n"] for x in d["preuve"]) == len(pa)

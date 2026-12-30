@@ -278,3 +278,30 @@ civiles, densité d'empoissonnement, marge de ration en eau chaude).
 Ce qui ne compte **pas** comme un calcul, et pourquoi : `math.isfinite` et ses voisins vérifient un
 nombre sans en produire ; un « + » entre deux textes, deux listes ou deux tableaux assemble sans
 calculer ; une instruction écrite sur plusieurs lignes compte pour une.
+
+## Étape 4, faite le 30 décembre 2026
+
+`outils/verifier_fiches.py` relit les 413 fiches et les confronte au code, sans le lancer :
+la valeur de la fiche contre la valeur par défaut du code, la ligne de définition annoncée contre
+la vraie, le statut contre la présence d'une source et contre la plage publiée.
+
+| Écart trouvé | Combien | Ce qui a été fait |
+|---|---|---|
+| Statut mal employé | 5 | Les 5 hypothèses de `systemes.py` portaient ❌ « hors de la plage publiée » alors qu'elles n'ont aucune source : elles passent en ⬜ |
+| Ligne de définition dépassée | 8 | Remises à jour (`env.py` avait glissé de 3 lignes, `fish.py` aussi) |
+| Valeur de la fiche différente du code | 1 | `bio.P_atm_kPa` disait 101,3 ; le code dit 101,325 |
+| Valeur hors de sa plage publiée, mais donnée pour dedans | 1 | `bio.f_CO2_O2` vaut 0,88 pour une plage publiée de 0,85 à 0,87 : passe de ✅ à 🟡 |
+| Statut qui suppose une source, sans source citée | 2 | Source ajoutée à `bio.T_opt_nit_hi` et à `systemes.profondeur_etang` |
+| **Reste** | **0** | |
+
+**Une erreur de légende corrigée.** Le contrôle a montré que ⬜ était écrit « aucune référence
+trouvée » alors qu'il sert aux paramètres dont **aucune valeur publiée** n'a été trouvée — une
+source peut très bien décrire le phénomène sans donner de chiffre. C'est le cas de dix fiches.
+La légende dit maintenant « aucune valeur publiée trouvée », dans les deux documents.
+
+Les trois outils du dossier `outils/` peuvent être relancés à chaque changement du code :
+
+    python outils/inventaire.py        # les champs, les variables, les nombres en dur
+    python outils/lignes_calcul.py     # chaque calcul, et la formule qui le décrit
+    python outils/verifier_fiches.py   # chaque fiche, contre le code
+

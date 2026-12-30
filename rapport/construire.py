@@ -234,7 +234,7 @@ def main() -> None:
     lus, web, n_web = g.biblio()
     sens = g.sensibilite()
     etats = {"✅": ("Dans la plage publiée", "ok"), "🟡": ("Proche, ou preuve partielle", "part"),
-             "❌": ("Hors de la plage publiée", "hors"), "⬜": ("Aucune référence trouvée", "sans"),
+             "❌": ("Hors de la plage publiée", "hors"), "⬜": ("Aucune valeur publiée trouvée", "sans"),
              "⚙️": ("Réglage ou saisie", "reg"), "📐": ("Constante", "cst")}
     compte = {s: sum(p["s"] == s for p in pa) for s in etats}
     commit = subprocess.run(["git", "log", "-1", "--format=%h", "--", "bftsim3"], cwd=RACINE,
