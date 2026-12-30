@@ -138,6 +138,8 @@ curseurs($("#o-pdz"),()=>{const x={v:v("pz-v"),j:v("pz-j"),d:v("pz-d"),i:v("pz-i
 $("#pz-s").innerHTML=`<div class="gr">${nb(m.parkg,2)} <small>DA par kg de poisson</small></div><p>${m.n} apports, ${nb(m.L,1)} litres sur le cycle, ${nb(m.cout/1000,1)} milliers de DA, soit ${nb(m.parm3)} DA par m³.</p>`});
 
 /* --- annexes --- */
+{const b=$("#no-p");if(b)b.onclick=()=>{const st=document.createElement("style");st.textContent="@page{size:A4 portrait;margin:14mm}";document.head.append(st);document.body.classList.add("une-note");print();document.body.classList.remove("une-note");st.remove()}}
+
 const rech=(q,l)=>{const m=net(q).split(/\s+/).filter(Boolean);return l.filter(x=>m.every(k=>x.z.includes(k)))};
 D.formules.forEach(f=>f.z=net([f.n,f.t,f.f,f.p].join(" ")));D.params.forEach(p=>p.z=net([p.n,p.r,p.v].join(" ")));D.lexique.forEach(l=>l.z=net(l.join(" ")));
 let gA=0,gB=0;const GA=["Toutes",...D.groupes.map(g=>g[0]+". "+g[1])],GB=["Tous",...pr.map(p=>p.s+" "+p.t)];
