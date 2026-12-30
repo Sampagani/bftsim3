@@ -256,3 +256,25 @@ Le constructeur du document lit l'index : rien ne change pour le lecteur.
 4. **Les 26 études probiotiques reçues le 30 décembre** : les lire en entier pour refonder les
    onze paramètres probiotiques, qui ne tiennent aujourd'hui que sur un ou deux essais chacun.
    Le tri est dans `CATALOGUE_ETUDES_PROBIOTIQUES.md`.
+
+## Étape 3, faite le 30 décembre 2026
+
+`outils/lignes_calcul.py` relit le code sans le lancer, relève chaque instruction qui calcule
+quelque chose, et la rattache à une formule du référentiel — par le texte du code d'abord, par les
+plages de lignes ensuite. Il réécrit `REFERENTIEL_FORMULES_LIGNES.md` avec `--ecrire`.
+
+| | Au départ | À l'arrivée |
+|---|---|---|
+| Instructions de calcul relevées | — | 1296 dans 29 fichiers du moteur |
+| Sans formule | 79 | **0** |
+| Lignes de formule au référentiel | 278 | 300 |
+| Nombres en dur à l'intérieur d'un calcul | 309 | 309, tous dans une formule |
+
+Ce qui a été ajouté : le groupe **W**, onze formules pour `eaux.py`, un fichier qui n'était dans
+aucun groupe ; et douze formules dans les groupes existants (matière sèche, morts imposées,
+tolérances du solveur, Imhoff, écart de calage, alcalinité et bicarbonate du remplissage, heures
+civiles, densité d'empoissonnement, marge de ration en eau chaude).
+
+Ce qui ne compte **pas** comme un calcul, et pourquoi : `math.isfinite` et ses voisins vérifient un
+nombre sans en produire ; un « + » entre deux textes, deux listes ou deux tableaux assemble sans
+calculer ; une instruction écrite sur plusieurs lignes compte pour une.

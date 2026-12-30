@@ -69,7 +69,7 @@ Fichier `bftsim3/chemistry.py`
 | A6 | 106-119 | Passage des unités de l’app en mol par litre | Alk = alk/1000 ; DIC = dic/(12,011·1000) ; PO4 = po4/30,974/1000 ; bore = B35·S/35·ρ | — | ⚙️ |
 | A7 | 126-162 | Le pH : l’app cherche le pH qui équilibre les charges | 0 = DIC·(K1·h + 2·K1·K2)/(h² + K1·h + K1·K2) + Kw/h − h + PO4·(KP1·h² + 2·KP1KP2·h + 3·KP1KP2KP3)/(…) + TB·KB/(h + KB) − Alk ; h = 10^−pH ; méthode de Newton, avec coupe en deux si elle sort des bornes | 4.3 | ✅ |
 | A8 | 168-171 | CO₂ libre, bicarbonate et carbonate | CO₂ = DIC/(1 + K1/h + K1·K2/h²) ; HCO₃ = CO₂·K1/h ; CO₃ = CO₂·K1·K2/h² | 4.3 | ✅ |
-| A8b | `dic_depuis_alcalinite` | Carbone d’une eau d’après son alcalinité et son pH | formule A7 résolue pour DIC ; sans pH : DIC = 12·Alk (tout en bicarbonate) | 4.3 | ✅ |
+| A8b | 226-244 | Carbone d’une eau d’après son alcalinité et son pH | formule A7 résolue pour DIC ; sans pH : DIC = 12·Alk (tout en bicarbonate) | 4.3 | ✅ |
 | A9 | 201-205 | Pas de valeur négative à l’entrée | x = max(0 ; x) | — | ⚙️ |
 | A10 | 220-225 | Passage entre alcalinité titrée (kit) et alcalinité du modèle | Alk titrée = Alk modèle − P/30,974 ; et l’inverse | 4.3 | 🟡 |
 | A11 | 230-235 | pKa de l’ammonium (Emerson 1975) | pKa = 0,09018 + 2729,92/Tk + (0,1552 − 0,0003142·T)·I ; I = 19,9273·S/(1000 − 1,005109·S) | 4.1 | ✅ |
@@ -104,6 +104,7 @@ Fichier `bftsim3/states.py`
 | B2 | 87-112 | Contenu de chaque variable en azote, carbone, DCO, phosphore, soufre et charge | NO₂ : DCO = −48/14 ; NO₃ : −64/14 ; N₂ : −24/14 ; H₂S : 64/32,065 ; bactéries : 0,0875 g N/g DCO ; XS et EPS : 0,04 ; algues : 0,10 ; carbone organique : 0,375 g C/g DCO | 5.8, 5.9 | 🟡 |
 | B3 | 143-150 | Équilibrage automatique de chaque réaction | coefficient de fermeture = −(somme de l’élément)/(contenu de la variable de fermeture) ; écart refusé au-dessus du seuil | 5.8, 5.9, 8.7 | ✅ |
 | B4 | 168-180 | Matières en suspension (MES) | MES = (XH + XS + XALG + XAOB + XNOB + XI + XEPS + XF)/1,42 + XMIN ; si les minéraux sont coupés : 0,873 × DCO | 5.10 | 🟡 |
+| B5 | `states.py` 167 | Passage de la DCO à la matière sèche (valeurs par défaut) | MES = DCO/1,42 ; matière sèche = 0,873 × MES | 8.1 | 📐 |
 
 Remarques :
 
@@ -349,6 +350,7 @@ Fichier `bftsim3/engine.py`
 | F30 | 1014-1028 | Énergie de l’aliment en fin de cycle | GE, DE, NE, DP/DE, énergie du gain = 23,6·0,16 + 39,5·lipides | 2.3 | ✅ |
 | F31 | 1029-1067 | Résultats finaux | survie = 100·N/N0 ; FCR = aliment/gain, en 3 formes : servi, mangé, avec les morts | 2.4, 8.11 | ✅ |
 | F32 | 1070-1091 | Total des intrants | kg = g/1000 ; produit carboné = DCO/DCO par gramme | 8.2 | ✅ |
+| F33 | 366 | Morts imposées du jour (essais et calage) | morts = Σ max(0 ; morts notées du jour) | — | ⚙️ |
 
 Remarques :
 
@@ -376,6 +378,7 @@ Fichier `bftsim3/solver.py`
 | G1 | 17-20 | Pas de Heun (ordre 2) et son erreur | y = y + 0,5·dt·(k1 + k2) ; erreur = 0,5·dt·(k2 − k1) | — | ⚙️ |
 | G2 | 27-35 | Méthode de Runge-Kutta 4 (contrôle) | y = y + dt·(k1 + 2k2 + 2k3 + k4)/6 | — | ⚙️ |
 | G3 | 65-125 | Pas qui s’adapte à l’erreur | en = max(erreur/(atol + rtol·y)) ; pas suivant = pas·min(2 ; max(0,2 ; 0,9·en^−0,5)) ; refusé si en > 1 | — | ⚙️ |
+| G4 | 45-60 | Tolérances par défaut du solveur | rtol = 10⁻⁶ ; atol = 10⁻⁹ ; pas minimal donné à la construction | — | ⚙️ |
 
 ### H. Pilote automatique
 
@@ -484,6 +487,8 @@ Fichier `bftsim3/fiches.py`
 | N° | Lignes | Ce qui est calculé | Formule | Réf. | Verdict |
 |---|---|---|---|---|---|
 | K19 | 119-288 | Contrôle d’une fiche de calage | réussi si RMSE ≤ (1 + tolérance)·RMSE de référence | — | ⚙️ |
+| K20 | `calib.py` 46 | Conversion par défaut des mesures d’Imhoff | MES = DCO/1,42 | 8.1 | 📐 |
+| K21 | `calage.py` 383-392 | Écart d’un paramètre retrouvé, en part de sa plage | écart = |calé − vrai| ÷ (haut − bas) | — | ⚙️ |
 
 ### L. Autres systèmes (RAS, étang)
 
@@ -545,6 +550,11 @@ Fichier `bftsim3/ferme.py`
 | N14 | 1545-1577 | Liste des tâches | arrondi | — | ⚙️ |
 | N15 | 1590-1616 | Seuils d’alerte du bassin | morts = max(minimum ; 0,5 % du stock par jour) ; MES = max(seuil général ; facteur·cible) | 7.6 | 🟡 |
 | N16 | 1643-1737 | Dates et contrôle des saisies | jour = date − mise en eau | — | ⚙️ |
+| N17 | 709 | Alcalinité de la fiche, en unités du moteur | éq/m³ = mg CaCO₃/L ÷ 50,04 | — | ✅ |
+| N18 | 724-725 | Bicarbonate ajouté au remplissage pour atteindre l’alcalinité du plan | manque = max(0 ; alcalinité du plan ÷ 50,04 − ALK de l’eau) ; carbone ajouté = manque × 12,011 g C par équivalent | — | ✅ |
+| N19 | 1190-1192 | Heure civile des séries horaires | heure = (rang de l’heure − heure de départ) ÷ 24 ; les heures d’avant la mise en eau restent vides | — | ⚙️ |
+| N20 | 1481 | Oxygène rangé par jour civil | la série horaire est découpée en tranches de 24 heures | — | ⚙️ |
+| N21 | `croissance.py` 248-279 | Densité d’empoissonnement de la page croissance | densité = nombre de poissons ÷ volume ; nombre = densité × volume, arrondi | — | ✅ |
 
 Remarques :
 
@@ -609,6 +619,7 @@ Fichier `bftsim3/catalogue.py`
 |---|---|---|---|---|---|
 | P4 | 62-69 | Plage d’essai de chaque paramètre | ± 5 °C ; ± 0,5 pH ; sinon × 0,5 à × 1,5 | — | ⚙️ |
 | P5 | 603-807 | Tableaux du catalogue | texte | — | ⚙️ |
+| P6 | `limites.py` 66 | Marge de tolérance sur la ration en eau chaude | l’avertissement se déclenche si ration < ration essayée − 0,005 | 7.2 | ⚙️ |
 
 Remarques :
 
@@ -661,6 +672,29 @@ Remarques :
 - **R3** : Ce total compte le N₂ gazeux et l’urée, mais pas l’azote du floc.
 - **R6** : Référentiel : part en protéine. Écran : part en énergie.
 - **R9** : Passage classique du terrain à l’eau propre. Pas de minimum de brassage.
+
+### W. Analyse de l’eau claire du bulletin
+
+Fichier `bftsim3/eaux.py`. Ce fichier transforme un bulletin de laboratoire en états du moteur.
+Il n’était dans aucun groupe avant le 30 décembre 2026.
+
+| N° | Lignes | Ce qui est calculé | Formule | Réf. | Verdict |
+|---|---|---|---|---|---|
+| W1 | 33-37 | Part de l’élément suivi dans l’ion mesuré | N/NH₄ = 14,007/18,039 ; N/NO₂ = 14,007/46,005 ; N/NO₃ = 14,007/62,004 ; P/PO₄ = 30,974/94,971 ; S/SO₄ = 32,065/96,06 | — | 📐 |
+| W2 | 41-44 | Unités d’alcalinité des bulletins | mg CaCO₃/L = 1 ; °f = 10 ; meq/L = 50,04 ; mg HCO₃/L = 50,04/61,017 | — | 📐 |
+| W3 | 46-48 | Masse d’un équivalent, pour la balance ionique | Ca 40,078/2 ; Mg 24,305/2 ; Na 22,990 ; K 39,098 ; alcalinité 50,04 ; Cl 35,453 ; SO₄ 96,06/2 ; NO₃ 62,004 | — | 📐 |
+| W4 | 158-160 | Alcalinité du bulletin en mg CaCO₃/L | Alk = valeur × facteur de l’unité, arrondi au centième | — | ✅ |
+| W5 | 163-170 | Balance ionique | cations = Σ(mg/L ÷ masse d’un équivalent) ; anions de même | 34 | ✅ |
+| W6 | 184-190 | Écart de la balance ionique, et seuil d’alerte | écart % = 100·(cations − anions)/(cations + anions) ; faux si écart > 5 % (ou > 0,5 meq/L quand les anions sont sous 3 meq/L) | 34 | ✅ |
+| W7 | 196-203 | Alcalinité et nitrate non mesurés, repris de la fiche | NO₃ non mesuré : valeur = N visé ÷ (14,007/62,004) | — | ⚙️ |
+| W8 | 206-212 | Nitrate déjà présent dans l’eau de remplissage | alerte si NO₃ mesuré × 14,007/62,004 > azote visé | — | ⚙️ |
+| W9 | 224-231 | Passage du bulletin aux états du moteur | SAL = salinité × 1000 ; TAN = NH₄ × N/NH₄ ; NO₂, NO₃, PO₄, SO₄ de même ; sans chlorure mesuré : Cl = 0,55 × SAL | — | ✅ |
+| W10 | 232-235 | Alcalinité et carbone de l’eau du bulletin | titrée = alcalinité ÷ 50,04 (ou 2 éq/m³ si non mesurée) ; ALK = formule A10 ; DIC = formule A8b à 25 °C | 4.3 | 🟡 |
+| W11 | 152 | Chlorure impossible pour cette salinité | alerte si Cl > 1000 × salinité | — | ⚙️ |
+
+- **W1 à W3** : masses molaires, donc exactes par construction.
+- **W10** : l’alcalinité supposée de 2 éq/m³ est le même choix que le moteur. Elle n’est pas mesurée :
+  tout ce qui en dépend porte cette incertitude.
 
 ## 4. Autres programmes
 
