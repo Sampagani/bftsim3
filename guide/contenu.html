@@ -313,6 +313,32 @@
 <ol class="pas"><li><b>Mesurer</b>Les fermes et les centres remplissent les mêmes fiches.</li><li><b>Régler</b>Le modèle est ajusté par région, par eau et par aliment.</li><li><b>Comparer</b>Biofloc, circuit fermé ou étang : besoins et coûts par kg.</li><li><b>Prévoir</b>Usines d’aliment, alevins, électricité et eau pour un objectif donné.</li><li><b>Suivre</b>Chaque année, les tonnes réelles remplacent les hypothèses.</li></ol>
 <h2>Ce que demande un objectif</h2>
 <div class="outil" id="o-nat"><label class="r"><span>Tonnes de poisson à ajouter par an <b></b></span><input type="range" id="n-t" min="1000" max="40000" step="500" value="13000" data-u=" t"></label><h3>Répartition</h3><div class="puces"></div><div class="besoins" id="n-s" aria-live="polite"></div><p class="note">Calcul de la page « Stratégie nationale » de l’app, avec ses valeurs centrales : usine de 6 000 t par an, récolte à 430 g, biofloc de référence et indices publiés pour les autres systèmes. Chaque valeur se modifie dans l’app.</p></div>
+<h2>Commencer par les bassins qui existent déjà</h2>
+<p>Le pays a déjà des bassins : les retenues d’irrigation des exploitations agricoles. Une thèse algérienne citant les services des pêches en comptait environ 300 empoissonnés en 2021, plus 84 d’une capacité supérieure à 1 000 m³. Ils sont conduits en extensif, à faible densité, souvent sans aération. Le bassin, l’eau et le terrain sont déjà payés : c’est le gisement le moins cher du pays.</p>
+<div class="rythme">
+<div><b>Marche 1 : le probiotique seul</b><p>Rien à construire. On ajoute des bactéries dans un bassin conduit comme d’habitude. L’effet attendu est sur la santé et l’eau, pas sur la croissance. Coût : quelques dizaines de dinars par m³ et par cycle.</p><small>Voir le <a href="#probiotiques">chapitre 12</a></small></div>
+<div><b>Marche 2 : le floc léger</b><p>Aération permanente et une source de carbone locale, mélasse ou sous-produit de datte. Le bassin devient un élevage de bactéries : la densité peut monter d’un facteur cinq ou plus. C’est la marche qui change la production.</p><small>L’aération est le vrai investissement</small></div>
+<div><b>Marche 3 : le floc piloté</b><p>Sondes, automate, fiches de suivi, le simulateur pour régler avant d’agir. Elle ne se justifie qu’une fois la marche 2 maîtrisée et mesurée.</p><small>Chapitres <a href="#capteurs">10</a> et <a href="#protocole">8</a></small></div></div>
+<p>Un essai mené en Asie du Sud-Est a conduit du tilapia en biofloc dans des bassins en terre sans bâche, avec un mélange de <i>Bacillus</i>, et conclut que l’association des deux est applicable en bassin de terre. C’est le seul essai de ce type que nous ayons trouvé : il montre que c’est possible, il ne garantit pas le résultat chez vous.</p>
+
+<h3>Ce que coûterait la mise à niveau</h3>
+<div class="outil" id="o-maj"><div class="duo"><div>
+<label class="r"><span>Bassins à équiper <b></b></span><input type="range" id="mn-n" min="10" max="1000" step="10" value="300" data-u=" bassins"></label>
+<label class="r"><span>Volume moyen <b></b></span><input type="range" id="mn-v" min="100" max="5000" step="100" value="500" data-u=" m³"></label>
+<label class="r"><span>Rendement actuel <b></b></span><input type="range" id="mn-r0" min="0.5" max="5" step="0.5" value="1.5" data-u=" kg/m³ par cycle"></label>
+<label class="r"><span>Rendement visé <b></b></span><input type="range" id="mn-r1" min="3" max="25" step="0.5" value="10" data-u=" kg/m³ par cycle"></label>
+<label class="r"><span>Cycles par an <b></b></span><input type="range" id="mn-c" min="1" max="3" step="0.5" value="2" data-u=""></label></div>
+<div><label class="r"><span>Équipement par m³ <b></b></span><input type="range" id="mn-e" min="500" max="10000" step="100" value="3000" data-u=" DA"></label>
+<label class="r"><span>Puissance d’aération <b></b></span><input type="range" id="mn-w" min="3" max="40" step="1" value="10" data-u=" W/m³"></label>
+<label class="r"><span>Heures d’aération <b></b></span><input type="range" id="mn-h" min="6" max="24" step="1" value="24" data-u=" h/jour"></label>
+<label class="r"><span>Prix du kWh <b></b></span><input type="range" id="mn-k" min="2" max="20" step="0.5" value="5" data-u=" DA"></label>
+<div id="mn-s" aria-live="polite"></div></div></div>
+<div class="besoins" id="mn-s2"></div>
+<p class="note">Tous ces chiffres sont les vôtres. Ceux par défaut valent 300 bassins de 500 m³, un rendement extensif de 1,5 kg/m³ porté à 10, et un équipement supposé à 3 000 DA/m³ : à remplacer par un devis d’aérateur et le tarif agricole réel de l’électricité. Repères publiés pour comparer : 100 à 150 CV par hectare en tilapia intensif, et 3,5 à 4 kWh par kg de poisson dans un système suivi aux Îles Vierges.</p></div>
+
+<h3>Ce qui peut faire échouer la mise à niveau</h3>
+<ul><li><strong>L’électricité.</strong> Une coupure d’une heure suffit à perdre un bassin dense. Sans réseau fiable ou sans groupe de secours, restez à la marche 1.</li><li><strong>Les berges en terre.</strong> Une aération forte érode les talus et remet la vase en suspension. Prévoir une bâche, ou brasser moins fort et viser une densité plus basse.</li><li><strong>La formation.</strong> Un bassin en floc se surveille tous les jours. Les wilayas qui ont formé des centaines d’agriculteurs à l’aquaculture intégrée ont déjà fait cette partie du travail.</li><li><strong>Le témoin.</strong> Si tous les bassins passent au floc la même année, personne ne saura ce qui a produit le gain. Gardez-en quelques-uns comme ils sont.</li></ul>
+
 <h2>Dix objectifs, trois catégories</h2>
 <p>Un programme commun aux fermes, aux facultés et aux centres de recherche. Les cibles sont des propositions à fixer ensemble.</p>
 <div class="outil" id="o-obj"><div class="puces"></div><div class="sortie"></div></div>

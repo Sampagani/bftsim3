@@ -121,7 +121,15 @@ window.CALCULS.probio=probio;
 curseurs($("#o-pro"),()=>{const x={};for(const k of ["v","j","d","i","x","r","f","a","pv","ga","gs"])x[k]=v("p-"+k);const m=probio(x),pk=m.cout/Math.max(1,x.r);
 $("#p-s").innerHTML=`<div class="gr">${m.solde>=0?"+":"−"}${nb(Math.abs(m.solde)/1000)} <small>milliers de DA par cycle</small></div><p>${m.n} apports, ${nb(m.kg,1)} kg de produit, ${nb(m.cout/1000)} milliers de DA, soit <strong>${nb(pk,2)} DA par kg de poisson</strong>.</p><p>${m.solde>0?'<span class="etat ok">Le produit se paie si vos deux hypothèses se vérifient</span>':'<span class="etat mal">Le produit coûte plus qu’il ne rapporte avec ces hypothèses</span>'} Aliment économisé ${nb(m.al/1000)}, poissons sauvés ${nb(m.sv/1000)} milliers de DA.</p>`});
 curseurs($("#o-nprob"),()=>{const t=v("np-t"),a=v("np-a")/100,s=v("np-s")/100,F=1.6,PA=170,PV=650,c=(x,u,l)=>`<div><b>${x}</b><small>${u}</small><p>${l}</p></div>`;
-$("#np-s2").innerHTML=c(nb(t*F*a),"tonnes","d’aliment en moins par an")+c(nb(t*F*a*PA/1e6,1),"millions de DA","de matière première, en grande partie importée")+c(nb(t*s),"tonnes","de poisson sauvées")+c(nb(t*s*PV/1e6,1),"millions de DA","de vente en plus")});
+$("#np-s2").innerHTML=c(nb(t*F*a),"tonnes","d’aliment en moins par an")+c(nb(t*F*a*PA/1e3,1),"millions de DA","de matière première, en grande partie importée")+c(nb(t*s),"tonnes","de poisson sauvées")+c(nb(t*s*PV/1e3,1),"millions de DA","de vente en plus")});
+
+/* --- chapitre 13 : mise à niveau des bassins existants --- */
+const niveau=x=>{const vol=x.n*x.v,t0=vol*x.r0*x.c/1000,t1=vol*x.r1*x.c/1000,dt=t1-t0,inv=vol*x.e,kwh=vol*x.w*x.h*365/1000,kg=t1*1000;
+return{vol,dt,inv,kwh,parkg:inv/Math.max(1,dt*1000),kwhkg:kwh/Math.max(1,kg),elec:kwh*x.k/Math.max(1,kg)}};
+window.CALCULS.niveau=niveau;
+curseurs($("#o-maj"),()=>{const x={n:v("mn-n"),v:v("mn-v"),r0:v("mn-r0"),r1:v("mn-r1"),c:v("mn-c"),e:v("mn-e"),w:v("mn-w"),h:v("mn-h"),k:v("mn-k")},m=niveau(x),c=(a,u,l)=>`<div><b>${a}</b><small>${u}</small><p>${l}</p></div>`;
+$("#mn-s").innerHTML=`<div class="gr">+${nb(m.dt)} <small>tonnes par an</small></div><p>Sur ${nb(m.vol)} m³ déjà creusés, sans acheter un mètre carré de terrain.</p>`;
+$("#mn-s2").innerHTML=c(nb(m.inv/1e6,1),"millions de DA","d’équipement, une seule fois")+c(nb(m.parkg)+" DA","par kg ajouté","la première année, investissement seul")+c(nb(m.kwhkg,1),"kWh par kg","d’électricité d’aération")+c(nb(m.elec)+" DA","par kg","de courant, à ajouter au coût de revient")});
 
 /* --- annexes --- */
 const rech=(q,l)=>{const m=net(q).split(/\s+/).filter(Boolean);return l.filter(x=>m.every(k=>x.z.includes(k)))};
