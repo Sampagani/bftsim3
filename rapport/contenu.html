@@ -1,0 +1,126 @@
+<section id="haut">
+<h1>Rapport technique du moteur BFTSim</h1>
+<p class="chapeau">Ce que calcule le simulateur Python d’élevage de tilapia en biofloc, d’où vient chaque valeur, et ce qu’il ne calcule pas. Ce rapport remplace celui du 29 novembre 2026, écrit pour une version plus ancienne du code.</p>
+<div class="meta"><span>moteur bftsim3/</span><span>version {{VERSION}}</span><span>{{DATE}}</span><span>Python seul</span></div>
+<div class="terminal"><h3>Le moteur en chiffres</h3><div class="gr">
+<div><b>{{N_VAR}}</b><small>variables d’état suivies à chaque pas</small></div>
+<div><b>{{N_FOR}}</b><small>formules relevées dans le code</small></div>
+<div><b>{{N_PAR}}</b><small>paramètres, chacun avec son statut de preuve</small></div>
+<div><b>6</b><small>bilans de matière vérifiés en continu</small></div>
+<div><b>7</b><small>essais publiés rejoués</small></div>
+<div><b>{{N_SCE}}</b><small>scénarios d’exemple mesurés</small></div>
+</div></div>
+<div class="enc alerte"><h3>Ce que ce rapport dit, et ce qu’il ne dit pas</h3>
+<p>Il décrit un moteur de calcul : ses équations, ses valeurs et leurs sources. Les bilans de matière sont fermés et le calcul a été comparé à sept essais publiés, avec un écart moyen de 17 à 18 % sur le poids final.</p>
+<p><strong>Il ne vaut pas validation biologique.</strong> Aucun cycle n’a encore été suivi sur un bassin réel avec ce moteur. Les chiffres montrés ici viennent de simulations, pas de mesures de ferme.</p>
+<p>Il ne traite que le moteur Python. L’application mobile, le site web et l’API ont leur propre documentation et ne sont pas l’objet de ce document.</p></div>
+</section>
+
+<section id="moteur">
+<h2>Ce que le moteur calcule</h2>
+<p>Le modèle suit l’aliment à la trace. Ce que le poisson mange, ce qu’il garde, ce qu’il rejette ; ce que les bactéries en font ; ce qui part dans l’air, dans la boue ou dans la purge. À chaque pas de temps, il met à jour {{N_VAR}} grandeurs et vérifie que rien ne se crée ni ne se perd.</p>
+<div class="cartes">
+<div><b>Le poisson</b><p>Ingestion, énergie d’entretien, croissance, excrétion azotée, mortalité et stress. Une cohorte, un poids moyen.</p></div>
+<div><b>Les bactéries</b><p>Hétérotrophes du floc, nitrifiantes en deux étapes, algues, exopolymères, matière inerte.</p></div>
+<div><b>La chimie</b><p>Carbonates, pH, alcalinité, oxygène dissous, CO₂, ammoniac libre, nitrite, sulfures.</p></div>
+<div><b>La conduite</b><p>Ration, source de carbone, bicarbonate, aération, purge, décanteur, curage du fond.</p></div>
+<div><b>Le bassin</b><p>Volume, profondeur, température, lumière utile aux algues, eau neuve et évaporation.</p></div>
+<div><b>L’économie</b><p>Aliment, alevins, électricité, eau, produits ajoutés, coût par kg et marge.</p></div>
+</div>
+</section>
+
+<section id="resultats">
+<h2>Le cycle de référence</h2>
+<p>Bassin de 100 m³, 5 600 poissons de 10 g, 180 jours, eau à 28 °C. C’est le scénario que voit un nouveau compte. Chiffres mesurés le 29 décembre 2026 avec <code>outils/mesurer_chiffres.py</code>, programme d’aliments FAO.</p>
+<div class="terminal"><h3>Résultats du cycle, aliment FAO</h3><div class="gr">
+<div><b>378 g</b><small>poids final moyen</small></div>
+<div><b>95,8 %</b><small>survie</small></div>
+<div><b>1,34</b><small>indice de conversion distribué</small></div>
+<div><b>4,83</b><small>oxygène minimum, mg/L</small></div>
+<div><b>538</b><small>MES maximale, mg/L</small></div>
+<div><b>805</b><small>marge, unités du modèle</small></div>
+</div></div>
+<p>Avec l’aliment du modèle plutôt que le programme FAO, le même cycle donne <strong>430 g</strong> et une marge de 1 317. Les marges se comparent entre elles : elles ne sont pas un prix de revient.</p>
+
+<h3>Les {{N_SCE}} scénarios d’exemple</h3>
+<p>Chacun part des valeurs par défaut et ne change que ce qui sert à sa question.</p>
+{{SCENARIOS}}
+<p class="compte">Le bassin démarre à 514 mg/L de MES : le maximum est donc atteint au début du cycle, pas à la fin.</p>
+
+<h3>L’effet de la température</h3>
+<p>Même scénario, trois températures : <strong>350 g à 23 °C</strong>, <strong>430 g à 28 °C</strong>, <strong>312 g à 32 °C</strong>. La baisse calculée à 32 °C est probablement trop sévère : dans le modèle, la ration ne suit pas la température et tout manque d’énergie devient une perte de poids. Les essais publiés sur de petits poissons ne montrent pas cette baisse, et rien n’a été trouvé au-dessus de 140 g à cette température. Contrôle du 29 décembre 2026, avant la correction du carbone de l’eau neuve.</p>
+</section>
+
+<section id="essais">
+<h2>Sept essais publiés, rejoués</h2>
+<p>Chaque essai reçoit la quantité d’aliment donnée par ses auteurs : le poids calculé doit donc tomber près du poids mesuré. Commande : <code>python outils/controle_croissance.py</code>.</p>
+{{ESSAIS}}
+<p>Écart moyen de 17 % au 28 décembre, 18 % après les corrections du 29 ; le détail par essai reste à relancer. Le calcul donne surtout des poids trop hauts en biofloc et trop bas en eau claire. L’écart a donc un sens : la première mesure qui le réduira est la part du floc réellement mangée.</p>
+</section>
+
+<section id="sensibilite">
+<h2>Les paramètres qui pèsent le plus</h2>
+<p>Poids final du cycle quand un seul paramètre va à une borne de sa plage, les autres restant au scénario par défaut. Les plages testées sont volontairement larges.</p>
+{{SENS}}
+<p class="compte">Mesuré avant les dernières corrections, quand le scénario par défaut donnait 498 g. L’ordre des paramètres reste utile, les grammes ont changé.</p>
+</section>
+
+<section id="conservation">
+<h2>Validation interne</h2>
+<p>Le moteur n’est pas jugé sur sa vraisemblance mais sur ce qu’il peut prouver tout seul.</p>
+<div class="cartes">
+<div><b>Six bilans fermés</b><p>Azote, carbone, oxygène chimique, phosphore, soufre et charge électrique sont vérifiés à chaque pas, à environ 10⁻¹⁵ près.</p></div>
+<div><b>Chaque formule relevée</b><p>Les {{N_FOR}} formules sont extraites du code, pas réécrites à la main, avec leur fichier et leurs lignes.</p></div>
+<div><b>Chaque paramètre tracé</b><p>Les {{N_PAR}} valeurs portent un statut : dans la plage publiée, proche, hors plage, sans référence, réglage ou constante.</p></div>
+<div><b>Expérience jumelle</b><p>La page de calage invente des mesures dont elle connaît la réponse, puis vérifie qu’elle la retrouve.</p></div>
+</div>
+</section>
+
+<section id="variables">
+<h2>Les {{N_VAR}} variables d’état</h2>
+<p>Les grandeurs que le moteur calcule à chaque pas, avec leur valeur de départ dans le scénario par défaut.</p>
+{{VARIABLES}}
+</section>
+
+<section id="formules">
+<h2>Les {{N_FOR}} formules</h2>
+<p>Relevées dans le code du moteur, fichier par fichier, avec leurs lignes. {{I_OK}} même formule que la référence ou formule classique. {{I_PART}} la référence fait autrement, ou n’en couvre qu’une partie. {{I_SANS}} absente de la référence. {{I_REG}} simple gestion.</p>
+<p>Les formules du tableau de bord Streamlit, de l’application mobile et des sites web sont laissées de côté : elles affichent des résultats, elles n’en calculent pas.</p>
+<div class="outil"><label class="sr" for="qf">Chercher une formule</label>
+<input type="search" id="qf" placeholder="pH, ration, nitrite, oxygène…">
+<div class="filtres" id="gf"></div><p class="compte" id="cf" role="status"></p><div class="liste" id="lf"></div></div>
+</section>
+
+<section id="parametres">
+<h2>Les {{N_PAR}} paramètres</h2>
+<p>Chaque valeur du modèle, avec ce qu’elle fait, sa plage publiée quand il en existe une, sa source, et ce qu’il faut en savoir.</p>
+<div class="outil"><label class="sr" for="qp">Chercher un paramètre</label>
+<input type="search" id="qp" placeholder="k_La, probiotique, floc, température…">
+<div class="filtres" id="gp"></div><p class="compte" id="cp" role="status"></p><div class="liste" id="lp"></div></div>
+</section>
+
+<section id="limites">
+<h2>Ce que le moteur ne fait pas</h2>
+<p>Ces points ne sont pas des défauts à corriger un jour : ce sont les bords du modèle. Les connaître évite de lui faire dire ce qu’il ne sait pas.</p>
+<div class="cartes">{{LIMITES}}</div>
+</section>
+
+<section id="biblio">
+<h2>Les sources</h2>
+<p>Un article lu et un résumé aperçu ne valent pas la même chose : les deux listes sont séparées. Les doublons ont été retirés le 30 décembre 2026, et les documents lus en entier ne figurent plus dans la liste des résumés.</p>
+<details class="repli" open><summary>{{N_LUS}} articles, thèses et livres lus</summary><div class="bib">{{BIB_LUS}}</div></details>
+<details class="repli"><summary>{{N_WEB}} sources vues en résumé</summary><div class="bib">{{BIB_WEB}}</div></details>
+</section>
+
+<section id="refaire">
+<h2>Refaire ces chiffres</h2>
+<p>Toutes les commandes se lancent depuis la racine du dépôt, dans l’environnement Python du projet. Aucune ne modifie le code.</p>
+<div class="tab"><table><thead><tr><th>Ce que vous obtenez</th><th>Commande</th></tr></thead><tbody>
+<tr><td>Les sept essais publiés rejoués et l’effet de la température</td><td><code>python outils/controle_croissance.py</code></td></tr>
+<tr><td>Les scénarios d’exemple et l’étude de sensibilité</td><td><code>python outils/mesurer_chiffres.py</code></td></tr>
+<tr><td>Le dossier de code pour un auditeur extérieur</td><td><code>python outils/dossier_audit.py</code></td></tr>
+<tr><td>Les tests du moteur</td><td><code>python -m pytest -q</code></td></tr>
+<tr><td>Ce rapport, après un changement des référentiels</td><td><code>python rapport/construire.py</code></td></tr>
+</tbody></table></div>
+<p>Un écart entre vos chiffres et ceux de ce rapport signale une version différente du code : notez-le, il est plus instructif qu’un accord.</p>
+</section>

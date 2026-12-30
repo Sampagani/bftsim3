@@ -1,0 +1,1 @@
+KaTeX 0.16.11 (MIT), copié depuis le paquet npm. Sert à afficher les formules du rapport.
