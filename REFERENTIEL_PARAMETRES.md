@@ -1129,7 +1129,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **À quoi il sert :** Accélération des bactéries nitrifiantes par facteur 10 de probiotique.
 - **Valeur dans l'app :** 0,1 ; plage de l'app : 0,05 à 0,15 (exploratoire ×0,5–×1,5 (non validée))
 - **Plage publiée :** 0,1 g/m³ (produit concentré) à 3 g/m³ tous les 3 jours
-- **Référence :** [Bacillus multisouche en biofloc tilapia](https://www.mdpi.com/2673-9496/6/3/33) ; [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016)
+- **Référence :** [Bacillus multisouche en biofloc tilapia](https://www.mdpi.com/2673-9496/6/3/33) ; [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016) ; [Zabidi et al. 2021, tilapia rouge en biofloc avec probiotique](https://doi.org/10.3390/ani11123514)
 - **Au minimum (0,05) :** aucun effet visible
 - **Au maximum (0,15) :** aucun effet visible
 - **Place dans le code :** défini `biology.py:77` ; utilisé `biology.py:345`
@@ -1532,7 +1532,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **À quoi il sert :** Probiotique initial dans l'eau (UFC/mL).
 - **Valeur dans l'app :** 1 million ; plage de l'app : 500000 à 1,5 million (exploratoire ×0,5–×1,5 (non validée))
 - **Plage publiée :** 0,1 g/m³ (produit concentré) à 3 g/m³ tous les 3 jours
-- **Référence :** [Bacillus multisouche en biofloc tilapia](https://www.mdpi.com/2673-9496/6/3/33) ; [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016)
+- **Référence :** [Bacillus multisouche en biofloc tilapia](https://www.mdpi.com/2673-9496/6/3/33) ; [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016) ; [Zabidi et al. 2021, tilapia rouge en biofloc avec probiotique](https://doi.org/10.3390/ani11123514)
 - **Au minimum (500000) :** aucun effet visible
 - **Au maximum (1,5 million) :** aucun effet visible
 - **Place dans le code :** défini `biology.py:72` ; utilisé `biology.py:341`, `342`, `345`, `347`
@@ -1543,7 +1543,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **À quoi il sert :** Niveau de référence du probiotique (UFC/mL).
 - **Valeur dans l'app :** 1 million ; plage de l'app : 500000 à 1,5 million (exploratoire ×0,5–×1,5 (non validée))
 - **Plage publiée :** 0,1 g/m³ (produit concentré) à 3 g/m³ tous les 3 jours
-- **Référence :** [Bacillus multisouche en biofloc tilapia](https://www.mdpi.com/2673-9496/6/3/33) ; [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016)
+- **Référence :** [Bacillus multisouche en biofloc tilapia](https://www.mdpi.com/2673-9496/6/3/33) ; [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016) ; [Zabidi et al. 2021, tilapia rouge en biofloc avec probiotique](https://doi.org/10.3390/ani11123514)
 - **Au minimum (500000) :** poids final 501 g (+0,55 %)
 - **Au maximum (1,5 million) :** aucun effet visible
 - **Place dans le code :** défini `biology.py:73` ; utilisé `biology.py:341`, `342`, `346`, `347`
@@ -1554,7 +1554,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **À quoi il sert :** Gain de croissance bactérienne dû au probiotique.
 - **Valeur dans l'app :** 0,12 ; plage de l'app : 0,06 à 0,18 (exploratoire ×0,5–×1,5 (non validée))
 - **Plage publiée :** 0,1 g/m³ (produit concentré) à 3 g/m³ tous les 3 jours
-- **Référence :** [Bacillus multisouche en biofloc tilapia](https://www.mdpi.com/2673-9496/6/3/33) ; [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016)
+- **Référence :** [Bacillus multisouche en biofloc tilapia](https://www.mdpi.com/2673-9496/6/3/33) ; [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016) ; [Zabidi et al. 2021, tilapia rouge en biofloc avec probiotique](https://doi.org/10.3390/ani11123514)
 - **Au minimum (0,06) :** aucun effet visible
 - **Au maximum (0,18) :** aucun effet visible
 - **Place dans le code :** défini `biology.py:74` ; utilisé `biology.py:342`
@@ -1565,7 +1565,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **À quoi il sert :** Intervalle entre doses de probiotique (j) ; 0 = jamais.
 - **Valeur dans l'app :** 0
 - **Plage publiée :** 0,1 g/m³ (produit concentré) à 3 g/m³ tous les 3 jours
-- **Référence :** [Bacillus multisouche en biofloc tilapia](https://www.mdpi.com/2673-9496/6/3/33) ; [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016)
+- **Référence :** [Bacillus multisouche en biofloc tilapia](https://www.mdpi.com/2673-9496/6/3/33) ; [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016) ; [Zabidi et al. 2021, tilapia rouge en biofloc avec probiotique](https://doi.org/10.3390/ani11123514)
 - **Au minimum (3) :** poids final 518 g (+4 %) ; marge 2309
 - **Au maximum (15) :** poids final 516 g (+3,5 %) ; marge 2282
 - **Place dans le code :** défini `biology.py:78` ; utilisé `engine.py:518`, `732`, `738`, `739`
@@ -1576,7 +1576,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **À quoi il sert :** Dose de probiotique (UFC/mL).
 - **Valeur dans l'app :** 100 millions ; plage de l'app : 50 millions à 150 millions (exploratoire ×0,5–×1,5 (non validée))
 - **Plage publiée :** 0,1 g/m³ (produit concentré) à 3 g/m³ tous les 3 jours
-- **Référence :** [Bacillus multisouche en biofloc tilapia](https://www.mdpi.com/2673-9496/6/3/33) ; [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016)
+- **Référence :** [Bacillus multisouche en biofloc tilapia](https://www.mdpi.com/2673-9496/6/3/33) ; [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016) ; [Zabidi et al. 2021, tilapia rouge en biofloc avec probiotique](https://doi.org/10.3390/ani11123514)
 - **Au minimum (50 millions) :** aucun effet visible
 - **Au maximum (150 millions) :** aucun effet visible
 - **Place dans le code :** défini `biology.py:79` ; utilisé `engine.py:733`, `736`
@@ -1587,7 +1587,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **À quoi il sert :** Demi-vie du probiotique dans l'eau (j).
 - **Valeur dans l'app :** 7 ; plage de l'app : 3,5 à 10,5 (exploratoire ×0,5–×1,5 (non validée))
 - **Plage publiée :** 0,1 g/m³ (produit concentré) à 3 g/m³ tous les 3 jours
-- **Référence :** [Bacillus multisouche en biofloc tilapia](https://www.mdpi.com/2673-9496/6/3/33) ; [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016)
+- **Référence :** [Bacillus multisouche en biofloc tilapia](https://www.mdpi.com/2673-9496/6/3/33) ; [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016) ; [Zabidi et al. 2021, tilapia rouge en biofloc avec probiotique](https://doi.org/10.3390/ani11123514)
 - **Au minimum (3,5) :** aucun effet visible
 - **Au maximum (10,5) :** aucun effet visible
 - **Place dans le code :** défini `biology.py:80` ; utilisé `engine.py:744`
@@ -1598,7 +1598,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **À quoi il sert :** Dose de probiotique (UFC/mL) à laquelle son effet sur le poisson est complet.
 - **Valeur dans l'app :** 100 millions ; plage de l'app : 50 millions à 150 millions (exploratoire ×0,5–×1,5 (non validée))
 - **Plage publiée :** 0,1 g/m³ (produit concentré) à 3 g/m³ tous les 3 jours
-- **Référence :** [Bacillus multisouche en biofloc tilapia](https://www.mdpi.com/2673-9496/6/3/33) ; [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016)
+- **Référence :** [Bacillus multisouche en biofloc tilapia](https://www.mdpi.com/2673-9496/6/3/33) ; [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016) ; [Zabidi et al. 2021, tilapia rouge en biofloc avec probiotique](https://doi.org/10.3390/ani11123514)
 - **Au minimum (50 millions) :** aucun effet visible
 - **Au maximum (150 millions) :** aucun effet visible
 - **Place dans le code :** défini `biology.py:83` ; utilisé `engine.py:747`
@@ -2875,12 +2875,12 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **À quoi il sert :** Gain de digestion avec probiotique à pleine dose.
 - **Valeur dans l'app :** 0,04 ; plage de l'app : 0 à 0,3 (curseur du tableau de bord)
 - **Plage publiée :** effets positifs mais variables
-- **Référence :** [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016)
+- **Référence :** [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016) ; [Maas et al. 2021, probiotique et enzymes en eau claire](https://doi.org/10.1016/j.aquaculture.2020.736226) ; [Asha et al. 2024, trois produits du commerce en biofloc](https://doi.org/10.3390/biology13050299)
 - **Livre, thèses et article lus :** *Bacillus* : lipides mieux digérés (87,1 → 89,8 %), protéine non (89,1 → 89,0 %) ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0) :** aucun effet visible
 - **Au maximum (0,3) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:238` ; utilisé `fish.py:472`
-- **À savoir :** Voir REFERENCES.md, sources 11 à 20.
+- **À savoir :** Maas 2021 (lu en entier) : indice de conversion 1,33 → 1,25 en eau claire, croissance +5,5 % ; Asha 2024 : écarts d'indice non significatifs entre trois produits.  Voir REFERENCES.md, sources 11 à 20.
 
 ### 3.10 Poisson : énergie, protéines et croissance
 
@@ -3582,7 +3582,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **À quoi il sert :** Part de la mortalité due à l'ammoniac évitée avec probiotique à pleine dose.
 - **Valeur dans l'app :** 0,65 ; plage de l'app : 0 à 1 (curseur du tableau de bord)
 - **Plage publiée :** mortalité au choc NH₃ de 25 % à 8,75 % (−65 %)
-- **Référence :** [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016)
+- **Référence :** [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016) ; [Zabidi et al. 2021, ammonium et nitrite plus bas en biofloc avec probiotique](https://doi.org/10.3390/ani11123514)
 - **Au minimum (0) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:233` ; utilisé `fish.py:632`, `engine.py:1066`
@@ -3592,11 +3592,11 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **À quoi il sert :** Part du stress (O₂, NH₃, nitrite) évitée avec probiotique à pleine dose.
 - **Valeur dans l'app :** 0,3 ; plage de l'app : 0 à 1 (curseur du tableau de bord)
 - **Plage publiée :** effets positifs mais variables
-- **Référence :** [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016)
+- **Référence :** [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016) ; [Zabidi et al. 2021, survie après infection](https://doi.org/10.3390/ani11123514) ; [Padeniya et al. 2023, Streptococcus iniae en biofloc](https://doi.org/10.1111/jfd.13833)
 - **Au minimum (0) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:242` ; utilisé `fish.py:414`
-- **À savoir :** Voir REFERENCES.md, sources 11 à 20.
+- **À savoir :** Les deux essais portent sur la survie après une infection, pas sur le stress ordinaire : la valeur reste prudente.  Voir REFERENCES.md, sources 11 à 20.
 
 #### `fish.Z_temp_max` ✅
 
@@ -4951,3 +4951,11 @@ Trouvées en décembre 2026 par recherche web, résumés seulement. Les sources 
 152. [Azaza et Dhraief 2020, température et appétit du tilapia du Nil](https://www.researchgate.net/publication/343009134_Modeling_the_Effects_of_Water_Temperature_on_Growth_Rates_Gastric_Evacuation_and_the_Return_of_Appetite_in_Juvenile_Nile_Tilapia_Oreochromis_niloticus_L)
 153. [Urée dans un étang d’eau douce très riche](https://int-res.com/abstracts/ame/v13/n3/p303-311)
 154. [Remise en suspension du sédiment, étangs à poissons et crevettes](https://archimer.ifremer.fr/doc/00000/1224/874.pdf)
+155. [Padeniya et al. 2023, Streptococcus iniae et probiotique en biofloc](https://doi.org/10.1111/jfd.13833)
+156. [Laverde et al. 2026, méta-analyse, le système d’élevage change l’effet du probiotique](https://doi.org/10.1111/raq.70199)
+157. [Méta-analyse brésilienne 2026, gain de poids du tilapia sous probiotique](https://www.scielo.br/j/cab/a/7SLRDSNCzFXpG56n4gxRRFM/?lang=en)
+158. [FAO, sélection des souches probiotiques et gènes de résistance](https://openknowledge.fao.org/server/api/core/bitstreams/2fda2226-b000-4cee-8186-8cacab86316b/content)
+159. [Bacillus halotolérants de la grande sebkha d’Oran](https://sciforum.net/paper/13139)
+160. [Bactéries lactiques de poissons au large de Mostaganem](https://doi.org/10.3390/life13091833)
+161. [Biofloc et Bacillus en bassins de terre sans bâche, AACL Bioflux 2022](https://bioflux.com.ro/docs/2022.424-435.pdf)
+162. [Bassins agricoles empoissonnés en Algérie, thèse de l’université de Biskra](http://thesis.univ-biskra.dz/6949/1/Th%C3%A8se%20doctorat%20finale%20Mechouma%20hakim%20010.pdf)

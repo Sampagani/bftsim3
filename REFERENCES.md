@@ -147,10 +147,15 @@ prudentes et réglables.
     - Conclusion générale positive (croissance, immunité, résistance). Les tailles d'effet
       n'ont pas pu être relues.
 12. **Oliveira et al. (2025), Aquaculture Nutrition, probiotiques chez le tilapia en biofloc à
-    forte densité**, *à vérifier* :
-    <https://onlinelibrary.wiley.com/doi/full/10.1155/anu/5868806>
-    - Pas de différence de croissance dans deux essais, sauf le FCR dans un essai. C'est la
-      raison des valeurs prudentes en biofloc.
+    forte densité** (PDF lu en entier le 30 décembre 2026) :
+    <https://doi.org/10.1155/anu/5868806>
+    - Pas de différence de croissance dans deux essais, sauf l'indice de conversion dans un
+      essai. C'est la raison des valeurs prudentes en biofloc.
+    - Essai A (poissons de 180 à 500 g, 109 jours) : indice 1,38 au témoin, 1,27 et 1,44 avec
+      probiotique (p = 0,586) ; survie 89, 97 et 97 % (non significatif).
+    - Essai B (juvéniles, 90 jours) : indice 1,12 au témoin, 1,05 et 1,03 avec probiotique
+      (p = 0,005) ; survie 76, 87 et 90 % (p = 0,167) ; aucun gain de croissance.
+    - Bassins de 3 785 L, densité élevée : c'est l'essai le plus proche d'une conduite de ferme.
 13. **Bacillus subtilis chez les alevins de tilapia : croissance, enzymes digestives,
     immunité** :
     <https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12071117/>
@@ -286,6 +291,109 @@ prudentes et réglables.
       (attribué à Hem, USGS, par https://planetcalc.com/9427/ ; l'original n'a pas été lu). L'écart est trop
       grand pour calculer une salinité : la conductivité est gardée pour information.
 
+## Le floc comme probiotique naturel (30 décembre 2026)
+
+Cette partie justifie le chapitre 12 du guide, qui présente le biofloc et le probiotique comme
+un même travail. Elle ne change aucune valeur du modèle.
+
+35. **Le floc fait déjà le travail d'un probiotique** :
+    - Avnimelech, *Biofloc Technology – A Practical Guide Book* (texte numérisé, déjà cité
+      en source 2) : le système biofloc protège le poisson par un effet probiotique, avec des
+      bactéries qui apparaissent d'elles-mêmes et non des souches choisies ; l'auteur ajoute que
+      des cultures sélectionnées peuvent faire mieux.
+    - Revue « Biofloc : ce qui marche, ce qui échoue » 2024 (<https://doi.org/10.1155/2024/7496572>) :
+      propriétés probiotiques du floc, PHB, concurrence pour la place et la nourriture.
+    - Shourbela et al. 2021 (<https://doi.org/10.3390/ani11010184>) : « effet probiotique
+      naturel », floc à environ 30 % de protéines brutes.
+    - Raza et al. 2024 (<https://doi.org/10.3390/ani14101489>) et Yu et al. 2023
+      (<https://doi.org/10.3390/antiox12020398>) : mêmes termes, plus l'immunité et les IgM.
+    - Mannan-oligosaccharides et glycérol en biofloc 2020 (<https://doi.org/10.3390/ani10101724>) :
+      plus de *Bacillus* dans l'intestin, moins de *Vibrio*, *Aeromonas* et *Pseudomonas*,
+      meilleure croissance et meilleur indice de conversion.
+
+36. **Les quatre systèmes comparés** (source secondaire) : un essai de Haraz et collaborateurs
+    cité par la revue 2024 ci-dessus donne, pour le tilapia du Nil, un indice de conversion de
+    1,89 en eau claire, 1,80 en eau claire avec *Bacillus*, 1,54 en biofloc et 1,41 en biofloc
+    avec *Bacillus*. Chiffres lus dans la revue, pas dans l'article d'origine : à recopier
+    depuis la source avant toute citation dans un rapport.
+
+37. **Asha et al. (2024), Biology 13:299, doi 10.3390/biology13050299** (PDF lu en entier),
+    trois produits du commerce en biofloc, 90 jours, aucun bassin témoin sans probiotique :
+    - Survie 67,7 %, 86,0 % et 85,7 % selon le produit ; gain de poids 42,1, 43,5 et 51,7 g ;
+      indice 0,73, 0,71 et 0,67 (différences non significatives).
+    - Villosités intestinales presque de moitié plus longues avec le produit qui contient aussi
+      des enzymes. C'est l'argument du guide pour dire que le choix du produit compte.
+
+38. **Maas et al. (2021), Aquaculture 533:736226, doi 10.1016/j.aquaculture.2020.736226**
+    (PDF lu en entier), eau claire, aliment végétal, 42 jours, 60 mg de produit par kg d'aliment :
+    - Indice de conversion 1,33 au témoin, 1,25 avec le probiotique, 1,11 avec des enzymes ;
+      croissance +5,5 % avec le probiotique. Les deux ensemble n'ajoutent rien.
+    - Le résumé de l'article annonce 1,27 là où le tableau donne 1,25 : c'est le tableau qui est
+      repris ici.
+
+39. **Padeniya et al. (2023), Journal of Fish Diseases, doi 10.1111/jfd.13833** (résumé seulement) :
+    mortalité après infection par *Streptococcus iniae* plus basse avec probiotique en biofloc,
+    aux deux infections (p < 0,05). Les pourcentages sont dans l'article payant : la direction est
+    sûre, l'ampleur ne l'est pas.
+
+40. **Méta-analyses récentes** (extraits de recherche web, articles non ouverts) :
+    - Laverde et al. 2026, *Reviews in Aquaculture* (<https://doi.org/10.1111/raq.70199>) :
+      meilleur gain de poids et meilleur indice ; effets plus réguliers en système fermé qu'en
+      étang ouvert. Résumé de presse spécialisée :
+      <https://www.mispeces.com/en/news/Farming-system-shapes-probiotic-efficacy-in-tilapia/>
+    - Méta-analyse brésilienne 2026
+      (<https://www.scielo.br/j/cab/a/7SLRDSNCzFXpG56n4gxRRFM/?lang=en>) : +6,69 g de gain moyen
+      sur 7 études.
+
+41. **Sécurité des souches** : la FAO demande d'écarter les souches porteuses de gènes de
+    résistance aux antibiotiques transférables
+    (<https://openknowledge.fao.org/server/api/core/bitstreams/2fda2226-b000-4cee-8186-8cacab86316b/content>).
+    Des gènes d'entérotoxines ont été trouvés dans des produits du commerce
+    (extrait de recherche :
+    <https://www.researchgate.net/publication/353282760_Prevalence_of_enterotoxin_genes>).
+    C'est la base de la liste d'achat du chapitre 12. Aucune règle algérienne sur les
+    probiotiques en aquaculture n'a été trouvée.
+
+42. **Algérie** : aucun essai de probiotique sur tilapia n'a été trouvé en Algérie
+    (recherche du 30 décembre 2026). Travaux voisins : *Bacillus* halotolérants isolés de la
+    grande sebkha d'Oran, avec activité antimicrobienne (<https://sciforum.net/paper/13139>) ;
+    bactéries lactiques isolées de poissons au large de Mostaganem
+    (<https://doi.org/10.3390/life13091833>) ; production de spores de *Bacillus* sur mélasse à
+    l'échelle de 100 L, 1,5 × 10⁹ spores/mL (extrait de recherche). Aucune étude trouvée sur le
+    sirop de datte comme milieu de culture : c'est un sujet ouvert.
+
+## Mise à niveau des bassins existants (30 décembre 2026)
+
+Cette partie justifie la section « Commencer par les bassins qui existent déjà » du chapitre 13.
+Aucune de ces sources n'entre dans le moteur de calcul.
+
+43. **Ce qui existe déjà en Algérie** : une thèse de l'université de Biskra citant les services
+    des pêches compte environ 300 bassins agricoles empoissonnés et 84 bassins de plus de
+    1 000 m³ en 2021, conduits à faible densité
+    (<http://thesis.univ-biskra.dz/6949/1/Th%C3%A8se%20doctorat%20finale%20Mechouma%20hakim%20010.pdf>).
+    Chiffre de 2021, le plus récent trouvé. Repères de wilaya en 2026 (presse) : Naâma vise 25 t
+    de tilapia, Batna a formé 351 agriculteurs depuis 2019, Chlef a vendu son premier tilapia
+    rouge en décembre.
+
+44. **Le biofloc en bassin de terre, sans bâche** : essai en bassins de 200 m² à 5 poissons/m²
+    associant biofloc et un mélange de *Bacillus*, qui conclut que l'association est applicable
+    en bassin de terre (AACL Bioflux 2022, <https://bioflux.com.ro/docs/2022.424-435.pdf>).
+    Les pourcentages d'économie annoncés dans cet article n'ont pas pu être rattachés à un poste
+    de coût précis : ils ne sont pas repris dans le guide.
+
+45. **Aération et électricité** (repères pour comparer, pas des valeurs du modèle) :
+    - 100 à 150 CV par hectare en tilapia intensif, 25 à 35 en crevette, d'après des résumés de
+      la fiche SRAC 4503 (déjà citée dans REFERENTIEL_PARAMETRES.md).
+    - Environ 3,5 à 4 kWh d'énergie directe par kg de poisson dans un système des Îles Vierges
+      (source secondaire : blog technique, chiffre à confirmer).
+    - Une aération forte érode les berges en terre : les manuels conseillent une bâche, ou une
+      densité plus basse.
+    - Après une panne d'aérateur, le délai avant danger est souvent inférieur à une heure.
+
+46. **Ce qui n'a pas de source** : le coût d'équipement de 3 000 DA/m³ et le prix du kWh de 5 DA
+    du calculateur du chapitre 13 sont des hypothèses du projet, pas des valeurs publiées.
+    L'utilisateur les remplace par un devis d'aérateur et par le tarif agricole réel.
+
 ## Ce que ces sources ne disent pas
 
 - **Nitrite, alcalinité, pH, phosphate, MES, Imhoff, CO₂** : les seuils d'alerte sont des choix
@@ -296,3 +404,6 @@ prudentes et réglables.
   relevés de ferme pour la confirmer.
 - **Réduction du carbone dans un floc mûr** : les sources décrivent un bassin mûr plus stable,
   mais aucune ne donne une règle chiffrée pour réduire ou arrêter le carbone.
+- **Probiotique et production nationale** : aucune source ne chiffre ce qu'un probiotique
+  apporterait à la production algérienne. Les pourcentages des calculateurs des chapitres 12 et
+  13 sont entrés par l'utilisateur, pas mesurés.
