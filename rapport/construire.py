@@ -198,6 +198,24 @@ def essais() -> list[list[str]]:
     return out
 
 
+def manques() -> list[list[str]]:
+    """Les paramètres de systemes.py qu'aucune fiche ne décrit, relevés par outils/inventaire.py."""
+    import ast
+    src = (RACINE / "bftsim3" / "systemes.py").read_text(encoding="utf-8")
+    deja = {m.rsplit(".", 1)[-1] for m in re.findall(r"(?m)^#### `([^`]+)`",
+                                                     g.lire("REFERENTIEL_PARAMETRES.md"))}
+    out = []
+    for n in ast.walk(ast.parse(src)):
+        if isinstance(n, ast.ClassDef) and n.name == "Hypotheses":
+            for c in n.body:
+                if isinstance(c, ast.AnnAssign) and c.value is not None and c.target.id not in deja:
+                    v = ast.literal_eval(c.value) if isinstance(c.value, ast.Tuple) else (ast.unparse(c.value),)
+                    out.append([f"<code>{c.target.id}</code>",
+                                " / ".join(str(x).replace(".", ",") for x in v),
+                                f"systemes.py {c.lineno}"])
+    return out
+
+
 def fiche(p: dict[str, str]) -> str:
     li = [f'<p class="r">{p["r"]}</p>', f'<p><b>Valeur</b> {p["v"]}</p>']
     if p["pl"]:
@@ -222,26 +240,47 @@ def main() -> None:
     commit = subprocess.run(["git", "log", "-1", "--format=%h", "--", "bftsim3"], cwd=RACINE,
                             capture_output=True, text=True).stdout.strip() or "inconnue"
     j = date.today()
-    d = {"formules": fo, "groupes": gr,
-         "params": [{"n": p["n"], "s": pastille(p["s"], etats[p["s"]][1]), "c": etats[p["s"]][1],
-                     "h": fiche(p), "e": p["s"]} for p in pa],
-         "etats": [{"s": s, "i": pastille(s, c), "t": t, "c": c, "n": compte[s]} for s, (t, c) in etats.items()]}
+    points = [x for x in limites.LIMITES if x[0] != "Pas encore vérifié sur un vrai bassin"]
+    mq = manques()
+    sources = ([{"t": re.sub(r"<[^>]+>", "", x)[:90], "h": x, "o": "lu en entier"}
+                for x in re.findall(r"<li[^>]*>(.*?)</li>", lus, re.S)]
+               + [{"t": re.sub(r"<[^>]+>", "", x)[:90], "h": x, "o": "vu en résumé"}
+                  for x in re.findall(r"<li[^>]*>(.*?)</li>", web, re.S)])
+    d = {
+        "formules": fo, "groupes": gr,
+        "params": [{"n": p["n"], "s": pastille(p["s"], etats[p["s"]][1]), "c": etats[p["s"]][1],
+                    "h": fiche(p), "e": p["s"]} for p in pa],
+        "etats": [{"s": s, "i": pastille(s, c), "t": t, "c": c, "n": compte[s]} for s, (t, c) in etats.items()],
+        "vars": [{"n": v[0], "h": f'<p><b>Unité</b> {v[1]}</p><p>{v[2]}</p>'
+                       f'<p><b>Au départ</b> {v[3]}</p>'} for v in var],
+        "sources": sources,
+        "html": {
+            "resultats": g.table(["Scénario", "Poids final", "Survie", "FCR distribué", "O₂ min",
+                                  "MES max", "Marge"], scenarios(), droite=(1, 2, 3, 4, 5, 6))
+                         + "<p>Mesuré le 29 décembre 2026 avec <code>outils/mesurer_chiffres.py</code>, "
+                           "programme d’aliments FAO. Avec l’aliment du modèle : 430 g et 1 317 de marge.</p>",
+            "essais": g.table(["Essai publié", "Conditions", "Mesuré", "Calculé", "Écart"], essais(),
+                              droite=(2, 3, 4))
+                      + "<p>Chaque essai reçoit la quantité d’aliment donnée par ses auteurs. "
+                        "Commande : <code>python outils/controle_croissance.py</code>.</p>",
+            "limites": "".join(f"<h3>{t}</h3><p>{x}</p>" for t, x in points),
+            "manques": g.table(["Paramètre", "Bas / moyen / haut", "Où"], mq)
+                       + "<p>Ces valeurs décident de la comparaison entre biofloc, RAS et étang. "
+                         "Elles ont leurs sources dans <code>REFERENTIEL_RAS_ETANG.md</code>, mais pas "
+                         "de fiche : elles échappent au compte des paramètres et à l’échelle de preuve.</p>",
+            "sensibilite": g.table(["Paramètre", "Au bas de sa plage", "En haut"],
+                                   [[x["t"], f'{x["a"]:.0f} g', f'{x["b"]:.0f} g'] for x in sens[:12]],
+                                   droite=(1, 2)),
+        },
+    }
+    n_src = len(sources)
     rempl = {
         "VERSION": commit, "DATE": f"{j.day} {MOIS[j.month - 1]} {j.year}",
-        "I_OK": pastille("✅", "ok"), "I_PART": pastille("🟡", "part"), "I_SANS": pastille("⬜", "sans"),
-        "I_REG": pastille("⚙️", "reg"),
-        "N_FOR": str(len(fo)), "N_PAR": str(len(pa)), "N_VAR": str(len(var)), "N_WEB": str(n_web),
-        "N_LUS": str(lus.count("<li")), "N_SCE": str(len(scenarios())),
-        "VARIABLES": g.table(["Variable", "Unité", "Sens", "Départ"], var),
-        "SCENARIOS": g.table(["Scénario", "Poids final", "Survie", "FCR distribué", "O₂ min (mg/L)",
-                              "MES max", "Marge"], scenarios(), droite=(1, 2, 3, 4, 5, 6)),
-        "ESSAIS": g.table(["Essai publié", "Conditions", "Mesuré", "Calculé", "Écart"], essais(), droite=(2, 3, 4)),
-        "SENS": g.table(["Paramètre", "Au bas de sa plage", "En haut", "Nature"],
-                        [[x["t"], f'{x["a"]:.0f} g', f'{x["b"]:.0f} g',
-                          "réglage" if x["r"] else "paramètre du modèle"] for x in sens[:14]],
-                        droite=(1, 2)),
-        "LIMITES": "".join(f"<div><b>{t}</b><p>{x}</p></div>" for t, x in limites.LIMITES),
-        "BIB_LUS": lus, "BIB_WEB": web,
+        "N_FOR": str(len(fo)), "N_PAR": str(len(pa)), "N_VAR": str(len(var)),
+        "N_LIM": str(len(points)), "N_SRC": str(n_src),
+        "N_OK": str(compte["✅"]), "N_PART": str(compte["🟡"]), "N_SANS": str(compte["⬜"]),
+        "P_OK": f'{100 * compte["✅"] / len(pa):.0f}', "P_PART": f'{100 * compte["🟡"] / len(pa):.0f}',
+        "P_SANS": f'{100 * compte["⬜"] / len(pa):.0f}',
     }
     corps = (ICI / "contenu.html").read_text(encoding="utf-8")
     corps = re.sub(r"\{\{([A-Z_]+)\}\}", lambda m: rempl[m[1]], corps)
@@ -264,21 +303,21 @@ def main() -> None:
     js = json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     page = f"""<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rapport technique BFTSim</title>
+<title>Référentiel BFTSim</title>
 <style>{polices}{kcss}{(ICI / 'style.css').read_text(encoding='utf-8')}</style></head><body>
-<header><a class="marque" href="#haut">BFTSim <span>rapport technique</span></a><span class="esp"></span>
-<button class="bt" id="ch">Rechercher</button><button class="bt" id="imp">Imprimer</button></header>
-<div class="page"><nav aria-label="Sommaire"></nav><main>{corps}</main></div>
-<footer><p>Moteur Python <code>bftsim3/</code>, version {commit}. Rapport écrit le {rempl['DATE']}.
-Document indépendant, sans lien avec Anthropic.</p></footer>
-<dialog aria-label="Rechercher"><form><label class="sr" for="q">Mot à chercher</label>
-<input type="search" id="q" placeholder="Une formule, un paramètre, un mot">
-<button type="button" class="bt" id="ferme">Fermer</button></form><div id="res"></div></dialog>
-<script>{kjs}</script><script>window.D={js}</script><script>{(ICI / 'rapport.js').read_text(encoding='utf-8')}</script></body></html>"""
+<header><span class="marque">BFTSim <span>référentiel du moteur</span></span>
+<nav class="modes" role="tablist" aria-label="Mode de lecture">
+<button role="tab" data-mode="ensemble" aria-selected="true">Vue d’ensemble</button>
+<button role="tab" data-mode="detail" aria-selected="false">Détail</button>
+<button role="tab" data-mode="presentation" aria-selected="false">Présentation</button></nav>
+<button class="bt" id="imp">Imprimer</button></header>
+<main>{corps}</main>
+<script>{kjs}</script><script>window.D={js}</script>
+<script>{(ICI / 'rapport.js').read_text(encoding='utf-8')}</script></body></html>"""
     sortie = ICI / "RAPPORT_BFTSIM.html"
     sortie.write_text(page, encoding="utf-8")
     print(f"{sortie.name} : {sortie.stat().st_size / 1e6:.1f} Mo, {len(fo)} formules, "
-          f"{len(pa)} paramètres, {len(var)} variables")
+          f"{len(pa)} paramètres, {len(var)} variables, {len(mq)} manques")
 
 
 if __name__ == "__main__":

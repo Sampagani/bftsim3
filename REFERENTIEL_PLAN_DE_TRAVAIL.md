@@ -25,7 +25,7 @@ python outils/inventaire.py --json
 | | Dans le code | Dans le référentiel | Écart |
 |---|---|---|---|
 | Fichiers de calcul | 33 | — | les 16 autres servent l'écran, les comptes ou le réseau |
-| Champs de réglage (dataclasses) | 455 | 392 fiches | **63 jamais décrits** |
+| Champs de réglage (dataclasses) | 455 | 391 fiches | 29 décrits hors fiche, 35 qui ne sont pas des paramètres |
 | Variables d'état | 40 (+ `N_STATES`, qui n'est qu'un compteur) | 40 | aucun |
 | Fonctions qui calculent | 328 | 278 lignes de formules | **50 fonctions sans ligne** |
 | Nombres écrits en dur dans les calculs | 302 | — | à trier (voir 1.3) |
@@ -48,28 +48,39 @@ python outils/inventaire.py --json
 
 ### 1.3 Ce qui manque vraiment
 
-Sur les 63 champs absents du référentiel, la plupart ne sont pas des paramètres : ce sont des
-boîtes de résultat (`RunResult`, 11), des descriptions de champs d'écran (`Champ`, 9) ou des
-sous-objets (`ScenarioConfig.bio`, qui pointe vers `BioParams`). **Il en reste 21 qui comptent,
-tous dans `systemes.py`**, et chacun porte trois valeurs (basse, moyenne, haute) :
+**Correction du 30 décembre, après relecture de tous les documents du dépôt.** Une première
+version de ce document disait que les 21 paramètres de `systemes.py` n'avaient « ni plage publiée
+ni source ». C'est faux : ils sont décrits, avec leurs valeurs et leurs sources, dans
+`REFERENTIEL_RAS_ETANG.md` et dans un tableau de `REFERENTIEL_PARAMETRES.md`. Le premier relevé
+ne cherchait que les fiches `#### \`nom\``, et les a donc manqués.
 
-| Paramètre | Valeurs (bas / moyen / haut) | Ce qu'il décide |
+Les 455 champs se répartissent ainsi :
+
+| | Combien | Ce que c'est |
 |---|---|---|
-| `dens_ras_aere` | 32 / 37 / 46 kg/m³ | la densité d'un RAS aéré |
-| `dens_ras_non_aere` | 10 / 15 / 20 kg/m³ | la densité d'un RAS sans aération |
-| `rdt_etang_aere` | 9,6 / 15,1 / 20 t/ha | le rendement d'un étang aéré |
-| `rdt_etang_non_aere` | 5,8 / 6,5 / 10,2 t/ha | le rendement d'un étang sans aération |
-| `surv_ras_aere` | 0,89 / 0,92 / 0,96 | la survie en RAS aéré |
-| `surv_etang_aere` | 0,91 / 0,95 / 0,97 | la survie en étang aéré |
-| `debit_l_min_par_kg_j` | 42 / 63 / 84 L/min | le débit de recirculation |
-| `aerateur_kw_ha` | 1,84 / 3,7 / 5,5 kW/ha | la puissance d'aération d'un étang |
-| `kg_o2_par_kwh` | 1,8 / 1,2 / 0,6 | le rendement d'un aérateur |
-| `evaporation_mm_j` | 3 / 5 / 7 mm/j | l'évaporation d'un étang |
-| … et 11 autres | | profondeur, pompes, eau neuve, infiltration |
+| Avec une fiche complète | 391 | plage publiée, source, statut de preuve |
+| Cités en tableau, sans fiche | 29 | valeur et souvent source, **mais aucun statut de preuve** |
+| Nulle part | 35 | boîtes de résultat, champs d'écran, sous-objets : **pas des paramètres** |
 
-Ces 21 paramètres, soit **63 nombres**, décident de toute la comparaison « biofloc contre RAS
-contre étang » et de la stratégie nationale. Le guide cite des sources pour les trois systèmes,
-mais aucun de ces 63 nombres n'a sa fiche, sa plage publiée ni son statut de preuve.
+Les 29 sans fiche, ce sont surtout **les 21 hypothèses de `systemes.py`** — RAS et étang, soit
+63 nombres. Elles portent déjà un mot sur leur solidité, mais dans un vocabulaire à part :
+« sourcé », « à vérifier », « vendeur », « hypothèse ». Le reste du référentiel en utilise six
+autres. Deux échelles pour la même question, et une seule apparaît dans le document final.
+
+| Paramètre | Valeurs (bas / moyen / haut) | Ce que dit déjà `REFERENTIEL_RAS_ETANG.md` |
+|---|---|---|
+| `dens_ras_aere` | 32 / 37 / 46 kg/m³ | Gullian-Klanian 2013, 37,1 à 46,4 kg/m³ : sourcé |
+| `dens_ras_non_aere` | 10 / 15 / 20 kg/m³ | aucun RAS sans aération trouvé : hypothèse |
+| `rdt_etang_aere` | 9,6 / 15,1 / 20 t/ha | Sultana 2017, Roy 2026 : sourcé |
+| `rendement_pompe` | 0,70 / 0,65 / 0,55 | rendement courant d'une pompe : hypothèse |
+| `kg_o2_par_kwh` | 1,8 / 1,2 / 0,6 | SRAC 3700 (Tucker 2005) : sourcé |
+| `aerateur_kw_ha` | 1,84 / 3,7 / 5,5 | SRAC 3700, 1 à 3 ch par acre : sourcé |
+| … et 15 autres | | profondeur, survies, débits, eau neuve, évaporation |
+
+**Le travail n'est donc pas de chercher des sources, c'est de les faire entrer dans le même
+moule** : une fiche par paramètre, un statut pris dans la même échelle que les 391 autres.
+Sur les 21, une partie est marquée « hypothèse » par ses propres auteurs : celles-là deviendront
+« aucune référence trouvée », ce qui est la vérité et ne se voit nulle part aujourd'hui.
 
 ### 1.4 Les nombres écrits en dur
 
@@ -222,7 +233,7 @@ rapport couvre à moitié.
 | # | Étape | Ce qu'elle produit | Durée |
 |---|---|---|---|
 | 1 | Décider la forme | une des cinq, ou la combinaison | votre choix |
-| 2 | Fiches des 21 paramètres de `systemes.py` | 63 nombres avec plage, source et statut | 1 séance |
+| 2 | Convertir les 21 hypothèses de `systemes.py` en fiches | 63 nombres rangés dans la même échelle de preuve que les 391 autres | 1 séance |
 | 3 | Trier les 302 nombres en dur | une liste en trois tas : conversion, seuil, arbitraire | 1 séance |
 | 4 | Fiches des nombres arbitraires du tas 3 | autant de fiches que de nombres restants | selon le tri |
 | 5 | Relier les 50 fonctions sans ligne de formule | 50 lignes de plus au référentiel des formules | 1 séance |
@@ -239,5 +250,9 @@ Le constructeur du document lit l'index : rien ne change pour le lecteur.
 
 1. **La forme** : une des cinq, la combinaison proposée, ou autre chose.
 2. **Le tri des 302 nombres** : je le propose, vous tranchez ; ou vous donnez la règle et je trie.
-3. **Les 21 paramètres de `systemes.py`** : chercher leurs sources sur internet, ou les marquer
-   « hypothèse de travail » en attendant vos propres mesures.
+3. **Les 21 hypothèses de `systemes.py`** : garder les deux vocabulaires de statut, ou tout
+   ramener à l'échelle des six statuts, quitte à ce que plusieurs valeurs passent en
+   « aucune référence trouvée ».
+4. **Les 26 études probiotiques reçues le 30 décembre** : les lire en entier pour refonder les
+   onze paramètres probiotiques, qui ne tiennent aujourd'hui que sur un ou deux essais chacun.
+   Le tri est dans `CATALOGUE_ETUDES_PROBIOTIQUES.md`.

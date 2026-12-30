@@ -85,12 +85,21 @@ def inventaire() -> dict[str, object]:
             "constantes": constantes, "durs": uniques, "fonctions": fonctions}
 
 
-def referenciés() -> tuple[set[str], int]:
-    """Les noms de paramètres et le nombre de formules déjà écrits dans les référentiels."""
-    t = (RACINE / "REFERENTIEL_PARAMETRES.md").read_text(encoding="utf-8")
-    noms = {m.rsplit(".", 1)[-1] for m in re.findall(r"(?m)^#### `([^`]+)`", t)}
-    fo = (RACINE / "REFERENTIEL_FORMULES.md").read_text(encoding="utf-8")
-    return noms, len(re.findall(r"(?m)^\| [A-Z]\d+[a-z]? \|", fo))
+def referenciés() -> tuple[set[str], set[str], int]:
+    """Ce que les documents du dépôt décrivent déjà.
+
+    Un paramètre peut y être de deux façons : une **fiche** (``#### `nom` ``, avec plage, source et
+    statut) ou une simple **mention en tableau**, qui donne souvent la valeur et la source mais
+    jamais le statut de preuve. Les deux sont relevées, car elles ne demandent pas le même travail.
+    """
+    docs = {p.name: p.read_text(encoding="utf-8") for p in RACINE.glob("*.md")
+            if p.name != "REFERENTIEL_PLAN_DE_TRAVAIL.md"}
+    fiches = {m.rsplit(".", 1)[-1]
+              for m in re.findall(r"(?m)^#### `([^`]+)`", docs.get("REFERENTIEL_PARAMETRES.md", ""))}
+    cites = {n.rsplit(".", 1)[-1] for t in docs.values()
+             for n in re.findall(r"`([A-Za-z_][A-Za-z0-9_.]*)`", t)}
+    fo = docs.get("REFERENTIEL_FORMULES.md", "")
+    return fiches, cites - fiches, len(re.findall(r"(?m)^\| [A-Z]\d+[a-z]? \|", fo))
 
 
 def main() -> None:
@@ -103,8 +112,9 @@ def main() -> None:
         sortie.write_text(json.dumps(inv, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"{sortie} : {len(inv['params'])} paramètres, {len(inv['durs'])} nombres en dur")
         return
-    noms, n_for = referenciés()
-    manquants = [p for p in inv["params"] if p["nom"] not in noms]
+    fiches, tableaux, n_for = referenciés()
+    en_tableau = [p for p in inv["params"] if p["nom"] in tableaux]
+    nulle_part = [p for p in inv["params"] if p["nom"] not in fiches and p["nom"] not in tableaux]
     print(f"{len(inv['fichiers'])} fichiers de calcul lus\n")
     print(f"{'Fichier':<22}{'Paramètres':>11}{'Constantes':>11}{'Nombres en dur':>15}{'Fonctions':>10}")
     for f in inv["fichiers"]:
@@ -113,12 +123,15 @@ def main() -> None:
             print(f"{f:<22}{n[0]:>11}{n[1]:>11}{n[2]:>15}{n[3]:>10}")
     print(f"\n{'TOTAL':<22}{len(inv['params']):>11}{len(inv['constantes']):>11}"
           f"{len(inv['durs']):>15}{len(inv['fonctions']):>10}")
-    print(f"\nVariables d'état : {len(inv['etats'])}")
-    print(f"Paramètres du code absents du référentiel : {len(manquants)}")
-    for p in manquants[:20]:
-        print(f"  {p['classe']}.{p['nom']} = {p['defaut']}  ({p['fichier']}:{p['ligne']})")
-    if len(manquants) > 20:
-        print(f"  … et {len(manquants) - 20} autres")
+    print(f"\nVariables d'état : {len(inv['etats'])} (dont N_STATES, qui n'est qu'un compteur)")
+    print(f"Champs avec une fiche : {sum(p['nom'] in fiches for p in inv['params'])}")
+    print(f"Champs cités seulement en tableau, sans fiche : {len(en_tableau)}")
+    for p in en_tableau[:25]:
+        print(f"  {p['classe']}.{p['nom']} = {p['defaut'][:40]}  ({p['fichier']}:{p['ligne']})")
+    if len(en_tableau) > 25:
+        print(f"  … et {len(en_tableau) - 25} autres")
+    print(f"Champs nulle part : {len(nulle_part)} "
+          f"(boîtes de résultat, champs d'écran et sous-objets : pas des paramètres)")
     print(f"Formules déjà écrites dans le référentiel : {n_for}")
 
 
