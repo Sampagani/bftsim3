@@ -273,5 +273,5 @@
 - **Livre, thèses et article lus :** *Bacillus* : lipides mieux digérés (87,1 → 89,8 %), protéine non (89,1 → 89,0 %) ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0) :** aucun effet visible
 - **Au maximum (0,3) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:238` ; utilisé `fish.py:472`
+- **Place dans le code :** défini `fish.py:240` ; utilisé `fish.py:472`
 - **À savoir :** Vingt-six essais sur tilapia reçus le 30 décembre 2026 ; voir `CATALOGUE_ETUDES_PROBIOTIQUES.md`. Sur les 26, **quinze montrent un gain de croissance ou de conversion, et huit n'en montrent aucun** : S010 (trois souches, aucun écart de poids final), S012 (*Cetobacterium* 10⁸ UFC/g, aucun écart), S016 (aucun écart après quatre semaines), S021 (croissance légèrement plus faible que le témoin), S020 (biofloc) et S011 (RAS). Les essais les plus favorables (S013 : conversion 0,7 contre 1,4 ; S003 : poids +9,9 %) sont en bacs d'aquarium ; **les trois essais menés en biofloc ou en RAS ne montrent aucun gain**. Un gain de 4 % reste donc le haut de ce que l'élevage réel soutient, et zéro serait défendable en biofloc. Maas 2021 (lu en entier) : indice de conversion 1,33 → 1,25 en eau claire, croissance +5,5 % ; Asha 2024 : écarts d'indice non significatifs entre trois produits.  Voir REFERENCES.md, sources 11 à 20.

@@ -131,7 +131,8 @@ Fichier `bftsim3/biology.py`
 | C10 | 329-333 | NH₃ libre et acide nitreux libre | FA = TAN/(1 + 10^(pKa − pH)) ; FNA = NO₂/(1 + 10^(pH − pKa)) | 4.1, 5.6 | ✅ |
 | C11 | 334-340 | Effet de la température sur les bactéries du floc | f = V^b·e^(b(1 − V)) ; V = (T − Tmin)/(Topt − Tmin) avant l’optimum, (Tmax − T)/(Tmax − Topt) après | 5.2 | 🟡 |
 | C12 | 341-347 | Effet du probiotique sur les bactéries | f = 1 + k·log10(dose/référence) au-dessus de la référence | — | ⬜ |
-| C13 | 348-352 | Croissance des hétérotrophes | μ = μmax·f_T·f_prob·M(TAN)·M(O₂)·M(PO₄)·S/(K_S + S + mélasse)·XH | 5.2 | 🟡 |
+| C13 | 355-359 | Croissance des hétérotrophes | μ = μmax·f_T·f_prob·M(TAN)·M(O₂)·M(PO₄)·S/(K_S + S + mélasse)·XH | 5.2 | 🟡 |
+| C13b | 348-352 | Effet de la dose de probiotique, plafonné à l'optimum des essais | f_prob = 1 + k·min(log_max ; log10(C/Cref)) | 5.2 | ✅ |
 | C14 | 353-358 | Mort des hétérotrophes et de l’EPS | r = b·XH·f_T, partagé en minéralisé, XS et inerte ; la part minéralisée suit min(1 ; O₂/rampe) | 5.3, 5.8 | 🟡 |
 | C15 | 359 | Hydrolyse de la matière lente (XS) | r = k_H·(XS/(K_X·XH + XS))·XH·f_T | 5.1 | ✅ |
 | C16 | 360-363 | Hydrolyse des déchets pauvres en azote (XF) | r = k_H_XF·(XF/(K_X·XH + XF))·XH·f_T·M(TAN)·M(PO₄) | 5.1 | 🟡 |

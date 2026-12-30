@@ -227,10 +227,12 @@ class FishParams:
     Z_tox_max: float = 0.15
     # Probiotique : réduction relative de la mortalité due au NH3 (UIA) à pleine efficacité.
     # 0,65 = Liao et al. 2023 (Anim Nutr 15:375, doi:10.1016/j.aninu.2023.05.016) :
-    # mortalité au challenge NH3 aigu 25 % -> 8,75 % à la dose efficace. 0 = aucun effet.
+    # mortalité au challenge NH3 aigu 25 % -> 12,5 % à la dose efficace. 0 = aucun effet.
+    # 0,50 = le milieu des baisses de mortalité mesurées (30 à 75 %) ; aucun des 26 essais lus
+    # n'a utilisé l'ammoniac comme épreuve, ils emploient un pathogène ou un produit chimique.
     # Pas d'effet sur Z_0 (mortalité de fond). Les trois effets ci-dessous ne jouent que si le
     # probiotique est donné (efficacité > 0) ; ils sont proportionnels à l'efficacité (0..1).
-    probiotic_uia_protection: float = 0.65
+    probiotic_uia_protection: float = 0.50
     # Digestion : gain relatif de digestibilité de l'aliment (protéine, lipides, glucides,
     # matière sèche, énergie) à pleine efficacité. Essais Bacillus chez le tilapia : enzymes
     # digestives plus actives et FCR plus bas ; en biofloc l'effet est plus faible et variable

@@ -258,7 +258,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 0,78 ; plage [0,72 ; 0,82] ; littérature, preuve C. Source : R2 M2-BIS — allométrie de ventilation
 - **Au minimum (0,39) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (1,17) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:260` ; utilisé `fish.py:536`
+- **Place dans le code :** défini `fish.py:262` ; utilisé `fish.py:536`
 - **À savoir :** À 100 g le modèle donne 29 L/kg/h : même ordre. (Conversion faite ici.)
 
 #### `fish.a_ES` 🟡
@@ -270,7 +270,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Référentiel du projet :** 124 µm/g^b_ES ; plage [100 ; 150] µm/g^b_ES ; littérature, preuve B. Source : R2 M2-BIS — Ibrahim (2015) ; espacement branchiospinal
 - **Au minimum (62) :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (186) :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:261` ; utilisé `fish.py:530`
+- **Place dans le code :** défini `fish.py:263` ; utilisé `fish.py:530`
 - **À savoir :** Avant : 124. Unités de l’étude à confirmer.
 
 #### `fish.fasting_catab_on` ⚙️
@@ -279,4 +279,4 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Valeur dans l'app :** on
 - **Référentiel du projet :** 0 ; hypothèse, preuve B. Source : commutateur 0=plancher dw>=0 P0, 1=perte de poids en déficit énergétique/protéique
 - **Si on le met sur off :** aucun effet visible
-- **Place dans le code :** défini `fish.py:290` ; utilisé `fish.py:590`
+- **Place dans le code :** défini `fish.py:292` ; utilisé `fish.py:590`

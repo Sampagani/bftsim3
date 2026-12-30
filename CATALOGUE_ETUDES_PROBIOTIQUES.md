@@ -87,3 +87,23 @@ calculés avec probiotique : c'est une décision à prendre, pas une correction 
 1. Décider du sort de `probiotic_uia_protection` (0,65) et de `k_probiotic_nit` (0,10).
 2. Décider si la courbe de dose doit devenir une courbe à optimum plutôt qu'un logarithme sans fin.
 3. Les fiches de `REFERENTIEL_PARAMETRES.md` et `REFERENCES.md` portent déjà ces constats.
+
+## Les trois décisions, prises le 30 décembre 2026
+
+| Paramètre | Avant | Après | Pourquoi |
+|---|---|---|---|
+| `bio.k_probiotic_nit` | 0,10 | **0** | S011, le seul essai sur un biofiltre d'élevage, ne trouve aucune différence sur TAN, NH₃, NO₂ ni NO₃. L'ancienne valeur venait d'un essai en milieu liquide. Reste réglable pour explorer l'hypothèse. |
+| `fish.probiotic_uia_protection` | 0,65 | **0,50** | Les baisses de mortalité mesurées vont de 30 à 75 %, dont 0,50 est le milieu. Aucun des 26 essais n'a utilisé l'ammoniac comme épreuve : ils emploient un pathogène ou un produit chimique. La valeur reste une extrapolation, mais au centre des observations. |
+| `bio.k_probiotic` | droite sans fin | **plafond à 2 log10** (`bio.probiotic_log_max`) | Quatre essais à plusieurs doses sur cinq montrent un optimum puis une baisse : S001 (0,2 g/kg mieux que 0,3), S006 (10⁹ mieux que 10¹⁰ et 10¹¹), S016 (effet à 10⁸, plus rien à 10⁹), S003 (poids meilleur à 10⁶). Seul S013 monte encore à 10¹⁰. |
+
+Ce que cela change dans les résultats :
+
+- à la dose par défaut de l'app (10⁸ UFC/mL), le plafond ne change rien ; il n'agit qu'au-dessus ;
+- la nitrification n'est plus accélérée : l'ammoniac monte un peu plus haut dans les scénarios
+  avec probiotique ;
+- la mortalité par ammoniac est un peu plus forte, mais seulement quand l'ammoniac dépasse le
+  seuil de mortalité.
+
+Les scénarios enregistrés avant cette date et calculés **avec** probiotique donneront donc des
+chiffres un peu moins favorables s'ils sont relancés. Ceux **sans** probiotique ne bougent pas.
+

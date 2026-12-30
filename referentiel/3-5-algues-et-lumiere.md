@@ -10,7 +10,7 @@
 - **Référentiel du projet :** 1,5 /j ; plage [1 ; 2,5] /j ; littérature, preuve C. Source : R2 M5-BIS — croissance max microalgues ; non calibré
 - **Au minimum (0,75) :** poids final 491 g (−1,6 %)
 - **Au maximum (2,25) :** poids final 521 g (+4,5 %) ; MES moyennes 264 ; marge 2316
-- **Place dans le code :** défini `biology.py:124` ; utilisé `biology.py:397`
+- **Place dans le code :** défini `biology.py:130` ; utilisé `biology.py:397`
 
 #### `bio.K_N_ALG` ✅
 
@@ -22,7 +22,7 @@
 - **Référentiel du projet :** 0,5 g N/m3 ; plage [0,1 ; 2] g N/m3 ; littérature, preuve C. Source : R2 M5-BIS — demi-saturation N (TAN + NO3)
 - **Au minimum (0,25) :** (mesuré avec l'ancien modèle) aucun effet visible
 - **Au maximum (0,75) :** (mesuré avec l'ancien modèle) aucun effet visible
-- **Place dans le code :** défini `biology.py:125` ; utilisé `biology.py:397`
+- **Place dans le code :** défini `biology.py:131` ; utilisé `biology.py:397`
 - **À savoir :** Avant : 0,5.
 
 #### `bio.K_CO2_ALG` ✅
@@ -34,7 +34,7 @@
 - **Référentiel du projet :** 0,5 g C/m3 ; plage [0,2 ; 1] g C/m3 ; littérature, preuve C. Source : R2 M5-BIS — CO2 libre (spéciation Alk+DIC), pas le DIC total
 - **Au minimum (0,25) :** (mesuré avec l'ancien modèle) poids final 515 g (+3,4 %) ; marge 2251
 - **Au maximum (0,75) :** (mesuré avec l'ancien modèle) poids final 494 g (−0,92 %)
-- **Place dans le code :** défini `biology.py:126` ; utilisé `biology.py:397`
+- **Place dans le code :** défini `biology.py:132` ; utilisé `biology.py:397`
 - **À savoir :** Avant : 0,5. Changé avec `bio.k_light_tss`.
 
 #### `bio.K_I_ALG` ✅
@@ -46,7 +46,7 @@
 - **Référentiel du projet :** 100 µmol/m2/s ; plage [50 ; 200] µmol/m2/s ; littérature, preuve C. Source : R2 M5-BIS — demi-saturation lumineuse
 - **Au minimum (50) :** poids final 522 g (+4,7 %) ; MES moyennes 266 ; marge 2332
 - **Au maximum (150) :** poids final 493 g (−1 %)
-- **Place dans le code :** défini `biology.py:127` ; utilisé `biology.py:398`
+- **Place dans le code :** défini `biology.py:133` ; utilisé `biology.py:398`
 
 #### `bio.K_PO4_alg` ✅
 
@@ -58,7 +58,7 @@
 - **Référentiel du projet :** 0,02 g P/m3 ; plage [0 ; 0,5] g P/m3 ; littérature, preuve B. Source : R2 M5-BIS (Chapra 1997 / Eppley) — demi-saturation orthophosphates du phytoplancton/algues BFT — co-limitation Monod PO4/(K_PO4_alg+PO4) sur la photosynthèse algale (TAN et NO3) ; 0 = désactivée
 - **Au minimum (0,01) :** aucun effet visible
 - **Au maximum (0,03) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:128` ; utilisé `biology.py:399`
+- **Place dans le code :** défini `biology.py:134` ; utilisé `biology.py:399`
 
 #### `bio.Q_10_ALG` ✅
 
@@ -69,7 +69,7 @@
 - **Référentiel du projet :** 2 ; plage [1,5 ; 2,5] ; littérature, preuve C. Source : R2 M5-BIS — Q10 algues, référence 20 °C
 - **Au minimum (1) :** poids final 491 g (−1,4 %)
 - **Au maximum (3) :** poids final 513 g (+3 %) ; marge 2246
-- **Place dans le code :** défini `biology.py:129` ; utilisé `biology.py:398`
+- **Place dans le code :** défini `biology.py:135` ; utilisé `biology.py:398`
 - **À savoir :** 2 est entre les deux valeurs. Mesures sur des algues de mer.
 
 #### `bio.T_opt_alg_hi` 🟡
@@ -81,7 +81,7 @@
 - **Livre, thèses et article lus :** meilleure température : Chlorella 30 ± 4,8 °C, Scenedesmus 29,4 ± 3 °C ; C. vulgaris 28,9 °C, C. sorokiniana 36,7 °C (article 26). 35 °C est dans le haut de la plage
 - **Au minimum (30) :** aucun effet visible
 - **Au maximum (40) :** valeur refusée par l'app (T_max_alg (40.0) doit être > T_opt_alg_hi (40.0)
-- **Place dans le code :** défini `biology.py:130` ; utilisé `biology.py:183`, `184`, `373`, `374`
+- **Place dans le code :** défini `biology.py:136` ; utilisé `biology.py:183`, `184`, `373`, `374`
 - **À savoir :** L'app ne freine les algues qu'à partir de 35 °C : trop haut pour les espèces courantes, possible pour Chlorella sorokiniana, qui pousse encore vite à 40 °C.
 
 #### `bio.T_max_alg` ✅
@@ -93,7 +93,7 @@
 - **Livre, thèses et article lus :** arrêt de la croissance : Chlorella 41,2 ± 6,1 °C, Scenedesmus 42,1 ± 6,3 °C (article 26) : 40 °C est confirmé
 - **Au minimum (35) :** valeur refusée par l'app (T_max_alg (35.0) doit être > T_opt_alg_hi (35.0)
 - **Au maximum (45) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:131` ; utilisé `biology.py:183`, `184`, `374`
+- **Place dans le code :** défini `biology.py:137` ; utilisé `biology.py:183`, `184`, `374`
 - **À savoir :** 40 °C convient aux algues qui supportent la chaleur.
 
 #### `bio.b_ALG` ✅
@@ -105,7 +105,7 @@
 - **Référentiel du projet :** 0,1 /j ; plage [0,05 ; 0,2] /j ; littérature, preuve C. Source : R2 M5-BIS — lyse/minéralisation continue (jour et nuit)
 - **Au minimum (0,05) :** poids final 510 g (+2,4 %) ; marge 2208
 - **Au maximum (0,15) :** poids final 493 g (−1,1 %)
-- **Place dans le code :** défini `biology.py:132` ; utilisé `biology.py:404`, `405`
+- **Place dans le code :** défini `biology.py:138` ; utilisé `biology.py:404`, `405`
 
 #### `bio.k_light_bg` 🟡
 
@@ -116,7 +116,7 @@
 - **Référentiel du projet :** 0,5 1/m ; plage [0 ; 3] 1/m ; littérature, preuve B. Source : extinction lumineuse de fond d'une eau claire/colorée (Kirk 1994 ; Chapra 1997) — coefficient de base sans solides ; kd = k_bg + k_TSS·TSS
 - **Au minimum (0,25) :** aucun effet visible
 - **Au maximum (0,75) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:133` ; utilisé `biology.py:395`
+- **Place dans le code :** défini `biology.py:139` ; utilisé `biology.py:395`
 - **À savoir :** 0,5 est plus sombre. Aucun effet visible de 0,25 à 0,75.
 
 #### `bio.k_light_tss` 🟡
@@ -128,5 +128,5 @@
 - **Référentiel du projet :** 0,005 m2/g MS ; plage [0 ; 0,05] m2/g MS ; hypothèse, preuve C. Source : extinction spécifique des solides en suspension (Kirk 1994 ; Chapra 1997 ; Weiskerger et al. 2018)
 - **Au minimum (0,0025) :** (mesuré avec l'ancien modèle) poids final 504 g (+1,1 %)
 - **Au maximum (0,0075) :** (mesuré avec l'ancien modèle) poids final 495 g (−0,6 %)
-- **Place dans le code :** défini `biology.py:134` ; utilisé `biology.py:395`
+- **Place dans le code :** défini `biology.py:140` ; utilisé `biology.py:395`
 - **À savoir :** Avant : 0,005. Valeur de rivière, aucune mesure trouvée sur du biofloc. Changé avec `bio.K_CO2_ALG`.
