@@ -69,7 +69,7 @@ et les précautions pour interpréter.
 - Probiotique « entretenu » (case à cocher : effet maintenu tout le cycle, sans dose à saisir),
   avec trois effets réglables : digestion (+4 % de digestibilité), stress (30 % de stress O₂,
   NH₃ et NO₂ en moins sur l'appétit et la mortalité, 65 % de mortalité NH₃ en moins) et eau
-  (+10 % de croissance des bactéries nitrifiantes, +12 % des hétérotrophes)
+  (+12 % de croissance des hétérotrophes par facteur 10 de dose ; nitrifiantes : 0 % par défaut)
 - Pannes d'aération : début, fin, part d'air restante
 
 ### D. Pilote adaptatif (interrupteur)

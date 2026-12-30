@@ -2,16 +2,16 @@
 
 Elles changent l'ammoniac en nitrite, puis en nitrate.
 
-#### `bio.k_probiotic_nit` ✅
+#### `bio.k_probiotic_nit` 🟡
 
 - **À quoi il sert :** Accélération des bactéries nitrifiantes par facteur 10 de probiotique.
-- **Valeur dans l'app :** 0 ; plage de l'app : 0 à 0,15 (exploratoire, pour essayer l'hypothèse)
-- **Plage publiée :** aucune accélération mesurée en élevage
-- **Référence :** S011, le seul essai qui mesure un consortium de *Bacillus* sur un biofiltre d'élevage, ne trouve aucune différence sur TAN, NH₃, NO₂ ni NO₃ ; S020 (biofloc) et S017 non plus — voir `CATALOGUE_ETUDES_PROBIOTIQUES.md`
-- **Au minimum (0) :** c'est la valeur par défaut depuis le 30 décembre 2026
-- **Au maximum (0,15) :** la nitrification devient 30 % plus rapide à pleine dose, ce qu'aucun essai en élevage n'appuie
-- **Place dans le code :** défini `biology.py:83` ; utilisé `biology.py:352`
-- **À savoir :** La valeur 0,10 d'avant venait d'un essai en milieu liquide, pas en élevage. Le paramètre reste réglable pour explorer l'hypothèse, mais il ne promet plus rien par défaut.
+- **Valeur dans l'app :** 0 ; avant le 30 décembre 2026 : 0,1
+- **Plage publiée :** aucune valeur directe de ce coefficient ; les essais ne sont pas d'accord entre eux
+- **Référence :** pas de différence nette : S011 (biofiltre de RAS), S020 (biofloc à forte densité), S017, voir `CATALOGUE_ETUDES_PROBIOTIQUES.md` ; moins de nitrite avec probiotique : [Bacillus multisouche en biofloc tilapia](https://www.mdpi.com/2673-9496/6/3/33), *à vérifier*, et [Zabidi et al. 2021, tilapia rouge en biofloc avec probiotique](https://doi.org/10.3390/ani11123514)
+- **Au minimum (0) :** le probiotique n'accélère pas la nitrification
+- **Au maximum (0,15) :** croissance des nitrifiantes 30 % plus rapide à pleine dose
+- **Place dans le code :** défini `biology.py:82` ; utilisé `biology.py:351`
+- **À savoir :** Le 0 est un choix prudent, pas une preuve d'absence d'effet. Zabidi 2021 trouve 0,84 mg/L de NO₂-N contre 1,45 en biofloc seul, mais en aquariums de 6 L. S020 et S017 donnent le probiotique dans l'aliment ; S011 le met dans le biofiltre.
 
 #### `bio.mu_max_AOB` ✅
 
@@ -22,7 +22,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel du projet :** 0,85 1/d ; plage [0,6 ; 1,1] 1/d ; littérature, preuve B. Source : R2 tableau M5 — Henze (2000) via R2
 - **Au minimum (0,64) :** aucun effet visible
 - **Au maximum (1,06) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:107` ; utilisé `biology.py:376`
+- **Place dans le code :** défini `biology.py:106` ; utilisé `biology.py:383`
 
 #### `bio.K_NH4_AOB` ✅
 
@@ -33,7 +33,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel du projet :** 0,7 g N/m3 ; plage [0,4 ; 1,2] g N/m3 ; littérature, preuve B. Source : R2 tableau M5 — Hargreaves (2006) via R2
 - **Au minimum (0,35) :** aucun effet visible
 - **Au maximum (1,05) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:108` ; utilisé `biology.py:377`
+- **Place dans le code :** défini `biology.py:107` ; utilisé `biology.py:384`
 
 #### `bio.K_O2_AOB` ✅
 
@@ -44,7 +44,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel du projet :** 0,9 g O2/m3 ; plage [0,5 ; 1,5] g O2/m3 ; littérature, preuve B. Source : R2 tableau M5 — Ebeling (2006) via R2
 - **Au minimum (0,45) :** aucun effet visible
 - **Au maximum (1,35) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:109` ; utilisé `biology.py:377`
+- **Place dans le code :** défini `biology.py:108` ; utilisé `biology.py:384`
 
 #### `bio.Y_AOB` 🟡
 
@@ -55,7 +55,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel du projet :** 0,15 g COD/g N ; plage [0,1 ; 0,2] g COD/g N ; littérature, preuve C. Source : R2 tableau M5 — Henze (2000) via R2 ; sert seulement à dériver r_max en L0
 - **Au minimum (0,075) :** aucun effet visible
 - **Au maximum (0,225) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:110` ; utilisé `biology.py:223`
+- **Place dans le code :** défini `biology.py:109` ; utilisé `biology.py:228`
 
 #### `bio.b_AOB` 🟡
 
@@ -66,7 +66,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel du projet :** 0,08 1/d ; plage [0,04 ; 0,12] 1/d ; littérature, preuve B. Source : R2 tableau M5 — Henze (2000) via R2 ; lyse minéralisée (pas de X_I en L0)
 - **Au minimum (0,04) :** aucun effet visible
 - **Au maximum (0,12) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:111` ; utilisé `biology.py:383`
+- **Place dans le code :** défini `biology.py:110` ; utilisé `biology.py:390`
 
 #### `bio.mu_max_NOB` ✅
 
@@ -77,7 +77,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel du projet :** 0,75 1/d ; plage [0,5 ; 0,95] 1/d ; littérature, preuve B. Source : R2 tableau M5 — Henze (2000) via R2
 - **Au minimum (0,375) :** nitrite max 0,281
 - **Au maximum (1,125) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:112` ; utilisé `biology.py:379`
+- **Place dans le code :** défini `biology.py:111` ; utilisé `biology.py:386`
 
 #### `bio.K_NO2_NOB` 🟡
 
@@ -89,7 +89,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel du projet :** 0,5 g N/m3 ; plage [0,25 ; 0,9] g N/m3 ; littérature, preuve B. Source : R2 tableau M5 — Hargreaves (2006) via R2
 - **Au minimum (0,25) :** aucun effet visible
 - **Au maximum (0,75) :** nitrite max 0,173
-- **Place dans le code :** défini `biology.py:113` ; utilisé `biology.py:380`
+- **Place dans le code :** défini `biology.py:112` ; utilisé `biology.py:387`
 - **À savoir :** En granules la diffusion freine : valeur publiée trop haute pour un floc libre.
 
 #### `bio.K_O2_NOB` ✅
@@ -101,7 +101,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel du projet :** 1,2 g O2/m3 ; plage [0,8 ; 2] g O2/m3 ; littérature, preuve B. Source : R2 tableau M5 — Henze (2000) via R2
 - **Au minimum (0,6) :** aucun effet visible
 - **Au maximum (1,8) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:114` ; utilisé `biology.py:380`
+- **Place dans le code :** défini `biology.py:113` ; utilisé `biology.py:387`
 
 #### `bio.Y_NOB` ✅
 
@@ -112,7 +112,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel du projet :** 0,06 g COD/g N ; plage [0,04 ; 0,09] g COD/g N ; littérature, preuve C. Source : R2 tableau M5 — Henze (2000) via R2 ; sert seulement à dériver r_max en L0
 - **Au minimum (0,03) :** aucun effet visible
 - **Au maximum (0,09) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:115` ; utilisé `biology.py:228`
+- **Place dans le code :** défini `biology.py:114` ; utilisé `biology.py:233`
 
 #### `bio.b_NOB` 🟡
 
@@ -123,7 +123,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel du projet :** 0,07 1/d ; plage [0,03 ; 0,1] 1/d ; littérature, preuve B. Source : R2 tableau M5 — Henze (2000) via R2 ; lyse minéralisée (pas de X_I en L0)
 - **Au minimum (0,035) :** aucun effet visible
 - **Au maximum (0,105) :** nitrite max 0,188
-- **Place dans le code :** défini `biology.py:116` ; utilisé `biology.py:387`
+- **Place dans le code :** défini `biology.py:115` ; utilisé `biology.py:394`
 
 #### `bio.K_ALK` 🟡
 
@@ -134,7 +134,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel du projet :** 0,5 eq/m3 ; plage [0,3 ; 0,8] eq/m3 ; littérature, preuve B. Source : R2 tableau M5 (K_ALK = 25 g CaCO3/m³ = 0,5 éq/m³) — Timmons & Ebeling (2010) ; stoppe la nitrification quand l'alcalinité s'épuise
 - **Au minimum (0,25) :** aucun effet visible
 - **Au maximum (0,75) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:117` ; utilisé `biology.py:377`
+- **Place dans le code :** défini `biology.py:116` ; utilisé `biology.py:384`
 - **À savoir :** La valeur 0,5 vient des manuels, non retrouvée dans les recherches ; à relire dans le rapport IWA n° 9 (Henze et al. 2000).
 
 #### `bio.K_PO4_nit` 🟡
@@ -145,7 +145,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel du projet :** 0,01 g P/m3 ; plage [0 ; 0,5] g P/m3 ; littérature, preuve A. Source : Henze et al. (1999) ASM2d — demi-saturation orthophosphates des autotrophes nitrifiants (IWA STR n°9) — co-limitation Monod PO4/(K_PO4_nit+PO4) sur AOB et NOB ; 0 = désactivée
 - **Au minimum (0,005) :** aucun effet visible
 - **Au maximum (0,015) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:118` ; utilisé `biology.py:378`, `381`
+- **Place dans le code :** défini `biology.py:117` ; utilisé `biology.py:385`, `388`
 - **À savoir :** Valeur des manuels, non retrouvée dans les recherches ; à relire dans le rapport IWA n° 9 (Henze et al. 2000).
 
 #### `bio.theta_nit` ✅
@@ -157,7 +157,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel du projet (`theta_aob`) :** 1,08 ; hypothèse, preuve C. Source : coefficient d'Arrhenius nitrification usuel
 - **Au minimum (1,062) :** aucun effet visible
 - **Au maximum (1,1) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:119` ; utilisé `biology.py:369`
+- **Place dans le code :** défini `biology.py:118` ; utilisé `biology.py:376`
 
 #### `bio.theta_nit_NOB` ✅
 
@@ -168,7 +168,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel du projet (`theta_nob`) :** 1,08 ; hypothèse, preuve C. Source : coefficient d'Arrhenius nitrification usuel
 - **Au minimum (1,05) :** aucun effet visible
 - **Au maximum (1,1) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:120` ; utilisé `biology.py:370`
+- **Place dans le code :** défini `biology.py:119` ; utilisé `biology.py:377`
 
 #### `bio.T_ref_nit` 📐
 
@@ -178,7 +178,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel du projet (`T_ref_C`) :** 20 °C ; hypothèse, preuve C. Source : référence de la loi d'Arrhenius θ^(T−T_ref)
 - **Au minimum (15) :** aucun effet visible
 - **Au maximum (25) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:121` ; utilisé `biology.py:369`, `370`
+- **Place dans le code :** défini `biology.py:120` ; utilisé `biology.py:376`, `377`
 
 #### `bio.T_opt_nit_hi` 🟡
 
@@ -188,7 +188,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référence :** résumés de recherche sur la nitrification en eau chaude ; aucune page précise n'a pu être vérifiée, donc aucun lien n'est donné ici
 - **Au minimum (29) :** aucun effet visible
 - **Au maximum (39) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:122` ; utilisé `biology.py:181`, `182`, `371`, `372`
+- **Place dans le code :** défini `biology.py:121` ; utilisé `biology.py:186`, `187`, `378`, `379`
 - **À savoir :** Pages exactes à confirmer, donc pas de lien.
 
 #### `bio.T_max_nit` 🟡
@@ -199,7 +199,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référence :** [Bactéries nitrifiantes, pH et température (synthèse)](https://taylorandfrancis.com/knowledge/Engineering_and_technology/Biomedical_engineering/Nitrifying_bacteria)
 - **Au minimum (37) :** aucun effet visible
 - **Au maximum (47) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:123` ; utilisé `biology.py:181`, `182`, `372`
+- **Place dans le code :** défini `biology.py:122` ; utilisé `biology.py:186`, `187`, `379`
 - **À savoir :** 42 °C est cohérent. Hors de la plage de travail, 23 à 32 °C.
 
 #### `bio.K_I_FA_AOB` ✅
@@ -211,7 +211,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel du projet :** 35 g N/m3 ; plage [10 ; 150] g N/m3 ; littérature, preuve B. Source : R2 tableau M5 (Anthonisen 1976) — inhibition NH3 libre sur AOB
 - **Au minimum (17,5) :** aucun effet visible
 - **Au maximum (52,5) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:124` ; utilisé `biology.py:376`
+- **Place dans le code :** défini `biology.py:123` ; utilisé `biology.py:383`
 
 #### `bio.K_I_FA_NOB` ✅
 
@@ -222,7 +222,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel du projet :** 0,35 g N/m3 ; plage [0,1 ; 1] g N/m3 ; littérature, preuve B. Source : R2 tableau M5 (Anthonisen 1976) — inhibition NH3 libre sur NOB
 - **Au minimum (0,175) :** aucun effet visible
 - **Au maximum (0,525) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:125` ; utilisé `biology.py:379`
+- **Place dans le code :** défini `biology.py:124` ; utilisé `biology.py:386`
 
 #### `bio.K_I_FNA` ✅
 
@@ -234,7 +234,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Au minimum (0,015) :** aucun effet visible
 - **Au maximum (0,045) :** aucun effet visible
 - **Essai à 0,22 :** aucun effet visible
-- **Place dans le code :** défini `biology.py:126` ; utilisé `biology.py:379`
+- **Place dans le code :** défini `biology.py:125` ; utilisé `biology.py:386`
 - **À savoir :** Classé à tort hors plage : 0,22 à 2,8 vaut pour toute la nitrification. Dans l'app, ce réglage ne freine que les bactéries à nitrite, plus fragiles : 0,03 convient.
 
 #### `bio.pH_lo_nit` 🟡
@@ -246,7 +246,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel du projet :** 6,5 ; plage [5,5 ; 7,5] ; littérature, preuve B. Source : R2 §5,4 — inhibition acide de la nitrification (demi-inhibition) — pH de demi-inhibition acide ; optima publiés AOB 8,2±0,3 / NOB 7,9±0,4 (Park et al. 2007)
 - **Au minimum (6) :** aucun effet visible
 - **Au maximum (7) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:127` ; utilisé `biology.py:188`, `189`, `375`
+- **Place dans le code :** défini `biology.py:126` ; utilisé `biology.py:193`, `194`, `382`
 - **À savoir :** Les sources donnent la zone favorable, pas le début du frein.
 
 #### `bio.pH_hi_nit` 🟡
@@ -258,7 +258,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel du projet :** 9 ; plage [8 ; 10] ; littérature, preuve B. Source : R2 §5,4 — inhibition alcaline de la nitrification (demi-inhibition) — pH de demi-inhibition basique ; la cloche est normalisée à 1 au milieu (6,5+9,0)/2 = 7,75
 - **Au minimum (8,5) :** aucun effet visible
 - **Au maximum (9,5) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:128` ; utilisé `biology.py:188`, `189`, `375`
+- **Place dans le code :** défini `biology.py:127` ; utilisé `biology.py:193`, `194`, `382`
 - **À savoir :** Les sources donnent la zone favorable, pas le début du frein.
 
 #### `bio.n_hill_fa` ⬜
@@ -269,4 +269,4 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Référentiel consolidé :** 2 (exposant de l'éq. 5.6, Anthonisen 1976)
 - **Au minimum (1) :** aucun effet visible
 - **Au maximum (3) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:154` ; utilisé `biology.py:376`
+- **Place dans le code :** défini `biology.py:153` ; utilisé `biology.py:383`

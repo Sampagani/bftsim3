@@ -52,7 +52,7 @@ que sur un ou deux essais. Voici lesquelles de ces 26 études les concernent :
 
 **S011 est la plus précieuse** : c'est la seule qui mesure l'effet d'un consortium de *Bacillus*
 sur la nitrification d'un biofiltre, c'est-à-dire exactement ce que `bio.k_probiotic_nit`
-prétend décrire. Aujourd'hui ce paramètre s'appuie sur une étude de milieu liquide, pas d'élevage.
+prétend décrire. L'ancienne valeur s'appuyait sur des essais en biofloc (sources 16 et 18 de `REFERENCES.md`).
 
 **S003 et S014 donnent une dose-réponse** : plusieurs doses dans le même essai. C'est le seul
 type d'essai qui peut fonder la forme de la courbe `1 + k·log10(UFC/référence)`, que rien
@@ -74,36 +74,17 @@ ne vérifie aujourd'hui.
 |---|---|---|
 | `fish.probiotic_stress_protection` | 0,30 | **Confirmé**, et plutôt prudent. 0,50 serait soutenu pendant une maladie. |
 | `fish.probiotic_adc_gain` | 0,04 (+4 %) | **Haut de ce que l'élevage réel soutient.** Zéro serait défendable en biofloc. |
-| `fish.probiotic_uia_protection` | 0,65 | **Contredit.** Aucun des trois essais qui mesurent l'azote ne trouve d'effet. Statut ramené de ✅ à preuve partielle. |
-| `bio.k_probiotic_nit` | 0,10 | **Contredit** par S011, le seul essai sur biofiltre. |
-| `bio.k_probiotic` | 0,12 | Effet possible, mais **la forme de la courbe est fausse** : elle monte sans fin, les essais montrent un optimum. |
+| `fish.probiotic_uia_protection` | 0,65 | **Non testé par ces 26 essais.** Ils mesurent l'azote de l'eau, pas la mortalité sous ammoniac. La valeur vient de Liao 2023 ; preuve partielle, car un seul essai aigu. |
+| `bio.k_probiotic_nit` | 0,10 | **Preuves partagées** : S011 ne trouve rien sur biofiltre, deux essais en biofloc trouvent moins de nitrite. |
+| `bio.k_probiotic` | 0,12 | Effet possible. La courbe montait sans fin ; aucun essai ne mesure la dose dans l'eau. |
 
-Trois de ces cinq valeurs font aujourd'hui dire au simulateur plus que ce que les essais
-montrent. Changer `probiotic_uia_protection` et `k_probiotic_nit` modifie tous les résultats
-calculés avec probiotique : c'est une décision à prendre, pas une correction à passer en douce.
+## Les décisions du 30 décembre 2026
 
-## Ce qui reste à faire
-
-1. Décider du sort de `probiotic_uia_protection` (0,65) et de `k_probiotic_nit` (0,10).
-2. Décider si la courbe de dose doit devenir une courbe à optimum plutôt qu'un logarithme sans fin.
-3. Les fiches de `REFERENTIEL_PARAMETRES.md` et `REFERENCES.md` portent déjà ces constats.
-
-## Les trois décisions, prises le 30 décembre 2026
-
-| Paramètre | Avant | Après | Pourquoi |
+| Paramètre | Avant | Maintenant | Pourquoi |
 |---|---|---|---|
-| `bio.k_probiotic_nit` | 0,10 | **0** | S011, le seul essai sur un biofiltre d'élevage, ne trouve aucune différence sur TAN, NH₃, NO₂ ni NO₃. L'ancienne valeur venait d'un essai en milieu liquide. Reste réglable pour explorer l'hypothèse. |
-| `fish.probiotic_uia_protection` | 0,65 | **0,50** | Les baisses de mortalité mesurées vont de 30 à 75 %, dont 0,50 est le milieu. Aucun des 26 essais n'a utilisé l'ammoniac comme épreuve : ils emploient un pathogène ou un produit chimique. La valeur reste une extrapolation, mais au centre des observations. |
-| `bio.k_probiotic` | droite sans fin | **plafond à 2 log10** (`bio.probiotic_log_max`) | Quatre essais à plusieurs doses sur cinq montrent un optimum puis une baisse : S001 (0,2 g/kg mieux que 0,3), S006 (10⁹ mieux que 10¹⁰ et 10¹¹), S016 (effet à 10⁸, plus rien à 10⁹), S003 (poids meilleur à 10⁶). Seul S013 monte encore à 10¹⁰. |
+| `fish.probiotic_uia_protection` | 0,65 | **0,65** | Liao et al. 2023, hors de ces 26 études, mesure 65 % de mortalité en moins au choc d'ammoniac (25 % → 8,75 %). Passé à 0,50 par erreur, puis remis. |
+| `bio.k_probiotic_nit` | 0,10 | **0** | Choix prudent, preuves partagées : S011, S017 et S020 sans différence nette ; Zabidi 2021 et la source 16 de `REFERENCES.md` trouvent moins de nitrite en biofloc. |
+| `bio.probiotic_log_max` | sans plafond | **2** | Limite prudente, pas une mesure : les essais à plusieurs doses portent sur l'aliment et le poisson, pas sur la dose dans l'eau. |
 
-Ce que cela change dans les résultats :
-
-- à la dose par défaut de l'app (10⁸ UFC/mL), le plafond ne change rien ; il n'agit qu'au-dessus ;
-- la nitrification n'est plus accélérée : l'ammoniac monte un peu plus haut dans les scénarios
-  avec probiotique ;
-- la mortalité par ammoniac est un peu plus forte, mais seulement quand l'ammoniac dépasse le
-  seuil de mortalité.
-
-Les scénarios enregistrés avant cette date et calculés **avec** probiotique donneront donc des
-chiffres un peu moins favorables s'ils sont relancés. Ceux **sans** probiotique ne bougent pas.
-
+Les scénarios sans probiotique ne changent pas. Avec probiotique à la dose par défaut, seule
+la nitrification change : elle n'est plus accélérée.

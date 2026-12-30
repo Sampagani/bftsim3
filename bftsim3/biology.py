@@ -72,14 +72,13 @@ class BioParams:
     probiotic_cfu_ml: float = 1.0e6
     probiotic_ref_cfu: float = 1.0e6
     k_probiotic: float = 0.12
-    # Au-delà de cet écart au fond (en log10), une dose plus forte n'apporte plus rien : quatre
-    # essais à plusieurs doses sur cinq montrent un optimum puis une baisse (S001, S003, S006,
-    # S016 ; voir CATALOGUE_ETUDES_PROBIOTIQUES.md). 2 log10 = la pleine dose de l'app, 10^8.
+    # Plafond prudent de l'écart au fond (log10) : 2 = la pleine dose de l'app, 10^8 UFC/mL.
+    # Ce n'est PAS une mesure : les essais à plusieurs doses (S001, S003, S006, S016) montrent
+    # un optimum, mais pour une dose dans l'aliment et un effet sur le poisson.
     probiotic_log_max: float = 2.0
-    # Nitrification : aucun gain. S011, le seul essai qui mesure un consortium de Bacillus sur
-    # un biofiltre d'élevage, ne trouve aucune différence sur TAN, NH3, NO2 ni NO3 ; S020
-    # (biofloc) et S017 non plus. L'ancienne valeur 0,10 venait d'un essai en milieu liquide.
-    # Reste réglable pour explorer une hypothèse, mais le défaut est 0.
+    # Nitrification : 0 par prudence, preuves partagées. Pas de différence nette dans S011 (RAS),
+    # S020 (biofloc à forte densité) et S017 ; moins de nitrite avec Bacillus en biofloc dans
+    # REFERENCES.md n° 16 (à vérifier) et n° 18 (Zabidi 2021, aquariums de 6 L). Avant : 0,10.
     k_probiotic_nit: float = 0.0
     probiotic_interval_d: float = 0.0
     probiotic_dose_cfu_ml: float = 1.0e8
@@ -345,7 +344,7 @@ class BioSystem:
                    else (p.T_max_bact - tc) / (p.T_max_bact - p.T_opt_bact))
             ft_h = (v_t ** p.b_T_bact) * math.exp(p.b_T_bact * (1.0 - v_t))
         if p.probiotic_cfu_ml > p.probiotic_ref_cfu:
-            # Écart au fond en log10, plafonné à l'optimum des essais à plusieurs doses.
+            # Écart au fond en log10, plafonné par prudence (probiotic_log_max).
             log_prob = min(p.probiotic_log_max,
                            math.log10(p.probiotic_cfu_ml / max(1.0, p.probiotic_ref_cfu)))
             f_prob = 1.0 + p.k_probiotic * log_prob

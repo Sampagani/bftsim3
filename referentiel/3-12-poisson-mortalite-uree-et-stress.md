@@ -77,13 +77,13 @@
 #### `fish.probiotic_uia_protection` 🟡
 
 - **À quoi il sert :** Part de la mortalité due à l'ammoniac évitée avec probiotique à pleine dose.
-- **Valeur dans l'app :** 0,5 ; plage de l'app : 0 à 1 (curseur du tableau de bord)
-- **Plage publiée :** baisses de mortalité de 30 à 75 % sous épreuve, dont 0,5 est le milieu ; **aucun des 26 essais lus n'a utilisé l'ammoniac comme épreuve** (pathogène ou produit chimique), et trois essais qui ont mesuré l'azote dans un vrai élevage ne trouvent aucun effet
-- **Référence :** [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016) ; [Zabidi et al. 2021, ammonium et nitrite plus bas en biofloc avec probiotique](https://doi.org/10.3390/ani11123514)
+- **Valeur dans l'app :** 0,65 ; plage de l'app : 0 à 1 (curseur du tableau de bord)
+- **Plage publiée :** 65 % de mortalité en moins au choc d'ammoniac aigu (25 % → 8,75 %, Liao et al. 2023)
+- **Référence :** [Liao et al. 2023, choc d'ammoniac aigu](https://doi.org/10.1016/j.aninu.2023.05.016)
 - **Au minimum (0) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:235` ; utilisé `fish.py:636`, `engine.py:1069`
-- **À savoir :** Vingt-six essais sur tilapia reçus le 30 décembre 2026 ; voir `CATALOGUE_ETUDES_PROBIOTIQUES.md`. Trois d'entre eux mesurent l'azote de l'eau : S011 (biofiltre de RAS ensemencé de *Bacillus*) ne trouve aucune différence sur TAN, NH₃, NO₂ ni NO₃ ; S020 (biofloc) non plus après test de Tukey ; S017 non plus sur nitrite, nitrate et ammonium. **La valeur 0,65 n'est donc pas soutenue par les essais en élevage** ; elle vient d'un choc d'ammoniac en aquarium. Son statut passe de ✅ à preuve partielle.
+- **Place dans le code :** défini `fish.py:233` ; utilisé `fish.py:632`, `engine.py:1066`
+- **À savoir :** Un seul essai, sur un choc aigu : l'effet d'une exposition longue en ferme n'est pas mesuré, d'où la preuve partielle. S011, S017 et S020 mesurent l'azote de l'eau, pas la mortalité sous ammoniac : ils ne contredisent pas cette valeur. Ramenée à 0,50 par erreur le 30 décembre 2026, puis remise à 0,65.
 
 #### `fish.probiotic_stress_protection` 🟡
 
@@ -93,7 +93,7 @@
 - **Référence :** [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016) ; [Zabidi et al. 2021, survie après infection](https://doi.org/10.3390/ani11123514) ; [Padeniya et al. 2023, Streptococcus iniae en biofloc](https://doi.org/10.1111/jfd.13833)
 - **Au minimum (0) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:244` ; utilisé `fish.py:414`
+- **Place dans le code :** défini `fish.py:242` ; utilisé `fish.py:414`
 - **À savoir :** Les deux essais portent sur la survie après une infection, pas sur le stress ordinaire : la valeur reste prudente. Vingt-six essais sur tilapia reçus le 30 décembre 2026 ; voir `CATALOGUE_ETUDES_PROBIOTIQUES.md` : c'est l'effet le mieux établi des 26. Après une attaque ou un toxique, la mortalité baisse de 30 à 75 % (S007, malathion : 26,7 % contre 53,3 % ; S003 : survie 61,7 à 75 % contre 45 % ; S005 : mortalité 20 % contre 80 % ; S019 : 33 à 47 % contre 66,7 % ; S023 : survie 70 % contre 20 %). **Mais sans attaque, aucun essai ne montre de meilleure survie** (S004, S010, S021, S024). La valeur 0,30 est donc le bas de la fourchette publiée, ce qui convient tant qu'elle s'applique au stress ordinaire ; 0,50 serait soutenu pour une période de maladie.  Voir REFERENCES.md, sources 11 à 20.
 
 #### `fish.Z_temp_max` ✅
@@ -105,7 +105,7 @@
 - **Référentiel consolidé :** 1 /j ; plage [0,5 ; 2], preuve D (Z_max, tableau 8.2). **L'app est en dessous de cette plage**, mais sa formule est différente
 - **Au minimum (−4,75) :** aucun effet visible
 - **Au maximum (5,25) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:245` ; utilisé `fish.py:642`, `644`, `646`
+- **Place dans le code :** défini `fish.py:243` ; utilisé `fish.py:642`, `644`, `646`
 - **À savoir :** L'app compte 0,25 /j à 12 °C : presque le même chiffre. La plage affichée par l'app (−4,75 à 5,25) n'a pas de sens : c'est une erreur de catalogue, une part par jour n'est pas une température.
 
 #### `fish.UIA_crit_mort` 🟡
@@ -117,7 +117,7 @@
 - **Référentiel du projet (`UIA_seuil`) :** 0,25 g N/m3 ; plage [0,15 ; 0,35] g N/m3 ; littérature, preuve B. Source : R2 M7 (Benli 2008) — seuil de mortalité ammoniac libre
 - **Au minimum (0,075) :** aucun effet visible
 - **Au maximum (0,225) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:246` ; utilisé `fish.py:630`, `631`
+- **Place dans le code :** défini `fish.py:244` ; utilisé `fish.py:630`, `631`
 - **À savoir :** Le modèle fait commencer la mortalité bien avant la LC50 : choix prudent, peu de morts à ce seuil.
 
 #### `fish.NO2_crit_mort` ✅
@@ -129,7 +129,7 @@
 - **Référentiel du projet (`NO2_seuil`) :** 2 g N/m3 ; plage [1 ; 3] g N/m3 ; hypothèse, preuve D. Source : R2 M7 (Atwood 2001)
 - **Au minimum (5) :** aucun effet visible
 - **Au maximum (15) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:247` ; utilisé `fish.py:635`
+- **Place dans le code :** défini `fish.py:245` ; utilisé `fish.py:635`
 
 #### `fish.H2S_crit_mort` ✅
 
@@ -140,7 +140,7 @@
 - **Référentiel du projet (`H2S_seuil`) :** 0,005 g S/m3 ; plage [0,001 ; 0,05] g S/m3 ; littérature, preuve B. Source : seuil de toxicite sublétale H2S libre pour le tilapia (Boyd 2015) — H2S libre (fraction non dissociée), pas le sulfure total
 - **Au minimum (0,015) :** aucun effet visible
 - **Au maximum (0,045) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:248` ; utilisé `fish.py:640`, `641`
+- **Place dans le code :** défini `fish.py:246` ; utilisé `fish.py:640`, `641`
 
 #### `fish.f_uree_basal` 🟡
 
@@ -152,7 +152,7 @@
 - **Référentiel du projet :** 0,12 fraction N_diss ; plage [0,1 ; 0,15] fraction N_diss ; littérature, preuve B. Source : R2 M3 éq. 3,4 — Timmons & Ebeling (2010) ; le tableau M3 donne 0,10
 - **Au minimum (0,06) :** aucun effet visible
 - **Au maximum (0,18) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:249` ; utilisé `fish.py:682`
+- **Place dans le code :** défini `fish.py:247` ; utilisé `fish.py:682`
 - **À savoir :** Le sens est confirmé ; la valeur normale 12 % n'a pas été trouvée.
 
 #### `fish.f_uree_max` 🟡
@@ -164,7 +164,7 @@
 - **Référentiel du projet :** 0,23 fraction N_diss ; plage [0,15 ; 0,3] fraction N_diss ; littérature, preuve B. Source : R2 M3 éq. 3,4 — activation du cycle ornithine-urée sous stress UIA
 - **Au minimum (0,115) :** aucun effet visible
 - **Au maximum (0,345) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:250` ; utilisé `fish.py:682`
+- **Place dans le code :** défini `fish.py:248` ; utilisé `fish.py:682`
 - **À savoir :** Le sens est confirmé ; la valeur normale 12 % n'a pas été trouvée.
 
 #### `fish.UIA_50` 🟡
@@ -176,5 +176,5 @@
 - **Référentiel du projet :** 1,45 g N/m3 ; plage [1,1 ; 2] g N/m3 ; littérature, preuve A. Source : R2 M7 (El-Shafai 2004) — CL50 ammoniac libre
 - **Au minimum (0,725) :** aucun effet visible
 - **Au maximum (2,175) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:251` ; utilisé `fish.py:682`
+- **Place dans le code :** défini `fish.py:249` ; utilisé `fish.py:682`
 - **À savoir :** Le sens est confirmé ; la valeur normale 12 % n'a pas été trouvée.

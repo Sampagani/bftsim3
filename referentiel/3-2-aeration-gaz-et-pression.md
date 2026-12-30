@@ -9,7 +9,7 @@ Comment l'oxygène entre et comment le CO₂, l'azote et l'ammoniac sortent.
 - **Référentiel du projet :** 4,5 /h ; plage [2 ; 10] /h ; littérature, preuve B. Source : R2 M4 — transfert volumique O2 @20°C ; ×24 pour passer en /j
 - **Au minimum (1) :** poids final 435 g (−13 %) ; FCR 1,26 ; O₂ minimum 1,3 mg/L ; électricité 1,68 kWh/kg ; marge 2493
 - **Au maximum (15) :** poids final 466 g (−6,5 %) ; FCR 1,21 ; O₂ minimum 6 mg/L ; MES moyennes 369 ; électricité 14,7 kWh/kg ; marge −452
-- **Place dans le code :** défini `biology.py:51` ; utilisé `biology.py:411`, `engine.py:377`, `384`, `526` et 1 autre ligne
+- **Place dans le code :** défini `biology.py:51` ; utilisé `biology.py:418`, `engine.py:377`, `384`, `526` et 1 autre ligne
 - **À savoir :** Dépend de votre aérateur : à demander au vendeur ou à mesurer.
 
 #### `bio.theta_aer` 📐
@@ -21,7 +21,7 @@ Comment l'oxygène entre et comment le CO₂, l'azote et l'ammoniac sortent.
 - **Référentiel du projet :** 1,024 ; plage [1,015 ; 1,03] ; littérature, preuve B. Source : R2 M4 — ASCE (2007)
 - **Au minimum (1,01) :** poids final 502 g (+0,67 %)
 - **Au maximum (1,04) :** poids final 494 g (−0,8 %) ; O₂ minimum 4,9 mg/L
-- **Place dans le code :** défini `biology.py:52` ; utilisé `biology.py:411`, `engine.py:377`, `384`, `526`
+- **Place dans le code :** défini `biology.py:52` ; utilisé `biology.py:418`, `engine.py:377`, `384`, `526`
 - **À savoir :** Classique ; non relue dans un article ici.
 
 #### `bio.alpha_aer` 🟡
@@ -33,7 +33,7 @@ Comment l'oxygène entre et comment le CO₂, l'azote et l'ammoniac sortent.
 - **Référentiel du projet :** 0,85 ; plage [0,7 ; 0,95] ; littérature, preuve B. Source : R2 M4 — Timmons & Ebeling (2010)
 - **Au minimum (0,3) :** poids final 511 g (+2,5 %) ; O₂ minimum 2,5 mg/L ; MES moyennes 198 ; électricité 6,57 kWh/kg ; marge 1870
 - **Au maximum (1) :** poids final 493 g (−1,1 %) ; O₂ minimum 4,9 mg/L
-- **Place dans le code :** défini `biology.py:53` ; utilisé `biology.py:410`, `engine.py:377`, `384`, `527`
+- **Place dans le code :** défini `biology.py:53` ; utilisé `biology.py:417`, `engine.py:377`, `384`, `527`
 - **À savoir :** Peu d'accord entre les sources : 0,3 à 1,1.
 
 #### `bio.alpha_tss_k` ✅
@@ -45,7 +45,7 @@ Comment l'oxygène entre et comment le CO₂, l'azote et l'ammoniac sortent.
 - **Référentiel du projet :** 0 m3/g MS ; plage [0 ; 0,005] m3/g MS ; hypothèse, preuve C. Source : α = α_aer·exp(−k·TSS) : décroissance exponentielle avec les solides (Günder 2001 ; Fröse 2001, via Henkel 2010 ; Krampe & Krauth 2003)
 - **Au minimum (0,00003855) :** aucun effet visible
 - **Au maximum (0,0001157) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:54` ; utilisé `biology.py:410`, `engine.py:378`, `385`, `527`
+- **Place dans le code :** défini `biology.py:54` ; utilisé `biology.py:417`, `engine.py:378`, `385`, `527`
 - **À savoir :** 0,0771 par g/L donne 0,39 à 10 g/L (avec 0,85 au départ) : dans la plage.
 
 #### `bio.P_atm_kPa` 📐
@@ -56,7 +56,7 @@ Comment l'oxygène entre et comment le CO₂, l'azote et l'ammoniac sortent.
 - **Référentiel du projet :** 93,76 kPa ; plage [70 ; 105] kPa ; littérature, preuve A. Source : R2 M4 (site 650 m = 93,76 kPa ; niveau de la mer = 101,325 kPa) ; facteur de pression Benson & Krause (1984) — pression atmosphérique locale du bassin ; utilisée par la correction de pression B&K, pas par la solubilité de Henry se
 - **Au minimum (80) :** poids final 491 g (−1,5 %) ; O₂ minimum 3,7 mg/L ; électricité 6,29 kWh/kg ; marge 1836
 - **Au maximum (101,3) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:55` ; utilisé `biology.py:413`, `417`, `422`
+- **Place dans le code :** défini `biology.py:55` ; utilisé `biology.py:420`, `424`, `429`
 
 #### `bio.co2_ppm` 📐
 
@@ -65,7 +65,7 @@ Comment l'oxygène entre et comment le CO₂, l'azote et l'ammoniac sortent.
 - **Plage publiée :** 101,325 kPa au niveau de la mer ; environ 425 ppm
 - **Au minimum (212,5) :** poids final 495 g (−0,63 %)
 - **Au maximum (637,5) :** poids final 502 g (+0,74 %)
-- **Place dans le code :** défini `biology.py:56` ; utilisé `biology.py:417`
+- **Place dans le code :** défini `biology.py:56` ; utilisé `biology.py:424`
 
 #### `bio.DO_cible` ⚙️
 
@@ -77,7 +77,7 @@ Comment l'oxygène entre et comment le CO₂, l'azote et l'ammoniac sortent.
 - **Référentiel du projet :** 0 g O2/m3 ; plage [0 ; 12] g O2/m3 ; hypothèse, preuve D. Source : conduite : consigne d'aeration (0 = action desactivee)
 - **Au minimum (3) :** O₂ minimum 3,7 mg/L
 - **Au maximum (7) :** poids final 495 g (−0,71 %) ; O₂ minimum 5,2 mg/L ; électricité 6,3 kWh/kg ; marge 1864
-- **Place dans le code :** défini `biology.py:57` ; utilisé `biology.py:409`, `engine.py:525`, `539`, `603` et 2 autres lignes
+- **Place dans le code :** défini `biology.py:57` ; utilisé `biology.py:416`, `engine.py:525`, `539`, `603` et 2 autres lignes
 
 #### `bio.kla_boost_max` ⬜
 
@@ -87,7 +87,7 @@ Comment l'oxygène entre et comment le CO₂, l'azote et l'ammoniac sortent.
 - **Référentiel du projet :** 2 ; plage [0 ; 9] ; hypothèse, preuve D. Source : conduite : marge de brasse disponible (0 = aucune)
 - **Au minimum (1) :** O₂ minimum 4,4 mg/L
 - **Au maximum (3) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:58` ; utilisé `biology.py:409`, `engine.py:525`, `539`
+- **Place dans le code :** défini `biology.py:58` ; utilisé `biology.py:416`, `engine.py:525`, `539`
 
 #### `bio.f_CO2_O2` 🟡
 
@@ -98,7 +98,7 @@ Comment l'oxygène entre et comment le CO₂, l'azote et l'ammoniac sortent.
 - **Référentiel du projet :** 0,88 ; littérature, preuve D. Source : R2 M4 — k_La,CO2 / k_La,O2 ; inline dans R2, non repris au tableau M4
 - **Au minimum (0,44) :** poids final 506 g (+1,5 %)
 - **Au maximum (1) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:59` ; utilisé `biology.py:418`
+- **Place dans le code :** défini `biology.py:59` ; utilisé `biology.py:425`
 
 #### `bio.f_N2_O2` ✅
 
@@ -109,7 +109,7 @@ Comment l'oxygène entre et comment le CO₂, l'azote et l'ammoniac sortent.
 - **Référentiel du projet :** 0,95 ; plage [0,5 ; 1,5] ; littérature, preuve B. Source : ratio des coefficients de transfert liquide kLa(N2)/kLa(O2) = (D_N2/D_O2)^0,5 (deux-films, n=0,5) — 0,95 = (D_N2/D_O2)^0,5 ; rapport de diffusivité liquide, sans calibration
 - **Au minimum (0,475) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:60` ; utilisé `biology.py:423`
+- **Place dans le code :** défini `biology.py:60` ; utilisé `biology.py:430`
 
 #### `bio.k_NH3_20` 🟡
 
@@ -120,7 +120,7 @@ Comment l'oxygène entre et comment le CO₂, l'azote et l'ammoniac sortent.
 - **Référentiel du projet :** 0,0566 m/d ; plage [0,005 ; 0,5] m/d ; littérature, preuve B. Source : coefficient de transfert liquide de NH3 à 20 °C, K_l = (0,0566/d)·exp(0,13(T−20)) (Stratton 1968/1969) — k_vol = k_NH3_20 / profondeur × theta_NH3^(T−20) ; non calibré pour ce bassin (bulles/brassage)
 - **Au minimum (0,0283) :** aucun effet visible
 - **Au maximum (0,0849) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:61` ; utilisé `biology.py:424`
+- **Place dans le code :** défini `biology.py:61` ; utilisé `biology.py:431`
 - **À savoir :** Valeur utilisée hors de son sens d'origine. En biofloc, l'ammoniac parti dans l'air est faible devant la nitrification.
 
 #### `bio.theta_NH3` ⬜
@@ -132,5 +132,5 @@ Comment l'oxygène entre et comment le CO₂, l'azote et l'ammoniac sortent.
 - **Référentiel du projet :** 1,1388 ; plage [1 ; 1,3] ; littérature, preuve B. Source : facteur thermique exp(0,13) de la volatilisation NH3 (Stratton 1968/1969) — 1,1388 = exp(0,13) ; neutre à 20 °C
 - **Au minimum (1,05) :** aucun effet visible
 - **Au maximum (1,2) :** aucun effet visible
-- **Place dans le code :** défini `biology.py:62` ; utilisé `biology.py:424`
+- **Place dans le code :** défini `biology.py:62` ; utilisé `biology.py:431`
 - **À savoir :** origine non retrouvée. Un article de 2010 prévient que la formule de Stratton (1969), souvent utilisée pour ce calcul, n'est pas un vrai coefficient de transfert (résumé de recherche seulement).

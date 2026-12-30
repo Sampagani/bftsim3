@@ -119,40 +119,39 @@ Fichier `bftsim3/biology.py`
 
 | N° | Lignes | Ce qui est calculé | Formule | Réf. | Verdict |
 |---|---|---|---|---|---|
-| C1 | 157 | Pression de l’air selon l’altitude | P = 101,325·(1 − 2,25577e-5·h)^5,25588 | 4.4 | ✅ |
-| C2 | 138-150 | Valeurs calculées au chargement | τ dosage = 1/24 j ; DCO → MS = 1/1,42 | 5.10 | ⚙️ |
-| C3 | 160-166 | Rapport DCO/N qui permet au floc de prendre tout l’ammonium | R = 1/(Y_mél·((1 − f_EPS)·0,0875 + f_EPS·0,04)) | 5.11 | ✅ |
-| C4 | 169-170 | Loi de Monod (freinage quand un aliment manque) | M(C ; K) = C/(K + C) | 5.2 | ✅ |
-| C5 | 183-190 | Valeur de référence de la courbe du pH des nitrifiants | norme = 1/(1 + 10^(pHbas − pHopt) + 10^(pHopt − pHhaut)) ; pHopt = (pHbas + pHhaut)/2 | — | ⬜ |
-| C6 | 196-270 | Table des réactions biologiques (ce que chaque réaction prend et rend) | croissance : −1/Y de substrat, + (1 − f_EPS) XH, + f_EPS XEPS ; nitrification : −1/Y de N, + N oxydé, + bactéries ; le reste est équilibré | 5.3, 5.8, 5.9 | ✅ |
-| C7 | 283 | Azote rejeté, gardé pour le dosage | max(0 ; N) | — | ⚙️ |
-| C8 | 285-297 | Dose de carbone une fois par jour | DCO = R·N rejeté·intervalle·f(O₂) ; f(O₂) = entre 0 et 1 de 2,5 à 3 mg/L d’O₂ | 5.11 | ✅ |
-| C9 | 303-328 | Lecture des concentrations sans valeur négative ; salinité | x = max(0 ; x) ; S(g/L) = SAL/1000 | — | ⚙️ |
-| C10 | 329-333 | NH₃ libre et acide nitreux libre | FA = TAN/(1 + 10^(pKa − pH)) ; FNA = NO₂/(1 + 10^(pH − pKa)) | 4.1, 5.6 | ✅ |
-| C11 | 334-340 | Effet de la température sur les bactéries du floc | f = V^b·e^(b(1 − V)) ; V = (T − Tmin)/(Topt − Tmin) avant l’optimum, (Tmax − T)/(Tmax − Topt) après | 5.2 | 🟡 |
-| C12 | 341-347 | Effet du probiotique sur les bactéries | f = 1 + k·log10(dose/référence) au-dessus de la référence | — | ⬜ |
+| C1 | 162 | Pression de l’air selon l’altitude | P = 101,325·(1 − 2,25577e-5·h)^5,25588 | 4.4 | ✅ |
+| C2 | 143-155 | Valeurs calculées au chargement | τ dosage = 1/24 j ; DCO → MS = 1/1,42 | 5.10 | ⚙️ |
+| C3 | 165-171 | Rapport DCO/N qui permet au floc de prendre tout l’ammonium | R = 1/(Y_mél·((1 − f_EPS)·0,0875 + f_EPS·0,04)) | 5.11 | ✅ |
+| C4 | 174-175 | Loi de Monod (freinage quand un aliment manque) | M(C ; K) = C/(K + C) | 5.2 | ✅ |
+| C5 | 188-195 | Valeur de référence de la courbe du pH des nitrifiants | norme = 1/(1 + 10^(pHbas − pHopt) + 10^(pHopt − pHhaut)) ; pHopt = (pHbas + pHhaut)/2 | — | ⬜ |
+| C6 | 201-275 | Table des réactions biologiques (ce que chaque réaction prend et rend) | croissance : −1/Y de substrat, + (1 − f_EPS) XH, + f_EPS XEPS ; nitrification : −1/Y de N, + N oxydé, + bactéries ; le reste est équilibré | 5.3, 5.8, 5.9 | ✅ |
+| C7 | 288 | Azote rejeté, gardé pour le dosage | max(0 ; N) | — | ⚙️ |
+| C8 | 290-302 | Dose de carbone une fois par jour | DCO = R·N rejeté·intervalle·f(O₂) ; f(O₂) = entre 0 et 1 de 2,5 à 3 mg/L d’O₂ | 5.11 | ✅ |
+| C9 | 308-333 | Lecture des concentrations sans valeur négative ; salinité | x = max(0 ; x) ; S(g/L) = SAL/1000 | — | ⚙️ |
+| C10 | 334-338 | NH₃ libre et acide nitreux libre | FA = TAN/(1 + 10^(pKa − pH)) ; FNA = NO₂/(1 + 10^(pH − pKa)) | 4.1, 5.6 | ✅ |
+| C11 | 339-345 | Effet de la température sur les bactéries du floc | f = V^b·e^(b(1 − V)) ; V = (T − Tmin)/(Topt − Tmin) avant l’optimum, (Tmax − T)/(Tmax − Topt) après | 5.2 | 🟡 |
+| C12 | 346-354 | Effet du probiotique sur les bactéries, plafonné par prudence | f = 1 + k·min(log_max ; log10(dose/référence)) au-dessus de la référence | — | ⬜ |
 | C13 | 355-359 | Croissance des hétérotrophes | μ = μmax·f_T·f_prob·M(TAN)·M(O₂)·M(PO₄)·S/(K_S + S + mélasse)·XH | 5.2 | 🟡 |
-| C13b | 348-352 | Effet de la dose de probiotique, plafonné à l'optimum des essais | f_prob = 1 + k·min(log_max ; log10(C/Cref)) | 5.2 | ✅ |
-| C14 | 353-358 | Mort des hétérotrophes et de l’EPS | r = b·XH·f_T, partagé en minéralisé, XS et inerte ; la part minéralisée suit min(1 ; O₂/rampe) | 5.3, 5.8 | 🟡 |
-| C15 | 359 | Hydrolyse de la matière lente (XS) | r = k_H·(XS/(K_X·XH + XS))·XH·f_T | 5.1 | ✅ |
-| C16 | 360-363 | Hydrolyse des déchets pauvres en azote (XF) | r = k_H_XF·(XF/(K_X·XH + XF))·XH·f_T·M(TAN)·M(PO₄) | 5.1 | 🟡 |
-| C17 | 364 | Urée transformée en ammonium | r = k_urée·urée·f_T | 5.8 | ✅ |
-| C18 | 365-366 | Dénitrification dans l’eau | r = q_den·M(NO₃)·K_O₂/(K_O₂ + O₂)·M(SS)·M(PO₄)·XH·f_T | 5.7 | ✅ |
-| C19 | 369-374 | Température des nitrifiants et des algues | f = θ^(T − Tréf) ; au-dessus de Topt : × ((Tmax − T)/(Tmax − Topt))² | 5.4 | 🟡 |
-| C20 | 375 | Effet du pH sur les nitrifiants | f = cloche(pH)/norme, au plus 1 ; cloche = 1/(1 + 10^(pHbas − pH) + 10^(pH − pHhaut)) | — | ⬜ |
-| C21 | 376-378 | Croissance des AOB (ammonium → nitrite) | μ = μmax·f_T·f_pH·M(TAN)·M(O₂)·M(Alk)·M(PO₄)·X/(1 + (FA/K_I)^n) | 5.4, 5.6 | ✅ |
-| C22 | 379-381 | Croissance des NOB (nitrite → nitrate) | μ = μmax·f_T·f_pH·M(NO₂)·M(O₂)·M(PO₄)·X/((1 + FA/K1)·(1 + FNA/K2)) | 5.5, 5.6 | 🟡 |
-| C23 | 383-390 | Mort des nitrifiants | r = b·X·θ^(T − Tréf), partagé en minéralisé, XS et inerte | 5.3 | 🟡 |
-| C24 | 393-403 | Croissance des algues avec la lumière qui baisse en profondeur | I = PAR·(1 − e^−τ)/τ ; τ = (k_fond + k_MES·MES)·profondeur ; μ = μmax·M(N)·M(CO₂)·M(I)·M(PO₄)·Q10^((T − 20)/10)·frein à chaud·X ; partage NH₄/NO₃ selon leur part | 5.12 | 🟡 |
-| C25 | 404-405 | Mort des algues | r = b_ALG·X, partagé en minéralisé et XS | 5.12 | 🟡 |
-| C26 | 408-411 | Transfert d’oxygène k_La réel | kLa = 24·kLa20·1,024^(T − 20)·α·e^(−k·MES)·(1 + renfort·max(0 ; 1 − O₂/cible))·multiplicateur | 4.5 | 🟡 |
-| C27 | 413-415 | Oxygène qui entre, ou qui part si l’eau est sursaturée | entrée = kLa·max(0 ; sat − O₂) ; sortie = kLa·max(0 ; O₂ − sat) | 4.5 | ✅ |
-| C28 | 417-420 | Échange de CO₂ avec l’air | flux = f_CO₂·kLa·(CO₂ libre − CO₂sat) | 4.9 | ✅ |
-| C29 | 422-423 | Départ de l’azote gazeux | flux = f_N₂·kLa·max(0 ; N₂ − N₂sat) | — | ⬜ |
-| C30 | 424-425 | Ammoniac qui s’évapore | r = k_NH3/profondeur·θ^(T − 20)·FA | — | ⬜ |
-| C31 | 427 | Bicarbonate dosé selon le pH | dose = max(0 ; pH cible − pH)·gain/τ | 6.5 | 🟡 |
-| C32 | 428-434 | Carbone dosé en continu | r = R·N rejeté par les poissons·f(O₂) | 5.11 | ✅ |
-| C33 | 442-450 | Assemblage | dy/dt = table des réactions × vitesses | 4.6, 5.8 | ✅ |
+| C14 | 360-365 | Mort des hétérotrophes et de l’EPS | r = b·XH·f_T, partagé en minéralisé, XS et inerte ; la part minéralisée suit min(1 ; O₂/rampe) | 5.3, 5.8 | 🟡 |
+| C15 | 366 | Hydrolyse de la matière lente (XS) | r = k_H·(XS/(K_X·XH + XS))·XH·f_T | 5.1 | ✅ |
+| C16 | 367-370 | Hydrolyse des déchets pauvres en azote (XF) | r = k_H_XF·(XF/(K_X·XH + XF))·XH·f_T·M(TAN)·M(PO₄) | 5.1 | 🟡 |
+| C17 | 371 | Urée transformée en ammonium | r = k_urée·urée·f_T | 5.8 | ✅ |
+| C18 | 372-373 | Dénitrification dans l’eau | r = q_den·M(NO₃)·K_O₂/(K_O₂ + O₂)·M(SS)·M(PO₄)·XH·f_T | 5.7 | ✅ |
+| C19 | 376-381 | Température des nitrifiants et des algues | f = θ^(T − Tréf) ; au-dessus de Topt : × ((Tmax − T)/(Tmax − Topt))² | 5.4 | 🟡 |
+| C20 | 382 | Effet du pH sur les nitrifiants | f = cloche(pH)/norme, au plus 1 ; cloche = 1/(1 + 10^(pHbas − pH) + 10^(pH − pHhaut)) | — | ⬜ |
+| C21 | 383-385 | Croissance des AOB (ammonium → nitrite) | μ = μmax·f_T·f_pH·M(TAN)·M(O₂)·M(Alk)·M(PO₄)·X/(1 + (FA/K_I)^n) | 5.4, 5.6 | ✅ |
+| C22 | 386-388 | Croissance des NOB (nitrite → nitrate) | μ = μmax·f_T·f_pH·M(NO₂)·M(O₂)·M(PO₄)·X/((1 + FA/K1)·(1 + FNA/K2)) | 5.5, 5.6 | 🟡 |
+| C23 | 390-397 | Mort des nitrifiants | r = b·X·θ^(T − Tréf), partagé en minéralisé, XS et inerte | 5.3 | 🟡 |
+| C24 | 400-410 | Croissance des algues avec la lumière qui baisse en profondeur | I = PAR·(1 − e^−τ)/τ ; τ = (k_fond + k_MES·MES)·profondeur ; μ = μmax·M(N)·M(CO₂)·M(I)·M(PO₄)·Q10^((T − 20)/10)·frein à chaud·X ; partage NH₄/NO₃ selon leur part | 5.12 | 🟡 |
+| C25 | 411-412 | Mort des algues | r = b_ALG·X, partagé en minéralisé et XS | 5.12 | 🟡 |
+| C26 | 415-418 | Transfert d’oxygène k_La réel | kLa = 24·kLa20·1,024^(T − 20)·α·e^(−k·MES)·(1 + renfort·max(0 ; 1 − O₂/cible))·multiplicateur | 4.5 | 🟡 |
+| C27 | 420-422 | Oxygène qui entre, ou qui part si l’eau est sursaturée | entrée = kLa·max(0 ; sat − O₂) ; sortie = kLa·max(0 ; O₂ − sat) | 4.5 | ✅ |
+| C28 | 424-427 | Échange de CO₂ avec l’air | flux = f_CO₂·kLa·(CO₂ libre − CO₂sat) | 4.9 | ✅ |
+| C29 | 429-430 | Départ de l’azote gazeux | flux = f_N₂·kLa·max(0 ; N₂ − N₂sat) | — | ⬜ |
+| C30 | 431-432 | Ammoniac qui s’évapore | r = k_NH3/profondeur·θ^(T − 20)·FA | — | ⬜ |
+| C31 | 434 | Bicarbonate dosé selon le pH | dose = max(0 ; pH cible − pH)·gain/τ | 6.5 | 🟡 |
+| C32 | 435-441 | Carbone dosé en continu | r = R·N rejeté par les poissons·f(O₂) | 5.11 | ✅ |
+| C33 | 449-457 | Assemblage | dy/dt = table des réactions × vitesses | 4.6, 5.8 | ✅ |
 
 Remarques :
 
@@ -619,7 +618,7 @@ Fichier `bftsim3/catalogue.py`
 | N° | Lignes | Ce qui est calculé | Formule | Réf. | Verdict |
 |---|---|---|---|---|---|
 | P4 | 62-69 | Plage d’essai de chaque paramètre | ± 5 °C ; ± 0,5 pH ; sinon × 0,5 à × 1,5 | — | ⚙️ |
-| P5 | 603-807 | Tableaux du catalogue | texte | — | ⚙️ |
+| P5 | 604-808 | Tableaux du catalogue | texte | — | ⚙️ |
 | P6 | `limites.py` 66 | Marge de tolérance sur la ration en eau chaude | l’avertissement se déclenche si ration < ration essayée − 0,005 | 7.2 | ⚙️ |
 
 Remarques :

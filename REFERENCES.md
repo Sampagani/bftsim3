@@ -137,7 +137,7 @@ Effets du probiotique dans BFTSim (seulement quand il est donné, proportionnels
 efficacité) : digestion (`fish.probiotic_adc_gain`, +4 % par défaut), stress
 (`fish.probiotic_stress_protection`, 30 %), mortalité due au NH₃
 (`fish.probiotic_uia_protection`, 65 %), eau (`bio.k_probiotic` +12 % et
-`bio.k_probiotic_nit` +10 % de croissance bactérienne par facteur 10 de dose). Les preuves sont
+`bio.k_probiotic_nit` 0 % de croissance bactérienne par facteur 10 de dose, au plus 100 fois le fond). Les preuves sont
 réelles mais variables selon la souche, la dose et le système : les valeurs par défaut sont
 prudentes et réglables.
 
@@ -171,7 +171,7 @@ prudentes et réglables.
 16. **Bacillus multisouche en biofloc tilapia (MDPI, 2025)**, *à vérifier* :
     <https://www.mdpi.com/2673-9496/6/3/33>
     - Moins d'ammoniac toxique et de nitrate ; nitrite d'environ 12,8 à 6,3 mg/L par rapport au
-      témoin. Base de l'effet « nitrification ».
+      témoin. Base de l'ancien effet « nitrification » (0,10), mis à 0 le 30 décembre 2026.
 17. **Liao et al. (2023), Animal Nutrition 15:375, doi 10.1016/j.aninu.2023.05.016** :
     - Mortalité au challenge NH₃ aigu de 25 % à 8,75 % à la dose efficace : protection NH₃ de
       65 %.
@@ -437,8 +437,8 @@ biofloc ou en RAS n'en montrent aucun.**
 **Dose.** Cinq essais comparent plusieurs doses. Quatre trouvent un optimum puis une baisse
 (S001 : 0,2 g/kg mieux que 0,3 ; S006 : 10⁹ UFC/kg mieux que 10¹⁰ et 10¹¹ ; S016 : effet à 10⁸,
 aucun à 10⁹ ; S003 : poids meilleur à 10⁶, conversion meilleure à 10⁵). Un seul monte encore à la
-dose la plus forte (S013). La règle du moteur, qui monte sans fin avec le logarithme de la dose,
-ne décrit donc pas ce que les essais mesurent.
+dose la plus forte (S013). Ces doses sont dans l'aliment ; le moteur, lui, compte la dose dans
+l'eau. Son plafond (`bio.probiotic_log_max`) est donc une limite prudente, pas une mesure.
 
 **Azote de l'eau.** Trois essais mesurent l'azote dans un élevage et **aucun ne trouve de
 différence** : S011 (biofiltre de RAS ensemencé de *Bacillus* : ni TAN, ni NH₃, ni NO₂, ni NO₃),
@@ -465,5 +465,7 @@ attaque, aucun essai ne montre de meilleure survie (S004, S010, S021, S024).
   apporterait à la production algérienne. Les pourcentages des calculateurs des chapitres 12 et
   13 sont entrés par l'utilisateur, pas mesurés.
 - **Probiotique et azote de l'eau** : les trois essais qui l'ont mesuré en élevage ne trouvent
-  aucun effet. Le paramètre `fish.probiotic_uia_protection` (0,65) et l'accélération des
-  nitrifiantes `bio.k_probiotic_nit` (0,10) ne reposent donc plus que sur des essais en aquarium.
+  aucun effet, alors que les sources 16 et 18 trouvent moins de nitrite en biofloc.
+  `bio.k_probiotic_nit` est donc à 0 par prudence. La protection contre l'ammoniac
+  (`fish.probiotic_uia_protection`, 0,65) est une autre question : elle vient du choc aigu de la
+  source 17, un seul essai.
