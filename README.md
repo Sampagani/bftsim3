@@ -310,5 +310,4 @@ Les résultats enregistrés avant ce changement sont marqués « ancien modèle 
 - **Marge** : `net_margin` n'est une marge nette que si le prix des alevins et les frais fixes
   sont renseignés ; sinon le libellé affiché est « Marge sur coûts variables ».
 
-`projet_corrige.md` regroupe tout le code dans un seul fichier, dans l'état de ces corrections.
 Il n'est pas mis à jour automatiquement.

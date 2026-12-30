@@ -69,6 +69,21 @@ def table(entetes: list[str], lignes: list[list[str]], droite: tuple[int, ...] =
     return f'<div class="tab"><table><thead><tr>{th}</tr></thead><tbody>{tr}</tbody></table></div>'
 
 
+def _latex(formule: str) -> str:
+    """La formule en LaTeX, par la même mise en forme que le rapport."""
+    import importlib.util
+    chemin = RACINE / "rapport" / "construire.py"
+    if not hasattr(_latex, "_f"):
+        sp = importlib.util.spec_from_file_location("_rap", chemin)
+        mod = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(mod)
+        _latex._f = mod.latex
+    try:
+        return _latex._f(formule)
+    except Exception:
+        return ""
+
+
 def formules() -> tuple[list[dict[str, str]], list[list[str]]]:
     t = lire("REFERENTIEL_FORMULES.md")
     t = t[t.index("## 3. Les formules"):t.index("## 5. Équations")]
@@ -84,6 +99,7 @@ def formules() -> tuple[list[dict[str, str]], list[list[str]]]:
             assert len(cellules(li)) == len(tete), li
             code = c.get("Lignes") or c.get("Fichier", "")
             out.append({"n": c["N°"], "t": md(c["Ce qui est calculé"]), "f": md(c["Formule"]),
+                        "x": _latex(c["Formule"]),
                         "v": md(c["Verdict"]) + ".", "l": md(code), "p": titre})
     return out, groupes
 
@@ -238,6 +254,15 @@ def main() -> None:
     corps = re.sub(r"\{\{([A-Z_]+)\}\}", lambda m: rempl[m[1]], corps)
     corps = insecables(corps)
     corps = re.sub(r"\{\{img:([\w-]+)\}\}", lambda m: b64(ICI / f"images/{m[1]}.webp", "image/webp"), corps)
+    kt = RACINE / "rapport" / "katex"
+    kcss = re.sub(r"@font-face\{[^}]*\}", "", kt.joinpath("katex.min.css").read_text(encoding="utf-8"))
+    kcss = "".join(
+        f'@font-face{{font-family:"{f.stem.split("-")[0]}";'
+        f'src:url({b64(f, "font/woff2")}) format("woff2");'
+        f'font-weight:{700 if "Bold" in f.stem else 400};'
+        f'font-style:{"italic" if "Italic" in f.stem else "normal"};font-display:swap}}'
+        for f in sorted(kt.glob("fonts/*.woff2"))) + kcss
+    kjs = kt.joinpath("katex.min.js").read_text(encoding="utf-8")
     polices = "".join(
         f'@font-face{{font-family:"{nom}";src:url({b64(ICI / "polices" / f, "font/woff2")}) format("woff2");'
         f"font-weight:200 900;font-display:swap}}"
@@ -250,7 +275,7 @@ def main() -> None:
     page = f"""<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Guide BFTSim</title><link rel="icon" href="{logo}">
-<style>{polices}{(ICI / 'style.css').read_text(encoding='utf-8')}</style></head><body>
+<style>{polices}{kcss}{(ICI / 'style.css').read_text(encoding='utf-8')}</style></head><body>
 <header class="haut"><button class="bt" id="menu" aria-expanded="false">Sommaire</button>
 <a class="marque" href="#accueil"><img src="{logo}" alt=""><span>BFTSim</span></a><span class="esp"></span>
 <button class="bt" id="ch">Rechercher</button><button class="bt imp">Imprimer</button><div class="avance"></div></header>
@@ -260,7 +285,7 @@ def main() -> None:
 <dialog aria-label="Rechercher dans le guide"><form><label class="sr" for="q">Mot à chercher</label>
 <input type="search" id="q" placeholder="Un mot, une formule, un paramètre"><button type="button" class="bt" id="ferme">Fermer</button></form>
 <div id="res"></div></dialog>
-<script>window.DONNEES={js}</script><script>{(ICI / 'guide.js').read_text(encoding='utf-8')}</script></body></html>"""
+<script>{kjs}</script><script>window.DONNEES={js}</script><script>{(ICI / 'guide.js').read_text(encoding='utf-8')}</script></body></html>"""
     sortie = ICI / "GUIDE_BFTSIM.html"
     sortie.write_text(page, encoding="utf-8")
     print(f"{sortie.name} : {sortie.stat().st_size / 1e6:.1f} Mo, {len(d['formules'])} formules, "

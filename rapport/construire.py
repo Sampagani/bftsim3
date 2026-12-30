@@ -90,7 +90,9 @@ def accolades(s: str) -> str:
 def latex(s: str) -> str:
     """La formule du référentiel en LaTeX. Chaîne vide si ce n'est pas une formule."""
     s = s.replace("`", "").replace("**", "").replace("\\sqrt", "√").strip()
-    if not any(c in s for c in "=+·/^") or s.startswith("voir "):
+    # Une formule porte un signe de calcul, ou commence par une fonction : « max(0 ; N) ».
+    appel = re.match(r"(max|min|exp|ln|log|abs|somme)\s*\(", s)
+    if (not any(c in s for c in "=+·/^") and not appel) or s.startswith("voir "):
         return ""
     s = re.sub(r"[₀-₉]+", lambda m: "_{" + m[0].translate(SUB) + "}", s)
     s = re.sub(r"[⁰-⁹⁻¹²³]+", lambda m: "^{" + m[0].translate(SUP) + "}", s)

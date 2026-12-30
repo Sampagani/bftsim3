@@ -1,3 +1,4 @@
+const tex=(x,brut)=>{try{return x?katex.renderToString(x,{throwOnError:true,strict:false}):brut}catch(e){return brut}};
 (()=>{"use strict";
 const D=window.DONNEES,$=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const nb=(x,d=0)=>Number(x).toLocaleString("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -143,7 +144,7 @@ $("#pz-s").innerHTML=`<div class="gr">${nb(m.parkg,2)} <small>DA par kg de poiss
 const rech=(q,l)=>{const m=net(q).split(/\s+/).filter(Boolean);return l.filter(x=>m.every(k=>x.z.includes(k)))};
 D.formules.forEach(f=>f.z=net([f.n,f.t,f.f,f.p].join(" ")));D.params.forEach(p=>p.z=net([p.n,p.r,p.v].join(" ")));D.lexique.forEach(l=>l.z=net(l.join(" ")));
 let gA=0,gB=0;const GA=["Toutes",...D.groupes.map(g=>g[0]+". "+g[1])],GB=["Tous",...pr.map(p=>p.s+" "+p.t)];
-const lA=()=>{const r=rech($("#qa").value,D.formules).filter(f=>!gA||f.n[0]===D.groupes[gA-1][0]);$("#ca").textContent=`${r.length} formule${r.length>1?"s":""}`;$("#la").innerHTML=r.map(f=>`<article><h4>${f.n}. ${f.t}</h4><p>${f.f}</p><p class="note">${f.v}${f.l?" Code : "+f.l:""}</p></article>`).join("")||"<p>Aucune formule. Essayez un mot plus court.</p>"};
+const lA=()=>{const r=rech($("#qa").value,D.formules).filter(f=>!gA||f.n[0]===D.groupes[gA-1][0]);$("#ca").textContent=`${r.length} formule${r.length>1?"s":""}`;$("#la").innerHTML=r.map(f=>`<article><h4>${f.n}. ${f.t}</h4><p class="eq">${tex(f.x,f.f)}</p><p class="note">${f.v}${f.l?" Code : "+f.l:""}</p></article>`).join("")||"<p>Aucune formule. Essayez un mot plus court.</p>"};
 const lB=()=>{const r=rech($("#qb").value,D.params).filter(p=>!gB||p.s===pr[gB-1].s);$("#cb").textContent=`${r.length} paramètre${r.length>1?"s":""}`;$("#lb").innerHTML=r.map(p=>`<article><h4>${p.s} ${p.n}</h4><p>${p.r}</p><p><strong>Valeur :</strong> ${p.v}</p>${p.pl?`<p><strong>Plage publiée :</strong> ${p.pl}</p>`:""}${p.ref?`<p><strong>Référence :</strong> ${p.ref}</p>`:""}${p.av?`<p class="note">${p.av}</p>`:""}</article>`).join("")||"<p>Aucun paramètre. Essayez un mot plus court.</p>"};
 const cA=puces($("#pa"),GA,i=>{gA=i;lA()}),cB=puces($("#pb"),GB,i=>{gB=i;lB()});
 const filA=g=>{$("#qa").value="";cA(D.groupes.findIndex(x=>x[0]===g)+1)},filB=s=>{$("#qb").value="";cB(pr.findIndex(x=>x.s===s)+1)};

@@ -331,3 +331,36 @@ copie commentée du code, pas un référentiel, et elle date : elle montre encor
 code a changées depuis. Elle n'est lue par aucun programme. À supprimer ou à dater, au choix de
 l'utilisateur.
 
+## Étape 6, faite le 30 décembre 2026
+
+Les deux documents reconstruits et relus dans un vrai navigateur, page par page.
+
+| Contrôle | Rapport | Guide |
+|---|---|---|
+| Marques de gabarit laissées (`{{…}}`) | 0 | 0 |
+| Ancres internes mortes | 0 | 0 |
+| Erreurs de console | 0 | 0 |
+| Fiches ouvertes une à une, sans trou | 905 (261 + 413 + 40 + 191) | 291 formules |
+| Formules affichées en LaTeX | 261 sur 261 | 253 sur 291 |
+| Images cassées | 0 | 0 |
+| Liens extérieurs | — | 560, 89 sites |
+| La page elle-même ne défile pas | oui | sans objet (document suivi) |
+| Mobile 390 px, sans débordement | oui | oui |
+
+**Deux corrections sorties de ce contrôle.**
+
+1. Le guide affichait ses 291 formules en texte brut : KaTeX n'y était pas embarqué, alors que le
+   rapport l'avait. Le guide le porte maintenant, avec la même mise en LaTeX. Il passe de 3,5 à
+   4,2 Mo.
+2. `latex()` ne reconnaissait pas une formule qui commence par une fonction, comme `max(0 ; N)` :
+   elle n'a pas de signe `=`. Trois formules de plus s'affichent.
+
+Les 38 qui restent en texte sont de vraies phrases, pas des équations : « voir plus haut »,
+« mêmes formules que la partie C », « somme des réactions positives, négatives et de l'aération ».
+Elles s'affichent telles quelles, ce qui est juste.
+
+`projet_corrige.md` est supprimé. C'était une copie du code de 6 189 lignes : elle ne tenait que
+14 fichiers sur 49, dont 10 ne correspondaient plus au code, et 35 fichiers du moteur n'y étaient
+pas du tout. Les deux renvois (README, prompt) sont retirés. **Plus aucun document du dépôt ne
+dépasse mille lignes.**
+

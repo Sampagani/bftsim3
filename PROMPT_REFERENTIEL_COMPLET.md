@@ -51,7 +51,6 @@ dont beaucoup n'ont pas de fiche. C'est là que le travail commence.
 
 | Fichier | Lignes | Ce qu'il apporte |
 |---|---|---|
-| `projet_corrige.md` | 6 189 | le code du moteur commenté, version de travail |
 | `REVUE_100_DEFAUTS.md` | 620 | les défauts connus et leur état |
 | `CALCULS_ET_ANALYSES.md` | 266 | comment les calculs s'enchaînent |
 | `SCENARIOS_EXEMPLES.md` | 124 | les scénarios de référence et leurs résultats attendus |
