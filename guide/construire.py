@@ -19,11 +19,12 @@ from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
 RACINE = ICI.parent
-sys.path.insert(0, str(RACINE))
+sys.path[:0] = [str(RACINE), str(ICI)]
 
 from scipy.stats import t as student  # noqa: E402
 
-from bftsim3 import calage, limites, terrain  # noqa: E402
+import fiches  # noqa: E402
+from bftsim3 import calage, limites, strategie, terrain  # noqa: E402
 
 MOIS = ("janvier février mars avril mai juin juillet août septembre octobre novembre décembre").split()
 
@@ -171,6 +172,15 @@ def donnees() -> dict[str, object]:
             "⚙️": ("Réglage ou saisie", "#6A9BCC"), "📐": ("Constante", "#8C8A80")}
     d["preuve"] = [{"s": s, "t": t, "c": c, "n": sum(p["s"] == s for p in pa)} for s, (t, c) in sens.items()]
     assert sum(x["n"] for x in d["preuve"]) == len(pa)
+    reg = strategie.defaut()
+    unites = strategie.par_kg(strategie.REF_DEFAUT, reg["indices"])
+    # Besoins pour 1 000 t de chaque répartition : ils sont proportionnels aux tonnes.
+    d["national"] = [{"t": re.sub(r"^[A-Z]\. ", "", nom), "mix": {strategie.NOMS[k]: v for k, v in mix.items() if v},
+                      **{k: b[k] for k in ("aliment_t", "usines", "alevins_m", "gwh", "eau_mm3", "volume_m3",
+                                           "surface_ha", "cout_kg")}}
+                     for nom, mix in reg["mixes"].items()
+                     for b in [strategie.besoins(1000.0, mix, unites, reg, strategie.REF_DEFAUT)]]
+    d["fiches"] = fiches.apercu()
     d.update(formules=fo, groupes=gr, params=pa, sens=sensibilite(),
              protocoles={k: {a: b for a, b in x.items() if a != "libelle"} for k, x in calage.PROTOCOLES.items()},
              t=[round(float(student.ppf(.975, n) + student.ppf(.8, n)), 4) for n in range(1, 61)])
@@ -192,14 +202,27 @@ def main() -> None:
            ["Étang non aéré", "5,8 à 10,2 t/ha", "0,87 à 0,98", "0,6 à 1,94",
             "Salger 2020 ; Bahnasawy 2003 ; Roy 2026. Les valeurs sous 1 viennent d’étangs fertilisés, où le poisson mange aussi la nourriture naturelle."]]
     var = variables()
+    xlsx = fiches.classeur()
+    (ICI / "FICHES_BFTSIM.xlsx").write_bytes(xlsx)
+    # Le premier point des limites décrit l'étape du projet : le chapitre 5 la traite en entier.
+    points = [x for x in limites.LIMITES if x[0] != "Pas encore vérifié sur un vrai bassin"]
     rempl = {
         "VERSION": commit, "DATE": f"{j.day} {MOIS[j.month - 1]} {j.year}", "N_FOR": str(len(d["formules"])),
-        "N_PAR": str(len(d["params"])), "N_VAR": str(len(var)), "N_LIM": str(len(limites.LIMITES)), "N_WEB": str(n_web),
-        "LIMITES": "".join(f"<h3>{t}</h3><p>{x}</p>" for t, x in limites.LIMITES),
+        "N_PAR": str(len(d["params"])), "N_VAR": str(len(var)), "N_LIM": str(len(points)), "N_WEB": str(n_web),
+        "LIMITES": "".join(f"<h3>{t}</h3><p>{x}</p>" for t, x in points),
         "MESURES": mesures(), "REPERES": reperes(), "BIB_LUS": lus, "BIB_WEB": web,
         "VARIABLES": table(["Variable", "Unité", "Sens", "Départ"], var),
         "RAS": table(["Système", "Récolte", "Survie", "Indice de conversion", "Sources"], ras),
         "ALGERIE": (ICI / "algerie.html").read_text(encoding="utf-8"),
+        "CALENDRIER": table(["Phase", "Quand", "Actions", "Ce que l’on suit"],
+                            [[re.sub(r"^\d\. ", "", x["phase"]), x["quand"],
+                              x["actions"].replace("Choisir A, B ou C selon", "Choisir la répartition des systèmes selon"),
+                              x["indicateur"]]
+                             for x in strategie.defaut()["feuille"]]),
+        "N_FICHES": str(len(fiches.FICHES)),
+        "XLSX": "data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,"
+                + base64.b64encode(xlsx).decode(),
+        "SVG_CHAINE": (ICI / "chaine.svg").read_text(encoding="utf-8"),
         "SVG_BASSIN": (ICI / "bassin.svg").read_text(encoding="utf-8"),
         "SVG_COUV": (ICI / "couverture.svg").read_text(encoding="utf-8"),
     }

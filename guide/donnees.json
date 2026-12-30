@@ -91,7 +91,7 @@
    "g": "D",
    "d": "Les matières qui se déposent forment des boues. Sans oxygène, elles relâchent de l’ammonium et peuvent produire du H₂S à partir du sulfate.",
    "m": "Épaisseur et volume des boues curées, sulfate, H₂S si possible.",
-   "f": "Cette partie n’a jamais été comparée à un vrai bassin."
+   "f": "Mesurez les boues dès le premier cycle : c’est ce qui règle cette partie."
   },
   "pilote": {
    "t": "La conduite",
@@ -236,7 +236,7 @@
    "q": "Une eau riche en sulfate rend-elle les boues dangereuses ?",
    "a": "Sédiment, curage et H₂S dans Simulation.",
    "m": "H₂S, sulfate, épaisseur des boues.",
-   "l": "Partie du modèle jamais comparée à un bassin."
+   "l": "Les mesures de boues de l’essai serviront à régler cette partie."
   },
   {
    "s": "Énergie",
@@ -430,5 +430,109 @@
    "Variable d’état",
    "Grandeur que le moteur fait évoluer à chaque pas, comme l’oxygène."
   ]
+ ],
+ "photo": [
+  {
+   "x": 26,
+   "y": 24,
+   "t": "L’automate",
+   "d": "Il lit les sondes et commande l’air. Il fonctionne seul, même sans réseau. Placez-le à l’abri des projections, avec une batterie de secours."
+  },
+  {
+   "x": 52,
+   "y": 76,
+   "t": "Les sondes",
+   "d": "Oxygène, pH et température, à mi-profondeur et loin des bulles. Une bulle sur la membrane fausse la mesure. Nettoyez-les chaque semaine et notez l’étalonnage."
+  },
+  {
+   "x": 80,
+   "y": 62,
+   "t": "L’eau brassée",
+   "d": "La soufflante suit la consigne d’oxygène. L’eau doit rester en mouvement pour garder le floc en suspension : ne coupez jamais tout l’air pour économiser."
+  },
+  {
+   "x": 73,
+   "y": 24,
+   "t": "Un poste par bassin",
+   "d": "Chaque bassin a ses sondes et ses alarmes. L’app compare les bassins entre eux et montre celui qui s’écarte du plan."
+  },
+  {
+   "x": 49,
+   "y": 45,
+   "t": "Les câbles",
+   "d": "Laissez une boucle pour sortir les sondes sans rien débrancher. Séparez les câbles de mesure et les câbles de puissance."
+  }
+ ],
+ "objectifs": [
+  {
+   "c": "Produire mieux",
+   "t": "Baisser l’aliment par kg de poisson",
+   "m": "Indice de conversion mesuré par ferme et par région",
+   "q": "Agronomie, fermes pilotes",
+   "a": "Ration, calage et comparaison des aliments"
+  },
+  {
+   "c": "Produire mieux",
+   "t": "Fabriquer un aliment avec les ressources locales",
+   "m": "Part de matières locales et croissance obtenue",
+   "q": "Nutrition, chimie, usines d’aliment",
+   "a": "Fiche aliment, coût et rejet d’azote de chaque recette"
+  },
+  {
+   "c": "Produire mieux",
+   "t": "Réduire l’eau et l’électricité par kg",
+   "m": "m³ et kWh par kg récolté",
+   "q": "Hydraulique, automatique",
+   "a": "Purge, oxygène visé, bilan d’énergie"
+  },
+  {
+   "c": "Produire mieux",
+   "t": "Perdre moins de poissons",
+   "m": "Survie comptée à la récolte et causes notées",
+   "q": "Médecine vétérinaire, techniciens",
+   "a": "Alertes, historique de l’eau, fiche d’incident"
+  },
+  {
+   "c": "Savoir et former",
+   "t": "Créer une base nationale de mesures",
+   "m": "Nombre de cycles complets et contrôlés",
+   "q": "Informatique, centres de recherche",
+   "a": "Mêmes fiches, mêmes unités, export pour la recherche"
+  },
+  {
+   "c": "Savoir et former",
+   "t": "Encadrer des thèses sur des sujets utiles aux fermes",
+   "m": "Thèses inscrites et articles publiés",
+   "q": "Écoles doctorales",
+   "a": "Hypothèse chiffrée, plan d’essai, traçabilité"
+  },
+  {
+   "c": "Savoir et former",
+   "t": "Former des techniciens de bassin",
+   "m": "Techniciens formés et encore en poste après un an",
+   "q": "Instituts de formation, fermes",
+   "a": "Simulateur en travaux pratiques, app mobile au bassin"
+  },
+  {
+   "c": "Décider et développer",
+   "t": "Choisir le bon système pour chaque région",
+   "m": "Coût complet par kg, par système et par région",
+   "q": "Économie, agronomie, wilayas",
+   "a": "Comparaison biofloc, circuit fermé et étang"
+  },
+  {
+   "c": "Décider et développer",
+   "t": "Planifier aliment, alevins et énergie",
+   "m": "Écart entre besoins calculés et capacités réelles",
+   "q": "Ministère, usines, écloseries",
+   "a": "Page « Stratégie nationale » : besoins par objectif"
+  },
+  {
+   "c": "Décider et développer",
+   "t": "Installer un réseau de fermes pilotes",
+   "m": "Fermes suivies chaque semaine, puis tonnes mesurées",
+   "q": "Fermes, banques, centres de recherche",
+   "a": "Suivi des bassins, bilan de marge, rapports comparables"
+  }
  ]
 }

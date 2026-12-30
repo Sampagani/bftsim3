@@ -40,7 +40,7 @@ const telecharger=(nom,txt)=>{const a=document.createElement("a");a.href=URL.cre
 puces($("#o-besoin .puces"),D.besoins.map(b=>b.q),i=>{const b=D.besoins[i];$("#o-besoin .sortie").innerHTML=`<h3>Page « ${b.page} »</h3><p>${b.fait}</p><p><strong>Il faut :</strong> ${b.faut}</p><p><strong>Attention :</strong> ${b.att}</p>`});
 
 /* --- chapitre 3 --- */
-const zones=$$("#simulateur .bassin [data-z]"),zone=k=>{const z=D.zones[k];zones.forEach((g,i)=>{const o=g.dataset.z===k;g.setAttribute("aria-pressed",o);$$("#zones button")[i]?.setAttribute("aria-pressed",o)});$("#zone").innerHTML=`<h3>${z.t}</h3><p>${z.d}</p><div class="duo"><div><strong>À mesurer</strong><p>${z.m}</p></div><div><strong>Point faible</strong><p>${z.f}</p></div></div><p class="note">Formules : <a href="#annexe-a" data-gr="${z.g}">annexe A, partie ${z.g}</a></p>`;$("#zone a").onclick=()=>filA(z.g)};
+const zones=$$("#simulateur .bassin [data-z]"),zone=k=>{const z=D.zones[k];zones.forEach((g,i)=>{const o=g.dataset.z===k;g.setAttribute("aria-pressed",o);$$("#zones button")[i]?.setAttribute("aria-pressed",o)});$("#zone").innerHTML=`<h3>${z.t}</h3><p>${z.d}</p><div class="duo"><div><strong>À mesurer</strong><p>${z.m}</p></div><div><strong>À surveiller</strong><p>${z.f}</p></div></div><p class="note">Formules : <a href="#annexe-a" data-gr="${z.g}">annexe A, partie ${z.g}</a></p>`;$("#zone a").onclick=()=>filA(z.g)};
 zones.forEach(g=>{g.setAttribute("role","button");g.setAttribute("tabindex","0");g.setAttribute("aria-label",D.zones[g.dataset.z].t);g.onclick=()=>zone(g.dataset.z);g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();zone(g.dataset.z)}}});puces($("#zones"),zones.map(g=>D.zones[g.dataset.z].t),i=>zone(zones[i].dataset.z),zones.findIndex(g=>g.dataset.z==="poisson"));
 
 curseurs($("#o-nh3"),()=>{const t=v("tan"),p=v("ph"),c=v("tc"),x=nh3(t,p,c),e=x>.08?["mal","Au-dessus du repère : baissez la ration, vérifiez le pH"]:x>.05?["att","Proche du repère : à surveiller"]:["ok","Sous le repère"];
@@ -56,7 +56,7 @@ const pr=D.preuve;$("#preuve-g").innerHTML=barres(pr.map(p=>({k:p.s,t:p.t,v:p.n,
 $$("#preuve-g .brr").forEach(b=>b.onclick=()=>{filB(b.dataset.k);location.hash="annexe-b"});
 
 /* --- fiche de résultat --- */
-{const maf=()=>{$("#f-out").textContent=[["Résultat","nom"],["Scénario","sce"],["Version","ver"],["Date","dat"],["Réglages","reg"],["Personne","per"]].map(([t,k])=>(t+" ").padEnd(11,".")+" "+($("#f-"+k).value||"à remplir")).join("\n")+"\nValidation . modèle non calé sur ce bassin"};const d=new Date();$("#f-dat").value=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");$("#o-fiche").addEventListener("input",maf);maf();
+{const maf=()=>{$("#f-out").textContent=[["Résultat","nom"],["Scénario","sce"],["Version","ver"],["Date","dat"],["Réglages","reg"],["Personne","per"]].map(([t,k])=>(t+" ").padEnd(11,".")+" "+($("#f-"+k).value||"à remplir")).join("\n")+"\nCalage .... "+($("#f-cal").value||"à faire avec les mesures du bassin")};const d=new Date();$("#f-dat").value=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");$("#o-fiche").addEventListener("input",maf);maf();
 $("#f-cop").onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($("#f-out").textContent);ok=true}catch{const r=document.createRange();r.selectNodeContents($("#f-out"));const s=getSelection();s.removeAllRanges();s.addRange(r);try{ok=document.execCommand("copy")}catch{}}$("#f-ok").textContent=ok?"Fiche copiée":"Texte sélectionné : faites Ctrl + C"}}
 
 /* --- chapitre 5 --- */
@@ -91,6 +91,28 @@ $("#e-tir").onclick=()=>{graine=(Math.random()*1e6)|0;essai()};
 $("#e-csv1").onclick=()=>telecharger("plan_essai_bftsim.csv","Bac;Traitement;Volume (m³);Poissons;Numéro du tirage\r\n"+plan.map((t,i)=>[i+1,nomT(t),String(v("e-v")).replace(".",","),Math.round(v("e-v")*v("e-d")),graine].join(";")).join("\r\n"));
 const collecte=()=>{const C=["Jour","Date","Bac","Traitement","Heure","Température (°C)","O₂ (mg/L)","pH","TAN (mg N/L)","Nitrite (mg N/L)","Nitrate (mg N/L)","Phosphate (mg P/L)","Alcalinité (mg CaCO₃/L)","MES (mg/L)","Imhoff (mL/L)","Aliment (kg)","Morts","Poids moyen (g)","Poissons pesés","Carbone (kg)","Bicarbonate (kg)","Sel (kg)","Purge (m³)","Eau neuve (m³)","Compteur électrique (kWh)","Poissons récoltés","Biomasse récoltée (kg)","Personne","Remarques","À mesurer ce jour"],L=[C.join(";")];for(let j=0;j<=v("e-j");j++)plan.forEach((t,i)=>L.push([j,"",i+1,nomT(t),...Array(C.length-5).fill(""),jours(j).join(", ")].join(";")));telecharger("fiche_collecte_bftsim.csv",L.join("\r\n"))};
 $("#e-csv2").onclick=collecte;$("#d-csv").onclick=collecte;
+
+/* --- chapitre 9 : fiches --- */
+{const v9=$("#fiche-v");puces($("#o-fiches .puces"),D.fiches.map(f=>f.n),i=>{const f=D.fiches[i],n=f.l.length?0:8,l=f.l.length?f.l:Array.from({length:n},()=>f.c.map(()=>""));
+v9.innerHTML=`<h3>${f.n}</h3><p><span class="etat ok">${f.q}</span></p><p>${f.a}</p><div class="tab grille ${f.c.length>10?"large":""}"><table><thead><tr>${f.c.map(c=>`<th>${c}</th>`).join("")}</tr></thead><tbody>${l.map(x=>`<tr>${x.map(y=>`<td>${y===""?"&nbsp;":y}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`});
+$("#fi-p").onclick=()=>{const large=!!$(".large",v9),st=document.createElement("style");st.textContent=`@page{size:A4 ${large?"landscape":"portrait"};margin:10mm}`;document.head.append(st);document.body.classList.add("une-fiche");print();document.body.classList.remove("une-fiche");st.remove()}}
+
+/* --- chapitre 10 : capteurs --- */
+{const P=$("#o-photo .photo"),S=$("#o-photo .sortie"),f=i=>{const p=D.photo[i];S.innerHTML=`<h3>${i+1}. ${p.t}</h3><p>${p.d}</p>`;$$("button",P).forEach((b,k)=>b.setAttribute("aria-pressed",k===i))};D.photo.forEach((p,i)=>{const b=document.createElement("button");b.type="button";b.textContent=i+1;b.style.cssText=`left:${p.x}%;top:${p.y}%`;b.setAttribute("aria-label",p.t);b.onclick=()=>f(i);P.append(b)});f(0)}
+curseurs($("#o-boucle"),()=>{const o=v("b-o"),c=v("b-c"),e=o<=3?["mal","Urgence","Air au maximum, repas arrêté, appel à deux personnes."]:o<c?["att","Sous la consigne","La soufflante accélère jusqu’à retrouver la consigne."]:o<=c+.5?["ok","Dans la zone visée","La soufflante garde son allure."]:["ok","Au-dessus de la consigne","La soufflante ralentit, sans s’arrêter : le floc doit rester en suspension."];$("#b-s").innerHTML=`<span class="etat ${e[0]}">${e[1]}</span><p style="margin-top:.7rem">${e[2]}</p>`});
+
+/* --- chapitre 11 : marge --- */
+const marge=x=>{const k=4.68,rec=x.r*(1+x.gs/100),f=x.f*(1-x.ga/100),e=x.k*(1-x.gk/100),fixe=x.c*x.r,av=x.r*(x.p-x.f*x.a-x.k*k)-fixe,brut=rec*(x.p-f*x.a-e*k)-fixe,al=x.r*(x.f-f)*x.a,el=x.r*(x.k-e)*k,re=(rec-x.r)*(x.p-f*x.a-e*k);return{av,ap:brut-x.e,al,el,re,gain:brut-x.e-av}};
+window.CALCULS.marge=marge;
+curseurs($("#o-marge"),()=>{const x={};for(const k of ["r","p","f","a","k","c","ga","gk","gs","i","e"])x[k]=v("m-"+k);const m=marge(x),mois=m.gain>0?12*x.i/m.gain:null,M=n=>nb(n/1e6,2);
+$("#m-s").innerHTML=`<div class="gr">${m.gain>=0?"+":"−"}${M(Math.abs(m.gain))} <small>millions de DA par an</small></div><p>${mois===null?'<span class="etat mal">L’équipement ne se rembourse pas avec ces objectifs</span>':`Équipement remboursé en <strong>${mois<24?nb(mois)+" mois":nb(mois/12,1)+" ans"}</strong>.`} Marge de ${M(m.av)} à ${M(m.ap)} millions de DA.</p>`;
+$("#m-g").innerHTML=barres([{t:"Aliment économisé",v:Math.max(0,m.al),c:"#788C5D"},{t:"Électricité économisée",v:Math.max(0,m.el),c:"#6A9BCC"},{t:"Récolte en plus",v:Math.max(0,m.re),c:"#D97757"}],Math.max(m.al,m.el,m.re,1),l=>M(l.v)).replace(/<button type="button"/g,"<div").replace(/<\/button>/g,"</div>")+'<p class="note">En millions de DA par an, avant l’entretien de l’équipement.</p>'});
+
+/* --- chapitre 12 : stratégie --- */
+{let k=0;const f=()=>{const n=D.national[k],t=v("n-t")/1000,c=(x,u,l)=>`<div><b>${x}</b><small>${u}</small><p>${l}</p></div>`;$("#n-s").innerHTML=c(nb(n.aliment_t*t),"t par an","d’aliment")+c(nb(n.usines*t,1),"usines","de 6 000 t par an")+c(nb(n.alevins_m*t,1),"millions","d’alevins")+c(nb(n.gwh*t,1),"GWh par an","d’électricité")+c(nb(n.eau_mm3*t,1),"millions de m³","d’eau par an")+c(nb(n.volume_m3*t),"m³","de bassins fermés")+c(nb(n.surface_ha*t),"ha","d’étangs");};
+puces($("#o-nat .puces"),D.national.map(n=>n.t),i=>{k=i;if($("#n-s"))f()},1);curseurs($("#o-nat"),f);
+const n2=document.createElement("p");n2.className="note";$("#o-nat .puces").after(n2);const dire=()=>n2.textContent=Object.entries(D.national[k].mix).map(([a,b])=>a+" "+b+" %").join(", ");$("#o-nat .puces").addEventListener("click",dire);dire()}
+{const S=["Les dix",...new Set(D.objectifs.map(o=>o.c))];puces($("#o-obj .puces"),S,i=>{$("#o-obj .sortie").innerHTML=D.objectifs.map((o,n)=>({...o,n:n+1})).filter(o=>!i||o.c===S[i]).map((o,j)=>`<details ${j===0?"open":""}><summary>${o.n}. ${o.t}</summary><p><span class="etat ok">${o.c}</span></p><p><strong>On le mesure par :</strong> ${o.m}</p><p><strong>Avec :</strong> ${o.q}</p><p><strong>Rôle de l’app :</strong> ${o.a}</p></details>`).join("")})}
 
 /* --- annexes --- */
 const rech=(q,l)=>{const m=net(q).split(/\s+/).filter(Boolean);return l.filter(x=>m.every(k=>x.z.includes(k)))};
