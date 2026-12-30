@@ -1,8 +1,8 @@
 # Catalogue des 26 études probiotiques reçues
 
 Reçues le 30 décembre 2026, numérotées S001 à S026. Toutes portent sur le tilapia.
-Ce catalogue dit ce que chaque étude peut servir à appuyer ; **il est écrit d'après les résumés**.
-Les chiffres qui entreront au référentiel devront venir du texte complet, lu étude par étude.
+Ce catalogue dit ce que chaque étude peut servir à appuyer. Les 26 ont été lues le
+30 décembre : résultats, doses et chiffres de l'eau. Le verdict est à la fin de ce document.
 
 Les fichiers eux-mêmes ne sont pas versés au dépôt : ils sont repérés par leur identifiant PMC
 et leur DOI, qui suffisent à les retrouver.
@@ -58,12 +58,32 @@ prétend décrire. Aujourd'hui ce paramètre s'appuie sur une étude de milieu l
 type d'essai qui peut fonder la forme de la courbe `1 + k·log10(UFC/référence)`, que rien
 ne vérifie aujourd'hui.
 
+## Ce que la lecture a donné
+
+| Question | Réponse des 26 essais |
+|---|---|
+| Le probiotique fait-il grossir ? | 15 oui, 8 non. **Les trois essais en biofloc ou en RAS : non.** |
+| Plus de dose, plus d'effet ? | Non. 4 essais sur 5 à doses multiples montrent un optimum puis une baisse. |
+| Améliore-t-il l'azote de l'eau ? | **Non.** Les 3 essais qui l'ont mesuré en élevage ne trouvent aucune différence. |
+| Protège-t-il contre une maladie ? | **Oui, nettement** : mortalité de 30 à 75 % plus basse sous attaque. |
+| Protège-t-il sans maladie ? | Non. Aucun écart de survie en conditions ordinaires. |
+
+### Ce que cela change pour les cinq paramètres
+
+| Paramètre | Valeur | Verdict après lecture |
+|---|---|---|
+| `fish.probiotic_stress_protection` | 0,30 | **Confirmé**, et plutôt prudent. 0,50 serait soutenu pendant une maladie. |
+| `fish.probiotic_adc_gain` | 0,04 (+4 %) | **Haut de ce que l'élevage réel soutient.** Zéro serait défendable en biofloc. |
+| `fish.probiotic_uia_protection` | 0,65 | **Contredit.** Aucun des trois essais qui mesurent l'azote ne trouve d'effet. Statut ramené de ✅ à preuve partielle. |
+| `bio.k_probiotic_nit` | 0,10 | **Contredit** par S011, le seul essai sur biofiltre. |
+| `bio.k_probiotic` | 0,12 | Effet possible, mais **la forme de la courbe est fausse** : elle monte sans fin, les essais montrent un optimum. |
+
+Trois de ces cinq valeurs font aujourd'hui dire au simulateur plus que ce que les essais
+montrent. Changer `probiotic_uia_protection` et `k_probiotic_nit` modifie tous les résultats
+calculés avec probiotique : c'est une décision à prendre, pas une correction à passer en douce.
+
 ## Ce qui reste à faire
 
-1. Lire le texte complet des 26, étude par étude, et relever pour chacune : espèce, poids de
-   départ, durée, dose, température, système d'élevage, gain de poids, indice de conversion,
-   survie, et ce qui est mesuré sur l'eau.
-2. Écrire une fiche par paramètre probiotique, avec la plage issue de l'ensemble des essais et
-   non d'un seul.
-3. Dire, pour chaque paramètre, si l'essai vient d'un aquarium ou d'une ferme : c'est ce qui
-   décide de la confiance à lui accorder.
+1. Décider du sort de `probiotic_uia_protection` (0,65) et de `k_probiotic_nit` (0,10).
+2. Décider si la courbe de dose doit devenir une courbe à optimum plutôt qu'un logarithme sans fin.
+3. Les fiches de `REFERENTIEL_PARAMETRES.md` et `REFERENCES.md` portent déjà ces constats.

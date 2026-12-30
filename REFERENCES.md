@@ -423,6 +423,34 @@ Aucune de ces sources n'entre dans le moteur de calcul.
     du calculateur du chapitre 13 sont des hypothèses du projet, pas des valeurs publiées.
     L'utilisateur les remplace par un devis d'aérateur et par le tarif agricole réel.
 
+## Vingt-six essais probiotiques sur tilapia, lus le 30 décembre 2026
+
+Études S001 à S026, listées une à une dans `CATALOGUE_ETUDES_PROBIOTIQUES.md` avec leur DOI.
+Elles ont été lues pour refonder les cinq paramètres probiotiques du moteur. Ce qu'elles donnent :
+
+**Croissance.** Quinze essais sur vingt-six obtiennent un gain de croissance ou de conversion,
+huit n'en obtiennent aucun (S010, S012, S016, S021, et en système réel S011 et S020). Le partage
+n'est pas au hasard : **les gains les plus forts viennent de bacs d'aquarium** (S013 : conversion
+0,7 contre 1,4 ; S003 : poids final +9,9 %, conversion −18,4 %), **et les trois essais menés en
+biofloc ou en RAS n'en montrent aucun.**
+
+**Dose.** Cinq essais comparent plusieurs doses. Quatre trouvent un optimum puis une baisse
+(S001 : 0,2 g/kg mieux que 0,3 ; S006 : 10⁹ UFC/kg mieux que 10¹⁰ et 10¹¹ ; S016 : effet à 10⁸,
+aucun à 10⁹ ; S003 : poids meilleur à 10⁶, conversion meilleure à 10⁵). Un seul monte encore à la
+dose la plus forte (S013). La règle du moteur, qui monte sans fin avec le logarithme de la dose,
+ne décrit donc pas ce que les essais mesurent.
+
+**Azote de l'eau.** Trois essais mesurent l'azote dans un élevage et **aucun ne trouve de
+différence** : S011 (biofiltre de RAS ensemencé de *Bacillus* : ni TAN, ni NH₃, ni NO₂, ni NO₃),
+S020 (biofloc, écart non confirmé au test de Tukey), S017 (ni nitrite, ni nitrate, ni ammonium).
+Un travail cité par S011 obtient moins de nitrite avec *Nitrosomonas* et *Nitrobacter* à 1,5 mg/L :
+l'effet, s'il existe, viendrait de souches nitrifiantes et non de *Bacillus*.
+
+**Survie.** C'est l'effet le mieux établi, mais seulement sous attaque. Après un pathogène ou un
+toxique, la mortalité baisse de 30 à 75 % (S007 : 26,7 % contre 53,3 % sous malathion ; S005 :
+20 % contre 80 % ; S023 : survie 70 % contre 20 % ; S019 : 33 à 47 % contre 66,7 %). Sans
+attaque, aucun essai ne montre de meilleure survie (S004, S010, S021, S024).
+
 ## Ce que ces sources ne disent pas
 
 - **Nitrite, alcalinité, pH, phosphate, MES, Imhoff, CO₂** : les seuils d'alerte sont des choix
@@ -436,3 +464,6 @@ Aucune de ces sources n'entre dans le moteur de calcul.
 - **Probiotique et production nationale** : aucune source ne chiffre ce qu'un probiotique
   apporterait à la production algérienne. Les pourcentages des calculateurs des chapitres 12 et
   13 sont entrés par l'utilisateur, pas mesurés.
+- **Probiotique et azote de l'eau** : les trois essais qui l'ont mesuré en élevage ne trouvent
+  aucun effet. Le paramètre `fish.probiotic_uia_protection` (0,65) et l'accélération des
+  nitrifiantes `bio.k_probiotic_nit` (0,10) ne reposent donc plus que sur des essais en aquarium.

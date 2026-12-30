@@ -1133,7 +1133,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Au minimum (0,05) :** aucun effet visible
 - **Au maximum (0,15) :** aucun effet visible
 - **Place dans le code :** défini `biology.py:77` ; utilisé `biology.py:345`
-- **À savoir :** Effet réel mais variable ; la durée de vie dans l'eau n'a pas été trouvée.
+- **À savoir :** Effet réel mais variable ; la durée de vie dans l'eau n'a pas été trouvée. Vingt-six essais sur tilapia reçus le 30 décembre 2026 ; voir `CATALOGUE_ETUDES_PROBIOTIQUES.md` : S011 est le seul essai qui ensemence un biofiltre de RAS avec un consortium de *Bacillus* et mesure la nitrification. Il **ne trouve aucune différence** sur TAN, NH₃, NO₂ et NO₃ ; seules l'alcalinité, le pH et les solides dissous changent, et les écarts de croissance restent des tendances (p entre 0,067 et 0,073). Un travail cité par S011 obtient en revanche moins de nitrite avec *Nitrosomonas* et *Nitrobacter*, à 1,5 mg/L : l'effet, s'il existe, viendrait de souches nitrifiantes, pas de *Bacillus*.
 
 #### `bio.mu_max_AOB` ✅
 
@@ -1558,7 +1558,7 @@ Elles changent l'ammoniac en nitrite, puis en nitrate.
 - **Au minimum (0,06) :** aucun effet visible
 - **Au maximum (0,18) :** aucun effet visible
 - **Place dans le code :** défini `biology.py:74` ; utilisé `biology.py:342`
-- **À savoir :** Effet réel mais variable ; la durée de vie dans l'eau n'a pas été trouvée.
+- **À savoir :** Effet réel mais variable ; la durée de vie dans l'eau n'a pas été trouvée. Vingt-six essais sur tilapia reçus le 30 décembre 2026 ; voir `CATALOGUE_ETUDES_PROBIOTIQUES.md` : en système réel, S020 (biofloc à forte densité) et S011 (RAS) ne montrent pas de gain de croissance, et S017 mesure une baisse de l'oxygène dissous dans les bacs traités. La forme `1 + k·log10(UFC/référence)` monte sans fin avec la dose ; **quatre essais à doses multiples sur cinq montrent au contraire un optimum puis une baisse** (S001 : meilleur à 0,2 g/kg, moins bon à 0,3 ; S006 : meilleur à 10⁹ UFC/kg, moins bon à 10¹⁰ et 10¹¹ ; S016 : effet à 10⁸, aucun à 10⁹ ; S003 : poids meilleur à 10⁶, conversion meilleure à 10⁵). Seul S013 monte encore à 10¹⁰.
 
 #### `bio.probiotic_interval_d` 🟡
 
@@ -2880,7 +2880,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Au minimum (0) :** aucun effet visible
 - **Au maximum (0,3) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:238` ; utilisé `fish.py:472`
-- **À savoir :** Maas 2021 (lu en entier) : indice de conversion 1,33 → 1,25 en eau claire, croissance +5,5 % ; Asha 2024 : écarts d'indice non significatifs entre trois produits.  Voir REFERENCES.md, sources 11 à 20.
+- **À savoir :** Vingt-six essais sur tilapia reçus le 30 décembre 2026 ; voir `CATALOGUE_ETUDES_PROBIOTIQUES.md`. Sur les 26, **quinze montrent un gain de croissance ou de conversion, et huit n'en montrent aucun** : S010 (trois souches, aucun écart de poids final), S012 (*Cetobacterium* 10⁸ UFC/g, aucun écart), S016 (aucun écart après quatre semaines), S021 (croissance légèrement plus faible que le témoin), S020 (biofloc) et S011 (RAS). Les essais les plus favorables (S013 : conversion 0,7 contre 1,4 ; S003 : poids +9,9 %) sont en bacs d'aquarium ; **les trois essais menés en biofloc ou en RAS ne montrent aucun gain**. Un gain de 4 % reste donc le haut de ce que l'élevage réel soutient, et zéro serait défendable en biofloc. Maas 2021 (lu en entier) : indice de conversion 1,33 → 1,25 en eau claire, croissance +5,5 % ; Asha 2024 : écarts d'indice non significatifs entre trois produits.  Voir REFERENCES.md, sources 11 à 20.
 
 ### 3.10 Poisson : énergie, protéines et croissance
 
@@ -3577,15 +3577,16 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Place dans le code :** défini `fish.py:227` ; utilisé `fish.py:631`, `637`, `641`
 - **À savoir :** À 2 mg/L, l'app compte 0,11 /j : un peu trop douce. Compte seulement en cas d'accident.
 
-#### `fish.probiotic_uia_protection` ✅
+#### `fish.probiotic_uia_protection` 🟡
 
 - **À quoi il sert :** Part de la mortalité due à l'ammoniac évitée avec probiotique à pleine dose.
 - **Valeur dans l'app :** 0,65 ; plage de l'app : 0 à 1 (curseur du tableau de bord)
-- **Plage publiée :** mortalité au choc NH₃ de 25 % à 8,75 % (−65 %)
+- **Plage publiée :** un essai de choc NH₃ donne −65 % de mortalité, mais **trois essais qui ont mesuré l'azote dans un vrai élevage ne trouvent aucun effet**
 - **Référence :** [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016) ; [Zabidi et al. 2021, ammonium et nitrite plus bas en biofloc avec probiotique](https://doi.org/10.3390/ani11123514)
 - **Au minimum (0) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:233` ; utilisé `fish.py:632`, `engine.py:1066`
+- **À savoir :** Vingt-six essais sur tilapia reçus le 30 décembre 2026 ; voir `CATALOGUE_ETUDES_PROBIOTIQUES.md`. Trois d'entre eux mesurent l'azote de l'eau : S011 (biofiltre de RAS ensemencé de *Bacillus*) ne trouve aucune différence sur TAN, NH₃, NO₂ ni NO₃ ; S020 (biofloc) non plus après test de Tukey ; S017 non plus sur nitrite, nitrate et ammonium. **La valeur 0,65 n'est donc pas soutenue par les essais en élevage** ; elle vient d'un choc d'ammoniac en aquarium. Son statut passe de ✅ à preuve partielle.
 
 #### `fish.probiotic_stress_protection` 🟡
 
@@ -3596,7 +3597,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Au minimum (0) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:242` ; utilisé `fish.py:414`
-- **À savoir :** Les deux essais portent sur la survie après une infection, pas sur le stress ordinaire : la valeur reste prudente.  Voir REFERENCES.md, sources 11 à 20.
+- **À savoir :** Les deux essais portent sur la survie après une infection, pas sur le stress ordinaire : la valeur reste prudente. Vingt-six essais sur tilapia reçus le 30 décembre 2026 ; voir `CATALOGUE_ETUDES_PROBIOTIQUES.md` : c'est l'effet le mieux établi des 26. Après une attaque ou un toxique, la mortalité baisse de 30 à 75 % (S007, malathion : 26,7 % contre 53,3 % ; S003 : survie 61,7 à 75 % contre 45 % ; S005 : mortalité 20 % contre 80 % ; S019 : 33 à 47 % contre 66,7 % ; S023 : survie 70 % contre 20 %). **Mais sans attaque, aucun essai ne montre de meilleure survie** (S004, S010, S021, S024). La valeur 0,30 est donc le bas de la fourchette publiée, ce qui convient tant qu'elle s'applique au stress ordinaire ; 0,50 serait soutenu pour une période de maladie.  Voir REFERENCES.md, sources 11 à 20.
 
 #### `fish.Z_temp_max` ✅
 
