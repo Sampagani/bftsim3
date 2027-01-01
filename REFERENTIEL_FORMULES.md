@@ -217,61 +217,61 @@ Fichier `bftsim3/fish.py`
 
 | N° | Lignes | Ce qui est calculé | Formule | Réf. | Verdict |
 |---|---|---|---|---|---|
-| E1 | 37 | Alcalinité apportée par l’ammonium rejeté | 1/14 éq par g de N | 5.9 | ✅ |
-| E2 | 287 | Passage de la DCO aux matières sèches | 1/1,42 | 5.10 | ✅ |
-| E3 | 40-48 | Lecture des tables de ration et de protéine selon le poids | valeur = v0 + (ln W − ln w0)/(ln w1 − ln w0)·(v1 − v0) | 2.1 | 🟡 |
-| E4 | 51-64 | Aliment distribué seulement aux heures de repas | multiplicateur = (temps de repas dans le pas/pas)·24/durée totale des repas | 2.6 | ⚙️ |
-| E5 | 95-104 | Même aliment avec plus ou moins de protéine | CP = CP·k ; les glucides font le complément ; DE suit l’écart calculé | — | ⚙️ |
-| E6 | 106-108 | Énergie brute de l’aliment | GE = 23,6·CP + 39,5·lipides + 17,2·glucides | 2.3 | ✅ |
-| E7 | 109-119 | Énergie et nutriments digestibles | DE = 23,6·ADC_P·CP + 39,5·ADC_L·lipides + 17,2·ADC_G·glucides | 2.3 | 🟡 |
-| E8 | 120-127 | Énergie nette de l’aliment | NE = ne_cp·dCP + ne_fat·dL + ne_amidon·ADC·amidon + ne_fibre·ADC·fibre | 1.1 | 🟡 |
-| E9 | 130-131 | Glucides par différence | NFE = max(0 ; 1 − CP − lipides − cendres − fibres − eau) | — | ✅ |
-| E10 | 360-366 | Effet de l’oxygène sur l’appétit | f = [(O₂ − crit)/(K + O₂ − crit)]/[(réf − crit)/(K + réf − crit)], entre 0 et 1 | 1.5 | ✅ |
-| E11 | 368-378 | Effet de la température sur l’appétit | f = V^b·e^(b(1 − V)), une branche de chaque côté de l’optimum | 1.4 | ✅ |
-| E12 | 380-389 | Lecture des concentrations | x = max(0 ; x) | — | ⚙️ |
-| E13 | 390-391 | Le chlore du sel protège du nitrite | protection = 1 + Cl/K_Cl | 7.4 | ✅ |
-| E14 | 393-398 | NH₃ libre et H₂S libre | UIA = TAN/(1 + 10^(pKa − pH)) ; H₂S libre = H₂S/(1 + 10^(pH − pKa)) | 4.2, 5S.3 | ✅ |
-| E15 | 400-408 | Floc disponible et sa part organique | floc = (XH + XS + XALG + XEPS)/1,42 ; part = floc/(floc + minéraux) | 5.10 | 🟡 |
-| E16 | 410-413 | Freins de l’appétit par NH₃, NO₂ et H₂S | f = 1/(1 + (C/K)^n) | 1.6 | ✅ |
-| E17 | 414-418 | Le probiotique réduit la perte d’appétit | f = 1 − (1 − f)·(1 − protection) | — | ⬜ |
-| E18 | 419-420 | Frein par trop de MES (branchies) | f = 1/(1 + ((MES − crit)/échelle)^n) au-dessus de crit | 7.7 | 🟡 |
-| E19 | 421-424 | Température, biomasse, frein de densité | B = N·W ; densité = B/(1000·V) ; f = 1/(1 + (densité/D50)^n) | 6.6 | 🟡 |
-| E20 | 438-439 | Appétit | appétit = N·a_F·W^b_F·f_T·f_O2·f_NH3·f_NO2·f_H2S·f_MES·f_densité | 2.1 | ✅ |
-| E21 | 440-451 | Ration servie | ration = taux de la table(W)·B·part de ration ; ou la ration notée par l’éleveur | 2.1 | 🟡 |
-| E22 | 453-482 | Composition retenue, gain de digestion du probiotique, énergie recalculée | ADC = min(0,97 ; ADC·(1 + gain)) ; DE = formule de la ligne « Énergie digestible » | 2.3 | 🟡 |
-| E23 | 484 | Aliment perdu | perte = min(0,25 ; f_perte + f_densité·(1 − frein de densité)) | 2.1 | 🟡 |
-| E24 | 485-486 | Vitesse de digestion | k = k0·Q10^((T − Tréf)/10), au plus 0,9 par pas | 2.6 | 🟡 |
-| E25 | 487-513 | Repas : ce qui est servi, mangé, perdu, digéré | mangé = min(appétit ; ration·(1 − perte) ; place dans l’estomac) ; perdu = ration − mangé ; digéré = k·contenu de l’estomac | 2.1, 2.2 | ✅ |
-| E26 | 515-528 | Composition et digestibilité du floc mangé | part de chaque type = X/total ; ADC du floc = somme des parts·ADC | 2B.5 | 🟡 |
-| E27 | 530-533 | Le poisson retient-il le floc ? (branchiospines) | ES = a·W^b ; filtre = 1/(1 + e^(−k(d − ES))) ; capture = min(1 ; mucus + (1 − mucus)·filtre + vue·e^(−W/Wv)) | 2B.1, 2B.2 | ✅ |
-| E28 | 535-537 | Floc qu’il peut filtrer | V = 0,024·V_filt·W^b·(1 + k·manque) ; pris = V·MES·capture·f_MES | 2B.3 | 🟡 |
-| E29 | 538-543 | Floc réellement mangé | mangé = min(filtré ; place dans l’estomac·k ; part maximale·ration) | 2B.4, 2.2 | 🟡 |
-| E30 | 544-556 | Floc retiré de l’eau | retiré = min(voulu ; ce que l’eau contient, au plus 50 % par pas) ; vitesse = retiré/disponible | 2B.8 | ✅ |
-| E31 | 558-563 | Azote, phosphore et fèces du floc mangé | N = DCO mangée·Σ(part·teneur) ; fèces = DCO·(1 − ADC) | 3.2, 3.5 | ✅ |
-| E32 | 565-567 | Énergie digestible totale | DE = digéré·DE aliment + floc·GE floc·ADC | 2.3 | ✅ |
-| E33 | 568-580 | Bilan en énergie nette (mode facultatif) | bilan = NE aliment + DE floc·k_g − N·FHP·W^0,8·Q10^((T − Tréf)/10) | 1.1, 1.7 | 🟡 |
-| E34 | 581-586 | Énergie d’entretien et bilan | entretien = N·a_E·W^b_e·Q10^((T − Tréf)/10)·(1 + coût de filtration) ; bilan = DE − entretien | 1.7, 1.8 | 🟡 |
-| E35 | 587-588 | Énergie contenue dans 1 g de poisson | corps = a_ED + b_ED·W ; pour 1 g de plus : a_ED + 2·b_ED·W | 1.1b | ✅ |
-| E36 | 590-595 | Croissance permise par l’énergie | dW = k_g·bilan/(N·énergie du gain) ; à jeun : bilan/(N·énergie·0,85) | 1.1b, 1.7 | ✅ |
-| E37 | 597-606 | Protéine digestible (aliment + floc) | DP = 6,25·N digéré·ADC_P + 6,25·f·Σ(DCO·ADC_P·teneur en N) | 2B.6 | ✅ |
-| E38 | 607-614 | Croissance permise par la protéine | dW = k_p·(DP − N·a_P·W^b_p)/(N·0,16) | 1.7 | 🟡 |
-| E39 | 616-621 | Croissance finale : le plus petit des deux | dW = min(énergie ; protéine), perte limitée à la moitié du poids par jour | 1.1b | ✅ |
-| E40 | 623-625 | Mortalité de base | Z = Z_0·W^(−b_Z) | 7.1 | ✅ |
-| E41 | 626-629 | Mortalité par manque d’O₂ | Z = Zmax·((crit − O₂)/crit)² | 7.2 | 🟡 |
-| E42 | 630-634 | Mortalité par NH₃ | Z = Zmax·((UIA − crit)/(crit + UIA))² | 7.3 | 🟡 |
-| E43 | 635-639 | Mortalité par nitrite, seuil relevé par le chlore | Z = Zmax·((NO₂ − crit)/(crit + NO₂))² ; crit = seuil·(1 + Cl/K) | 7.4 | 🟡 |
-| E44 | 640-641 | Mortalité par H₂S | Z = Zmax·((H₂S − crit)/(crit + H₂S))² | 5S.4 | 🟡 |
-| E45 | 642-646 | Mortalité par froid ou chaleur | Z = Zmax·min(4 ; (écart/4)²) | 7.5 | 🟡 |
-| E46 | 647-650 | Mortalité totale | Z = min(1 ; base + stress) ; + Z_anoxie·(1 − O₂/seuil) sans oxygène ; morts = Z·N·W | 7.1 | 🟡 |
-| E47 | 652-657 | Fèces, cendres et DCO de l’aliment | fèces = digéré·(1 − ADC_MS) ; DCO = masse·β | 3.5, 3.8 | ✅ |
-| E48 | 658-674 | Azote et phosphore des fèces et de l’aliment perdu | N fèces = N digéré·(1 − ADC_P) ; P fèces = P digéré·(1 − ADC_phos) ; XS porte ce que sa composition permet, le reste va en XF ou se dissout | 3.2, 3.7 | 🟡 |
-| E49 | 675-684 | Azote gardé et ammonium rejeté | gardé = min(protéine ; 0,16·croissance)/6,25 ; rejeté = digéré + floc − fèces − gardé ; urée = f0 + fmax·UIA/(UIA50 + UIA) | 3.1 à 3.4 | ✅ |
-| E50 | 685-698 | Bilan du phosphore | gardé = min(P corps·croissance ; P absorbé) ; dissous = absorbé − gardé + lessivage | 3.7 | 🟡 |
-| E51 | 699-713 | Oxygène respiré par les poissons | O₂ = DCO digérée − DCO du gain − DCO des fèces ; idem pour le floc ; limité si O₂ < 0,5 mg/L | 1.2, 1.3 | 🟡 |
-| E52 | 714-726 | Carbone et CO₂ respiré | CO₂ = O₂·RQ·12/32 ; C organique = 0,375·DCO ; reste = contrôle du bilan | 3.6 | 🟡 |
-| E53 | 758-803 | Échanges poisson → eau | par m³ : TAN, urée, O₂, CO₂, PO₄, fèces ; alcalinité + 1/14 éq par g de N | 4.6, 5.8 | ✅ |
-| E54 | 805-836 | Avancée des compteurs | W = W + dW·dt ; N = N·(1 − Z·dt) ; estomac = estomac + mangé − digéré ; cumuls | 7.1 | ✅ |
-| E55 | 838-849 | Protéine de l’aliment qu’il aurait fallu en moyenne | CP plateau = (besoin de croissance + entretien − protéine du floc)/aliment digestible | 1.7 | 🟡 |
+| E1 | 44 | Alcalinité apportée par l’ammonium rejeté | 1/14 éq par g de N | 5.9 | ✅ |
+| E2 | 294 | Passage de la DCO aux matières sèches | 1/1,42 | 5.10 | ✅ |
+| E3 | 47-55 | Lecture des tables de ration et de protéine selon le poids | valeur = v0 + (ln W − ln w0)/(ln w1 − ln w0)·(v1 − v0) | 2.1 | 🟡 |
+| E4 | 58-71 | Aliment distribué seulement aux heures de repas | multiplicateur = (temps de repas dans le pas/pas)·24/durée totale des repas | 2.6 | ⚙️ |
+| E5 | 102-111 | Même aliment avec plus ou moins de protéine | CP = CP·k ; les glucides font le complément ; DE suit l’écart calculé | — | ⚙️ |
+| E6 | 113-115 | Énergie brute de l’aliment | GE = 23,6·CP + 39,5·lipides + 17,2·glucides | 2.3 | ✅ |
+| E7 | 116-126 | Énergie et nutriments digestibles | DE = 23,6·ADC_P·CP + 39,5·ADC_L·lipides + 17,2·ADC_G·glucides | 2.3 | 🟡 |
+| E8 | 127-134 | Énergie nette de l’aliment | NE = ne_cp·dCP + ne_fat·dL + ne_amidon·ADC·amidon + ne_fibre·ADC·fibre | 1.1 | 🟡 |
+| E9 | 137-138 | Glucides par différence | NFE = max(0 ; 1 − CP − lipides − cendres − fibres − eau) | — | ✅ |
+| E10 | 385-391 | Effet de l’oxygène sur l’appétit | f = [(O₂ − crit)/(K + O₂ − crit)]/[(réf − crit)/(K + réf − crit)], entre 0 et 1 | 1.5 | ✅ |
+| E11 | 393-403 | Effet de la température sur l’appétit | f = V^b·e^(b(1 − V)), une branche de chaque côté de l’optimum | 1.4 | ✅ |
+| E12 | 405-414 | Lecture des concentrations | x = max(0 ; x) | — | ⚙️ |
+| E13 | 415-416 | Le chlore du sel protège du nitrite | protection = 1 + Cl/K_Cl | 7.4 | ✅ |
+| E14 | 418-423 | NH₃ libre et H₂S libre | UIA = TAN/(1 + 10^(pKa − pH)) ; H₂S libre = H₂S/(1 + 10^(pH − pKa)) | 4.2, 5S.3 | ✅ |
+| E15 | 425-433 | Floc disponible et sa part organique | floc = (XH + XS + XALG + XEPS)/1,42 ; part = floc/(floc + minéraux) | 5.10 | 🟡 |
+| E16 | 435-438 | Freins de l’appétit par NH₃, NO₂ et H₂S | f = 1/(1 + (C/K)^n) | 1.6 | ✅ |
+| E17 | 439-443 | Le probiotique réduit la perte d’appétit | f = 1 − (1 − f)·(1 − protection) | — | ⬜ |
+| E18 | 444-445 | Frein par trop de MES (branchies) | f = 1/(1 + ((MES − crit)/échelle)^n) au-dessus de crit | 7.7 | 🟡 |
+| E19 | 446-449 | Température, biomasse, frein de densité | B = N·W ; densité = B/(1000·V) ; f = 1/(1 + (densité/D50)^n) | 6.6 | 🟡 |
+| E20 | 463-464 | Appétit | appétit = N·a_F·W^b_F·f_T·f_O2·f_NH3·f_NO2·f_H2S·f_MES·f_densité | 2.1 | ✅ |
+| E21 | 465-476 | Ration servie | ration = taux de la table(W)·B·part de ration ; ou la ration notée par l’éleveur | 2.1 | 🟡 |
+| E22 | 478-507 | Composition retenue, gain de digestion du probiotique, énergie recalculée | ADC = min(0,97 ; ADC·(1 + gain)) ; DE = formule de la ligne « Énergie digestible » | 2.3 | 🟡 |
+| E23 | 509 | Aliment perdu | perte = min(0,25 ; f_perte + f_densité·(1 − frein de densité)) | 2.1 | 🟡 |
+| E24 | 510-511 | Vitesse de digestion | k = k0·Q10^((T − Tréf)/10), au plus 0,9 par pas | 2.6 | 🟡 |
+| E25 | 512-543 | Repas : ce qui est servi, mangé, perdu, digéré | mangé = min(appétit ; ration·(1 − perte) ; place dans l’estomac) ; perdu = ration − mangé ; digéré = k·contenu de l’estomac | 2.1, 2.2 | ✅ |
+| E26 | 545-558 | Composition et digestibilité du floc mangé | part de chaque type = X/total ; ADC du floc = somme des parts·ADC | 2B.5 | 🟡 |
+| E27 | 560-563 | Le poisson retient-il le floc ? (branchiospines) | ES = a·W^b ; filtre = 1/(1 + e^(−k(d − ES))) ; capture = min(1 ; mucus + (1 − mucus)·filtre + vue·e^(−W/Wv)) | 2B.1, 2B.2 | ✅ |
+| E28 | 565-567 | Floc qu’il peut filtrer | V = 0,024·V_filt·W^b·(1 + k·manque) ; pris = V·MES·capture·f_MES | 2B.3 | 🟡 |
+| E29 | 568-573 | Floc réellement mangé | mangé = min(filtré ; place dans l’estomac·k ; part maximale·ration) | 2B.4, 2.2 | 🟡 |
+| E30 | 574-586 | Floc retiré de l’eau | retiré = min(voulu ; ce que l’eau contient, au plus 50 % par pas) ; vitesse = retiré/disponible | 2B.8 | ✅ |
+| E31 | 588-593 | Azote, phosphore et fèces du floc mangé | N = DCO mangée·Σ(part·teneur) ; fèces = DCO·(1 − ADC) | 3.2, 3.5 | ✅ |
+| E32 | 595-597 | Énergie digestible totale | DE = digéré·DE aliment + floc·GE floc·ADC | 2.3 | ✅ |
+| E33 | 598-610 | Bilan en énergie nette (mode facultatif) | bilan = NE aliment + DE floc·k_g − N·FHP·W^0,8·Q10^((T − Tréf)/10) | 1.1, 1.7 | 🟡 |
+| E34 | 611-616 | Énergie d’entretien et bilan | entretien = N·a_E·W^b_e·Q10^((T − Tréf)/10)·(1 + coût de filtration) ; bilan = DE − entretien | 1.7, 1.8 | 🟡 |
+| E35 | 617-618 | Énergie contenue dans 1 g de poisson | corps = a_ED + b_ED·W ; pour 1 g de plus : a_ED + 2·b_ED·W | 1.1b | ✅ |
+| E36 | 620-625 | Croissance permise par l’énergie | dW = k_g·bilan/(N·énergie du gain) ; à jeun : bilan/(N·énergie·0,85) | 1.1b, 1.7 | ✅ |
+| E37 | 627-636 | Protéine digestible (aliment + floc) | DP = 6,25·N digéré·ADC_P + 6,25·f·Σ(DCO·ADC_P·teneur en N) | 2B.6 | ✅ |
+| E38 | 637-644 | Croissance permise par la protéine | dW = k_p·(DP − N·a_P·W^b_p)/(N·0,16) | 1.7 | 🟡 |
+| E39 | 646-651 | Croissance finale : le plus petit des deux | dW = min(énergie ; protéine), perte limitée à la moitié du poids par jour | 1.1b | ✅ |
+| E40 | 653-655 | Mortalité de base | Z = Z_0·W^(−b_Z) | 7.1 | ✅ |
+| E41 | 656-659 | Mortalité par manque d’O₂ | Z = Zmax·((crit − O₂)/crit)² | 7.2 | 🟡 |
+| E42 | 660-664 | Mortalité par NH₃ | Z = Zmax·((UIA − crit)/(crit + UIA))² | 7.3 | 🟡 |
+| E43 | 665-669 | Mortalité par nitrite, seuil relevé par le chlore | Z = Zmax·((NO₂ − crit)/(crit + NO₂))² ; crit = seuil·(1 + Cl/K) | 7.4 | 🟡 |
+| E44 | 670-671 | Mortalité par H₂S | Z = Zmax·((H₂S − crit)/(crit + H₂S))² | 5S.4 | 🟡 |
+| E45 | 672-676 | Mortalité par froid ou chaleur | Z = Zmax·min(4 ; (écart/4)²) | 7.5 | 🟡 |
+| E46 | 677-680 | Mortalité totale | Z = min(1 ; base + stress) ; + Z_anoxie·(1 − O₂/seuil) sans oxygène ; morts = Z·N·W | 7.1 | 🟡 |
+| E47 | 682-687 | Fèces, cendres et DCO de l’aliment | fèces = digéré·(1 − ADC_MS) ; DCO = masse·β | 3.5, 3.8 | ✅ |
+| E48 | 688-704 | Azote et phosphore des fèces et de l’aliment perdu | N fèces = N digéré·(1 − ADC_P) ; P fèces = P digéré·(1 − ADC_phos) ; XS porte ce que sa composition permet, le reste va en XF ou se dissout | 3.2, 3.7 | 🟡 |
+| E49 | 705-714 | Azote gardé et ammonium rejeté | gardé = min(protéine ; 0,16·croissance)/6,25 ; rejeté = digéré + floc − fèces − gardé ; urée = f0 + fmax·UIA/(UIA50 + UIA) | 3.1 à 3.4 | ✅ |
+| E50 | 715-728 | Bilan du phosphore | gardé = min(P corps·croissance ; P absorbé) ; dissous = absorbé − gardé + lessivage | 3.7 | 🟡 |
+| E51 | 729-743 | Oxygène respiré par les poissons | O₂ = DCO digérée − DCO du gain − DCO des fèces ; idem pour le floc ; limité si O₂ < 0,5 mg/L | 1.2, 1.3 | 🟡 |
+| E52 | 744-756 | Carbone et CO₂ respiré | CO₂ = O₂·RQ·12/32 ; C organique = 0,375·DCO ; reste = contrôle du bilan | 3.6 | 🟡 |
+| E53 | 788-833 | Échanges poisson → eau | par m³ : TAN, urée, O₂, CO₂, PO₄, fèces ; alcalinité + 1/14 éq par g de N | 4.6, 5.8 | ✅ |
+| E54 | 835-866 | Avancée des compteurs | W = W + dW·dt ; N = N·(1 − Z·dt) ; estomac = estomac + mangé − digéré ; cumuls | 7.1 | ✅ |
+| E55 | 868-879 | Protéine de l’aliment qu’il aurait fallu en moyenne | CP plateau = (besoin de croissance + entretien − protéine du floc)/aliment digestible | 1.7 | 🟡 |
 
 Remarques :
 
@@ -545,15 +545,16 @@ Fichier `bftsim3/ferme.py`
 | N9 | 884-1024 | Jour du cycle, rappel du probiotique | jour = date − mise en eau ; rappel si jour est un multiple du rythme | — | ⚙️ |
 | N10 | 1031-1035 | Alerte : le floc s’effondre | alerte si valeur < 0,5·maximum des 7 derniers jours | — | ⚙️ |
 | N11 | 1045-1057 | Mesures à faire chaque jour | reste de jour/7 | — | ⚙️ |
-| N12 | 1092-1182 | Plan jour par jour tiré de la simulation | valeur à l’heure de la mesure ; aliment du jour = cumul(j + 1) − cumul(j) ; petites doses de bicarbonate reportées | — | ⚙️ |
-| N13 | 1292-1420 | Volume de curage à faire | m³ = kg de boue sèche/teneur de la boue | — | ⬜ |
-| N14 | 1545-1577 | Liste des tâches | arrondi | — | ⚙️ |
-| N15 | 1590-1616 | Seuils d’alerte du bassin | morts = max(minimum ; 0,5 % du stock par jour) ; MES = max(seuil général ; facteur·cible) | 7.6 | 🟡 |
-| N16 | 1643-1737 | Dates et contrôle des saisies | jour = date − mise en eau | — | ⚙️ |
+| N12 | 1092-1185 | Plan jour par jour tiré de la simulation | valeur à l’heure de la mesure ; aliment du jour = cumul(j + 1) − cumul(j) ; petites doses de bicarbonate reportées | — | ⚙️ |
+| N12b | 1239-1244 | Repas du jour et aliment par repas dans le plan | horaire selon le poids à 6 h (6, 5, 4 ou 3 repas), ou nombre fixe réglé ; aliment par repas = aliment du jour ÷ nombre de repas | — | ⚙️ |
+| N13 | 1297-1424 | Volume de curage à faire | m³ = kg de boue sèche/teneur de la boue | — | ⬜ |
+| N14 | 1549-1581 | Liste des tâches | arrondi | — | ⚙️ |
+| N15 | 1594-1620 | Seuils d’alerte du bassin | morts = max(minimum ; 0,5 % du stock par jour) ; MES = max(seuil général ; facteur·cible) | 7.6 | 🟡 |
+| N16 | 1647-1741 | Dates et contrôle des saisies | jour = date − mise en eau | — | ⚙️ |
 | N17 | 709 | Alcalinité de la fiche, en unités du moteur | éq/m³ = mg CaCO₃/L ÷ 50,04 | — | ✅ |
 | N18 | 724-725 | Bicarbonate ajouté au remplissage pour atteindre l’alcalinité du plan | manque = max(0 ; alcalinité du plan ÷ 50,04 − ALK de l’eau) ; carbone ajouté = manque × 12,011 g C par équivalent | — | ✅ |
-| N19 | 1190-1192 | Heure civile des séries horaires | heure = (rang de l’heure − heure de départ) ÷ 24 ; les heures d’avant la mise en eau restent vides | — | ⚙️ |
-| N20 | 1481 | Oxygène rangé par jour civil | la série horaire est découpée en tranches de 24 heures | — | ⚙️ |
+| N19 | 1193-1195 | Heure civile des séries horaires | heure = (rang de l’heure − heure de départ) ÷ 24 ; les heures d’avant la mise en eau restent vides | — | ⚙️ |
+| N20 | 1485 | Oxygène rangé par jour civil | la série horaire est découpée en tranches de 24 heures | — | ⚙️ |
 | N21 | `croissance.py` 248-279 | Densité d’empoissonnement de la page croissance | densité = nombre de poissons ÷ volume ; nombre = densité × volume, arrondi | — | ✅ |
 
 Remarques :
@@ -618,7 +619,7 @@ Fichier `bftsim3/catalogue.py`
 | N° | Lignes | Ce qui est calculé | Formule | Réf. | Verdict |
 |---|---|---|---|---|---|
 | P4 | 62-69 | Plage d’essai de chaque paramètre | ± 5 °C ; ± 0,5 pH ; sinon × 0,5 à × 1,5 | — | ⚙️ |
-| P5 | 604-808 | Tableaux du catalogue | texte | — | ⚙️ |
+| P5 | 605-810 | Tableaux du catalogue | texte | — | ⚙️ |
 | P6 | `limites.py` 66 | Marge de tolérance sur la ration en eau chaude | l’avertissement se déclenche si ration < ration essayée − 0,005 | 7.2 | ⚙️ |
 
 Remarques :
@@ -662,10 +663,10 @@ Fichier `bftsim3/dashboard_advanced.py`
 | R8 | 1145-2061 | Prix, temps estimé et résumés | affichage | — | ⚙️ |
 | R9 | 2133-2145 | « Quel aérateur couvre le besoin ? » | besoin kg O₂/h = conso·volume/24 000 ; besoin en eau propre = (conso − production)/(α·e^(−k·MES)·1,024^(T − 20)·(sat − O₂ gardé)/9,09) ; kW = besoin/SAE | 6.2 | ✅ |
 | R10 | 2234-4101 | Affichage des pages Eau, Pilote, Audit, Comparer, Optimisation | moyennes, écarts et temps estimés | — | ⚙️ |
-| R11 | 4102-4798 | Optimisation et calage : gains et temps | gain = marge trouvée − marge d’origine | — | ⚙️ |
-| R12 | 4895-5263 | Saisies, relevés 24 h, mesures | heures et jours | — | ⚙️ |
-| R13 | 5425-6042 | Pages Systèmes et Stratégie | voir parties L et M | — | ⚙️ |
-| R14 | 6213-6745 | Fiche, suivi, maintenance, autocontrôle | affichage | — | ⚙️ |
+| R11 | 4102-4805 | Optimisation et calage : gains et temps | gain = marge trouvée − marge d’origine | — | ⚙️ |
+| R12 | 4902-5270 | Saisies, relevés 24 h, mesures | heures et jours | — | ⚙️ |
+| R13 | 5432-6049 | Pages Systèmes et Stratégie | voir parties L et M | — | ⚙️ |
+| R14 | 6220-6752 | Fiche, suivi, maintenance, autocontrôle | affichage | — | ⚙️ |
 
 Remarques :
 

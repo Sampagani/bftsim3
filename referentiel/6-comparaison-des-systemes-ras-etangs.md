@@ -14,7 +14,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Référence :** Gullian-Klanian et Arámburu-Adame 2013 (37,1 à 46,4 kg/m³) ; Kim et al. 2020 (environ 32 kg/m³ à 894 g).
 - **Au minimum (32) :** moins de poisson par m³, plus de bassins à construire
 - **Au maximum (46) :** plus de poisson par m³, eau plus difficile à tenir
-- **Place dans le code :** défini `systemes.py:35` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+- **Place dans le code :** défini `systemes.py:35` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5772`
 
 #### `systemes.dens_ras_non_aere` ⬜
 
@@ -24,7 +24,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Référence :** Hypothèse : aucun RAS sans aération n'a été trouvé dans la littérature.
 - **Au minimum (10) :** RAS très peu chargé
 - **Au maximum (20) :** densité que rien ne vient confirmer
-- **Place dans le code :** défini `systemes.py:36` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+- **Place dans le code :** défini `systemes.py:36` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5772`
 
 #### `systemes.rdt_etang_aere` ✅
 
@@ -34,7 +34,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Référence :** Sultana et al. 2017 (9,6 t/ha en 100 j) ; Roy et al. 2026 (15,1 t/ha en 120 j, aération de surface) ; El-Sayed 2013, FAO (15 à 20 t/ha, étangs intensifs d'Égypte).
 - **Au minimum (9,6) :** rendement d'un étang peu chargé
 - **Au maximum (20) :** rendement des étangs intensifs d'Égypte
-- **Place dans le code :** défini `systemes.py:37` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+- **Place dans le code :** défini `systemes.py:37` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5772`
 
 #### `systemes.rdt_etang_non_aere` ✅
 
@@ -44,7 +44,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Référence :** Salger et al. 2020 (5,8 à 6,6 t/ha) ; Sultana et al. 2017 (6,5 t/ha) ; Roy et al. 2026 (10,2 t/ha, 10 poissons/m²).
 - **Au minimum (5,8) :** étang peu chargé ou nourri un jour sur deux
 - **Au maximum (10,2) :** étang chargé à 10 poissons/m²
-- **Place dans le code :** défini `systemes.py:38` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+- **Place dans le code :** défini `systemes.py:38` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5772`
 
 #### `systemes.profondeur_etang` 🟡
 
@@ -54,7 +54,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Référence :** Sultana et al. 2017 (1 m) ; Roy et al. 2026 (1,56 m) ; Bahnasawy 2003 (1,2 m) — voir `REFERENTIEL_RAS_ETANG.md`. La valeur 1,2 m reste un choix : aucune étude ne la donne comme profondeur de référence.
 - **Au minimum (1,2) :** sans objet : la valeur ne varie pas
 - **Au maximum (1,2) :** sans objet : la valeur ne varie pas
-- **Place dans le code :** défini `systemes.py:39` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+- **Place dans le code :** défini `systemes.py:39` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5772`
 
 #### `systemes.surv_ras_aere` ✅
 
@@ -64,7 +64,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Référence :** Gullian-Klanian 2013 (89,5 à 93,6 %) ; Sri-uam 2016 (91 %) ; Kim 2020 (96 %).
 - **Au minimum (0,89) :** un poisson sur dix perdu
 - **Au maximum (0,96) :** quatre poissons sur cent perdus
-- **Place dans le code :** défini `systemes.py:41` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+- **Place dans le code :** défini `systemes.py:41` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5772`
 
 #### `systemes.surv_ras_non_aere` ⬜
 
@@ -74,7 +74,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Référence :** Mêmes valeurs que le RAS aéré (pas d'étude sans aération).
 - **Au minimum (0,89) :** un poisson sur dix perdu
 - **Au maximum (0,96) :** quatre poissons sur cent perdus
-- **Place dans le code :** défini `systemes.py:42` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+- **Place dans le code :** défini `systemes.py:42` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5772`
 
 #### `systemes.surv_etang_aere` ✅
 
@@ -84,7 +84,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Référence :** Roy et al. 2026 (90,8 à 96,9 %).
 - **Au minimum (0,91) :** neuf poissons sur dix
 - **Au maximum (0,97) :** presque tous
-- **Place dans le code :** défini `systemes.py:43` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+- **Place dans le code :** défini `systemes.py:43` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5772`
 
 #### `systemes.surv_etang_non_aere` ✅
 
@@ -94,7 +94,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Référence :** Bahnasawy 2003 (87 %) ; Roy 2026 (92,3 %) ; Salger 2020 (97,7 %).
 - **Au minimum (0,87) :** treize poissons sur cent perdus
 - **Au maximum (0,98) :** deux sur cent perdus
-- **Place dans le code :** défini `systemes.py:44` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+- **Place dans le code :** défini `systemes.py:44` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5772`
 
 #### `systemes.debit_l_min_par_kg_j` ✅
 
@@ -104,7 +104,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Référence :** SRAC 453 (Malone 2013) : 42 à 84 L/min par kg d'aliment par jour.
 - **Au minimum (42) :** pompage deux fois moins cher, eau moins bien tenue
 - **Au maximum (84) :** pompage deux fois plus cher
-- **Place dans le code :** défini `systemes.py:46` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+- **Place dans le code :** défini `systemes.py:46` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5772`
 
 #### `systemes.hauteur_pompe_m` ✅
 
@@ -114,7 +114,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Référence :** SRAC 453 : environ 3 m dans les RAS récents, 8 m dans les anciens.
 - **Au minimum (3) :** RAS récent, pompage à plat
 - **Au maximum (8) :** RAS ancien, pompage coûteux
-- **Place dans le code :** défini `systemes.py:47` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+- **Place dans le code :** défini `systemes.py:47` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5772`
 
 #### `systemes.rendement_pompe` ⬜
 
@@ -124,7 +124,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Référence :** Hypothèse (rendement courant d'une pompe centrifuge).
 - **Au minimum (0,7) :** pompe efficace, moins de kWh
 - **Au maximum (0,55) :** pompe usée, plus de kWh
-- **Place dans le code :** défini `systemes.py:48` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+- **Place dans le code :** défini `systemes.py:48` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5772`
 
 #### `systemes.o2_par_kg_aliment` ✅
 
@@ -134,7 +134,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Référence :** SRAC 451 (Masser, Rakocy, Losordo) : 0,3 à 0,75 kg O₂ par kg d'aliment.
 - **Au minimum (0,3) :** élevage peu exigeant en oxygène
 - **Au maximum (0,75) :** élevage très exigeant
-- **Place dans le code :** défini `systemes.py:49` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+- **Place dans le code :** défini `systemes.py:49` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5772`
 
 #### `systemes.kg_o2_par_kwh` ✅
 
@@ -144,7 +144,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Référence :** SRAC 3700 (Tucker 2005) : diffuseurs à 1 m de fond, 1 à 3 lb O₂/ch·h = 0,6 à 1,8 kg O₂/kWh.
 - **Au minimum (1,8) :** aération efficace, moins de courant
 - **Au maximum (0,6) :** aération médiocre, trois fois plus de courant
-- **Place dans le code :** défini `systemes.py:50` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+- **Place dans le code :** défini `systemes.py:50` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5772`
 
 #### `systemes.aerateur_kw_ha` ✅
 
@@ -154,7 +154,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Référence :** SRAC 3700 : 1 à 3 ch par acre couramment = 1,84 à 5,5 kW/ha.
 - **Au minimum (1,84) :** un cheval par acre
 - **Au maximum (5,5) :** trois chevaux par acre
-- **Place dans le code :** défini `systemes.py:52` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+- **Place dans le code :** défini `systemes.py:52` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5772`
 
 #### `systemes.aerateur_h_j` ✅
 
@@ -164,7 +164,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Référence :** SRAC 3700 : 500 à 1 000 h par saison, soit 3 à 6 h par jour ; Sultana 2017 : 9 h.
 - **Au minimum (3) :** trois heures, surtout avant l'aube
 - **Au maximum (9) :** neuf heures, comme dans l'essai de Sultana
-- **Place dans le code :** défini `systemes.py:53` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+- **Place dans le code :** défini `systemes.py:53` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5772`
 
 #### `systemes.hauteur_pompage_etang_m` ⬜
 
@@ -174,7 +174,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Référence :** Hypothèse (dépend du puits ou du canal).
 - **Au minimum (3) :** canal proche, pompage bon marché
 - **Au maximum (10) :** puits profond, pompage coûteux
-- **Place dans le code :** défini `systemes.py:54` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+- **Place dans le code :** défini `systemes.py:54` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5772`
 
 #### `systemes.eau_neuve_ras` ✅
 
@@ -184,7 +184,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Référence :** Gullian-Klanian 2013 : 2,1 % par jour ; SRAC 452 : 5 à 10 % par jour.
 - **Au minimum (0,02) :** 2 % par jour, comme chez Gullian-Klanian
 - **Au maximum (0,1) :** 10 % par jour, haut de SRAC 452
-- **Place dans le code :** défini `systemes.py:56` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+- **Place dans le code :** défini `systemes.py:56` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5772`
 
 #### `systemes.evaporation_mm_j` ✅
 
@@ -194,7 +194,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Référence :** FAO (manuel de formation, eau des étangs) : évaporation du bac classe A × 0,75. Mettre la valeur de la station météo locale.
 - **Au minimum (3) :** climat doux
 - **Au maximum (7) :** plein été
-- **Place dans le code :** défini `systemes.py:57` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+- **Place dans le code :** défini `systemes.py:57` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5772`
 
 #### `systemes.infiltration_mm_j` ✅
 
@@ -204,7 +204,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Référence :** FAO (même manuel) : argile 1,25 à 10 mm/jour ; limon tassé 2 à 3 mm/jour.
 - **Au minimum (1,25) :** fond argileux bien tassé
 - **Au maximum (10) :** fond perméable, pertes huit fois plus fortes
-- **Place dans le code :** défini `systemes.py:58` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+- **Place dans le code :** défini `systemes.py:58` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5772`
 
 #### `systemes.renouvellement_etang` ⬜
 
@@ -214,7 +214,7 @@ elles n'ont aucune source et portent maintenant ❌.
 - **Référence :** Hypothèse : les études citées ne font qu'un appoint (Bahnasawy 2003).
 - **Au minimum (0) :** aucun renouvellement, appoint seulement
 - **Au maximum (0,03) :** 3 % par jour
-- **Place dans le code :** défini `systemes.py:59` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5765`
+- **Place dans le code :** défini `systemes.py:59` ; utilisé `systemes.py:60` (`Hypotheses.valeurs`), `dashboard_advanced.py:5772`
 
 ### Indices de conversion publiés
 

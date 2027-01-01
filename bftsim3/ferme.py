@@ -1154,9 +1154,12 @@ def _num(x: Any, nd: int = 3) -> float | None:
     return round(x, nd) if math.isfinite(x) else None
 
 
-def construire_plan(data: Mapping[str, Any], duree: int, repas: tuple[float, ...],
+def construire_plan(data: Mapping[str, Any], duree: int,
+                    repas: tuple[float, ...] | Callable[[float], tuple[float, ...]],
                     carbone_nom: str, volume_m3: float = 0.0) -> dict[str, Any]:
-    """Plan jour par jour à partir d'une simulation complète (sortie de ``_simulate``)."""
+    """Plan jour par jour à partir d'une simulation complète (sortie de ``_simulate``).
+
+    ``repas`` : heures des repas, les mêmes tous les jours, ou une fonction du poids (g)."""
     fr = data["frame"]
     t = np.asarray(data["t"], dtype=float)
     n = len(t)
@@ -1232,10 +1235,12 @@ def construire_plan(data: Mapping[str, Any], duree: int, repas: tuple[float, ...
     for j in range(duree):
         a = par_jour.get(j, {})
         alim = series["aliment_kg"][j] or 0.0
+        # Poids en début de journée (6 h), comme le moteur quand il choisit l'horaire du jour.
+        heures_j = repas(float(fr["w"][idx[j]])) if callable(repas) else repas
         c: dict[str, Any] = {
-            "j": j, "aliment_kg": round(alim, 2), "repas": len(repas),
-            "heures_repas": [f"{int(h):02d}:{int(round((h % 1) * 60)):02d}" for h in repas],
-            "aliment_par_repas_kg": round(alim / max(1, len(repas)), 2),
+            "j": j, "aliment_kg": round(alim, 2), "repas": len(heures_j),
+            "heures_repas": [f"{int(h):02d}:{int(round((h % 1) * 60)):02d}" for h in heures_j],
+            "aliment_par_repas_kg": round(alim / max(1, len(heures_j)), 2),
         }
         for k, v in a.items():
             c[k] = round(v, 3)
@@ -1296,7 +1301,7 @@ def demander_plan(bassin: str, *, par: str, precision: str = "Standard",
 
 def calculer(job: Mapping[str, Any], rapport: Rapport) -> dict[str, Any]:
     """Calcul d'un plan (type de calcul « plan ») ; écrit le plan et le fige."""
-    from bftsim3.fish import _MEAL_SCHEDULES
+    from bftsim3.fish import heures_repas
 
     pid = int(job["plan_id"])
     with _Db() as con:
@@ -1311,11 +1316,10 @@ def calculer(job: Mapping[str, Any], rapport: Rapport) -> dict[str, Any]:
         data, _ = d._simulate(params, params["yaml"])
         cfg = d._apply(d._base_config(params["yaml"]), dict(params))
         fp = cfg.fish
-        repas = (tuple(fp.meal_hours) if len(fp.meal_hours) == int(fp.meals_per_day)
-                 else tuple(_MEAL_SCHEDULES.get(int(fp.meals_per_day), fp.meal_hours)))
         nom_c = dict(_choix_carbone()).get(fiche.get("carbone", ""), fiche.get("carbone", ""))
         rapport(0.9, "consignes jour par jour")
-        contenu = construire_plan(data, int(r["duree_d"]), repas, nom_c, float(cfg.volume_m3))
+        contenu = construire_plan(data, int(r["duree_d"]), lambda w: heures_repas(fp, w),
+                                  nom_c, float(cfg.volume_m3))
         data = {**data, "eco": _completer_plan(data, contenu, fiche, float(cfg.volume_m3))}
     except Exception as exc:
         with _Db() as con:

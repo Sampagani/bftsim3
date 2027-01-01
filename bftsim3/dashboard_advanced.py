@@ -4139,6 +4139,8 @@ def _soumis(id_: int) -> None:
 
 # ----------------------------------------------------------------- sensibilité
 def _nombre_fr(var: croissance.Variable, x: float) -> str:
+    if x in dict(var.choix):
+        return dict(var.choix)[x]
     return "pas de réglage" if not math.isfinite(x) else (var.format % x).replace(".", ",")
 
 
@@ -4147,8 +4149,13 @@ def _variable_croissance(var: croissance.Variable, actuelle: float, scen: str) -
     c1, c2, c3 = st.columns([5, 3, 2], vertical_alignment="center")
     entier = var.format == "%d"
     nb = int if entier else float
-    x = c1.slider(var.libelle, nb(var.bas), nb(var.haut), nb(var.conseille), nb(var.pas),
-                  format=var.format, key=f"crois::{scen}::{var.cle}", help=var.pourquoi)
+    if var.choix:
+        x = c1.select_slider(var.libelle, [v for v, _ in var.choix], nb(var.conseille),
+                             format_func=dict(var.choix).__getitem__,
+                             key=f"crois::{scen}::{var.cle}", help=var.pourquoi)
+    else:
+        x = c1.slider(var.libelle, nb(var.bas), nb(var.haut), nb(var.conseille), nb(var.pas),
+                      format=var.format, key=f"crois::{scen}::{var.cle}", help=var.pourquoi)
     hors = math.isfinite(actuelle) and not var.bas - 1e-9 <= actuelle <= var.haut + 1e-9
     c2.caption(f"Conseillé **{_nombre_fr(var, var.conseille)}** · scénario "
                f"**{_nombre_fr(var, actuelle)}**" + (" (hors plage publiée)" if hors else ""))

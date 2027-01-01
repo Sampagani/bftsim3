@@ -1,7 +1,7 @@
 """Contrôle de la croissance : essais publiés rejoués et scénario par défaut.
 
-Compare trois réglages : « Avant » (valeurs d'avant les corrections n° 30 et 31 de REFERENCES.md),
-« Appétit avant » (toutes les corrections, sauf l'appétit en eau chaude) et « Actuel » (valeurs du code). Chaque essai
+Compare quatre réglages : « Avant » (valeurs d'avant les corrections n° 30 et 31 de REFERENCES.md),
+« Appétit avant » (toutes les corrections, sauf l'appétit en eau chaude), « 3 repas » (3 repas à tous les poids, REFERENCES.md n° 49) et « Actuel » (valeurs du code). Chaque essai
 reçoit la quantité d'aliment réellement donnée par ses auteurs : le poids calculé doit donc
 tomber près du poids mesuré. N'écrit rien dans l'app.
 
@@ -33,6 +33,7 @@ VERSIONS: dict[str, dict[str, dict[str, float]]] = {
         "top": {"purge_tss_cible": 550.0},
     },
     "Appétit avant": {"fish": {"b_T_high": 4.0}},   # n° 31 : ne joue qu'au-dessus de 28,5 °C
+    "3 repas": {"fish": {"meals_per_day": 3}},      # n° 49 : avant les repas selon le poids
     "Actuel": {},
 }
 TEMPERATURES = (23.0, 28.0, 32.0)          # scénario par défaut

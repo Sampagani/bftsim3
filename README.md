@@ -297,6 +297,21 @@ Effet mesuré (`python outils/controle_croissance.py`, 29 décembre 2026), scén
 
 Les résultats enregistrés avant ce changement sont marqués « ancien modèle ». L'effet sur le poids n'a pas encore été mesuré.
 
+## Changement de modèle : nombre de repas selon le poids
+
+`fish.meals_per_day` vaut désormais **0**, « selon le poids », au lieu de 3 repas à tous les poids. Source : FAO, table 26b (`REFERENCES.md` n° 49).
+
+| Poids moyen | moins de 2 g | 2 à 30 g | 30 à 175 g | 175 g et plus |
+|---|---|---|---|---|
+| Repas par jour | 6 | 5 | 4 | 3 |
+
+- **La ration du jour ne change pas** : elle est répartie en plus ou moins de repas. Le nombre est choisi une fois par jour, à 6 h.
+- **Nombre fixe** : `meals_per_day` de 2 à 6, dans le YAML ou sur la page Croissance. Un scénario qui fixe déjà ce nombre le garde.
+- **Plans de ferme** : le nombre de repas et leurs heures changent au fil du cycle. Les plans déjà calculés ne changent pas.
+- **Premier repas à 6 h** avec 5 ou 6 repas : mesurer l'oxygène avant.
+
+L'effet sur le poids n'a pas encore été mesuré : `python outils/controle_croissance.py` compare « 3 repas » et « Actuel ».
+
 ## Changements à connaître pour un scénario existant
 
 - **Pression atmosphérique** : 101,325 kPa par défaut (niveau de la mer). Indiquer l'altitude du site

@@ -15,13 +15,20 @@ _RATE_TABLE = ((0.1, 0.30), (1.0, 0.10), (5.0, 0.06), (20.0, 0.04),
 _CP_TABLE = ((0.1, 0.44), (1.0, 0.44), (5.0, 0.40), (20.0, 0.36),
              (100.0, 0.31), (250.0, 0.28), (2000.0, 0.28))
 
-# Repas discrets à heures fixes, 2 à 5 fois par jour (aucun nourrissage continu).
+# Repas discrets à heures fixes, 2 à 6 fois par jour (aucun nourrissage continu). Heures : choix du projet.
 _MEAL_SCHEDULES: dict[int, tuple[float, ...]] = {
     2: (8.0, 16.0),
     3: (8.0, 12.5, 17.0),
     4: (7.0, 11.0, 15.0, 19.0),
     5: (6.0, 10.0, 13.0, 16.0, 19.0),
+    6: (6.0, 8.5, 11.0, 13.5, 16.0, 18.5),
 }
+# Nombre de repas par jour selon le poids (g) : FAO, table 26b (Orachunwong et al. 2001), élevage
+# intensif. Lignes publiées : 6 jusqu'à 1 g, 5 de 2 à 15 g, 4 de 30 à 100 g, 3 dès 175 g. Entre
+# deux lignes, on garde le nombre de la plus petite. REFERENCES.md n° 49.
+_REPAS_PAR_POIDS: tuple[tuple[float, int], ...] = ((2.0, 6), (30.0, 5), (175.0, 4), (math.inf, 3))
+# Le nombre de repas est fixé une fois par jour, à cette heure (premier repas possible).
+_DEBUT_JOURNEE_H = 6.0
 
 I_N_SS = float(COMP[0, int(S.SS)])
 I_N_XS = float(COMP[0, int(S.XS)])
@@ -249,8 +256,8 @@ class FishParams:
     UIA_50: float = 1.45
     # Repas discrets & transit digestif
     discrete_meals_on: bool = True
-    meals_per_day: int = 3
-    meal_hours: tuple[float, ...] = (8.0, 12.5, 17.0)
+    meals_per_day: int = 0           # repas par jour, 2 à 6 ; 0 = selon le poids du poisson (6 puis 5, 4 et 3) : FAO, table 26b
+    meal_hours: tuple[float, ...] = ()   # heures des repas ; vide = horaires automatiques
     meal_dur_h: float = 0.5
     k_gut_d: float = 4.0
     q10_gut: float = 1.9
@@ -265,7 +272,7 @@ class FishParams:
     eta_mucus: float = 0.28
     eta_max_vis: float = 0.50
     W_vis: float = 25.0              # poids où la capture visuelle s'efface (g) ; l'adulte ne chasse plus à vue : Northcott 1988, Zoologia 2015
-    R_stom_max: float = 0.06         # capacité de l'estomac (g d'aliment/g de poisson) ; 0,02 affame les alevins : REFERENCES.md n° 30
+    R_stom_max: float = 0.06         # plafond de remplissage de l'estomac (g d'aliment/g de poisson), pas la capacité mesurée (repas de 0,013 à 0,020 sec) ; 0,02 affame les alevins : REFERENCES.md n° 30
     f_floc_diet_max: float = 0.40
     edibilite_ALG: float = 0.7
     K_refuge_ALG: float = 10.0
@@ -293,6 +300,19 @@ class FishParams:
     cp_const: float = 0.31
     cp_scale: float = 1.0
     feeds: tuple[FeedSpec, ...] = ()
+
+
+def repas_selon_poids(w_g: float) -> int:
+    """Nombre de repas par jour pour un poisson de ce poids (FAO, table 26b)."""
+    return next((n for w_max, n in _REPAS_PAR_POIDS if w_g < w_max), 3)
+
+
+def heures_repas(p: FishParams, w_g: float) -> tuple[float, ...]:
+    """Heures des repas du jour : celles du réglage, sinon selon le nombre de repas ou le poids."""
+    n = int(p.meals_per_day)
+    if p.meal_hours and n in (0, len(p.meal_hours)):
+        return tuple(p.meal_hours)
+    return _MEAL_SCHEDULES[n or repas_selon_poids(w_g)]
 
 
 @dataclass
@@ -343,8 +363,13 @@ class CohortsL0:
         self._last_flux: dict = {}
         self.probiotic_eff = 0.0          # 0..1, fixé par le moteur selon le niveau UFC/mL
         self.probiotic_saved = 0.0        # poissons épargnés (mortalité NH3 évitée), cumul
-        if not 2 <= int(p.meals_per_day) <= 5:
-            raise ValueError(f"meals_per_day={p.meals_per_day} : 2 à 5 repas/j uniquement")
+        self._repas_du_jour: tuple[float, ...] = ()
+        self._heure_journee = math.inf    # heures écoulées depuis _DEBUT_JOURNEE_H au dernier appel
+        if int(p.meals_per_day) != 0 and not 2 <= int(p.meals_per_day) <= 6:
+            raise ValueError(f"meals_per_day={p.meals_per_day} : 2 à 6 repas/j, "
+                             "ou 0 (selon le poids)")
+        if int(p.meals_per_day) == 0 and p.meal_hours and not 2 <= len(p.meal_hours) <= 6:
+            raise ValueError(f"meal_hours={p.meal_hours} : 2 à 6 heures de repas, ou vide")
         prev_w = 0.0
         for spec in p.feeds:
             if not 0.0 < spec.cp <= 1.0:
@@ -487,8 +512,13 @@ class CohortsL0:
         k_gut_t = p.k_gut_d * p.q10_gut ** ((tc - p.t_ref_gut) / 10.0)
         k_gut_eff = min(k_gut_t, 0.9 / max(1e-9, dt_macro))
         if p.discrete_meals_on:
-            meal_hours = (p.meal_hours if len(p.meal_hours) == int(p.meals_per_day)
-                          else _MEAL_SCHEDULES.get(int(p.meals_per_day), p.meal_hours))
+            # Horaire choisi une fois par jour : un poisson qui passe une tranche de poids à midi
+            # garde l'horaire du matin, sinon un repas serait sauté ou donné deux fois.
+            heure_j = (hr - _DEBUT_JOURNEE_H + 1e-6) % 24.0
+            if not self._repas_du_jour or heure_j < self._heure_journee:
+                self._repas_du_jour = heures_repas(p, self.W)
+            self._heure_journee = heure_j
+            meal_hours = self._repas_du_jour
             mm = _meal_mult(hr, dt_macro, meal_hours, p.meal_dur_h)
             if mm > 0.0 and (o2 > p.DO_crit or imposee):
                 ration = ration_table * mm

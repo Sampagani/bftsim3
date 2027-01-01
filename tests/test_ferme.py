@@ -69,7 +69,10 @@ def test_plan_fige_consignes_et_alertes(db):
     c = ferme.contenu_plan(pid)
     assert len(c["consignes"]) == 30 and len(c["series"]["poids_moyen"]) == 31
     assert c["series"]["poids_moyen"][-1] > c["series"]["poids_moyen"][0]
-    assert all(x["aliment_kg"] > 0 and x["repas"] == 3 for x in c["consignes"])
+    assert all(x["aliment_kg"] > 0 for x in c["consignes"])
+    from bftsim3.fish import repas_selon_poids
+    for x, w in zip(c["consignes"], c["series"]["poids_moyen"]):      # repas selon le poids du jour
+        assert x["repas"] == len(x["heures_repas"]) == repas_selon_poids(w)
     assert c["resume"]["aliment_total_kg"] == pytest.approx(
         sum(x["aliment_kg"] for x in c["consignes"]), rel=0.02)
 

@@ -164,6 +164,7 @@ PLAGES_LITTERATURE: dict[str, tuple[float, float, str]] = {
     "fish.ADC_phos": (0.41, 0.65, "littérature (sans phytase 0,41 à 0,49 ; avec phytase 0,65)"),
     "fish.TSS_gill_crit": (200.0, 500.0, "littérature (Hargreaves 2013, SRAC 4503)"),
     "pilot.tss_gill_alert": (300.0, 500.0, "littérature (Hargreaves 2013, SRAC 4503)"),
+    "fish.meals_per_day": (2.0, 6.0, "littérature (FAO, tables 24, 26 et 28 : 1 à 8 repas ; l'app en accepte 2 à 6)"),
     "fish.d_floc_um": (50.0, 1000.0, "littérature (Ekasari et al. 2014 : moyenne 74 ; revues)"),
 }
 
@@ -399,7 +400,7 @@ DESCRIPTIONS: dict[str, str] = {
     'fish.f_uree_basal': "Part de l'azote excrété en urée (normale)",
     'fish.f_uree_max': 'Part supplémentaire en urée sous stress ammoniac',
     'fish.UIA_50': "Ammoniac libre qui donne la moitié du surplus d'urée",
-    'fish.meals_per_day': 'Nombre de repas par jour',
+    'fish.meals_per_day': 'Nombre de repas par jour ; 0 = selon le poids',
     'fish.meal_hours': 'Heures des repas',
     'fish.meal_dur_h': "Durée d'un repas (h)",
     'fish.k_gut_d': "Vitesse de vidange de l'intestin (1/j)",
@@ -414,7 +415,7 @@ DESCRIPTIONS: dict[str, str] = {
     'fish.eta_mucus': 'Capture du floc par le mucus',
     'fish.eta_max_vis': 'Capture visuelle maximale du floc (petits poissons)',
     'fish.W_vis': 'Poids au-delà duquel la capture visuelle disparaît (g)',
-    'fish.R_stom_max': "Capacité de l'estomac (g d'aliment/g de poisson)",
+    'fish.R_stom_max': "Plafond de remplissage de l'estomac (g d'aliment/g de poisson)",
     'fish.f_floc_diet_max': 'Floc mangé au maximum, en part de la ration ; à caler (point 8). '
                             'Plage littérature : 0,3 à 0,6 (calcul approché). '
                             'Attention : 0 = aucun plafond (floc illimité), pas « sans floc »',
@@ -694,8 +695,10 @@ DISPOSITIFS: list[dict[str, str]] = [
     {"nom": "Énergie nette", "yaml": "fish: {ne_on: true}", "defaut": "off",
      "effet": "Système énergie nette au lieu de l'énergie digestible.",
      "interet": "Alternative scientifique à comparer."},
-    {"nom": "Repas discrets", "yaml": "fish: {discrete_meals_on: true, meals_per_day: 3}", "defaut": "on",
-     "effet": "Repas à heures fixes (8 h, 12 h 30, 17 h).", "interet": "Fréquence des repas."},
+    {"nom": "Repas discrets", "yaml": "fish: {discrete_meals_on: true, meals_per_day: 0}", "defaut": "on",
+     "effet": "Repas à heures fixes : 6 par jour sous 2 g, 5 jusqu'à 30 g, 4 jusqu'à 175 g, puis 3 "
+              "(FAO). meals_per_day: 2 à 6 impose un nombre fixe.",
+     "interet": "Fréquence des repas."},
     {"nom": "Catabolisme au jeûne", "yaml": "fish: {fasting_catab_on: true}", "defaut": "on",
      "effet": "Le poisson puise dans ses réserves à jeun.", "interet": "Laisser on."},
     {"nom": "Altitude du site", "yaml": "altitude_m: 650", "defaut": "0 (101,325 kPa)",

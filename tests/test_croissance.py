@@ -35,6 +35,7 @@ def test_hors_plage_refuse(params):
     with pytest.raises(ValueError):
         cr.appliquer(params, {"fish.DENS_50": 35.0})
     assert cr.controler({"pilot.feed_frac_base": float("nan")})
+    assert cr.controler({"fish.meals_per_day": 1}) and not cr.controler({"fish.meals_per_day": 0})
 
 
 def test_applique_sans_toucher_au_depart(params):
@@ -82,7 +83,9 @@ def test_page_part_des_valeurs_conseillees(monkeypatch, tmp_path):
     at = _ouvrir(monkeypatch, tmp_path, "chercheur")
     assert not at.exception, at.exception
     par_nom = {s.label: s for s in at.slider}
-    conduite = [v for v in cr.VARIABLES if v.groupe == "conduite"]
+    choix = [v for v in cr.VARIABLES if v.choix]
+    assert {s.label: s.value for s in at.select_slider} == {v.libelle: v.conseille for v in choix}
+    conduite = [v for v in cr.VARIABLES if v.groupe == "conduite" and not v.choix]
     assert set(par_nom) == {v.libelle for v in conduite}       # le reste est éteint au départ
     for v in conduite:
         s = par_nom[v.libelle]
@@ -91,4 +94,4 @@ def test_page_part_des_valeurs_conseillees(monkeypatch, tmp_path):
         t.set_value(True)
     at.run()
     assert not at.exception, at.exception
-    assert len(at.slider) == len(cr.VARIABLES)
+    assert len(at.slider) + len(at.select_slider) == len(cr.VARIABLES)

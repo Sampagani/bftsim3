@@ -50,43 +50,43 @@
 | 1117 | N11 | `prelevements` | `if j % int(PROTOCOLE["pesee_j"]) == 0:` |
 | 1119 | N11 | `prelevements` | `cles += list(PROTOCOLE["si_fait"])` |
 | 1154 | N12 | `_num` | `return round(x, nd) if math.isfinite(x) else None` |
-| 1164 | N12 | `construire_plan` | `if int((data.get("meta") or {}).get("nan") or 0) > 0 or fin < duree - 0.5:` |
-| 1167 | N12 | `construire_plan` | `idx = [int(min(n - 1, np.searchsorted(t, j - 1e-9))) for j in range(duree + 1)]` |
-| 1170 | N12 | `construire_plan` | `matin = [int(min(n - 1, np.searchsorted( t, j + (HEURE_MESURE_H - _HEURE_DEPART) / 24.0 - 1e-9))) for j in range(duree + 1)]` |
-| 1175 | N12 | `construire_plan` | `series: dict[str, list[float \| None]] = {"j": list(range(duree + 1))}` |
-| 1179 | N12 | `construire_plan` | `series[cle] = [_num(np.min(v[idx[j]:max(idx[j] + 1, idx[min(j + 1, duree)])])) for j in range(duree)] + [None] # jour de récolte : pas de journée simulée` |
-| 1185 | N12 | `construire_plan` | `series["aliment_kg"] = [_num(feed[idx[j + 1]] - feed[idx[j]]) for j in range(duree)] + [None]` |
-| 1190 | N19 | `construire_plan` | `heures = (np.arange(duree * 24, dtype=float) - _HEURE_DEPART) / 24.0` |
-| 1192 | N19 | `construire_plan` | `o2_horaire = [[None if heures[j * 24 + h] < 0.0 else _num(o2_h[j * 24 + h], 2) for h in range(24)] for j in range(duree)]` |
-| 1197 | N12 | `construire_plan` | `j = int(math.floor(float(a["t_d"]) + 1e-9))` |
-| 1199 | N12 | `construire_plan` | `j = duree - 1` |
-| 1205 | N12 | `construire_plan` | `d["carbone_kg"] = d.get("carbone_kg", 0.0) + float(a.get("amount_product_g", 0.0)) / 1000` |
-| 1207 | N12 | `construire_plan` | `d["purge_m3"] = d.get("purge_m3", 0.0) + float(a.get("amount_m3", 0.0))` |
-| 1208 | N12 | `construire_plan` | `d["purge_boues_kg"] = d.get("purge_boues_kg", 0.0) + float(a.get("amount_kg_ms", 0.0))` |
-| 1210 | N12 | `construire_plan` | `d["echange_m3"] = d.get("echange_m3", 0.0) + float(a.get("amount_m3", 0.0))` |
-| 1212 | N12 | `construire_plan` | `d["curage_m3"] = d.get("curage_m3", 0.0) + float(a.get("amount_m3", 0.0))` |
-| 1213 | N12 | `construire_plan` | `d["curage_boues_kg"] = d.get("curage_boues_kg", 0.0) + float(a.get("amount_kg_ms", 0.0))` |
-| 1215 | N12 | `construire_plan` | `d["sel_kg"] = d.get("sel_kg", 0.0) + float(a.get("amount_kg", 0.0))` |
-| 1217 | N12 | `construire_plan` | `d["phosphore_g"] = d.get("phosphore_g", 0.0) + float(a.get("amount_gP", 0.0))` |
-| 1219 | N12 | `construire_plan` | `d["bicarbonate_kg"] = d.get("bicarbonate_kg", 0.0) + float(a.get("amount_kg", 0.0))` |
-| 1224 | N12 | `construire_plan` | `reste, seuil = 0.0, DOSE_BICARBONATE_MIN_G_M3 * volume_m3 / 1000.0` |
-| 1226 | N12 | `construire_plan` | `kg = par_jour[j].pop("bicarbonate_kg", 0.0) + reste` |
-| 1235 | N12 | `construire_plan` | `c: dict[str, Any] = { "j": j, "aliment_kg": round(alim, 2), "repas": len(repas), "heures_repas": [f"{int(h):02d}:{int(round((h % 1) * 60)):02d}" for h in repas], "aliment_par_repas_kg": round(alim / max(1, len(repas)), 2), }` |
-| 1241 | N12 | `construire_plan` | `c[k] = round(v, 3)` |
-| 1247 | N12 | `construire_plan` | `resume = { "poids_final_g": series["poids_moyen"][-1], "biomasse_finale_kg": series["biomasse"][-1], "survie_pct": series["survie"][-1], "aliment_total_kg": _num(feed[idx[-1]] - feed[idx[0]], 1), "fcr": _num(np.asarray(data["fcr_dist"], dtype=float)[idx[-1]], 3), # sur le distribué "marge": _num(eco.get("net_margin", float("nan")), 0), "libelle_marge": eco.get("margin_label", ""), "monnaie": str((data.get("meta") or {}).get("monnaie") or ""), }` |
-| 1357 | N13 | `_garder_resultat` | `sid, nouveau = resultats.enregistrer(data, cfgp, params, nom=nom, par=AUTEUR_BASSIN + bassin, path=path)` |
-| 1386 | N13 | `resultat_du_bassin` | `return None if p is None else resultats.chercher(p["params"], path, par=AUTEUR_BASSIN + bassin)` |
-| 1481 | N20 | `_o2_en_heure_civile` | `return [plat[24 * j:24 * (j + 1)] for j in range(len(o2))]` |
-| 1495 | N13 | `contenu_plan` | `c["curage_m3"] = round(float(c["curage_boues_kg"]) / BOUE_KG_MS_M3, 3)` |
-| 1622 | N14 | `taches` | `ajouter(f"apport-{cle}", "midi", "apport", titre, POURQUOI[cle], quantite=round(q, 3), unite=unite, cles=[mesure])` |
-| 1653 | N14 | `_floc_recent` | `k = (r["jour"] - debut).days` |
-| 1654 | N14 | `_floc_recent` | `if j - 7 <= k <= j:` |
-| 1667 | N15 | `rappels_du_jour` | `j = (jour - debut).days` |
-| 1689 | N15 | `reperes_bassin` | `morts = max(MORTS_ALERTE_MIN, math.ceil(MORTS_ALERTE_PCT_J / 100.0 * float(fiche.get("n_poissons") or 0.0)))` |
-| 1692 | N15 | `reperes_bassin` | `mes = max(float(general["haut"]), MES_ALERTE_FACTEUR * float(fiche.get("mes_cible") or 0.0))` |
-| 1693 | N15 | `reperes_bassin` | `return { "tss": {**general, "haut": round(mes)}, "morts": {"libelle": "Morts", "unite": "poissons", "bas": None, "haut": morts, "texte": "mortalité anormale pour un jour", "source": "repère de ferme : 0,5 % du stock par jour"}, }` |
-| 1720 | N16 | `journee` | `jour = debut + timedelta(days=j)` |
-| 1788 | N16 | `comparaison` | `j = (r["jour"] - debut).days` |
-| 1810 | N16 | `enregistrer_journee` | `if not (0 <= j <= duree + 30):` |
-| 1813 | N16 | `enregistrer_journee` | `jour = debut + timedelta(days=j)` |
-| 1814 | N16 | `enregistrer_journee` | `if jour > aujourdhui() + timedelta(days=1):` |
+| 1167 | N12 | `construire_plan` | `if int((data.get("meta") or {}).get("nan") or 0) > 0 or fin < duree - 0.5:` |
+| 1170 | N12 | `construire_plan` | `idx = [int(min(n - 1, np.searchsorted(t, j - 1e-9))) for j in range(duree + 1)]` |
+| 1173 | N12 | `construire_plan` | `matin = [int(min(n - 1, np.searchsorted( t, j + (HEURE_MESURE_H - _HEURE_DEPART) / 24.0 - 1e-9))) for j in range(duree + 1)]` |
+| 1178 | N12 | `construire_plan` | `series: dict[str, list[float \| None]] = {"j": list(range(duree + 1))}` |
+| 1182 | N12 | `construire_plan` | `series[cle] = [_num(np.min(v[idx[j]:max(idx[j] + 1, idx[min(j + 1, duree)])])) for j in range(duree)] + [None] # jour de récolte : pas de journée simulée` |
+| 1188 | N12 | `construire_plan` | `series["aliment_kg"] = [_num(feed[idx[j + 1]] - feed[idx[j]]) for j in range(duree)] + [None]` |
+| 1193 | N19 | `construire_plan` | `heures = (np.arange(duree * 24, dtype=float) - _HEURE_DEPART) / 24.0` |
+| 1195 | N19 | `construire_plan` | `o2_horaire = [[None if heures[j * 24 + h] < 0.0 else _num(o2_h[j * 24 + h], 2) for h in range(24)] for j in range(duree)]` |
+| 1200 | N12 | `construire_plan` | `j = int(math.floor(float(a["t_d"]) + 1e-9))` |
+| 1202 | N12 | `construire_plan` | `j = duree - 1` |
+| 1208 | N12 | `construire_plan` | `d["carbone_kg"] = d.get("carbone_kg", 0.0) + float(a.get("amount_product_g", 0.0)) / 1000` |
+| 1210 | N12 | `construire_plan` | `d["purge_m3"] = d.get("purge_m3", 0.0) + float(a.get("amount_m3", 0.0))` |
+| 1211 | N12 | `construire_plan` | `d["purge_boues_kg"] = d.get("purge_boues_kg", 0.0) + float(a.get("amount_kg_ms", 0.0))` |
+| 1213 | N12 | `construire_plan` | `d["echange_m3"] = d.get("echange_m3", 0.0) + float(a.get("amount_m3", 0.0))` |
+| 1215 | N12 | `construire_plan` | `d["curage_m3"] = d.get("curage_m3", 0.0) + float(a.get("amount_m3", 0.0))` |
+| 1216 | N12 | `construire_plan` | `d["curage_boues_kg"] = d.get("curage_boues_kg", 0.0) + float(a.get("amount_kg_ms", 0.0))` |
+| 1218 | N12 | `construire_plan` | `d["sel_kg"] = d.get("sel_kg", 0.0) + float(a.get("amount_kg", 0.0))` |
+| 1220 | N12 | `construire_plan` | `d["phosphore_g"] = d.get("phosphore_g", 0.0) + float(a.get("amount_gP", 0.0))` |
+| 1222 | N12 | `construire_plan` | `d["bicarbonate_kg"] = d.get("bicarbonate_kg", 0.0) + float(a.get("amount_kg", 0.0))` |
+| 1227 | N12 | `construire_plan` | `reste, seuil = 0.0, DOSE_BICARBONATE_MIN_G_M3 * volume_m3 / 1000.0` |
+| 1229 | N12 | `construire_plan` | `kg = par_jour[j].pop("bicarbonate_kg", 0.0) + reste` |
+| 1240 | N12b | `construire_plan` | `c: dict[str, Any] = { "j": j, "aliment_kg": round(alim, 2), "repas": len(heures_j), "heures_repas": [f"{int(h):02d}:{int(round((h % 1) * 60)):02d}" for h in heures_j], "aliment_par_repas_kg": round(alim / max(1, len(heures_j)), 2), }` |
+| 1246 | N12 | `construire_plan` | `c[k] = round(v, 3)` |
+| 1252 | N12 | `construire_plan` | `resume = { "poids_final_g": series["poids_moyen"][-1], "biomasse_finale_kg": series["biomasse"][-1], "survie_pct": series["survie"][-1], "aliment_total_kg": _num(feed[idx[-1]] - feed[idx[0]], 1), "fcr": _num(np.asarray(data["fcr_dist"], dtype=float)[idx[-1]], 3), # sur le distribué "marge": _num(eco.get("net_margin", float("nan")), 0), "libelle_marge": eco.get("margin_label", ""), "monnaie": str((data.get("meta") or {}).get("monnaie") or ""), }` |
+| 1361 | N13 | `_garder_resultat` | `sid, nouveau = resultats.enregistrer(data, cfgp, params, nom=nom, par=AUTEUR_BASSIN + bassin, path=path)` |
+| 1390 | N13 | `resultat_du_bassin` | `return None if p is None else resultats.chercher(p["params"], path, par=AUTEUR_BASSIN + bassin)` |
+| 1485 | N20 | `_o2_en_heure_civile` | `return [plat[24 * j:24 * (j + 1)] for j in range(len(o2))]` |
+| 1499 | N13 | `contenu_plan` | `c["curage_m3"] = round(float(c["curage_boues_kg"]) / BOUE_KG_MS_M3, 3)` |
+| 1626 | N14 | `taches` | `ajouter(f"apport-{cle}", "midi", "apport", titre, POURQUOI[cle], quantite=round(q, 3), unite=unite, cles=[mesure])` |
+| 1657 | N14 | `_floc_recent` | `k = (r["jour"] - debut).days` |
+| 1658 | N14 | `_floc_recent` | `if j - 7 <= k <= j:` |
+| 1671 | N15 | `rappels_du_jour` | `j = (jour - debut).days` |
+| 1693 | N15 | `reperes_bassin` | `morts = max(MORTS_ALERTE_MIN, math.ceil(MORTS_ALERTE_PCT_J / 100.0 * float(fiche.get("n_poissons") or 0.0)))` |
+| 1696 | N15 | `reperes_bassin` | `mes = max(float(general["haut"]), MES_ALERTE_FACTEUR * float(fiche.get("mes_cible") or 0.0))` |
+| 1697 | N15 | `reperes_bassin` | `return { "tss": {**general, "haut": round(mes)}, "morts": {"libelle": "Morts", "unite": "poissons", "bas": None, "haut": morts, "texte": "mortalité anormale pour un jour", "source": "repère de ferme : 0,5 % du stock par jour"}, }` |
+| 1724 | N16 | `journee` | `jour = debut + timedelta(days=j)` |
+| 1792 | N16 | `comparaison` | `j = (r["jour"] - debut).days` |
+| 1814 | N16 | `enregistrer_journee` | `if not (0 <= j <= duree + 30):` |
+| 1817 | N16 | `enregistrer_journee` | `jour = debut + timedelta(days=j)` |
+| 1818 | N16 | `enregistrer_journee` | `if jour > aujourdhui() + timedelta(days=1):` |

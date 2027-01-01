@@ -45,6 +45,7 @@ class Variable:
     plage: str               # d'où viennent les bornes
     pourquoi: str            # d'où vient la valeur conseillée
     sources: tuple[Source, ...]
+    choix: tuple[tuple[int, str], ...] = ()   # valeurs permises, si tout l'intervalle ne l'est pas
 
 
 _BIEN_ETRE = Source("Revue bien-être du tilapia du Nil (2025)",
@@ -94,16 +95,22 @@ VARIABLES: tuple[Variable, ...] = (
          Source("Al Hafedh 1999, 25 à 45 % de protéines, de 0,5 à 264 g",
                 "https://agris.fao.org/search/en/records/65de30adb766d82b18fc8d6d", RESUME))),
     Variable(
-        "fish.meals_per_day", "conduite", "Repas par jour", 3, 2, 4, 1, "%d",
-        "2 repas par jour au-delà de 20 g (FAO) ; en biofloc, 4 repas donnent la meilleure "
-        "croissance de 5 à 20 g, et 2 repas suffisent dans un autre essai d'alevins.",
-        "Valeur de l'app, au milieu : les études ne sont pas d'accord entre elles.",
-        (Source("FAO, conduite de l'alimentation du tilapia",
-                "https://www.fao.org/fishery/docs/CDrom/T583/root/03.pdf", REFERENTIEL),
+        "fish.meals_per_day", "conduite", "Repas par jour", 0, 0, 6, 1, "%d",
+        "Selon le poids : 6 repas jusqu'à 1 g, 5 de 2 à 15 g, 4 de 30 à 100 g, 3 dès 175 g "
+        "(FAO, élevage intensif). Ou un nombre fixe, de 2 à 6.",
+        "Même source que la table de ration de l'app. Les études ne sont pas d'accord entre "
+        "elles : 2 repas suffisent chez Nawwab (16 g au départ) et dans un essai d'alevins en "
+        "biofloc ; 4 sont meilleurs de 5 à 20 g dans un autre.",
+        (Source("FAO, table 26b (Orachunwong et al. 2001)",
+                "https://www.fao.org/fileadmin/user_upload/affris/img/Niletilapia_table/table_26.pdf",
+                LU),
+         Source("Nawwab 1987, thèse, Stirling (passages sur les repas)",
+                "https://www.storre.stir.ac.uk/handle/1893/31334", LU),
          Source("Fréquence des repas en biofloc, 5 à 20 g",
                 "https://agris.fao.org/search/en/records/685144f253e52c13fc75eabb", RESUME),
          Source("Fréquence des repas en biofloc, alevins (WAS)",
-                "https://www.was.org/Meetings/ShowAbstract.aspx?Id=43240", RESUME))),
+                "https://www.was.org/Meetings/ShowAbstract.aspx?Id=43240", RESUME)),
+        choix=((0, "selon le poids"), (2, "2"), (3, "3"), (4, "4"), (5, "5"), (6, "6"))),
     Variable(
         "pilot.target_do", "conduite", "Oxygène visé (mg/L)", 5.0, 5.0, 7.0, 0.25, "%.2f",
         "Plus de 5 mg/L conseillé ; essais réussis de 5,0 à 7,4 mg/L (7 = limite de l'app).",
@@ -234,8 +241,8 @@ SANS_PLAGE: dict[str, str] = {
                     "la donne.",
     "fish.K_I_NO2": "Nitrite qui réduit l'appétit : on ne trouve que des doses mortelles.",
     "fish.K_I_H2S": "H₂S qui réduit l'appétit : on ne trouve que des doses mortelles.",
-    "fish.R_stom_max": "Taille de l'estomac : mesurée à partir de 10 g seulement, et la valeur "
-                       "publiée bloque les alevins.",
+    "fish.R_stom_max": "Plafond de remplissage de l'estomac : le plus gros repas est mesuré à "
+                       "partir de 10 g seulement, et la valeur publiée bloque les alevins.",
     "fish.f_floc_diet_max": "Floc mangé au maximum : les études mesurent la part d'azote venue du "
                             "floc, pas la part de la ration.",
 }
@@ -257,6 +264,9 @@ def controler(valeurs: Mapping[str, float]) -> list[str]:
         v = par_cle.get(cle)
         if v is None:
             out.append(f"{cle} : aucune plage publiée, réglage impossible ici")
+        elif v.choix and x not in [c for c, _ in v.choix]:
+            out.append(f"{v.libelle} : {x:g} n'est pas permis ; choix : "
+                       + ", ".join(nom for _, nom in v.choix))
         elif not (math.isfinite(x) and v.bas - 1e-9 <= x <= v.haut + 1e-9):
             out.append(f"{v.libelle} : {x:g} est hors de la plage publiée, {v.bas:g} à {v.haut:g}")
     return out

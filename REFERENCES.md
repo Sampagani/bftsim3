@@ -234,8 +234,8 @@ prudentes et réglables.
     - Algues et CO₂ (`bio.K_CO2_ALG` = 0,03) : Chlorella 2,5 µmol/L, Ji et al. 2017, résumé.
     - Algues et azote (`bio.K_N_ALG` = 0,02) : 0,01 à 0,045 mg N/L, manuel de Cornell, chapitre 12, lu.
     - Phosphore digéré (`fish.ADC_phos` = 0,45) : 0,41 à 0,49 sans phytase, 0,64 à 0,65 avec.
-    - Estomac (`fish.R_stom_max`) : 0,0196 à 10 g et 0,0127 à 200 g, Nawwab 1987, résumé
-      (https://www.storre.stir.ac.uk/handle/1893/31334). **Non retenu** : rien de mesuré sous 10 g, et 0,02 fait
+    - Estomac (`fish.R_stom_max`) : 0,0196 à 10 g et 0,0127 à 200 g, Nawwab 1987 (passages lus : aliment sec, après
+      48 h de jeûne, estomac rempli à 72-83 % ; https://www.storre.stir.ac.uk/handle/1893/31334). **Non retenu** : rien de mesuré sous 10 g, et 0,02 fait
       finir l'essai de nurserie (0,66 g au départ) 53 % trop bas. L'app garde 0,06.
     - Taille du floc (`fish.d_floc_um` = 74) : Ekasari et al. 2014. Écart des branchiospines (40 µm) :
       unités de l'étude à confirmer.
@@ -450,6 +450,18 @@ l'effet, s'il existe, viendrait de souches nitrifiantes et non de *Bacillus*.
 toxique, la mortalité baisse de 30 à 75 % (S007 : 26,7 % contre 53,3 % sous malathion ; S005 :
 20 % contre 80 % ; S023 : survie 70 % contre 20 % ; S019 : 33 à 47 % contre 66,7 %). Sans
 attaque, aucun essai ne montre de meilleure survie (S004, S010, S021, S024).
+
+49. **Nombre de repas selon le poids** (`fish.meals_per_day` = 0) :
+    - Retenu : FAO, table 26b, Orachunwong et al. 2001, lue (https://www.fao.org/fileadmin/user_upload/affris/img/Niletilapia_table/table_26.pdf),
+      étangs et cages intensifs : 6 repas jusqu'à 1 g, 5 de 2 à 15 g, 4 de 30 à 100 g, 3 de 175 à 400 g.
+      Entre deux lignes, l'app garde le nombre de la plus petite. Les heures sont un choix du projet.
+    - FAO, table 26a (Chine, Miao et Liang 2007), lue : 6 repas de 1 à 5 g, 4 de 5 à 100 g, 3 de 100 à 500 g.
+    - FAO, table 28, lue (https://www.fao.org/fileadmin/user_upload/affris/docs/tilapiaT28.pdf) : 8 repas
+      sous 1 g, 4 de 1 à 5 g, puis 2 chez les plus gros.
+    - Nawwab 1987, passages lus (https://www.storre.stir.ac.uk/handle/1893/31334) : 2 repas retenus, poissons
+      de 16 g au départ nourris à satiété. À ration fixe (6 % par jour, départ 1,1 g), 2, 4 ou 6 repas donnent
+      le même poids.
+    - Essais en biofloc : voir n° 32. Pas d'accord entre eux.
 
 ## Ce que ces sources ne disent pas
 
