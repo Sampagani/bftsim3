@@ -22,8 +22,8 @@ LIMITES: tuple[tuple[str, str], ...] = (
      "Après un manque d'oxygène ou un pic de nitrite, le modèle fait repartir le poisson comme avant. "
      "En réalité il reste affaibli. Et deux stress en même temps sont pires que leur simple somme."),
     ("L'eau au-dessus de 30 °C",
-     "Le poids calculé est probablement trop bas. Dans le modèle, la ration ne suit pas la température "
-     "et tout manque d'énergie devient une perte de poids ; dans l'essai de Wageningen, le tilapia à "
+     "Le poids calculé est probablement trop bas. Dans le modèle, l'appétit baisse un peu (91 % à "
+     "32 °C), mais la ration de la table ne suit pas la température et tout manque d'énergie devient une perte de poids ; dans l'essai de Wageningen, le tilapia à "
      "32 °C perd surtout du gras. Rien n'a été trouvé à cette température au-dessus de 140 g."),
     ("Le nitrate",
      "Le modèle ne freine pas la croissance quand le nitrate s'accumule. Restez sous 300 mg/L si "

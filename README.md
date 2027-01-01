@@ -284,7 +284,7 @@ La valeur 1 est calée sur ces essais (poissons de moins de 140 g), elle n'est p
 
 Effet mesuré (`python outils/controle_croissance.py`, 29 décembre 2026), scénario par défaut : 257 → 312 g à 32 °C ; rien ne change à 23 °C (350 g) et à 28 °C (430 g).
 
-**Reste à 32 °C** : 312 g contre 430 g à 28 °C. D'après un calcul à la main, cet écart vient de l'entretien, plus fort de 27 % à 32 °C, alors que la ration de la table ne change pas avec la température. Aucun essai trouvé à 32 °C sur des poissons de plus de 140 g ; chez les petits, les essais ne montrent pas cette baisse. Au-dessus de 30 °C, le poids calculé est donc probablement trop bas : l'app affiche un avertissement (Simulation, page Croissance et plan de la ferme ; `REFERENCES.md` n° 33).
+**Reste à 32 °C** : 314 g contre 383 g à 28 °C (1er janvier 2027). D'après un calcul à la main, cet écart vient de l'entretien, plus fort de 27 % à 32 °C, alors que la ration de la table ne change pas avec la température. Aucun essai trouvé à 32 °C sur des poissons de plus de 140 g ; chez les petits, les essais ne montrent pas cette baisse. Au-dessus de 30 °C, le poids calculé est donc probablement trop bas : l'app affiche un avertissement (Simulation, page Croissance et plan de la ferme ; `REFERENCES.md` n° 33).
 
 ## Changement de modèle : eau claire
 
@@ -310,13 +310,13 @@ Les résultats enregistrés avant ce changement sont marqués « ancien modèle 
 - **Plans de ferme** : le nombre de repas et leurs heures changent au fil du cycle, sauf si la fiche du bassin impose un nombre (« Repas par jour », 2 à 6). Les plans déjà calculés ne changent pas.
 - **Premier repas à 7 h 30** avec 5 ou 6 repas (avant : 6 h avec 5), après les mesures de 7 h. Heures : choix du projet.
 
-L'effet sur le poids n'a pas encore été mesuré : `python outils/controle_croissance.py` compare « 3 repas » et « Actuel ».
+Effet mesuré le 1er janvier 2027, scénario par défaut à 28 °C : 374 g avec 3 repas, 383 g selon le poids.
 
 ## Changement de modèle : poisson à jeun
 
 Un poisson sans aliment perd désormais `k_g` × entretien, soit 45 kJ/kg⁰·⁸ par jour à 28 °C en eau claire (49 s'il y a du floc à filtrer), au lieu de 83. Mesuré : 25 à 44 vers 28 °C (`REFERENCES.md` n° 50). Le diviseur 0,85, sans source, est retiré.
 
-Effet attendu : environ moitié moins de poids perdu quand l'aliment est arrêté, ou quand il ne couvre pas l'entretien. Pas encore mesuré : `python outils/controle_croissance.py`, qui rejoue aussi 5 essais de Nawwab 1987 (jeûne, puis rations de 1 à 4 %).
+Effet attendu : environ moitié moins de poids perdu quand l'aliment est arrêté, ou quand il ne couvre pas l'entretien. L'effet de cette formule seule n'est pas mesuré. Dans l'essai à jeun de Nawwab 1987, la perte de l'app reste 3,5 fois trop forte (14,1 → 5,4 g ; mesuré 11,6 g).
 
 ## Changement de modèle : appétit, énergie et protéine du poisson
 
@@ -329,13 +329,13 @@ Appétit et énergie d'après Nawwab 1987 (`REFERENCES.md` n° 51) :
 | Énergie du gain `ed_inc_const` (kJ/g) | 6,5 | 6,3 |
 | Protéine du poisson `PD_fish` | 0,149 | 0,15 |
 
-Au-dessus d'environ 280 g, l'appétit ne change pas. Protéine : 15 % est la valeur conseillée en biofloc ; Nawwab donne plus (16,6 à 18,7 %). Effet attendu : faible, −0,7 % de gain par jour quand la protéine limite la croissance, jusqu'à +3,2 % quand c'est l'énergie. Pas encore mesuré : `python outils/controle_croissance.py` compare « Poisson avant », « Protéine 16 % » et « Actuel ». Les poids cités ailleurs (430 g, 378 g) datent d'avant.
+Au-dessus d'environ 280 g, l'appétit ne change pas. Protéine : 15 % est la valeur conseillée en biofloc ; Nawwab donne plus (16,6 à 18,7 %). Effet attendu : faible, −0,7 % de gain par jour quand la protéine limite la croissance, jusqu'à +3,2 % quand c'est l'énergie. Mesuré à 28 °C : même poids avec les anciennes valeurs (383 g), mais écart moyen avec 7 essais publiés de 11 % au lieu de 15 %, surtout à cause de la nurserie (référentiel, partie 2.11).
 
 ## Changement de modèle : floc mangé au maximum
 
 `fish.f_floc_diet_max` passe de 0,40 à 0,18 (référentiel du projet : 0,15 à 0,21 ; `REFERENCES.md` n° 52). Écart moyen avec 7 essais publiés : 20 → 15 %. Scénario par défaut, aliment du modèle, 28 °C : 448 → 383 g. Le curseur « Plafond du floc » avance maintenant de 1 en 1 %. Un scénario enregistré avec 0,40 garde 0,40 ; un YAML qui ne donne pas cette valeur prend 0,18.
 
-La page Stratégie, l'étude de sensibilité et `SCENARIOS_EXEMPLES.md` montrent encore les chiffres mesurés à 0,40.
+La page Stratégie, l'étude de sensibilité et `SCENARIOS_EXEMPLES.md` sont mesurées avec 0,18 (1er janvier 2027).
 
 ## Changements à connaître pour un scénario existant
 

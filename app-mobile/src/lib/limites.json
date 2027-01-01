@@ -21,7 +21,7 @@
  },
  {
   "titre": "L'eau au-dessus de 30 °C",
-  "texte": "Le poids calculé est probablement trop bas. Dans le modèle, la ration ne suit pas la température et tout manque d'énergie devient une perte de poids ; dans l'essai de Wageningen, le tilapia à 32 °C perd surtout du gras. Rien n'a été trouvé à cette température au-dessus de 140 g."
+  "texte": "Le poids calculé est probablement trop bas. Dans le modèle, l'appétit baisse un peu (91 % à 32 °C), mais la ration de la table ne suit pas la température et tout manque d'énergie devient une perte de poids ; dans l'essai de Wageningen, le tilapia à 32 °C perd surtout du gras. Rien n'a été trouvé à cette température au-dessus de 140 g."
  },
  {
   "titre": "Le nitrate",

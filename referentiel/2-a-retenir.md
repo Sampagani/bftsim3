@@ -345,19 +345,31 @@ Ces changements sont dans le code, sur la branche `claude/repas-par-poids`. Les 
 
 **Liens :** [Nawwab 1987](https://www.storre.stir.ac.uk/handle/1893/31334) (passages lus) ; [Wageningen 2025](https://edepot.wur.nl/705246) (lu) ; [Wageningen 2023](https://edepot.wur.nl/634101) (lu) ; [FAO, table 26](https://www.fao.org/fileadmin/user_upload/affris/img/Niletilapia_table/table_26.pdf) (lu) ; [Lupatsch, tilapia hybride](https://www.globalseafood.org/advocate/optimized-feed-management-for-intensively-reared-tilapia/) (extrait) ; [étude de 1989](https://www.sciencedirect.com/science/article/abs/pii/0044848689904699) (résumé). Détails : `REFERENCES.md` n° 49, 50 et 51.
 
-**Mesures du 1er janvier 2027, avant le passage de `f_floc_diet_max` à 0,18** (à refaire ; `outils/controle_croissance.py` et `outils/mesurer_chiffres.py`, sur PC)
+**Mesures du 1er janvier 2027** (`outils/controle_croissance.py` et `outils/mesurer_chiffres.py`, sur PC, version `8db1338`)
 
-Scénario par défaut, 180 jours : **448 g** avec l'aliment du modèle (430 g le 29 décembre), **399 g** avec le programme FAO (378 g le 29 décembre).
+Scénario par défaut, 180 jours : **383 g** avec l'aliment du modèle (FCR 1,32, marge 856), **336 g** avec le programme FAO (FCR 1,39, marge 429). Avec `f_floc_diet_max` à 0,40, c'était 448 g et 399 g.
 
 Une seule chose remise à son ancienne valeur, le reste comme maintenant (aliment du modèle) :
 
 | Version | 23 °C | 28 °C | 32 °C | Écart moyen, 7 essais | Écart moyen, 5 essais Nawwab |
 |---|---|---|---|---|---|
-| Actuel | 395 g | 448 g | 361 g | 20 % | 32 % |
-| 3 repas à tous les poids | 392 g | 439 g | 350 g | 20 % | 32 % |
-| Anciennes valeurs du poisson (`ed_inc_const` 6,5, `PD_fish` 0,149, sans `a_F_petit`) | 355 g | 446 g | 359 g | 17 % | 30 % |
-| Protéine 16 % | 367 g | 410 g | 335 g | 18 % | 32 % |
+| Actuel | 306 g | 383 g | 314 g | 15 % | 32 % |
+| `f_floc_diet_max` 0,40 | 395 g | 448 g | 361 g | 20 % | 32 % |
+| 3 repas à tous les poids | 303 g | 374 g | 302 g | 14 % | 32 % |
+| Anciennes valeurs du poisson (`ed_inc_const` 6,5, `PD_fish` 0,149, sans `a_F_petit`) | 260 g | 383 g | 314 g | 11 % | 30 % |
+| Protéine 16 % | 283 g | 348 g | 290 g | 13 % | 32 % |
 
-- **Les nouvelles valeurs du poisson éloignent un peu l'app des essais** : 17 → 20 %. L'essai de nurserie change le plus (+22 → +38 %). Les trois valeurs ont été remises ensemble : on ne sait pas laquelle en est la cause.
+| Essai publié | Mesuré | Calculé | Écart |
+|---|---|---|---|
+| Article 1, biofloc | 314,8 g | 349,1 g | +11 % |
+| Article 4, biofloc | 251,0 g | 275,2 g | +10 % |
+| Article 11, biofloc | 252,9 g | 269,1 g | +6 % |
+| Article 5, nurserie | 18,7 g | 24,5 g | +31 % |
+| Article 2, biofloc | 33,4 g | 28,1 g | −16 % |
+| Article 1, eau claire | 317,1 g | 315,0 g | −1 % |
+| Article 2, eau claire | 63,4 g | 46,0 g | −28 % |
+
+- **Les anciennes valeurs du poisson restent plus proches des essais** : 11 % au lieu de 15 %. Presque tout vient de la nurserie (+9 au lieu de +31 %). Les trois valeurs ont été remises ensemble : on ne sait pas laquelle en est la cause. Les colonnes « Énergie 6,5 » et « Sans a_F_petit » du contrôle sont là pour le dire.
 - **Le nouveau calcul du jeûne n'a pas de colonne « avant »** : c'est une formule, pas un réglage. Son effet seul n'est pas mesuré.
+- **Le carbone une fois par jour ne rapporte plus** avec le programme FAO : +38 g, mais marge 298 au lieu de 429. Avec `f_floc_diet_max` à 0,40, il augmentait la marge. Cette conclusion dépend donc d'une valeur à caler.
 - **Essais de Nawwab : l'écart suit la ration.** Jeûne −54 %, 1 % −32 %, 2 % −12 %, 3 % +11 %, 4 % +51 %. Le poisson de l'app maigrit trop vite à jeun (14,1 → 5,4 g ; mesuré 11,6 g, soit une perte 3,5 fois trop forte) et grossit trop aux fortes rations. Cause non trouvée.

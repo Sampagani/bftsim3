@@ -8,7 +8,7 @@ construisent les documents n'ont pas changé de source.
 |---|---|---|
 | En-tête | 5 | [00-entete.md](00-entete.md) |
 | 1. Comment lire | 33 | [1-comment-lire.md](1-comment-lire.md) |
-| 2. À retenir | 363 | [2-a-retenir.md](2-a-retenir.md) |
+| 2. À retenir | 375 | [2-a-retenir.md](2-a-retenir.md) |
 | 3. Fiches des paramètres | 1 | [3-fiches-des-parametres.md](3-fiches-des-parametres.md) |
 | 3.1 Le bassin et sa conduite | 319 | [3-1-le-bassin-et-sa-conduite.md](3-1-le-bassin-et-sa-conduite.md) |
 | 3.2 Aération, gaz et pression | 136 | [3-2-aeration-gaz-et-pression.md](3-2-aeration-gaz-et-pression.md) |

@@ -11,7 +11,7 @@ def test_besoins_mix_b_2030_ordres_de_grandeur():
     r = T.besoins(33_000, reg["mixes"]["B. Équilibré"], u, reg, T.REF_DEFAUT)
     assert 40_000 < r["aliment_t"] < 50_000
     assert 6 < r["usines"] < 9
-    assert 70 < r["alevins_m"] < 90          # poissons de 430 g au scénario par défaut
+    assert 80 < r["alevins_m"] < 100         # poissons de 383 g au scénario par défaut
     assert 1_000 < r["surface_ha"] < 1_200
     assert abs(sum(x["tonnes"] for x in r["par_systeme"].values()) - 33_000) < 1
 

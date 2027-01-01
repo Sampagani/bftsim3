@@ -260,7 +260,7 @@ def main() -> None:
             "resultats": g.table(["Scénario", "Poids final", "Survie", "FCR distribué", "O₂ min",
                                   "MES max", "Marge"], scenarios(), droite=(1, 2, 3, 4, 5, 6))
                          + "<p>Mesuré le 1er janvier 2027 avec <code>outils/mesurer_chiffres.py</code>, "
-                           "programme d’aliments FAO. Avec l’aliment du modèle : 448 g et 1 473 de marge.</p>",
+                           "programme d’aliments FAO. Avec l’aliment du modèle : 383 g et 856 de marge.</p>",
             "essais": g.table(["Essai publié", "Conditions", "Mesuré", "Calculé", "Écart"], essais(),
                               droite=(2, 3, 4))
                       + "<p>Chaque essai reçoit la quantité d’aliment donnée par ses auteurs. "

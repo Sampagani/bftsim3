@@ -36,6 +36,8 @@ VERSIONS: dict[str, dict[str, dict[str, float]]] = {
     "3 repas": {"fish": {"meals_per_day": 3}},      # n° 49 : avant les repas selon le poids
     "Poisson avant": {"fish": {"ed_inc_const": 6.5, "PD_fish": 0.149,
                                "a_F_petit": 0.0}},   # n° 51
+    "Énergie 6,5": {"fish": {"ed_inc_const": 6.5}},        # n° 51, une valeur à la fois
+    "Sans a_F_petit": {"fish": {"a_F_petit": 0.0}},        # n° 51, une valeur à la fois
     "Protéine 16 %": {"fish": {"PD_fish": 0.16}},   # valeur essayée, pas retenue (n° 51)
     "Floc 0,40": {"fish": {"f_floc_diet_max": 0.40}},   # n° 52 : valeur d'avant
     "Actuel": {},

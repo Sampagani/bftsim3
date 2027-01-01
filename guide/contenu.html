@@ -91,20 +91,20 @@
 <section class="ch" id="preuves" data-n="5" data-t="Une base solide">
 <div class="entete f-avoine"><div><span class="n">Chapitre 5</span><h1>Une base solide, prête pour le bassin</h1></div><img src="{{img:cone}}" alt="Deux cônes Imhoff remplis d’eau de biofloc"></div>
 <div class="corps">
-<p class="bref">Le calcul est vérifié et comparé à sept essais publiés, avec un écart moyen de 17 à 18 %. C’est le point de départ. Le réglage sur votre bassin est l’étape qui suit.</p>
-<ol class="echelle"><li class="ok"><b>1. Le calcul est cohérent</b>Fait. Bilans de matière fermés, à environ 10⁻¹⁵ près.</li><li class="ok"><b>2. Il est comparé à des essais publiés</b>Fait. 7 essais rejoués, écart moyen 17 à 18 %.</li><li class="att"><b>3. Il se règle sur votre bassin</b>À faire ensemble, avec les fiches du <a href="#fiches">chapitre 9</a>.</li></ol>
+<p class="bref">Le calcul est vérifié et comparé à sept essais publiés, avec un écart moyen de 15 %. C’est le point de départ. Le réglage sur votre bassin est l’étape qui suit.</p>
+<ol class="echelle"><li class="ok"><b>1. Le calcul est cohérent</b>Fait. Bilans de matière fermés, à environ 10⁻¹⁵ près.</li><li class="ok"><b>2. Il est comparé à des essais publiés</b>Fait. 7 essais rejoués, écart moyen 15 %.</li><li class="att"><b>3. Il se règle sur votre bassin</b>À faire ensemble, avec les fiches du <a href="#fiches">chapitre 9</a>.</li></ol>
 <h2>Sept essais publiés, rejoués</h2>
 <p>Chaque essai reçoit la quantité d’aliment donnée par ses auteurs. Le poids calculé doit donc tomber près du poids mesuré.</p>
-<div class="outil" id="o-essais"><div class="puces"></div><div id="essais-g"></div><div id="essais-d" aria-live="polite"></div><p class="note">Commande : <code>python outils/controle_croissance.py</code>. Détail par essai calculé le 28 décembre 2026 (écart moyen 17 %). Après les corrections du 29 décembre, l’écart moyen est de 18 % ; le détail par essai reste à relancer.</p></div>
+<div class="outil" id="o-essais"><div class="puces"></div><div id="essais-g"></div><div id="essais-d" aria-live="polite"></div><p class="note">Commande : <code>python outils/controle_croissance.py</code>. Calculé le 1er janvier 2027 (écart moyen 15 %).</p></div>
 <p>Le calcul donne surtout des poids trop hauts en biofloc et trop bas en eau claire. L’écart a donc un sens, et la page « Calage » sert à le réduire. Première mesure utile : la part du floc mangé.</p>
 <h2>Les paramètres qui pèsent le plus</h2>
 <div class="outil" id="o-sens"><p>Poids final quand un seul paramètre va à une borne de sa plage.</p><div class="puces"></div><div id="sens-g"></div><p class="note">Mesuré avant les dernières corrections, quand le scénario par défaut donnait 498 g. L’ordre des paramètres reste utile, les grammes ont changé. Les plages testées sont volontairement larges.</p></div>
 <h2>L’effet de la température</h2>
-<div class="outil" id="o-temp"><div id="temp-g"></div><p>Scénario par défaut : 100 m³, 5 600 poissons de 10 g, 180 jours. À 32 °C, le calcul est <strong>probablement trop sévère</strong> : les essais publiés sur de petits poissons ne montrent pas cette baisse. Un essai au-dessus de 140 g donnerait une courbe que nous n’avons trouvée nulle part.</p><p class="note">Contrôle du 29 décembre 2026, avant la correction du carbone de l’eau neuve. À confirmer sur la version actuelle.</p></div>
+<div class="outil" id="o-temp"><div id="temp-g"></div><p>Scénario par défaut : 100 m³, 5 600 poissons de 10 g, 180 jours. À 32 °C, le calcul est <strong>probablement trop sévère</strong> : les essais publiés sur de petits poissons ne montrent pas cette baisse. Un essai au-dessus de 140 g donnerait une courbe que nous n’avons trouvée nulle part.</p><p class="note">Contrôle du 1er janvier 2027.</p></div>
 <h2>Refaites ce contrôle vous-même</h2>
 <p>Depuis le dossier de l’app, sous Windows :</p>
 <pre><code>.\.venv\Scripts\python outils\controle_croissance.py</code></pre>
-<p>Résultats attendus pour le scénario par défaut : <strong>350 g à 23 °C, 430 g à 28 °C, 312 g à 32 °C</strong>. Un écart signale une version différente ou un effet des corrections récentes : notez-le.</p>
+<p>Résultats attendus pour le scénario par défaut : <strong>306 g à 23 °C, 383 g à 28 °C, 314 g à 32 °C</strong>. Un écart signale une version différente ou un effet des corrections récentes : notez-le.</p>
 <div class="inconnu"><h3>Ce que vos mesures vont apporter</h3><p>Une vraie fourchette pour chaque résultat, à la place des trois marges d’exemple de l’app (prudente, prévue, bonne).</p></div>
 <div class="faire"><h3>À faire</h3><p>Choisissez l’essai publié le plus proche de vos conditions. Son écart est votre point de départ avant le réglage.</p></div>
 </div></section>
@@ -492,7 +492,7 @@
 <h3>Ce que c’est</h3>
 <p>Un modèle qui suit l’aliment à la trace, jour par jour : poids des poissons, oxygène, azote, boues, eau, électricité et coût. {{N_FOR}} formules et {{N_PAR}} paramètres, chacun avec sa source ou la mention qu’il n’en a pas.</p>
 <h3>Où il en est</h3>
-<p>Les bilans de matière sont fermés. Le calcul a été comparé à sept essais publiés : écart moyen de 17 à 18 % sur le poids final. L’étape suivante est le réglage sur un cycle mesuré. C’est ce que nous proposons.</p>
+<p>Les bilans de matière sont fermés. Le calcul a été comparé à sept essais publiés : écart moyen de 15 % sur le poids final. L’étape suivante est le réglage sur un cycle mesuré. C’est ce que nous proposons.</p>
 <h3>Ce que nous demandons</h3>
 <p>Un cycle, deux à quatre bassins, les fiches de suivi remplies chaque jour. Rien d’autre. Le protocole, les fiches et le plan tiré au sort sont déjà écrits.</p></div>
 <div><h3>Ce que le centre y gagne</h3>
