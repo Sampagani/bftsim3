@@ -13,7 +13,7 @@
 - **Référentiel consolidé :** 0,04 L/**jour** ; plage [0,02 ; 0,08], preuve D. Le code compte par **heure** (voir 2.7)
 - **Au minimum (0,06) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (0,1) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:266` ; utilisé `fish.py:566`
+- **Place dans le code :** défini `fish.py:271` ; utilisé `fish.py:566`
 - **À savoir :** À 100 g le modèle donne 29 L/kg/h : même ordre. (Conversion faite ici.)
 
 #### `fish.b_ES` 🟡
@@ -25,7 +25,7 @@
 - **Référentiel du projet :** 0,2 ; plage [0,15 ; 0,25] ; littérature, preuve B. Source : R2 M2-BIS — exposant ontogénétique
 - **Au minimum (0,1) :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (0,3) :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:269` ; utilisé `fish.py:560`
+- **Place dans le code :** défini `fish.py:274` ; utilisé `fish.py:560`
 - **À savoir :** Avant : 0,2. Unités de l’étude à confirmer.
 
 #### `fish.k_sieving` ⬜
@@ -37,7 +37,7 @@
 - **Référentiel du projet :** 0,035 1/µm ; plage [0,02 ; 0,05] 1/µm ; littérature, preuve D. Source : R2 M2-BIS — raideur de sélectivité du tamis
 - **Au minimum (0,0175) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (0,0525) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:270` ; utilisé `fish.py:561`
+- **Place dans le code :** défini `fish.py:275` ; utilisé `fish.py:561`
 - **À savoir :** Le tilapia retient des particules dès 11–25 µm même sans branchiospines ; aucun coefficient publié trouvé.
 
 #### `fish.d_floc_um` ✅
@@ -53,7 +53,7 @@
 - **Au maximum (600) :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Essai à 119 :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Essai à 74 :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:271` ; utilisé `fish.py:561`
+- **Place dans le code :** défini `fish.py:276` ; utilisé `fish.py:561`
 - **À savoir :** Avant : 400. Changé avec `fish.a_ES`.
 
 #### `fish.eta_mucus` ⬜
@@ -64,7 +64,7 @@
 - **Référentiel du projet :** 0,28 ; plage [0,2 ; 0,35] ; littérature, preuve B. Source : R2 M2-BIS (texte) — piégeage muco-ciliaire basal
 - **Au minimum (0,14) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (0,42) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:272` ; utilisé `fish.py:563`
+- **Place dans le code :** défini `fish.py:277` ; utilisé `fish.py:563`
 - **À savoir :** Le tilapia retient des particules dès 11–25 µm même sans branchiospines ; aucun coefficient publié trouvé.
 
 #### `fish.eta_max_vis` ⬜
@@ -75,7 +75,7 @@
 - **Référentiel du projet :** 0,5 ; plage [0,3 ; 0,7] ; littérature, preuve D. Source : R2 M2-BIS — prédation visuelle juvénile
 - **Au minimum (0,25) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (0,75) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:273` ; utilisé `fish.py:562`
+- **Place dans le code :** défini `fish.py:278` ; utilisé `fish.py:562`
 - **À savoir :** Le tilapia retient des particules dès 11–25 µm même sans branchiospines ; aucun coefficient publié trouvé.
 
 #### `fish.W_vis` 🟡
@@ -87,7 +87,7 @@
 - **Référentiel du projet :** 100 g ; plage [80 ; 120] g ; littérature, preuve D. Source : R2 M2-BIS — atténuation de la prédation visuelle avec la taille
 - **Au minimum (50) :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (150) :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:274` ; utilisé `fish.py:562`
+- **Place dans le code :** défini `fish.py:279` ; utilisé `fish.py:562`
 - **À savoir :** Avant : 100. Les études donnent une longueur ou un stade, pas ce poids : 25 g vient de la taille adulte de la FAO.
 
 #### `fish.f_floc_diet_max` 🟡
@@ -103,7 +103,7 @@
 - **Au maximum (0,6) :** poids final 524 g (+5,2 %) ; MES moyennes 210 ; marge 2365. Avec carbone quotidien : poids final 789 g (+21 %) ; FCR 1 ; nitrite max 0,788 ; carbone 3361 kg ; électricité 3,73 kWh/kg ; marge 3805
 - **Essai à 0,1 :** poids final 393 g (−21 %) ; FCR 1,29 ; nitrate final 586 ; MES moyennes 399 ; bicarbonate 417 kg ; électricité 7,01 kWh/kg ; eau 26,1 m³ ; marge 1039. Avec carbone quotidien : poids final 406 g (−38 %) ; survie 95,8 % ; FCR 1,27 ; O₂ minimum 4,6 mg/L ; nitrite max 0,381 ; nitrate final 158 ; carbone 1473 kg ; électricité 6,83 kWh/kg ; marge 650
 - **Essai à 0,2 :** poids final 443 g (−11 %) ; FCR 1,23 ; MES moyennes 317 ; électricité 6,23 kWh/kg ; marge 1539. Avec carbone quotidien : poids final 492 g (−24 %) ; FCR 1,16 ; nitrite max 0,444 ; nitrate final 187 ; carbone 1883 kg ; électricité 5,68 kWh/kg ; marge 1392
-- **Place dans le code :** défini `fish.py:276` ; utilisé `fish.py:572`
+- **Place dans le code :** défini `fish.py:281` ; utilisé `fish.py:572`
 - **À savoir :** 0,40 est le double de la cible du référentiel du projet. Avec un aliment à 23–30 % de protéines, 0,40 donne environ 21 à 26 % de l'azote digéré venu du floc, et 0,18 environ 11 à 14 % (calcul fait ici). Les essais publiés rejoués (partie 2.2) vont vers 0,18. Mettre 0 veut dire « sans limite ». **Résumé d'Avnimelech 2007** : tilapia de 107 g, 6,2 g de floc sec mangé par kg de poisson et par jour (azote 15), ou 10,3 g (baisse du floc dans l'eau). La première mesure vaut environ 25 % de la protéine d'un aliment normal, soit une ration de 18 à 26 g/kg avec un aliment à 25–35 % de protéines : d'où les plages ci-dessus. Aucune ne descend à 0,18. À 107 g, l'app plafonne le floc à 9,6 g par kg de poisson et par jour : dans l'intervalle 6,2 à 10,3, près du haut. C'est ce plafond qui limite le broutage dès que les MES dépassent environ 20 mg/L ; ni la filtration ni l'estomac ne le limitent, sauf l'estomac juste après les repas sous environ 0,5 g (calcul à la main).
 
 #### `fish.edibilite_ALG` ⬜
@@ -113,7 +113,7 @@
 - **Référence :** [Tilapia et carpe argentée devant les algues vertes et bleues](https://www.researchgate.net/publication/273133851_Selective_feeding_of_Nile_tilapia_and_silver_carp_on_green_algae_and_cyanobacteria_in_aquaculture) ; [Algues mangées par la larve de tilapia](https://www.sciencedirect.com/science/article/abs/pii/S0044848604002595)
 - **Au minimum (0,35) :** poids final 506 g (+1,6 %). Avec carbone quotidien : poids final 654 g (+0,54 %)
 - **Au maximum (1) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:277` ; utilisé `fish.py:549`
+- **Place dans le code :** défini `fish.py:282` ; utilisé `fish.py:549`
 - **À savoir :** Indice seulement (résumé de recherche) : le tilapia retient mieux les grosses algues ; une larve prend au plus 20 % des Chlorella présentes. Aucun chiffre publié ne donne directement ce réglage.
 
 #### `fish.K_refuge_ALG` ⬜
@@ -123,7 +123,7 @@
 - **Référence :** [Tilapia et carpe argentée devant les algues vertes et bleues](https://www.researchgate.net/publication/273133851_Selective_feeding_of_Nile_tilapia_and_silver_carp_on_green_algae_and_cyanobacteria_in_aquaculture) ; [Algues mangées par la larve de tilapia](https://www.sciencedirect.com/science/article/abs/pii/S0044848604002595)
 - **Au minimum (5) :** aucun effet visible
 - **Au maximum (15) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:278` ; utilisé `fish.py:550`, `551`
+- **Place dans le code :** défini `fish.py:283` ; utilisé `fish.py:550`, `551`
 - **À savoir :** Indice seulement (résumé de recherche) : le tilapia retient mieux les grosses algues ; une larve prend au plus 20 % des Chlorella présentes. Aucun chiffre publié ne donne directement ce réglage.
 
 #### `fish.k_comp_grazing` ⬜
@@ -134,7 +134,7 @@
 - **Référentiel du projet :** 3 ; plage [0 ; 6] ; hypothèse, preuve B. Source : R2 §3,4 (restriction) ; Santos Lima (2022) ; Egypt. J. Aquat. Biol. Fish. 27(3):69–85 (2023)
 - **Au minimum (1,5) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (4,5) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:279` ; utilisé `fish.py:566`
+- **Place dans le code :** défini `fish.py:284` ; utilisé `fish.py:566`
 
 #### `fish.GE_floc` 🟡
 
@@ -148,7 +148,7 @@
 - **Au minimum (10,1) :** poids final 464 g (−7 %) ; électricité 5,95 kWh/kg ; marge 1756. Avec carbone quotidien : poids final 580 g (−11 %) ; FCR 1,08 ; électricité 4,9 kWh/kg ; marge 1998
 - **Au maximum (30,3) :** poids final 523 g (+4,9 %) ; marge 2358. Avec carbone quotidien : poids final 696 g (+7,1 %) ; électricité 4,11 kWh/kg ; marge 3249
 - **Essai à 18,1 :** poids final 492 g (−1,3 %). Avec carbone quotidien : poids final 637 g (−1,9 %)
-- **Place dans le code :** défini `fish.py:280` ; utilisé `fish.py:596`
+- **Place dans le code :** défini `fish.py:285` ; utilisé `fish.py:596`
 - **À savoir :** 20,2 est environ 11 % trop haut.
 
 #### `fish.f_prot_floc` ✅
@@ -161,7 +161,7 @@
 - **Livre, thèses et article lus :** floc à 25 % de protéines, 17,2 % sous 48 µm, 23,4 % de 48 à 100 µm, 27,8 % au-dessus de 100 µm (18) ; 25 à 30 % en ferme de tilapia (17). Cela donne la teneur, pas la part assimilable (article 18 ; article 17)
 - **Au minimum (0,45) :** poids final 422 g (−15 %) ; FCR 1,26 ; électricité 6,53 kWh/kg ; marge 1284. Avec carbone quotidien : poids final 517 g (−20 %) ; FCR 1,14 ; nitrate final 201 ; électricité 5,48 kWh/kg ; marge 1283
 - **Au maximum (1) :** poids final 513 g (+2,9 %) ; marge 2265. Avec carbone quotidien : poids final 670 g (+3,2 %) ; marge 2960
-- **Place dans le code :** défini `fish.py:281` ; utilisé `fish.py:629`
+- **Place dans le code :** défini `fish.py:286` ; utilisé `fish.py:629`
 - **À savoir :** 0,9 est dans la plage. Aucune mesure trouvée sur du biofloc.
 
 #### `fish.ADC_DM_H` 🟡
@@ -173,7 +173,7 @@
 - **Référentiel du projet (`ADC_DM_floc`) :** 0,42 fraction ; plage [0,3 ; 0,58] fraction ; littérature, preuve B. Source : R2 M2-BIS (Luo 2014b) — digestibilité de la matière sèche du biofloc
 - **Au minimum (0,3) :** poids final 520 g (+4,2 %) ; MES moyennes 267 ; marge 2355. Avec carbone quotidien : nitrate final 150 ; carbone 2357 kg ; marge 2902
 - **Au maximum (0,9) :** poids final 481 g (−3,6 %) ; MES moyennes 221 ; marge 1892. Avec carbone quotidien : nitrate final 196 ; carbone 2952 kg ; marge 2553
-- **Place dans le code :** défini `fish.py:282` ; utilisé `fish.py:557`, `582`
+- **Place dans le code :** défini `fish.py:287` ; utilisé `fish.py:557`, `582`
 - **À savoir :** 0,6 est au-dessus de ces valeurs voisines, mais des bactéries vivantes se digèrent mieux que des détritus. Le référentiel du projet donne 0,42 pour tout le floc. **Paramètre important** : aucun coefficient mesuré sur du floc.
 
 #### `fish.ADC_DM_ALG` 🟡
@@ -185,7 +185,7 @@
 - **Référentiel du projet :** 0,55 fraction ; plage [0,3 ; 0,8] fraction ; hypothèse, preuve C. Source : digestibilité matière sèche des microalgues X_ALG
 - **Au minimum (0,275) :** aucun effet visible
 - **Au maximum (0,825) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:283` ; utilisé `fish.py:557`
+- **Place dans le code :** défini `fish.py:288` ; utilisé `fish.py:557`
 - **À savoir :** La nature exacte de la mesure (matière, énergie ou carbone) reste à vérifier dans l'article d'origine.
 
 #### `fish.ADC_DM_S` 🟡
@@ -197,7 +197,7 @@
 - **Référentiel du projet :** 0,25 fraction ; plage [0,1 ; 0,5] fraction ; hypothèse, preuve D. Source : digestibilité matière sèche des détritus/fèces X_S
 - **Au minimum (0,125) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (0,375) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:284` ; utilisé `fish.py:557`
+- **Place dans le code :** défini `fish.py:289` ; utilisé `fish.py:557`
 - **À savoir :** L'app est un peu plus basse. Détritus de lac, pas déchets de biofloc.
 
 #### `fish.ADC_DM_EPS` ⬜
@@ -207,7 +207,7 @@
 - **Référence :** [Glucides chez le tilapia, méta-analyse de Maas 2020](https://edepot.wur.nl/514544)
 - **Au minimum (0,15) :** poids final 502 g (+0,66 %). Avec carbone quotidien : aucun effet visible
 - **Au maximum (0,45) :** poids final 495 g (−0,64 %). Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:285` ; utilisé `fish.py:557`
+- **Place dans le code :** défini `fish.py:290` ; utilisé `fish.py:557`
 - **À savoir :** Rien de mesuré sur les EPS. Valeur voisine : le tilapia digère 26,4 % des fibres en moyenne (résumé de recherche), et l'app met 0,30 (matière) et 0,25 (énergie).
 
 #### `fish.ADC_E_H` 🟡
@@ -219,7 +219,7 @@
 - **Référentiel du projet (`ADC_E_floc`) :** 0,45 fraction ; plage [0,3 ; 0,6] fraction ; hypothèse, preuve D. Source : hypothèse L0 (pas de valeur R2 explicite)
 - **Au minimum (0,275) :** poids final 472 g (−5,3 %) ; électricité 5,85 kWh/kg ; marge 1836. Avec carbone quotidien : poids final 594 g (−8,7 %) ; électricité 4,79 kWh/kg ; marge 2132
 - **Au maximum (0,825) :** poids final 519 g (+4,1 %) ; marge 2314. Avec carbone quotidien : poids final 690 g (+6,2 %) ; électricité 4,14 kWh/kg ; marge 3179
-- **Place dans le code :** défini `fish.py:286` ; utilisé `fish.py:558`, `583`
+- **Place dans le code :** défini `fish.py:291` ; utilisé `fish.py:558`, `583`
 - **À savoir :** 0,55 est au-dessus de cette valeur voisine. **Paramètre important** (−5 à +6 % sur le poids) : aucun coefficient mesuré sur du floc.
 
 #### `fish.ADC_E_ALG` 🟡
@@ -231,7 +231,7 @@
 - **Référentiel du projet :** 0,5 fraction ; plage [0,25 ; 0,7] fraction ; hypothèse, preuve C. Source : digestibilité énergétique de X_ALG
 - **Au minimum (0,25) :** aucun effet visible
 - **Au maximum (0,75) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:287` ; utilisé `fish.py:558`
+- **Place dans le code :** défini `fish.py:292` ; utilisé `fish.py:558`
 - **À savoir :** La nature exacte de la mesure (matière, énergie ou carbone) reste à vérifier dans l'article d'origine.
 
 #### `fish.ADC_E_S` 🟡
@@ -243,7 +243,7 @@
 - **Référentiel du projet :** 0,22 fraction ; plage [0,05 ; 0,45] fraction ; hypothèse, preuve D. Source : digestibilité énergétique des détritus X_S
 - **Au minimum (0,11) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (0,33) :** aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:288` ; utilisé `fish.py:558`
+- **Place dans le code :** défini `fish.py:293` ; utilisé `fish.py:558`
 - **À savoir :** L'app est 2 fois plus basse. Détritus de lac, pas déchets de biofloc.
 
 #### `fish.ADC_E_EPS` ⬜
@@ -253,7 +253,7 @@
 - **Référence :** [Glucides chez le tilapia, méta-analyse de Maas 2020](https://edepot.wur.nl/514544)
 - **Au minimum (0,125) :** poids final 495 g (−0,73 %). Avec carbone quotidien : poids final 643 g (−1,1 %)
 - **Au maximum (0,375) :** poids final 502 g (+0,7 %). Avec carbone quotidien : poids final 657 g (+1,1 %)
-- **Place dans le code :** défini `fish.py:289` ; utilisé `fish.py:558`
+- **Place dans le code :** défini `fish.py:294` ; utilisé `fish.py:558`
 - **À savoir :** Rien de mesuré sur les EPS. Valeur voisine : le tilapia digère 26,4 % des fibres en moyenne (résumé de recherche), et l'app met 0,30 (matière) et 0,25 (énergie).
 
 #### `fish.ADC_P_H` 🟡
@@ -266,7 +266,7 @@
 - **Référentiel du projet (`ADC_P_floc`) :** 0,5 fraction ; plage [0,32 ; 0,72] fraction ; hypothèse, preuve B. Source : R2 M2-BIS (médiane ADC_P,floc 0,32–0,72)
 - **Au minimum (0,35) :** poids final 435 g (−13 %) ; FCR 1,25 ; électricité 6,34 kWh/kg ; marge 1409. Avec carbone quotidien : poids final 534 g (−18 %) ; FCR 1,12 ; nitrate final 197 ; électricité 5,31 kWh/kg ; marge 1454
 - **Au maximum (1) :** poids final 531 g (+6,5 %) ; FCR 1,14 ; électricité 5,21 kWh/kg ; marge 2472. Avec carbone quotidien : poids final 694 g (+6,7 %) ; électricité 4,12 kWh/kg ; marge 3218
-- **Place dans le code :** défini `fish.py:290` ; utilisé `fish.py:630`
+- **Place dans le code :** défini `fish.py:295` ; utilisé `fish.py:630`
 - **À savoir :** L'app est plus prudente. Ces farines sont séchées et pures ; aucune mesure trouvée sur du floc vivant. **Paramètre important** (−13 % et −18 % sur le poids).
 
 #### `fish.ADC_P_ALG` 🟡
@@ -278,7 +278,7 @@
 - **Référentiel du projet :** 0,65 fraction ; plage [0,35 ; 0,85] fraction ; hypothèse, preuve C. Source : digestibilité protéique des microalgues X_ALG
 - **Au minimum (0,325) :** poids final 496 g (−0,52 %)
 - **Au maximum (0,975) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:291` ; utilisé `fish.py:631`
+- **Place dans le code :** défini `fish.py:296` ; utilisé `fish.py:631`
 - **À savoir :** L'app est plus basse. Une algue vivante a une paroi dure : la farine séchée se digère mieux.
 
 #### `fish.ADC_P_S` 🟡
@@ -290,7 +290,7 @@
 - **Référentiel du projet :** 0,3 fraction ; plage [0,1 ; 0,6] fraction ; hypothèse, preuve D. Source : digestibilité protéique des détritus X_S
 - **Au minimum (0,15) :** poids final 496 g (−0,54 %). Avec carbone quotidien : aucun effet visible
 - **Au maximum (0,45) :** poids final 501 g (+0,54 %). Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:292` ; utilisé `fish.py:630`
+- **Place dans le code :** défini `fish.py:297` ; utilisé `fish.py:630`
 - **À savoir :** L'app est un peu plus basse.
 
 #### `fish.ADC_P_EPS` ⬜
@@ -300,7 +300,7 @@
 - **Référence :** [Farine de biofloc pour tilapia et carpe](https://www.researchgate.net/publication/324090835_Utilization_of_biofloc_meal_as_a_feed_ingredient_for_Nile_tilapia_and_common_carp)
 - **Au minimum (0,175) :** poids final 494 g (−0,87 %). Avec carbone quotidien : poids final 643 g (−1,1 %)
 - **Au maximum (0,525) :** poids final 503 g (+0,86 %). Avec carbone quotidien : poids final 657 g (+1 %)
-- **Place dans le code :** défini `fish.py:293` ; utilisé `fish.py:631`
+- **Place dans le code :** défini `fish.py:298` ; utilisé `fish.py:631`
 - **À savoir :** Un essai montre seulement que la matière sèche du floc se digère moins bien que l'aliment. **Aucun coefficient chiffré trouvé** pour le floc : c'est le plus gros trou du modèle.
 
 #### `fish.conv_COD_VSS` 📐
@@ -311,7 +311,7 @@
 - **Référentiel du projet :** 0,7042 g MS/g COD ; plage [0,65 ; 0,75] g MS/g COD ; littérature, preuve C. Source : matière volatile 1/1,42 (Ash=0) ; cendres explicites dans water.x_min — utilisé seulement si xmin_on=1
 - **Au minimum (0,3521) :** poids final 486 g (−2,6 %) ; marge 1921
 - **Au maximum (1,056) :** MES moyennes 266
-- **Place dans le code :** défini `fish.py:294` ; utilisé `fish.py:428`, `engine.py:378`, `385`, `420` et 7 autres lignes
+- **Place dans le code :** défini `fish.py:299` ; utilisé `fish.py:428`, `engine.py:378`, `385`, `420` et 7 autres lignes
 - **À savoir :** Valeur classique du traitement des eaux.
 
 #### `fish.conv_COD_MS` ✅
@@ -323,7 +323,7 @@
 - **Référentiel du projet :** 0,873 g MS/g COD ; plage [0,85 ; 0,9] g MS/g COD ; littérature, preuve C. Source : R2 M5 : 1/[1,42(1-Ash_floc)] — conversion COD -> TSS pour alpha_tss_k
 - **Au minimum (0,4365) :** aucun effet visible
 - **Au maximum (1,31) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:295` ; utilisé `fish.py:428`, `engine.py:379`, `386`, `420` et 7 autres lignes
+- **Place dans le code :** défini `fish.py:300` ; utilisé `fish.py:428`, `engine.py:379`, `386`, `420` et 7 autres lignes
 - **À savoir :** 0,873 = 1/1,42 divisé par 0,81 : cela suppose 19 % de cendres dans le floc. Sert seulement si xmin_on = off.
 
 #### `fish.xmin_on` ⚙️
@@ -332,4 +332,4 @@
 - **Valeur dans l'app :** on
 - **Référentiel du projet :** 0 ; hypothèse, preuve B. Source : commutateur TSS VSS+X_min (ADR-0039)
 - **Si on le met sur off :** valeur refusée par l'app (xmin_on incohérent entre BioParams (True) et FishParams (0.0)
-- **Place dans le code :** défini `fish.py:296` ; utilisé `fish.py:428`, `429`, `683`, `engine.py:379` et 11 autres lignes
+- **Place dans le code :** défini `fish.py:301` ; utilisé `fish.py:428`, `429`, `683`, `engine.py:379` et 11 autres lignes

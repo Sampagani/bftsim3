@@ -34,6 +34,8 @@ VERSIONS: dict[str, dict[str, dict[str, float]]] = {
     },
     "Appétit avant": {"fish": {"b_T_high": 4.0}},   # n° 31 : ne joue qu'au-dessus de 28,5 °C
     "3 repas": {"fish": {"meals_per_day": 3}},      # n° 49 : avant les repas selon le poids
+    "Poisson avant": {"fish": {"ed_inc_const": 6.5, "PD_fish": 0.149, "PL_fish": 0.07,
+                               "a_F_petit": 0.0}},   # n° 51
     "Actuel": {},
 }
 TEMPERATURES = (23.0, 28.0, 32.0)          # scénario par défaut

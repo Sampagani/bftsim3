@@ -1734,8 +1734,8 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                         help='Énergie stockée par gramme de poisson gagné (ed_inc_const). '
                              'Plage de la '
                              "littérature : 6,0 (Xie et al. 1997) à 6,8 (Lupatsch et al. 2010) ; "
-                             "défaut 6,5. Le contrôle interne du modèle (composition corporelle) "
-                             "attend 6,28. « Ancienne droite » = a_ED + 2·b_ED·W, sans source, qui "
+                             "défaut 6,3. Le contrôle interne du modèle (composition corporelle) "
+                             "attend 6,30. « Ancienne droite » = a_ED + 2·b_ED·W, sans source, qui "
                              "monte à 10,6 kJ/g en fin de cycle.")
                     v["ne_on"] = st.checkbox("Énergie nette (NE)", dv["ne_on"],
                                              help="À utiliser avec une énergie du gain fixe : avec "

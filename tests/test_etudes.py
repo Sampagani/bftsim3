@@ -200,11 +200,11 @@ def test_plafond_du_floc_zero_veut_dire_illimite():
 
 
 def test_energie_du_gain_fixe_par_defaut(params):
-    """ed_inc_const = 6,5 kJ/g par défaut (littérature), réglable de 6,0 à 6,8 ; 0 = ancienne droite."""
+    """ed_inc_const = 6,3 kJ/g par défaut (littérature), réglable de 6,0 à 6,8 ; 0 = ancienne droite."""
     from bftsim3 import catalogue as cat
     from bftsim3.fish import FishParams
-    assert FishParams().ed_inc_const == 6.5
-    assert etudes.valeur_base(params, "fish.ed_inc_const") == 6.5
+    assert FishParams().ed_inc_const == 6.3
+    assert etudes.valeur_base(params, "fish.ed_inc_const") == 6.3
     ligne = next(r for r in cat.parametres() if r["cle_yaml"] == "fish.ed_inc_const")
     assert (ligne["plage_min"], ligne["plage_max"]) == ("6", "6.8")
     assert "fish.a_ED" not in cat.SENSIBILITE and "fish.ed_inc_const" in cat.SENSIBILITE

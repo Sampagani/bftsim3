@@ -211,7 +211,7 @@ Les tests tournent aussi à chaque push (GitHub Actions, `.github/workflows/test
 
 ## Changement de modèle : énergie du gain fixe (6,5 kJ/g)
 
-`fish.ed_inc_const` vaut désormais **6,5 kJ/g** par défaut, au lieu de l'ancienne droite `a_ED + 2·b_ED·W` (aucune source retrouvée ; 10,6 kJ/g en fin de cycle, soit 69 % au-dessus du contrôle interne du modèle par la composition corporelle, 6,28 kJ/g). Plage proposée dans le tableau de bord (Expert) : 6,0 (Xie et al. 1997) à 6,8 kJ/g (Lupatsch et al. 2010). La position « ancienne droite » (`ed_inc_const: 0`) reste disponible.
+`fish.ed_inc_const` est passé à **6,5 kJ/g** par défaut (6,3 depuis le 1er janvier 2027, voir plus bas), au lieu de l'ancienne droite `a_ED + 2·b_ED·W` (aucune source retrouvée ; 10,6 kJ/g en fin de cycle, soit 69 % au-dessus du contrôle interne du modèle par la composition corporelle, 6,28 kJ/g). Plage proposée dans le tableau de bord (Expert) : 6,0 (Xie et al. 1997) à 6,8 kJ/g (Lupatsch et al. 2010). La position « ancienne droite » (`ed_inc_const: 0`) reste disponible.
 
 Effet sur le scénario par défaut (180 j) : poids final 478 → 498 g, FCR 1,21 → 1,15, marge 1452 → 1773. Les chiffres de sensibilité du catalogue ont été remesurés. Un scénario YAML qui fixe `ed_inc_const: 0` garde l'ancien comportement. Avec cette valeur fixe, `a_ED` et `b_ED` n'agissent plus sur la croissance.
 
@@ -317,6 +317,20 @@ L'effet sur le poids n'a pas encore été mesuré : `python outils/controle_croi
 Un poisson sans aliment perd désormais `k_g` × entretien, soit 45 kJ/kg⁰·⁸ par jour à 28 °C (49 avec la recherche de nourriture), au lieu de 83. Mesuré : 25 à 44 vers 28 °C (`REFERENCES.md` n° 50). Le diviseur 0,85, sans source, est retiré.
 
 Effet attendu : environ moitié moins de poids perdu quand l'aliment est arrêté, ou quand il ne couvre pas l'entretien. Pas encore mesuré : `python outils/controle_croissance.py`, qui rejoue aussi 5 essais de Nawwab 1987 (jeûne, puis rations de 1 à 4 %).
+
+## Changement de modèle : appétit, énergie et protéine du poisson
+
+Valeurs rapprochées de Nawwab 1987 (`REFERENCES.md` n° 51) :
+
+| Valeur | Avant | Maintenant |
+|---|---|---|
+| Appétit maximal à 10 g (% du poids par jour) | 6,0 | 9,0 |
+| Appétit maximal à 200 g | 2,3 | 2,4 |
+| Énergie du gain `ed_inc_const` (kJ/g) | 6,5 | 6,3 |
+| Protéine du poisson `PD_fish` | 0,149 | 0,16 |
+| Lipides du poisson `PL_fish` (contrôle seulement) | 0,07 | 0,064 |
+
+Au-dessus d'environ 280 g, l'appétit ne change pas. Effet attendu : poids final plus bas quand la protéine limite la croissance (jusqu'à 7 % de gain en moins par jour), un peu plus haut quand c'est l'énergie. Pas encore mesuré : `python outils/controle_croissance.py` compare « Poisson avant » et « Actuel ». Les poids cités ailleurs (430 g, 378 g) datent d'avant.
 
 ## Changements à connaître pour un scénario existant
 

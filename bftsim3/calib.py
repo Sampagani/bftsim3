@@ -206,7 +206,7 @@ def calibrate_v2(
 
 
 
-# Énergie du gain (fixe par défaut, 6,5 kJ/g) et plafond du floc. a_ED, b_ED (sans effet quand
+# Énergie du gain (fixe par défaut, 6,3 kJ/g) et plafond du floc. a_ED, b_ED (sans effet quand
 # ed_inc_const > 0) et V_filt_max (sans effet mesuré) n'y sont plus.
 GROWTH_PARAMS: tuple[str, ...] = ("ed_inc_const", "f_floc_diet_max")
 

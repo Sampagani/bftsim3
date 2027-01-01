@@ -45,11 +45,10 @@ L'article 13 montre qu'un tilapia peut passer de 30 à 820 g en 171 jours, soit 
 
 ### 2.3 Écarts avec le référentiel du projet
 
-182 paramètres du code ont un équivalent dans le référentiel du projet. 23 ont une valeur différente (interrupteurs et valeurs « 0 = désactivé » mis à part). Les autres paramètres de ce référentiel n'existent plus dans le code, ou portent un autre nom.
+182 paramètres du code ont un équivalent dans le référentiel du projet. 22 ont une valeur différente (interrupteurs et valeurs « 0 = désactivé » mis à part). Les autres paramètres de ce référentiel n'existent plus dans le code, ou portent un autre nom.
 
 | Paramètre | Code | Référentiel | Plage du référentiel | Le code est | Preuve |
 |---|---|---|---|---|---|
-| `fish.PD_fish` | 0,149 | 0,16 g protéine/g | [0,15 ; 0,18] g protéine/g | ❌ hors plage | B |
 | `fish.DENS_50` | 35 | 16,7 kg/m3 | [10 ; 25] kg/m3 | ❌ hors plage | C |
 | `fish.f_floc_diet_max` | 0,4 | 0,18 g MS/g MS (`f_floc_pellet`) | [0,15 ; 0,21] g MS/g MS | ❌ hors plage | B |
 | `bio.b_H` | 0,15 | 0,35 /j | [0,2 ; 0,5] /j | ❌ hors plage | C |
@@ -116,7 +115,7 @@ Ce que montre ce tableau :
 | `fish.DE_pellet_sp` | 7,1 → 140 g | 21,3 → 535 g | ✅ dans la plage publiée |
 | `fish.k_p` | 0,27 → 158 g | 0,81 → 664 g | 🟡 proche, ou preuve partielle |
 | `fish.k_g` | 0,32 → 193 g | 0,96 → 519 g | ✅ dans la plage publiée |
-| `fish.PD_fish` | 0,0745 → 664 g | 0,2235 → 257 g | 🟡 proche, ou preuve partielle |
+| `fish.PD_fish` | 0,0745 → 664 g | 0,2235 → 257 g | ✅ dans la plage publiée |
 | `fish.a_F` | 0,0625 → 289 g | 0,1875 → 500 g | 🟡 proche, ou preuve partielle |
 | `fish.feed_frac` | 0,6 → 291 g | 1 → 690 g | ⚙️ réglage, saisie ou choix |
 | `pilot.feed_frac_base` | 0,6 → 291 g | 1 → 690 g | ⚙️ réglage, saisie ou choix |
@@ -177,7 +176,7 @@ Le référentiel consolidé du projet (formules, version 5.3) a été lu en enti
 | Eau filtrée par le poisson | `V_filt_max` compté par **heure**, valeur 0,08, plus un supplément si la ration baisse | par **jour**, valeur 0,04 | Le code filtre 48 fois plus : 70 L/jour au lieu de 1,5 pour un poisson de 100 g. Le floc mangé n'est alors arrêté que par la limite `f_floc_diet_max` |
 | Limite du floc mangé | 40 % de la ration | pas de limite dans la formule ; résultat attendu 0,15 à 0,21 | Voir les essais ci-dessous |
 | Efficacité de la protéine | fixe, 0,54 | 0,47 (tableau 1.3) ou **0,53** en biofloc (§ 2.3 ter) ; baisse quand la ration monte (éq. 2.5) | Le référentiel donne deux valeurs |
-| Énergie du gain | fixe, 6,5 kJ/g | 5,37 + 0,0055 × poids | Choix sourcé du code (voir `REFERENCES.md`) |
+| Énergie du gain | fixe, 6,3 kJ/g | 5,37 + 0,0055 × poids | Choix sourcé du code (voir `REFERENCES.md`) |
 | Digestibilité du floc | fixe pour chaque composant | dépend de l'acidité de l'estomac (éq. 2B.5) | Non testé |
 | Ration en biofloc | 2 % par jour à 250 g (× 0,82) | table « BFT » : 2,8 % à 250 g (§ 2.3 bis) | La table du référentiel nourrirait encore plus que l'app, déjà au-dessus des auteurs |
 | Mort par manque d'O₂ | 10 % par jour à 0,65 mg/L ; très forte sous 0,5 | 50 % par jour à 0,65 mg/L | Code plus doux entre 0,5 et 1,1, plus dur en dessous |

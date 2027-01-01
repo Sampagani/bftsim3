@@ -148,7 +148,7 @@ _CONDUITE = {
 # suffit en biofloc). Calcul approché, à confirmer par calage.
 PLAGES_LITTERATURE: dict[str, tuple[float, float, str]] = {
     # Énergie du gain du tilapia (corps entier) : Xie et al. 1997 (~6 kJ/g),
-    # Lupatsch et al. 2010 (6,8 kJ/g) ; contrôle interne par la composition corporelle : 6,28.
+    # Lupatsch et al. 2010 (6,8 kJ/g) ; contrôle interne par la composition corporelle : 6,30.
     "fish.ed_inc_const": (6.0, 6.8, "littérature (Xie et al. 1997 ; Lupatsch et al. 2010)"),
     "fish.f_floc_diet_max": (0.30, 0.60, "littérature (calcul approché, azote 15 sur tilapia)"),
     # Entretien du tilapia : 56 à 89 kJ/kg^0,8/j sur 8 essais, ÷ 251,2 pour l'unité du code.
@@ -328,6 +328,9 @@ DESCRIPTIONS: dict[str, str] = {
     'env.xmin_on': 'Compter la matière minérale dans les MES',
     'fish.a_F': 'Appétit maximal : coefficient (ration physiologique = a_F × W^b_F)',
     'fish.b_F': 'Appétit maximal : exposant du poids',
+    'fish.a_F_petit': "Appétit maximal du petit poisson : coefficient. L'app garde la plus grande des "
+                      "deux courbes ; 0 = une seule courbe",
+    'fish.b_F_petit': 'Appétit maximal du petit poisson : exposant du poids',
     'fish.feed_frac': "Part de la table de ration réellement distribuée ; fixée par le pilote s'il est actif",
     'fish.f_waste': "Part de l'aliment distribué non mangé",
     'fish.f_waste_dens': 'Gaspillage supplémentaire à forte densité',
@@ -364,7 +367,7 @@ DESCRIPTIONS: dict[str, str] = {
     'fish.q10_maint': "Effet de la température sur l'entretien (Q10) : 1,8 = 80 % de plus pour 10 °C de plus",
     'fish.t_ref_maint': "Température de référence de l'entretien (°C)",
     'fish.e_maint_ft_on': 'Entretien modulé par la courbe de croissance (à laisser sur off : q10_maint règle déjà la température)',
-    'fish.ed_inc_const': "Énergie du gain (kJ/g). Défaut 6,5 ; plage de la littérature 6,0 "
+    'fish.ed_inc_const': "Énergie du gain (kJ/g). Défaut 6,3 ; plage de la littérature 6,0 "
                          "(Xie et al. 1997) à 6,8 (Lupatsch et al. 2010). 0 = ancienne droite "
                          "a_ED + 2·b_ED·W, sans source",
     'fish.ne_cp': 'Énergie nette des protéines (kJ/g), mode énergie nette',

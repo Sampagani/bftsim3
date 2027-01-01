@@ -253,7 +253,7 @@ manque (Monod), et un arrêt total de la nitrification à 42 °C.
    bonne) obtenues en changeant quelques prix et quantités : des exemples, pas une probabilité.
    Voir aussi la page « Ce que le modèle ne sait pas ».
 3. **La croissance a une faiblesse connue**, signalée dans les recommandations :
-   - l'énergie du gain (6,5 kJ/g) et l'entretien (70 kJ/kg⁰·⁸/j) suivent les valeurs publiées, mais
+   - l'énergie du gain (6,3 kJ/g) et l'entretien (70 kJ/kg⁰·⁸/j) suivent les valeurs publiées, mais
      le floc mangé reste incertain et peut donner un poids trop élevé ;
    - a_ED se compense avec le plafond de floc et ne peut pas être calé sur des pesées seules.
 4. **Le probiotique** a trois effets (digestion, stress, qualité de l'eau). Les études

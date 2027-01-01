@@ -142,6 +142,11 @@ def nfe_by_difference(cp: float, fat: float, ash: float, fiber: float, moisture:
 class FishParams:
     a_F: float = 0.125
     b_F: float = 0.68
+    # Petit poisson : plus grand appétit mesuré de 10,5 à 178 g à 27,5 °C, 25 × W^-0,443 % du poids par
+    # jour (Nawwab 1987, REFERENCES.md n° 51). On garde la plus grande des deux courbes : celle-ci
+    # jusqu'à environ 280 g, a_F × W^b_F au-delà. a_F_petit = 0 : une seule courbe, comme avant.
+    a_F_petit: float = 0.25
+    b_F_petit: float = 0.557
     feed_frac: float = 0.82
     f_waste: float = 0.03
     f_waste_dens: float = 0.03
@@ -166,8 +171,8 @@ class FishParams:
     k_p: float = 0.54
     a_ED: float = 5.37
     b_ED: float = 0.0055
-    PD_fish: float = 0.149
-    PL_fish: float = 0.07
+    PD_fish: float = 0.16            # poisson entier nourri : 0,149 à 0,18 mesuré, REFERENCES.md n° 51
+    PL_fish: float = 0.064           # poisson entier : 0,049 à 0,072 (Wageningen 2025)
     P_feed: float = 0.010
     P_body: float = 0.0045
     f_ash_feed: float = 0.09
@@ -188,10 +193,10 @@ class FishParams:
     q10_maint: float = 1.8
     t_ref_maint: float = 28.0
     e_maint_ft_on: bool = False
-    # Énergie du gain (kJ/g). 6,5 = littérature tilapia corps entier : Lupatsch et al. 2010
-    # (6,8 kJ/g), Xie et al. 1997 (~6) ; contrôle interne du modèle par la composition
-    # corporelle : 6,28. 0 = ancienne droite a_ED + 2·b_ED·W (sans source, 10,6 kJ/g à 480 g).
-    ed_inc_const: float = 6.5
+    # Énergie du gain (kJ/g). 6,3 : milieu de 6,2 à 6,4 (Nawwab 1987, REFERENCES.md n° 51), dans la
+    # plage 6,0 (Xie et al. 1997) à 6,8 (Lupatsch et al. 2010) ; contrôle interne du modèle par la
+    # composition corporelle : 6,30. 0 = ancienne droite a_ED + 2·b_ED·W (sans source, 10,6 kJ/g à 480 g).
+    ed_inc_const: float = 6.3
     # Énergie nette (NE)
     ne_on: bool = False
     ne_cp: float = 13.2
@@ -462,7 +467,8 @@ class CohortsL0:
             feed = None                      # composition du modèle, comme sans programme
         self.feed_last = feed
 
-        r_phys = self.N * p.a_F * (self.W ** p.b_F) * f_t * f_do * f_uia * f_no2 * f_h2s * f_tss_app
+        faim = max(p.a_F * self.W ** p.b_F, p.a_F_petit * self.W ** p.b_F_petit)
+        r_phys = self.N * faim * f_t * f_do * f_uia * f_no2 * f_h2s * f_tss_app
         appetite = r_phys * f_dens
         if p.feed_plan_on:
             ration_table = _log_interp(_RATE_TABLE, self.W) * B * p.feed_frac

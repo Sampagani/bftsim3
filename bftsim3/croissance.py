@@ -179,14 +179,14 @@ VARIABLES: tuple[Variable, ...] = (
         "0,53 en biofloc dans le référentiel ; 0,50 et 0,53 calculés sur un article lu.",
         (_ENTRETIEN_2021, _FACTORIEL, _BESOINS)),
     Variable(
-        "fish.ed_inc_const", "poisson", "Énergie dans 1 g de poisson (kJ/g)", 6.5, 6.0, 6.8, 0.1,
+        "fish.ed_inc_const", "poisson", "Énergie dans 1 g de poisson (kJ/g)", 6.3, 6.0, 6.8, 0.1,
         "%.1f", "6,0 à 6,8 (Xie 1997 ; Lupatsch 2010).",
-        "Moyenne publiée de 6,7. Un article lu donne plus : 7,2 à 8,1.",
+        "6,2 à 6,4 chez Nawwab 1987 ; moyenne de 6,7 dans une autre étude. Un article lu donne plus : 7,2 à 8,1.",
         (_BESOINS, _ENTRETIEN_2021)),
     Variable(
-        "fish.PD_fish", "poisson", "Protéines dans 1 g de poisson", 0.149, 0.142, 0.167, 0.001,
+        "fish.PD_fish", "poisson", "Protéines dans 1 g de poisson", 0.16, 0.142, 0.167, 0.001,
         "%.3f", "0,138 + 0,000037 × poids, soit 0,142 à 100 g ; jusqu'à 0,167 dans une autre étude.",
-        "0,149 à 0,163 publié ; 0,151 à 0,153 dans un article lu.",
+        "0,149 à 0,163 publié ; 0,151 à 0,153 dans un article lu ; 0,16 à 0,18 chez Nawwab 1987.",
         (Source("Composition du tilapia en cages selon le poids",
                 "https://www.researchgate.net/publication/276156794_Length-weight_relationship_"
                 "and_prediction_equations_of_body_composition_for_growing-finishing_cage-farmed_"
@@ -200,15 +200,16 @@ VARIABLES: tuple[Variable, ...] = (
          Source("Animals 2020, protéine digérée", "https://doi.org/10.3390/ani10101724", LU))),
     Variable(
         "fish.a_F", "poisson", "Appétit maximal : coefficient", 0.125, 0.10, 0.15, 0.005, "%.3f",
-        "0,10 à 0,15.", "À 100 g, l'app donne 2,9 % du poids par jour ; une étude donne 3,1 %. "
-        "Va avec l'exposant ci-dessous.",
+        "0,10 à 0,15.", "Joue surtout au-dessus de 280 g : plus petit, l'app suit la courbe "
+        "mesurée par Nawwab (9,0 % du poids par jour à 10 g, 2,4 % à 200 g). Va avec l'exposant "
+        "ci-dessous.",
         (_MODELE, Source("Nawwab 1987, thèse, Stirling",
-                         "https://www.storre.stir.ac.uk/handle/1893/31334", RESUME))),
+                         "https://www.storre.stir.ac.uk/handle/1893/31334", LU))),
     Variable(
         "fish.b_F", "poisson", "Appétit maximal : exposant du poids", 0.68, 0.65, 0.75, 0.01,
         "%.2f", "0,65 à 0,75.", "0,65 dans une étude, de la larve à 700 g.",
         (_MODELE, Source("Nawwab 1987, thèse, Stirling",
-                         "https://www.storre.stir.ac.uk/handle/1893/31334", RESUME))),
+                         "https://www.storre.stir.ac.uk/handle/1893/31334", LU))),
     Variable(
         "fish.T_opt", "poisson", "Température du meilleur appétit (°C)", 28.5, 27.0, 30.0, 0.5,
         "%.1f", "27 à 30 °C.", "Un article lu donne 26 à 30 °C.",

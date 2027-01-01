@@ -11,7 +11,7 @@
 - **Référentiel du projet :** 0,0015 /j ; plage [0,0008 ; 0,0025] /j ; littérature, preuve D. Source : R2 M7 — Cuenco (1985) ; R3 signale qu'il faudrait ~4,6e-6 pour 96 % de survie à 180 j
 - **Au minimum (0,00075) :** survie 98 %
 - **Au maximum (0,00225) :** survie 94,2 %
-- **Place dans le code :** défini `fish.py:225` ; utilisé `fish.py:653`
+- **Place dans le code :** défini `fish.py:230` ; utilisé `fish.py:653`
 - **À savoir :** À 1 g, l'app compte 5 fois moins de morts que Lorenzen, 3,5 fois moins à 10 g, 2,3 fois moins à 100 g. Calcul à la main de 10 à 498 g en 180 jours : survie 95 % avec l'app, 87 % avec Lorenzen (croissance supposée régulière). `Z_0` et `b_Z` vont ensemble : ne pas changer l'un sans l'autre. Les mesures de Lorenzen viennent d'étangs et de cages, pas de biofloc ; des essais récents en bacs ont 98 à 100 % de survie sur 42 jours (Maas 2021).
 
 #### `fish.b_Z` ❌
@@ -25,7 +25,7 @@
 - **Référentiel du projet :** 0,42 ; plage [0,35 ; 0,5] ; littérature, preuve D. Source : R2 M7 — Cuenco (1985)
 - **Au minimum (0,21) :** survie 90,4 % ; électricité 5,86 kWh/kg ; marge 1842
 - **Au maximum (0,63) :** survie 98,3 %
-- **Place dans le code :** défini `fish.py:226` ; utilisé `fish.py:653`
+- **Place dans le code :** défini `fish.py:231` ; utilisé `fish.py:653`
 - **À savoir :** À 1 g, l'app compte 5 fois moins de morts que Lorenzen, 3,5 fois moins à 10 g, 2,3 fois moins à 100 g. Calcul à la main de 10 à 498 g en 180 jours : survie 95 % avec l'app, 87 % avec Lorenzen (croissance supposée régulière). `Z_0` et `b_Z` vont ensemble : ne pas changer l'un sans l'autre. Les mesures de Lorenzen viennent d'étangs et de cages, pas de biofloc ; des essais récents en bacs ont 98 à 100 % de survie sur 42 jours (Maas 2021).
 
 #### `fish.Z_o2_max` 🟡
@@ -37,7 +37,7 @@
 - **Référentiel consolidé :** 1 /j ; plage [0,5 ; 2], preuve D (Z_max, tableau 8.2)
 - **Au minimum (0,25) :** aucun effet visible
 - **Au maximum (0,75) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:227` ; utilisé `fish.py:657`
+- **Place dans le code :** défini `fish.py:232` ; utilisé `fish.py:657`
 - **À savoir :** Le chiffre publié donne un point, pas un maximum : il sert de contrôle pour la forme de la courbe.
 
 #### `fish.Z_anoxie_max` 🟡
@@ -48,7 +48,7 @@
 - **Référence :** [FAO AC168E, tilapia sans oxygène](https://www.fao.org/4/ac168e/ac168e00.htm) ; [Hypoxie chronique, tilapia du Nil](https://www.sciencedirect.com/science/article/abs/pii/S1095643320301203)
 - **Au minimum (5,5) :** aucun effet visible
 - **Au maximum (16,5) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:232` ; utilisé `fish.py:679`
+- **Place dans le code :** défini `fish.py:237` ; utilisé `fish.py:679`
 - **À savoir :** Ordre de grandeur ; rien de chiffré pour le tilapia du Nil.
 
 #### `fish.O2_anoxie` 🟡
@@ -59,7 +59,7 @@
 - **Référence :** [FAO AC168E, tilapia sans oxygène](https://www.fao.org/4/ac168e/ac168e00.htm) ; [Hypoxie chronique, tilapia du Nil](https://www.sciencedirect.com/science/article/abs/pii/S1095643320301203)
 - **Au minimum (0,25) :** aucun effet visible
 - **Au maximum (0,75) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:233` ; utilisé `fish.py:678`, `679`
+- **Place dans le code :** défini `fish.py:238` ; utilisé `fish.py:678`, `679`
 - **À savoir :** Ordre de grandeur ; rien de chiffré pour le tilapia du Nil.
 
 #### `fish.Z_tox_max` 🟡
@@ -71,7 +71,7 @@
 - **Référentiel consolidé :** 1 /j ; plage [0,5 ; 2], preuve D (Z_max, tableau 8.2). **L'app est en dessous de cette plage**
 - **Au minimum (0,075) :** aucun effet visible
 - **Au maximum (0,225) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:234` ; utilisé `fish.py:661`, `667`, `671`
+- **Place dans le code :** défini `fish.py:239` ; utilisé `fish.py:661`, `667`, `671`
 - **À savoir :** À 2 mg/L, l'app compte 0,11 /j : un peu trop douce. Compte seulement en cas d'accident.
 
 #### `fish.probiotic_uia_protection` 🟡
@@ -82,7 +82,7 @@
 - **Référence :** [Liao et al. 2023, choc d'ammoniac aigu](https://doi.org/10.1016/j.aninu.2023.05.016)
 - **Au minimum (0) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:240` ; utilisé `fish.py:662`, `engine.py:1066`
+- **Place dans le code :** défini `fish.py:245` ; utilisé `fish.py:662`, `engine.py:1066`
 - **À savoir :** Un seul essai, sur un choc aigu : l'effet d'une exposition longue en ferme n'est pas mesuré, d'où la preuve partielle. S011, S017 et S020 mesurent l'azote de l'eau, pas la mortalité sous ammoniac : ils ne contredisent pas cette valeur. Ramenée à 0,50 par erreur le 30 décembre 2026, puis remise à 0,65.
 
 #### `fish.probiotic_stress_protection` 🟡
@@ -93,7 +93,7 @@
 - **Référence :** [Probiotiques : source déjà citée dans REFERENCES.md](https://doi.org/10.1016/j.aninu.2023.05.016) ; [Zabidi et al. 2021, survie après infection](https://doi.org/10.3390/ani11123514) ; [Padeniya et al. 2023, Streptococcus iniae en biofloc](https://doi.org/10.1111/jfd.13833)
 - **Au minimum (0) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:249` ; utilisé `fish.py:439`
+- **Place dans le code :** défini `fish.py:254` ; utilisé `fish.py:439`
 - **À savoir :** Les deux essais portent sur la survie après une infection, pas sur le stress ordinaire : la valeur reste prudente. Vingt-six essais sur tilapia reçus le 30 décembre 2026 ; voir `CATALOGUE_ETUDES_PROBIOTIQUES.md` : c'est l'effet le mieux établi des 26. Après une attaque ou un toxique, la mortalité baisse de 30 à 75 % (S007, malathion : 26,7 % contre 53,3 % ; S003 : survie 61,7 à 75 % contre 45 % ; S005 : mortalité 20 % contre 80 % ; S019 : 33 à 47 % contre 66,7 % ; S023 : survie 70 % contre 20 %). **Mais sans attaque, aucun essai ne montre de meilleure survie** (S004, S010, S021, S024). La valeur 0,30 est donc le bas de la fourchette publiée, ce qui convient tant qu'elle s'applique au stress ordinaire ; 0,50 serait soutenu pour une période de maladie.  Voir REFERENCES.md, sources 11 à 20.
 
 #### `fish.Z_temp_max` ✅
@@ -105,7 +105,7 @@
 - **Référentiel consolidé :** 1 /j ; plage [0,5 ; 2], preuve D (Z_max, tableau 8.2). **L'app est en dessous de cette plage**, mais sa formule est différente
 - **Au minimum (−4,75) :** aucun effet visible
 - **Au maximum (5,25) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:250` ; utilisé `fish.py:672`, `674`, `676`
+- **Place dans le code :** défini `fish.py:255` ; utilisé `fish.py:672`, `674`, `676`
 - **À savoir :** L'app compte 0,25 /j à 12 °C : presque le même chiffre. La plage affichée par l'app (−4,75 à 5,25) n'a pas de sens : c'est une erreur de catalogue, une part par jour n'est pas une température.
 
 #### `fish.UIA_crit_mort` 🟡
@@ -117,7 +117,7 @@
 - **Référentiel du projet (`UIA_seuil`) :** 0,25 g N/m3 ; plage [0,15 ; 0,35] g N/m3 ; littérature, preuve B. Source : R2 M7 (Benli 2008) — seuil de mortalité ammoniac libre
 - **Au minimum (0,075) :** aucun effet visible
 - **Au maximum (0,225) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:251` ; utilisé `fish.py:660`, `661`
+- **Place dans le code :** défini `fish.py:256` ; utilisé `fish.py:660`, `661`
 - **À savoir :** Le modèle fait commencer la mortalité bien avant la LC50 : choix prudent, peu de morts à ce seuil.
 
 #### `fish.NO2_crit_mort` ✅
@@ -129,7 +129,7 @@
 - **Référentiel du projet (`NO2_seuil`) :** 2 g N/m3 ; plage [1 ; 3] g N/m3 ; hypothèse, preuve D. Source : R2 M7 (Atwood 2001)
 - **Au minimum (5) :** aucun effet visible
 - **Au maximum (15) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:252` ; utilisé `fish.py:665`
+- **Place dans le code :** défini `fish.py:257` ; utilisé `fish.py:665`
 
 #### `fish.H2S_crit_mort` ✅
 
@@ -140,7 +140,7 @@
 - **Référentiel du projet (`H2S_seuil`) :** 0,005 g S/m3 ; plage [0,001 ; 0,05] g S/m3 ; littérature, preuve B. Source : seuil de toxicite sublétale H2S libre pour le tilapia (Boyd 2015) — H2S libre (fraction non dissociée), pas le sulfure total
 - **Au minimum (0,015) :** aucun effet visible
 - **Au maximum (0,045) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:253` ; utilisé `fish.py:670`, `671`
+- **Place dans le code :** défini `fish.py:258` ; utilisé `fish.py:670`, `671`
 
 #### `fish.f_uree_basal` 🟡
 
@@ -152,7 +152,7 @@
 - **Référentiel du projet :** 0,12 fraction N_diss ; plage [0,1 ; 0,15] fraction N_diss ; littérature, preuve B. Source : R2 M3 éq. 3,4 — Timmons & Ebeling (2010) ; le tableau M3 donne 0,10
 - **Au minimum (0,06) :** aucun effet visible
 - **Au maximum (0,18) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:254` ; utilisé `fish.py:712`
+- **Place dans le code :** défini `fish.py:259` ; utilisé `fish.py:712`
 - **À savoir :** Le sens est confirmé ; la valeur normale 12 % n'a pas été trouvée.
 
 #### `fish.f_uree_max` 🟡
@@ -164,7 +164,7 @@
 - **Référentiel du projet :** 0,23 fraction N_diss ; plage [0,15 ; 0,3] fraction N_diss ; littérature, preuve B. Source : R2 M3 éq. 3,4 — activation du cycle ornithine-urée sous stress UIA
 - **Au minimum (0,115) :** aucun effet visible
 - **Au maximum (0,345) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:255` ; utilisé `fish.py:712`
+- **Place dans le code :** défini `fish.py:260` ; utilisé `fish.py:712`
 - **À savoir :** Le sens est confirmé ; la valeur normale 12 % n'a pas été trouvée.
 
 #### `fish.UIA_50` 🟡
@@ -176,5 +176,5 @@
 - **Référentiel du projet :** 1,45 g N/m3 ; plage [1,1 ; 2] g N/m3 ; littérature, preuve A. Source : R2 M7 (El-Shafai 2004) — CL50 ammoniac libre
 - **Au minimum (0,725) :** aucun effet visible
 - **Au maximum (2,175) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:256` ; utilisé `fish.py:712`
+- **Place dans le code :** défini `fish.py:261` ; utilisé `fish.py:712`
 - **À savoir :** Le sens est confirmé ; la valeur normale 12 % n'a pas été trouvée.

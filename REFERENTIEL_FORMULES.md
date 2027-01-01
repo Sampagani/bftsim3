@@ -236,7 +236,7 @@ Fichier `bftsim3/fish.py`
 | E17 | 439-443 | Le probiotique réduit la perte d’appétit | f = 1 − (1 − f)·(1 − protection) | — | ⬜ |
 | E18 | 444-445 | Frein par trop de MES (branchies) | f = 1/(1 + ((MES − crit)/échelle)^n) au-dessus de crit | 7.7 | 🟡 |
 | E19 | 446-449 | Température, biomasse, frein de densité | B = N·W ; densité = B/(1000·V) ; f = 1/(1 + (densité/D50)^n) | 6.6 | 🟡 |
-| E20 | 463-464 | Appétit | appétit = N·a_F·W^b_F·f_T·f_O2·f_NH3·f_NO2·f_H2S·f_MES·f_densité | 2.1 | ✅ |
+| E20 | 463-464 | Appétit | appétit = N·max(a_F·W^b_F ; a_F_petit·W^b_F_petit)·f_T·f_O2·f_NH3·f_NO2·f_H2S·f_MES·f_densité | 2.1 | ✅ |
 | E21 | 465-476 | Ration servie | ration = taux de la table(W)·B·part de ration ; ou la ration notée par l’éleveur | 2.1 | 🟡 |
 | E22 | 478-507 | Composition retenue, gain de digestion du probiotique, énergie recalculée | ADC = min(0,97 ; ADC·(1 + gain)) ; DE = formule de la ligne « Énergie digestible » | 2.3 | 🟡 |
 | E23 | 509 | Aliment perdu | perte = min(0,25 ; f_perte + f_densité·(1 − frein de densité)) | 2.1 | 🟡 |

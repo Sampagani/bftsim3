@@ -12,7 +12,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Au minimum (0,0625) :** poids final 289 g (−42 %) ; survie 95,5 % ; FCR 1,54 ; O₂ minimum 5,2 mg/L ; nitrate final 567 ; MES moyennes 384 ; bicarbonate 396 kg ; électricité 9,55 kWh/kg ; eau 23,6 m³ ; marge −108
 - **Au maximum (0,1875) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:143` ; utilisé `fish.py:463`
-- **À savoir :** À 100 g : 2,9 % par jour dans l'app, 3,1 % dans l'étude. À 10 g : 6,0 % contre 7,0 à 9,1 % (un peu faible chez l'alevin). À 200 g : 2,3 % contre 2,4 à 2,5 %. La FAO donne une ration (3 à 5 % par jour à 30 g), pas un appétit maximal. `a_F` et `b_F` vont ensemble. **Référence à confirmer :** la formule de Zemach a été vue une seule fois, dans un résumé, et mal imprimée (l'exposant y est lu ici) ; une deuxième recherche ne l'a pas retrouvée.
+- **À savoir :** Depuis le 1er janvier 2027, cette courbe ne joue qu'au-dessus d'environ 280 g ; en dessous, voir `fish.a_F_petit`. Effets ci-dessus mesurés avant. La FAO donne une ration (3 à 5 % par jour à 30 g), pas un appétit maximal. `a_F` et `b_F` vont ensemble. **Référence à confirmer :** la formule de Zemach a été vue une seule fois, dans un résumé, et mal imprimée (l'exposant y est lu ici) ; une deuxième recherche ne l'a pas retrouvée.
 
 #### `fish.b_F` 🟡
 
@@ -26,6 +26,24 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Place dans le code :** défini `fish.py:144` ; utilisé `fish.py:463`
 - **À savoir :** 0,68 est très proche de 0,65. Voir `fish.a_F`. **Référence à confirmer :** la formule de Zemach a été vue une seule fois, dans un résumé, et mal imprimée (l'exposant y est lu ici) ; une deuxième recherche ne l'a pas retrouvée.
 
+#### `fish.a_F_petit` ✅
+
+- **À quoi il sert :** Appétit maximal du petit poisson : coefficient. L'app garde la plus grande des deux courbes, `a_F_petit` × W^`b_F_petit` ou `a_F` × W^`b_F`.
+- **Valeur dans l'app :** 0,25 ; 0 = une seule courbe, comme avant
+- **Plage publiée :** 0,25 (9,0 % du poids par jour à 10 g, 2,4 % à 200 g), mesuré de 10,5 à 178 g à 27,5 °C
+- **Référence :** [Nawwab 1987, thèse, université de Stirling, prise alimentaire du tilapia du Nil](https://www.storre.stir.ac.uk/handle/1893/31334)
+- **Place dans le code :** défini et utilisé dans `fish.py`
+- **À savoir :** Sous 10 g, la courbe est prolongée sans mesure ; la table de ration limite alors avant l'appétit. Le raccord vers 280 g est un choix du projet (`REFERENCES.md` n° 51).
+
+#### `fish.b_F_petit` ✅
+
+- **À quoi il sert :** Appétit maximal du petit poisson : exposant du poids.
+- **Valeur dans l'app :** 0,557
+- **Plage publiée :** 0,557, soit 1 − 0,443
+- **Référence :** [Nawwab 1987, thèse, université de Stirling, prise alimentaire du tilapia du Nil](https://www.storre.stir.ac.uk/handle/1893/31334)
+- **Place dans le code :** défini et utilisé dans `fish.py`
+- **À savoir :** Va avec `fish.a_F_petit`.
+
 #### `fish.feed_frac` ⚙️
 
 - **À quoi il sert :** Part de la table de ration réellement distribuée ; fixée par le pilote s'il est actif.
@@ -36,7 +54,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 1 ; plage [0 ; 1,5] ; hypothèse, preuve D. Source : fraction de la ration de table FAO effectivement visee (levier de conduite)
 - **Au minimum (0,6) :** poids final 291 g (−42 %) ; survie 95,5 % ; O₂ minimum 5,4 mg/L ; nitrate final 509 ; MES moyennes 192 ; bicarbonate 303 kg ; électricité 9,48 kWh/kg ; marge 556. Avec carbone quotidien : poids final 402 g (−38 %) ; survie 95,7 % ; FCR 1 ; O₂ minimum 4,9 mg/L ; nitrite max 0,421 ; nitrate final 214 ; MES moyennes 445 ; carbone 1881 kg ; bicarbonate 146 kg ; électricité 6,85 kWh/kg ; eau 56,7 m³ ; marge 1157
 - **Au maximum (1) :** poids final 690 g (+38 %) ; FCR 1,29 ; O₂ minimum 4,1 mg/L ; nitrite max 0,321 ; nitrate final 589 ; MES moyennes 362 ; bicarbonate 659 kg ; électricité 4,17 kWh/kg ; eau 82,5 m³ ; marge 2869. Avec carbone quotidien : poids final 782 g (+20 %) ; FCR 1,29 ; O₂ minimum 3,9 mg/L ; nitrite max 0,808 ; nitrate final 156 ; MES moyennes 543 ; bicarbonate 304 kg ; électricité 3,83 kWh/kg ; eau 306 m³ ; marge 2576
-- **Place dans le code :** défini `fish.py:145` ; utilisé `fish.py:466`, `469`, `engine.py:603`, `727` et 1 autre ligne
+- **Place dans le code :** défini `fish.py:150` ; utilisé `fish.py:466`, `469`, `engine.py:603`, `727` et 1 autre ligne
 - **À savoir :** La valeur 0,82 (−18 %) est dans la zone tolérée.
 
 #### `fish.f_waste` 🟡
@@ -48,7 +66,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 0,03 fraction ; plage [0,01 ; 0,05] fraction ; littérature, preuve B. Source : R2 M2 — Timmons & Ebeling (2010)
 - **Au minimum (0,015) :** poids final 504 g (+1,2 %)
 - **Au maximum (0,045) :** poids final 492 g (−1,3 %)
-- **Place dans le code :** défini `fish.py:146` ; utilisé `fish.py:509`
+- **Place dans le code :** défini `fish.py:151` ; utilisé `fish.py:509`
 - **À savoir :** 3 % suppose un nourrissage bien suivi en bac. Les mesures publiées en cage et en écloserie sont plus hautes. Si vous voyez des granulés restants, augmentez cette valeur.
 
 #### `fish.f_waste_dens` ⬜
@@ -58,7 +76,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référence :** aucune trouvée sur internet. Valeur du projet.
 - **Au minimum (0,015) :** aucun effet visible
 - **Au maximum (0,045) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:147` ; utilisé `fish.py:509`
+- **Place dans le code :** défini `fish.py:152` ; utilisé `fish.py:509`
 
 #### `fish.DENS_50` 🟡
 
@@ -71,7 +89,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 16,7 kg/m3 ; plage [10 ; 25] kg/m3 ; hypothèse, preuve C. Source : ARS Stuttgart 2018 (Green et al.) : 155 g a 100 poissons/m2 ~ 20 kg/m3, 81 g a 300/m2 ~ 32 kg/m3
 - **Au minimum (17,5) :** poids final 426 g (−15 %) ; FCR 1,34 ; O₂ minimum 4,9 mg/L ; nitrate final 630 ; MES moyennes 303 ; électricité 6,46 kWh/kg ; eau 29,7 m³ ; marge 1105
 - **Au maximum (52,5) :** poids final 502 g (+0,66 %)
-- **Place dans le code :** défini `fish.py:148` ; utilisé `fish.py:449`, `advisor.py:241`
+- **Place dans le code :** défini `fish.py:153` ; utilisé `fish.py:449`, `advisor.py:241`
 - **À savoir :** Aucun article ne donne « appétit réduit de moitié à 35 kg/m³ » : ordre de grandeur seulement.
 
 #### `fish.DENS_n` 🟡
@@ -83,7 +101,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 2 ; plage [1 ; 3] ; hypothèse, preuve C. Source : forme de Hill (hypothese de lissage)
 - **Au minimum (1) :** poids final 482 g (−3,3 %) ; MES moyennes 260 ; marge 1877
 - **Au maximum (3) :** poids final 502 g (+0,63 %)
-- **Place dans le code :** défini `fish.py:149` ; utilisé `fish.py:449`, `advisor.py:241`
+- **Place dans le code :** défini `fish.py:154` ; utilisé `fish.py:449`, `advisor.py:241`
 - **À savoir :** Aucun article ne donne « appétit réduit de moitié à 35 kg/m³ » : ordre de grandeur seulement.
 
 #### `fish.T_min` ✅
@@ -95,7 +113,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 16 °C ; plage [14 ; 17] °C ; littérature, preuve B. Source : R2 M1 — Cuenco (1985)
 - **Au minimum (11) :** aucun effet visible
 - **Au maximum (21) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:176` ; utilisé `fish.py:395`, `398`, `675`, `676`
+- **Place dans le code :** défini `fish.py:181` ; utilisé `fish.py:395`, `398`, `675`, `676`
 
 #### `fish.T_opt` ✅
 
@@ -107,7 +125,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 28,5 °C ; plage [27 ; 30] °C ; littérature, preuve B. Source : R2 M1 — Cuenco (1985)
 - **Au minimum (23,5) :** poids final 462 g (−7,2 %) ; FCR 1,24 ; MES moyennes 283 ; électricité 5,96 kWh/kg ; marge 1638
 - **Au maximum (33,5) :** poids final 460 g (−7,7 %) ; FCR 1,24 ; MES moyennes 285 ; électricité 5,99 kWh/kg ; marge 1614
-- **Place dans le code :** défini `fish.py:177` ; utilisé `fish.py:397`, `398`, `401`
+- **Place dans le code :** défini `fish.py:182` ; utilisé `fish.py:397`, `398`, `401`
 - **À savoir :** 28,5 est dans la plage, un peu sous le pic de 30 °C.
 
 #### `fish.T_max` 🟡
@@ -119,7 +137,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 38 °C ; plage [37 ; 39] °C ; littérature, preuve B. Source : R2 M1 — Cuenco (1985)
 - **Au minimum (33) :** aucun effet visible
 - **Au maximum (43) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:178` ; utilisé `fish.py:395`, `401`, `673`, `674`
+- **Place dans le code :** défini `fish.py:183` ; utilisé `fish.py:395`, `401`, `673`, `674`
 
 #### `fish.b_T` 🟡
 
@@ -130,7 +148,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 4 ; plage [2 ; 6] ; littérature, preuve D. Source : R2 M1 — Cuenco (1985)
 - **Au minimum (2) :** aucun effet visible
 - **Au maximum (6) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:179` ; utilisé `fish.py:399`
+- **Place dans le code :** défini `fish.py:184` ; utilisé `fish.py:399`
 - **À savoir :** L'étude donne des points de la courbe, pas ce nombre. L'app arrête l'appétit à 16 °C.
 
 #### `fish.b_T_high` 🟡
@@ -140,7 +158,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Plage publiée :** pas de nombre publié. Croissance à 32 °C égale ou meilleure qu'à 28 °C, plus basse à 34 °C et au-delà
 - **Référence :** [Likongwe et al. 1996](https://ecowin.org/pdf/documents/Likongwe%201996%20effect%20of%20water%20temperature%20and%20salinity%20of%20tilapia%20growth.pdf) ; [Workagegn, 24 à 34 °C](https://thefishsite.com/articles/evaluation-of-growth-performance-feed-utilization-efficiency-and-survival-rate-of-juvenile-nile-tilapia-reared-at-different-water-temperature) ; [Wageningen 2023](https://edepot.wur.nl/634101)
 - **Référentiel consolidé :** 4 ; plage [2 ; 6], preuve D. Source : Cuenco 1985, même exposant des deux côtés (éq. 1.4). Écarté : il donnait 69 % d'appétit à 32 °C, contraire aux trois essais
-- **Place dans le code :** défini `fish.py:180` ; utilisé `fish.py:402`
+- **Place dans le code :** défini `fish.py:185` ; utilisé `fish.py:402`
 - **À savoir :** valeur calée, pas publiée : 99 % d'appétit à 30 °C, 91 % à 32 °C, 75 % à 34 °C. Essais faits sur des poissons de moins de 140 g. Sans effet sous 28,5 °C.
 
 #### `fish.ration_ft_on` ⚙️
@@ -148,14 +166,14 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **À quoi il sert :** La ration suit la température.
 - **Valeur dans l'app :** off
 - **Si on le met sur on :** poids final 495 g (−0,69 %)
-- **Place dans le code :** défini `fish.py:181` ; utilisé `fish.py:471`
+- **Place dans le code :** défini `fish.py:186` ; utilisé `fish.py:471`
 
 #### `fish.ration_appetit_on` ⚙️
 
 - **À quoi il sert :** On arrête de nourrir quand les poissons ne mangent plus.
 - **Valeur dans l'app :** off
 - **Si on le met sur on :** aucun effet visible
-- **Place dans le code :** défini `fish.py:184` ; utilisé `fish.py:524`
+- **Place dans le code :** défini `fish.py:189` ; utilisé `fish.py:524`
 
 #### `fish.DO_crit` ✅
 
@@ -166,7 +184,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 1,2 mg O2/L ; plage [1 ; 1,5] mg O2/L ; littérature, preuve A. Source : R2 M1 — Timmons & Ebeling (2010) ; seuil critique de f_DO
 - **Au minimum (0,6) :** aucun effet visible
 - **Au maximum (1,8) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:213` ; utilisé `fish.py:387`, `389`, `390`, `516` et 6 autres lignes
+- **Place dans le code :** défini `fish.py:218` ; utilisé `fish.py:387`, `389`, `390`, `516` et 6 autres lignes
 
 #### `fish.DO_ref` ✅
 
@@ -177,7 +195,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 5 mg O2/L ; plage [4,5 ; 6] mg O2/L ; littérature, preuve B. Source : R2 M1 — Cuenco (1985) ; f_DO = 1 à DO_ref
 - **Au minimum (2,5) :** aucun effet visible
 - **Au maximum (7,5) :** poids final 492 g (−1,3 %)
-- **Place dans le code :** défini `fish.py:214` ; utilisé `fish.py:390`
+- **Place dans le code :** défini `fish.py:219` ; utilisé `fish.py:390`
 - **À savoir :** L'app met 5 à tous les poids. Les petits poissons ont besoin de moins, les gros d'un peu plus.
 
 #### `fish.K_DO` 🟡
@@ -189,7 +207,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 2,5 mg O2/L ; plage [2 ; 3] mg O2/L ; littérature, preuve B. Source : R2 M1 — Cuenco (1985)
 - **Au minimum (1,25) :** aucun effet visible
 - **Au maximum (3,75) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:215` ; utilisé `fish.py:389`, `390`
+- **Place dans le code :** défini `fish.py:220` ; utilisé `fish.py:389`, `390`
 - **À savoir :** L'étude donne le niveau où l'appétit est complet, pas `K_DO` lui-même : pas comparable directement. Elle montre que le gros poisson a besoin de plus d'oxygène pour bien manger ; l'app ne fait pas cette différence.
 
 #### `fish.K_I_UIA` ✅
@@ -201,7 +219,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 0,1 mg N/L ; plage [0,05 ; 0,25] mg N/L ; littérature, preuve D. Source : R2 M1 — Hargreaves (2006) ; Benli (2008) ; inhibition de l'ingestion
 - **Au minimum (0,05) :** aucun effet visible
 - **Au maximum (0,15) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:216` ; utilisé `fish.py:435`
+- **Place dans le code :** défini `fish.py:221` ; utilisé `fish.py:435`
 - **À savoir :** Attention : l'étude montre une perte de croissance, pas une baisse nette de l'appétit.
 
 #### `fish.K_I_NO2` ✅
@@ -212,7 +230,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référence :** [Atwood et al. 2001, nitrite, taille et chlorure](https://www.researchgate.net/publication/232847781_Toxicity_of_Nitrite_to_Nile_Tilapia_Effect_of_Fish_Size_and_Environmental_Chloride) ; [SRAC 462, nitrite en étang](http://agrilife.org/fisheries/files/2013/09/SRAC-Publication-No.-0462-%E2%80%93-Nitrite-in-Fish-Ponds.pdf)
 - **Au minimum (4) :** aucun effet visible
 - **Au maximum (12) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:217` ; utilisé `fish.py:436`
+- **Place dans le code :** défini `fish.py:222` ; utilisé `fish.py:436`
 
 #### `fish.K_CL_NO2` 🟡
 
@@ -222,7 +240,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référence :** [Nitrite et chlorure, poisson d'eau douce, Springer](https://link.springer.com/doi/10.1007/s10695-005-5744-2)
 - **Au minimum (25) :** aucun effet visible
 - **Au maximum (75) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:218` ; utilisé `fish.py:416`
+- **Place dans le code :** défini `fish.py:223` ; utilisé `fish.py:416`
 - **À savoir :** Espèce non confirmée. Le référentiel consolidé donne κ_Cl = 0,085 L/mg [0,05 ; 0,12], soit 12 mg/L [8 ; 20]. Avec 50, l'app protège moins par le sel.
 
 #### `fish.cl_from_sal_frac` ⚙️
@@ -232,7 +250,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Origine :** composition de l'eau de mer : environ 19,35 g de chlorure pour 35,2 g de sels, soit 0,55. Pour du sel de cuisine pur, ce serait 0,61 (35,45 / 58,44)
 - **Au minimum (0,275) :** aucun effet visible
 - **Au maximum (0,825) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:219` ; utilisé `fish.py:415`
+- **Place dans le code :** défini `fish.py:224` ; utilisé `fish.py:415`
 
 #### `fish.K_I_H2S` ✅
 
@@ -242,7 +260,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référence :** [H₂S en aquaculture, Global Seafood Alliance](https://www.globalseafood.org/advocate/hydrogen-sulfide-toxic-but-manageable/) ; [H₂S, tilapia et milkfish, Philippines](https://link.springer.com/article/10.1023/A:1003420312764)
 - **Au minimum (0,02) :** aucun effet visible
 - **Au maximum (0,06) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:220` ; utilisé `fish.py:438`
+- **Place dans le code :** défini `fish.py:225` ; utilisé `fish.py:438`
 
 #### `fish.TSS_gill_crit` ✅
 
@@ -256,7 +274,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Au minimum (300) :** (mesuré avec l'ancien modèle) aucun effet visible
 - **Au maximum (900) :** (mesuré avec l'ancien modèle) aucun effet visible
 - **Essai à 250 :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : poids final 561 g (−14 %) ; FCR 1,17 ; O₂ minimum 4,7 mg/L ; nitrate final 155 ; carbone 2298 kg ; électricité 5,02 kWh/kg ; marge 1715
-- **Place dans le code :** défini `fish.py:221` ; utilisé `fish.py:444`, `445`
+- **Place dans le code :** défini `fish.py:226` ; utilisé `fish.py:444`, `445`
 - **À savoir :** Avant : 600. 500 est le haut de la plage.
 
 #### `fish.TSS_gill_scale` ⬜
@@ -267,7 +285,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet (`K_I_TSS_app`) :** 400 g MS/m3 ; plage [100 ; 1500] g MS/m3 ; hypothèse, preuve D. Source : demi-saturation de l'inhibition d'appétit au-dessus de TSS_app_seuil
 - **Au minimum (250) :** aucun effet visible
 - **Au maximum (750) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:222` ; utilisé `fish.py:444`, `445`
+- **Place dans le code :** défini `fish.py:227` ; utilisé `fish.py:444`, `445`
 - **À savoir :** classé à tort hors plage : la plage citée était une quantité de MES, pas une pente. Une étude signale moins d'appétit au-dessus de 700 mg/L ([Turk. J. Fish. Aquat. Sci. 22](https://www.trjfas.org/pdf.php?id=14868)).
 
 #### `fish.n_hill_tox` ⬜
@@ -278,14 +296,14 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel consolidé :** 2 ; plage [1,5 ; 4], preuve D (exposants n_U et n_N, tableau 8.2 ; éq. 1.6)
 - **Au minimum (1) :** aucun effet visible
 - **Au maximum (3) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:223` ; utilisé `fish.py:435`, `437`, `438`, `444`
+- **Place dans le code :** défini `fish.py:228` ; utilisé `fish.py:435`, `437`, `438`, `444`
 
 #### `fish.discrete_meals_on` ⚙️
 
 - **À quoi il sert :** Repas à heures fixes, avec un estomac qui se vide.
 - **Valeur dans l'app :** on
 - **Si on le met sur off :** poids final 532 g (+6,8 %) ; FCR 1,12 ; O₂ minimum 5,6 mg/L ; électricité 5,14 kWh/kg ; marge 2548
-- **Place dans le code :** défini `fish.py:258` ; utilisé `fish.py:512`
+- **Place dans le code :** défini `fish.py:263` ; utilisé `fish.py:512`
 
 #### `fish.meals_per_day` ✅
 
@@ -294,7 +312,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Plage publiée :** 6 repas jusqu'à 1 g, 5 de 2 à 15 g, 4 de 30 à 100 g, 3 de 175 à 400 g ; autres tables de la FAO : 8 à 1 repas
 - **Référence :** [FAO, table 26b, Orachunwong et al. 2001](https://www.fao.org/fileadmin/user_upload/affris/img/Niletilapia_table/table_26.pdf)
 - **À savoir :** entre deux lignes de la table, on garde le nombre de la plus petite. Les études ne sont pas d'accord : Nawwab 1987 retient 2 repas (`REFERENCES.md` n° 49). Effet sur le poids pas encore mesuré.
-- **Place dans le code :** défini `fish.py:259` ; utilisé `fish.py:364`, `365`, `513`, `514`
+- **Place dans le code :** défini `fish.py:264` ; utilisé `fish.py:364`, `365`, `513`, `514`
 
 #### `fish.meal_hours` ⚙️
 
@@ -302,7 +320,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Valeur dans l'app :** () (vide : horaires automatiques selon le nombre de repas)
 - **Plage publiée :** aucune heure publiée ; choix du projet
 - **Effet :** déplace les baisses d'oxygène dans la journée ; une liste de 2 à 6 heures remplace l'horaire automatique
-- **Place dans le code :** défini `fish.py:260` ; utilisé `fish.py:513`, `514`
+- **Place dans le code :** défini `fish.py:265` ; utilisé `fish.py:513`, `514`
 
 #### `fish.meal_dur_h` 🟡
 
@@ -313,7 +331,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Livre, thèses et article lus :** moins de 1 h par repas, 2 repas par jour ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0,25) :** aucun effet visible
 - **Au maximum (0,75) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:261` ; utilisé `fish.py:515`
+- **Place dans le code :** défini `fish.py:266` ; utilisé `fish.py:515`
 - **À savoir :** L'app utilise 30 min. Satiété atteinte en 10 à 15 min chez [Nawwab 1987, thèse](https://www.storre.stir.ac.uk/handle/1893/31334) (passages lus), poissons d'environ 31 g. Ce n'est pas la même chose : ici, c'est le temps pour distribuer la ration, et il ne change pas la quantité du jour.
 
 #### `fish.k_gut_d` ✅
@@ -324,7 +342,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référence :** [Vidange de l'estomac et retour de l'appétit](https://www.researchgate.net/publication/44843221_Effect_of_feeding_frequency_on_gastric_evacuation_and_the_return_of_appetite_in_tilapia_Oreochromis_niloticus_L)
 - **Au minimum (2) :** poids final 522 g (+4,8 %) ; O₂ minimum 4,9 mg/L ; électricité 5,26 kWh/kg ; marge 2413
 - **Au maximum (6) :** poids final 462 g (−7,3 %) ; FCR 1,23 ; O₂ minimum 4,4 mg/L ; électricité 6 kWh/kg ; marge 1651
-- **Place dans le code :** défini `fish.py:262` ; utilisé `fish.py:510`
+- **Place dans le code :** défini `fish.py:267` ; utilisé `fish.py:510`
 - **À savoir :** L'app vide 50 % en 4,2 h, 75 % en 8,3 h et 90 % en 13,8 h à 28 °C, à tous les poids et pour toutes les tailles de repas. Chez Nawwab, la durée monte avec le poids (puissance 0,28) et avec la taille du repas (puissance 0,48).
 
 #### `fish.q10_gut` ✅
@@ -335,7 +353,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référence :** [Vidange de l'estomac d'un poisson plat, qui cite 1,7 pour le tilapia du Nil](https://www.maxapress.com/article/doi/10.1155/2024/1803613)
 - **Au minimum (0,95) :** aucun effet visible
 - **Au maximum (2,85) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:263` ; utilisé `fish.py:510`
+- **Place dans le code :** défini `fish.py:268` ; utilisé `fish.py:510`
 - **À savoir :** L'équation 2.6 du référentiel consolidé (e^0,062T) donne 1,86.
 
 #### `fish.t_ref_gut` 📐
@@ -344,7 +362,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Valeur dans l'app :** 28 ; plage de l'app : 23 à 33 (exploratoire ±5 °C (non validée))
 - **Au minimum (23) :** poids final 471 g (−5,5 %) ; FCR 1,21 ; électricité 5,88 kWh/kg ; marge 1762
 - **Au maximum (33) :** poids final 513 g (+3 %) ; marge 2291
-- **Place dans le code :** défini `fish.py:264` ; utilisé `fish.py:510`
+- **Place dans le code :** défini `fish.py:269` ; utilisé `fish.py:510`
 
 #### `fish.R_stom_max` ⬜
 
@@ -355,7 +373,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Référentiel du projet :** 0,2 g MS/g/j ; plage [0,15 ; 0,25] g MS/g/j ; littérature, preuve B. Source : R2 M2 — Jobling (1995) ; capacité stomacale journalière
 - **Au minimum (0,03) :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (0,09) :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
-- **Place dans le code :** défini `fish.py:275` ; utilisé `fish.py:523`, `569`
+- **Place dans le code :** défini `fish.py:280` ; utilisé `fish.py:523`, `569`
 - **À savoir :** plafond de sécurité du calcul, pas une valeur de Nawwab. À ne pas confondre avec le plus gros repas mesuré par Nawwab : 0,0127 à 200 g et 0,0196 à 10 g (aliment sec, après 48 h de jeûne ; 72 à 83 % de l'estomac rempli) (passages lus). Avec 0,02, l'essai de nurserie (0,66 g au départ) finit 53 % trop bas ; les six autres essais, à partir de 10 g, ne changent pas entre 0,02 et 0,06. Aucune mesure publiée sous 10 g.
 
 #### `fish.feed_plan_on` ⚙️
@@ -364,7 +382,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Valeur dans l'app :** on
 - **Référentiel du projet :** 1 ; littérature, preuve B. Source : FAO AFFRIS Nile tilapia Table 25 / 26b (Orachunwong 2001) — 1 = ration selon le poids (30 -> 1,5 %/j) et proteine par stade ; 0 = ration constante (historique)
 - **Si on le met sur off :** poids final 519 g (+4,1 %) ; survie 95,3 % ; FCR 1,26 ; O₂ minimum 3,8 mg/L ; nitrite max 0,639 ; nitrate final 396 ; MES moyennes 287 ; eau 93,4 m³ ; marge 1873
-- **Place dans le code :** défini `fish.py:298` ; utilisé `fish.py:465`
+- **Place dans le code :** défini `fish.py:303` ; utilisé `fish.py:465`
 
 #### `fish.ration_const` ⚙️
 
@@ -375,7 +393,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Articles lus :** 2,0 à 1,3 % du poids par jour de 72 à 315 g ; 3 à 2 % de 11 à 33 g ; 12,7 % (0,5–5 g), 6,8 % (5–10 g), 5,95 % (10–20 g) ([article 1](https://doi.org/10.1590/0001-3765202620250607) ; [article 2](https://doi.org/10.1155/are/6748659) ; [article 5](https://doi.org/10.1590/1413-7054202246022321))
 - **Au minimum (0,015) :** aucun effet visible
 - **Au maximum (0,045) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:299` ; utilisé `fish.py:469`
+- **Place dans le code :** défini `fish.py:304` ; utilisé `fish.py:469`
 
 #### `fish.cp_const` ⚙️
 
@@ -386,7 +404,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Articles lus :** 40 puis 32 % (72–315 g) ; 30 % (12–260 g) ; 45 % puis 36 % (0,7–19 g) ([article 1](https://doi.org/10.1590/0001-3765202620250607) ; [article 4](https://doi.org/10.1038/s41598-025-28812-x) ; [article 5](https://doi.org/10.1590/1413-7054202246022321))
 - **Au minimum (0,155) :** aucun effet visible
 - **Au maximum (0,465) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:300` ; utilisé `fish.py:470`
+- **Place dans le code :** défini `fish.py:305` ; utilisé `fish.py:470`
 
 #### `fish.cp_scale` ⚙️
 
@@ -397,4 +415,4 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Articles lus :** 40 puis 32 % (72–315 g) ; 30 % (12–260 g) ; 45 % puis 36 % (0,7–19 g) ([article 1](https://doi.org/10.1590/0001-3765202620250607) ; [article 4](https://doi.org/10.1038/s41598-025-28812-x) ; [article 5](https://doi.org/10.1590/1413-7054202246022321))
 - **Au minimum (0,85) :** poids final 388 g (−22 %) ; FCR 1,33 ; nitrate final 563 ; bicarbonate 351 kg ; électricité 7,11 kWh/kg ; marge 977
 - **Au maximum (1,15) :** poids final 595 g (+19 %) ; FCR 1,08 ; nitrate final 941 ; MES moyennes 262 ; bicarbonate 609 kg ; électricité 4,66 kWh/kg ; marge 3085
-- **Place dans le code :** défini `fish.py:301` ; utilisé `fish.py:383`, `467`, `470`
+- **Place dans le code :** défini `fish.py:306` ; utilisé `fish.py:383`, `467`, `470`

@@ -331,7 +331,7 @@ Les seuils d'alerte de l'application :
 | Étiquette de l'aliment | Vous, dans **Mes aliments** | Calcule l'énergie digestible si vous ne la donnez pas ; fixe la croissance possible et les rejets d'azote et de phosphore |
 | Aliment par tranche de poids | Vous, dans **Programme** | Change d'aliment quand le poisson atteint le poids indiqué |
 | Ration du jour | Table selon le poids, baissée par le pilote si l'eau est mauvaise | Dans un scénario, c'est elle qui limite le plus souvent ce que le poisson mange |
-| Appétit (`a_F`, `b_F`) | Supposé | Maximum que le poisson peut manger ; il baisse si l'eau est froide, pauvre en oxygène ou chargée |
+| Appétit (`a_F_petit`, `b_F_petit`, puis `a_F`, `b_F` au-dessus de 280 g) | Mesuré de 10 à 178 g (Nawwab 1987), supposé au-delà | Maximum que le poisson peut manger ; il baisse si l'eau est froide, pauvre en oxygène ou chargée |
 | Plafond du floc (`f_floc_diet_max`) | Supposé : 40 % de la ration ; **à caler** | Limite le floc mangé, donc la nourriture gratuite |
 | Digestion du floc (`f_prot_floc`, `ADC_P_H`, `ADC_E_H`, `ADC_DM_H`) | Supposée | Dit combien de protéine et d'énergie le poisson tire du floc mangé |
 | Température du bassin | Vous, de 23 à 32 °C | Change la vitesse des bactéries, l'appétit, la digestion, l'entretien du poisson et l'oxygène dissous, à chaque pas du calcul |
