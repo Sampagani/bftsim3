@@ -20,14 +20,14 @@ _MEAL_SCHEDULES: dict[int, tuple[float, ...]] = {
     2: (8.0, 16.0),
     3: (8.0, 12.5, 17.0),
     4: (7.0, 11.0, 15.0, 19.0),
-    5: (6.0, 10.0, 13.0, 16.0, 19.0),
-    6: (6.0, 8.5, 11.0, 13.5, 16.0, 18.5),
+    5: (7.5, 10.25, 13.0, 15.75, 18.5),
+    6: (7.5, 9.75, 12.0, 14.25, 16.5, 18.75),
 }
 # Nombre de repas par jour selon le poids (g) : FAO, table 26b (Orachunwong et al. 2001), élevage
 # intensif. Lignes publiées : 6 jusqu'à 1 g, 5 de 2 à 15 g, 4 de 30 à 100 g, 3 dès 175 g. Entre
 # deux lignes, on garde le nombre de la plus petite. REFERENCES.md n° 49.
 _REPAS_PAR_POIDS: tuple[tuple[float, int], ...] = ((2.0, 6), (30.0, 5), (175.0, 4), (math.inf, 3))
-# Le nombre de repas est fixé une fois par jour, à cette heure (premier repas possible).
+# Le nombre de repas est fixé une fois par jour, à cette heure (début du calcul, avant le premier repas).
 _DEBUT_JOURNEE_H = 6.0
 
 I_N_SS = float(COMP[0, int(S.SS)])

@@ -25,7 +25,7 @@ def test_ration_suit_la_table_du_modele():
         r = c.ration(1000, w, 3)
         assert r["taux_pct"] == pytest.approx(taux * 100)
         assert r["ration_kg"] == pytest.approx(taux * w, abs=1e-3)
-    assert c.ration(1000, 10, 9)["heures"] == [6.0, 10.0, 13.0, 16.0, 19.0]
+    assert c.ration(1000, 10, 9)["heures"] == [7.5, 10.25, 13.0, 15.75, 18.5]
 
 
 def test_carbone_plafonne_par_o2():

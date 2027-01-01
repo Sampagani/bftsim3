@@ -25,7 +25,7 @@ const TABLE_RATION: readonly (readonly [number, number])[] = [
 ];
 /** Heures des repas (fish._MEAL_SCHEDULES). */
 export const HEURES_REPAS: Record<number, number[]> = {
-  2: [8, 16], 3: [8, 12.5, 17], 4: [7, 11, 15, 19], 5: [6, 10, 13, 16, 19],
+  2: [8, 16], 3: [8, 12.5, 17], 4: [7, 11, 15, 19], 5: [7.5, 10.25, 13, 15.75, 18.5],
 };
 
 export type SourceCarbone = 'molasses' | 'wheat_flour' | 'wheat_bran' | 'rice_bran';
