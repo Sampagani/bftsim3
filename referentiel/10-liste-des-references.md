@@ -198,3 +198,7 @@ Trouvées en décembre 2026 par recherche web, résumés seulement. Les sources 
 158. [Bacillus velezensis AAHM-BV2302 et Streptococcus agalactiae](https://doi.org/10.3390/antiox14111356)
 159. [Mélange de deux Bacillus en aquaponie, tilapia du Mozambique](https://doi.org/10.1080/10454438.2021.1986192)
 160. [DGRSDT, programmes nationaux de recherche](https://pnr.dgrsdt.dz/)
+161. [Wageningen 2025, énergie et composition du tilapia du Nil selon l'aliment et la ration](https://edepot.wur.nl/705246)
+162. [Lupatsch, conduite de l'aliment du tilapia en élevage intensif](https://www.globalseafood.org/advocate/optimized-feed-management-for-intensively-reared-tilapia/)
+163. [Énergie du tilapia du Nil, Aquaculture, 1989](https://www.sciencedirect.com/science/article/abs/pii/0044848689904699)
+164. [FAO, table 26, ration et repas du tilapia du Nil](https://www.fao.org/fileadmin/user_upload/affris/img/Niletilapia_table/table_26.pdf)

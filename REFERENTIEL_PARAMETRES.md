@@ -16,7 +16,7 @@ python -c "from outils import referentiel; print(referentiel.texte())" > /tmp/re
 | Chapitre | Lignes | Fichier |
 |---|---|---|
 | 1. Comment lire | 33 | [`referentiel/1-comment-lire.md`](referentiel/1-comment-lire.md) |
-| 2. À retenir | 309 | [`referentiel/2-a-retenir.md`](referentiel/2-a-retenir.md) |
+| 2. À retenir | 345 | [`referentiel/2-a-retenir.md`](referentiel/2-a-retenir.md) |
 | 3. Fiches des paramètres | 1 | [`referentiel/3-fiches-des-parametres.md`](referentiel/3-fiches-des-parametres.md) |
 | 3.1 Le bassin et sa conduite | 319 | [`referentiel/3-1-le-bassin-et-sa-conduite.md`](referentiel/3-1-le-bassin-et-sa-conduite.md) |
 | 3.2 Aération, gaz et pression | 136 | [`referentiel/3-2-aeration-gaz-et-pression.md`](referentiel/3-2-aeration-gaz-et-pression.md) |
@@ -25,9 +25,9 @@ python -c "from outils import referentiel; print(referentiel.texte())" > /tmp/re
 | 3.5 Algues et lumière | 132 | [`referentiel/3-5-algues-et-lumiere.md`](referentiel/3-5-algues-et-lumiere.md) |
 | 3.6 Carbone, alcalinité et probiotique ajoutés | 163 | [`referentiel/3-6-carbone-alcalinite-et-probiotique-ajoute.md`](referentiel/3-6-carbone-alcalinite-et-probiotique-ajoute.md) |
 | 3.7 Boues du fond, soufre et décanteur | 512 | [`referentiel/3-7-boues-du-fond-soufre-et-decanteur.md`](referentiel/3-7-boues-du-fond-soufre-et-decanteur.md) |
-| 3.8 Poisson : appétit et table de ration | 401 | [`referentiel/3-8-poisson-appetit-et-table-de-ration.md`](referentiel/3-8-poisson-appetit-et-table-de-ration.md) |
+| 3.8 Poisson : appétit et table de ration | 418 | [`referentiel/3-8-poisson-appetit-et-table-de-ration.md`](referentiel/3-8-poisson-appetit-et-table-de-ration.md) |
 | 3.9 Poisson : aliment et digestion | 277 | [`referentiel/3-9-poisson-aliment-et-digestion.md`](referentiel/3-9-poisson-aliment-et-digestion.md) |
-| 3.10 Poisson : énergie, protéines et croissance | 282 | [`referentiel/3-10-poisson-energie-proteines-et-croissance.md`](referentiel/3-10-poisson-energie-proteines-et-croissance.md) |
+| 3.10 Poisson : énergie, protéines et croissance | 283 | [`referentiel/3-10-poisson-energie-proteines-et-croissance.md`](referentiel/3-10-poisson-energie-proteines-et-croissance.md) |
 | 3.11 Poisson : floc mangé | 335 | [`referentiel/3-11-poisson-floc-mange.md`](referentiel/3-11-poisson-floc-mange.md) |
 | 3.12 Poisson : mortalité, urée et stress | 180 | [`referentiel/3-12-poisson-mortalite-uree-et-stress.md`](referentiel/3-12-poisson-mortalite-uree-et-stress.md) |
 | 3.13 Aliments par tranche de poids | 156 | [`referentiel/3-13-aliments-par-tranche-de-poids.md`](referentiel/3-13-aliments-par-tranche-de-poids.md) |
@@ -41,7 +41,7 @@ python -c "from outils import referentiel; print(referentiel.texte())" > /tmp/re
 | 7. Page Stratégie | 23 | [`referentiel/7-page-strategie.md`](referentiel/7-page-strategie.md) |
 | 8. Champs de la fiche bassin (app mobile et site) | 44 | [`referentiel/8-champs-de-la-fiche-bassin-app-mobile-et-.md`](referentiel/8-champs-de-la-fiche-bassin-app-mobile-et-.md) |
 | 9. Résultats et actions calculés | 47 | [`referentiel/9-resultats-et-actions-calcules.md`](referentiel/9-resultats-et-actions-calcules.md) |
-| 10. Liste des références | 200 | [`referentiel/10-liste-des-references.md`](referentiel/10-liste-des-references.md) |
+| 10. Liste des références | 204 | [`referentiel/10-liste-des-references.md`](referentiel/10-liste-des-references.md) |
 
 ## Les contrôles
 

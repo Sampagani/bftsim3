@@ -306,3 +306,40 @@ Ces valeurs sont dans le code. Contrôle du 29 décembre (`outils/controle_crois
 | `fish.b_T_high` (29 décembre) | 4 | 1 | à 32 °C le tilapia grossit au moins autant qu'à 28 °C (`REFERENCES.md` n° 31) |
 | `fish.W_vis` | 100 | 25 | l'adulte ne chasse plus à vue ; la FAO appelle adulte un poisson de plus de 25 g |
 | `fish.Z_0` et `fish.b_Z` | 0,0015 et 0,42 | **garder** | les mesures de Lorenzen viennent d'étangs et de cages ; en biofloc, la survie publiée est de 85 à 99 %, et l'app donne 95 % |
+
+### 2.11 Valeurs changées fin décembre 2026 et le 1er janvier 2027
+
+Ces changements sont dans le code, sur la branche `claude/repas-par-poids`. **Aucun effet n'est encore mesuré par l'app** : les effets ci-dessous sont des calculs à la main, sauf mention contraire. Pour les mesurer, sur PC : `python outils/controle_croissance.py` (colonnes « 3 repas », « Poisson avant » et « Actuel »). Les effets écrits dans les fiches et dans les autres tableaux de la partie 2 datent d'avant.
+
+**Paramètres changés**
+
+| Paramètre | Rôle | Avant | Maintenant | Référence | Effet attendu |
+|---|---|---|---|---|---|
+| `fish.PD_fish` | Protéine dans le poisson | 0,149 | 0,16 | Référentiel du projet (0,15 à 0,18) ; Nawwab 1987 : 0,166 à 0,187. Avis contraire : Wageningen 2025, 0,149 à 0,154 | Gain par jour −6,9 % quand la protéine limite. Poids final : environ −10 %, estimé d'après l'essai à 0,167 (−16 %, ancien modèle) |
+| `fish.ed_inc_const` | Énergie pour 1 g de poisson (kJ/g) | 6,5 | 6,3 | Nawwab 1987 : 6,2 à 6,4 (calcul fait ici) ; plage 6,0 à 6,8 | Gain par jour +3,2 % quand l'énergie limite ; rien quand c'est la protéine |
+| `fish.a_F_petit` | Appétit du petit poisson : coefficient | n'existait pas | 0,25 | Nawwab 1987, mesuré de 10,5 à 178 g | Appétit maximal 6,0 → 9,0 % du poids par jour à 10 g, 2,9 → 3,3 % à 100 g, 2,3 → 2,4 % à 200 g, inchangé au-dessus d'environ 280 g. Peu d'effet sur le poids attendu : la ration donnée est plus basse (4,0 % à 10 g) |
+| `fish.b_F_petit` | Appétit du petit poisson : exposant | n'existait pas | 0,557 | Nawwab 1987 | Va avec `fish.a_F_petit` |
+| `fish.PL_fish` | Lipides dans le poisson | 0,07 | 0,064 | Wageningen 2025 : 0,049 à 0,072 | Aucun sur la croissance. Le contrôle interne donne 6,30 kJ/g, comme `fish.ed_inc_const` |
+| `fish.meals_per_day` | Repas par jour | 3 | 0 = selon le poids : 6 sous 2 g, 5 jusqu'à 30 g, 4 jusqu'à 175 g, puis 3 | FAO, table 26b (Orachunwong et al. 2001) | La ration du jour ne change pas, elle est répartie en plus de repas. Effet sur le poids inconnu |
+| `fish.meal_hours` | Heures des repas | 8 h, 12 h 30, 17 h | vide = automatique ; premier repas à 7 h 30 avec 5 ou 6 repas | Aucune : choix du projet | Déplace les baisses d'oxygène dans la journée |
+
+**Formules changées**
+
+| Formule | Avant | Maintenant | Référence | Effet attendu |
+|---|---|---|---|---|
+| Poisson à jeun (E36) | manque d'énergie ÷ 0,85 (sans source) | manque d'énergie × `fish.k_g`, comme le poisson nourri | Wageningen 2023 et 2025, Lupatsch, étude de 1989, Nawwab 1987 : 25 à 44 kJ/kg⁰·⁸/j vers 28 °C | Énergie perdue 83 → 45 kJ/kg⁰·⁸/j (91 → 49 avec la recherche de nourriture). Perte à 13 g : 0,43 → 0,24 g/j ; Nawwab mesure 0,05. Ne joue que si l'aliment manque |
+| Appétit (E20) | `a_F` × W^`b_F` | la plus grande des deux courbes : `a_F` × W^`b_F` ou `a_F_petit` × W^`b_F_petit` | Nawwab 1987 ; le raccord est un choix du projet | Voir `fish.a_F_petit` |
+
+**Effet des valeurs du poisson sur le gain par jour** (calcul à la main à 28 °C : ration et protéine de la table de l'app, sans floc, eau sans stress)
+
+| Poids | Gain avant | Gain maintenant | Écart | Ce qui limite maintenant |
+|---|---|---|---|---|
+| 10 g | 0,365 g/j | 0,367 g/j | +0,6 % | protéine |
+| 50 g | 1,17 g/j | 1,09 g/j | −6,9 % | protéine |
+| 100 g | 1,92 g/j | 1,79 g/j | −6,9 % | protéine |
+| 200 g | 2,55 g/j | 2,38 g/j | −6,9 % | protéine |
+| 400 g | 3,55 g/j | 3,31 g/j | −6,9 % | protéine |
+
+**Vérifiés et gardés :** `fish.R_stom_max` 0,06, `fish.a_E` 0,28, `fish.k_g` 0,64, `fish.ADC_P_pellet` 0,88 et `fish.ADC_DM_feed` 0,78 (un peu haut : 0,65 à 0,73 chez Nawwab 1987).
+
+**Liens :** [Nawwab 1987](https://www.storre.stir.ac.uk/handle/1893/31334) (passages lus) ; [Wageningen 2025](https://edepot.wur.nl/705246) (lu) ; [Wageningen 2023](https://edepot.wur.nl/634101) (lu) ; [FAO, table 26](https://www.fao.org/fileadmin/user_upload/affris/img/Niletilapia_table/table_26.pdf) (lu) ; [Lupatsch, tilapia hybride](https://www.globalseafood.org/advocate/optimized-feed-management-for-intensively-reared-tilapia/) (extrait) ; [étude de 1989](https://www.sciencedirect.com/science/article/abs/pii/0044848689904699) (résumé). Détails : `REFERENCES.md` n° 49, 50 et 51.
