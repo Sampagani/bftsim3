@@ -345,17 +345,17 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Au maximum (33) :** poids final 513 g (+3 %) ; marge 2291
 - **Place dans le code :** défini `fish.py:264` ; utilisé `fish.py:510`
 
-#### `fish.R_stom_max` ❌
+#### `fish.R_stom_max` ⬜
 
 - **À quoi il sert :** Plafond de remplissage de l'estomac (g d'aliment/g de poisson), pas la capacité mesurée.
 - **Valeur dans l'app :** 0,06 ; plage de l'app : 0,03 à 0,09 (exploratoire ×0,5–×1,5 (non validée))
-- **Plage publiée :** 0,0127 à 200 g et 0,0196 à 10 g (plus gros repas pris en une fois, aliment sec, après 48 h de jeûne ; 72 à 83 % de l'estomac rempli) (passages lus)
-- **Référence :** [Nawwab 1987, thèse, université de Stirling, prise alimentaire du tilapia du Nil](https://www.storre.stir.ac.uk/handle/1893/31334)
+- **Plage publiée :** aucune pour ce plafond
+- **Comparaison seulement :** [Nawwab 1987, thèse, université de Stirling, prise alimentaire du tilapia du Nil](https://www.storre.stir.ac.uk/handle/1893/31334)
 - **Référentiel du projet :** 0,2 g MS/g/j ; plage [0,15 ; 0,25] g MS/g/j ; littérature, preuve B. Source : R2 M2 — Jobling (1995) ; capacité stomacale journalière
 - **Au minimum (0,03) :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Au maximum (0,09) :** (mesuré avec l'ancien modèle) aucun effet visible. Avec carbone quotidien : aucun effet visible
 - **Place dans le code :** défini `fish.py:275` ; utilisé `fish.py:523`, `569`
-- **À savoir :** hors plage exprès. Avec 0,02, l'essai de nurserie (0,66 g au départ) finit 53 % trop bas ; les six autres essais, à partir de 10 g, ne changent pas entre 0,02 et 0,06. Aucune mesure publiée sous 10 g.
+- **À savoir :** plafond de sécurité du calcul, pas une valeur de Nawwab. À ne pas confondre avec le plus gros repas mesuré par Nawwab : 0,0127 à 200 g et 0,0196 à 10 g (aliment sec, après 48 h de jeûne ; 72 à 83 % de l'estomac rempli) (passages lus). Avec 0,02, l'essai de nurserie (0,66 g au départ) finit 53 % trop bas ; les six autres essais, à partir de 10 g, ne changent pas entre 0,02 et 0,06. Aucune mesure publiée sous 10 g.
 
 #### `fish.feed_plan_on` ⚙️
 

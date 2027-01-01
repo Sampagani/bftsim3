@@ -73,7 +73,7 @@ L'article 13 montre qu'un tilapia peut passer de 30 à 820 g en 171 jours, soit 
 | `fish.UIA_crit_mort` | 0,15 | 0,25 g N/m3 (`UIA_seuil`) | [0,15 ; 0,35] g N/m3 | dans la plage | B |
 | `fish.d_floc_um` | 400 | 200 µm (`d_floc`) | [50 ; 600] µm | dans la plage | B |
 
-Une valeur différente n'est pas forcément une erreur : certaines ont été changées exprès depuis, avec une nouvelle source (voir `REFERENCES.md`). `fish.R_stom_max` n'a pas le même sens : capacité de l'estomac à un instant dans le code, capacité par jour dans le référentiel.
+Une valeur différente n'est pas forcément une erreur : certaines ont été changées exprès depuis, avec une nouvelle source (voir `REFERENCES.md`). `fish.R_stom_max` n'a pas le même sens : plafond de remplissage de l'estomac à un instant dans le code, capacité par jour dans le référentiel.
 
 ### 2.4 Que se passe-t-il avec les valeurs publiées ?
 

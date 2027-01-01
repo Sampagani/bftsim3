@@ -461,6 +461,9 @@ attaque, aucun essai ne montre de meilleure survie (S004, S010, S021, S024).
     - Nawwab 1987, passages lus (https://www.storre.stir.ac.uk/handle/1893/31334) : 2 repas retenus, poissons
       de 16 g au départ nourris à satiété. À ration fixe (6 % par jour, départ 1,1 g), 2, 4 ou 6 repas donnent
       le même poids.
+    - Nawwab 1987, ration conseillée (tableau 32, une ration par durée de vidange) : 4,0 % du poids par jour à 5 g,
+      3,3 % à 10 g, 1,43 % à 100 g, 1,11 % à 200 g. L'app donne 4,9 %, 4,1 %, 2,5 % et 1,8 % (table FAO × 0,82) : plus.
+      Maximum mesuré avec 6 repas : 9,1 % à 10 g et 2,4 % à 200 g, non conseillé en élevage par l'auteur.
     - Essais en biofloc : voir n° 32. Pas d'accord entre eux.
 
 ## Ce que ces sources ne disent pas
