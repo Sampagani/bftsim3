@@ -327,7 +327,7 @@ Ces changements sont dans le code, sur la branche `claude/repas-par-poids`. **Au
 
 | Formule | Avant | Maintenant | Référence | Effet attendu |
 |---|---|---|---|---|
-| Poisson à jeun (E36) | manque d'énergie ÷ 0,85 (sans source) | manque d'énergie × `fish.k_g`, comme le poisson nourri | Wageningen 2023 et 2025, Lupatsch, étude de 1989, Nawwab 1987 : 25 à 44 kJ/kg⁰·⁸/j vers 28 °C | Énergie perdue 83 → 45 kJ/kg⁰·⁸/j (91 → 49 avec la recherche de nourriture). Perte à 13 g : 0,43 → 0,24 g/j ; Nawwab mesure 0,05. Ne joue que si l'aliment manque |
+| Poisson à jeun (E36) | manque d'énergie ÷ 0,85 (sans source) | manque d'énergie × `fish.k_g`, comme le poisson nourri | Wageningen 2023 et 2025, Lupatsch, étude de 1989, Nawwab 1987 : 25 à 44 kJ/kg⁰·⁸/j vers 28 °C | Énergie perdue 83 → 45 kJ/kg⁰·⁸/j en eau claire (91 → 49 s'il y a du floc à filtrer, sans compter le floc mangé). Perte à 13 g en eau claire : 0,39 → 0,22 g/j ; Nawwab mesure 0,05. Ne joue que si l'aliment manque |
 | Appétit (E20) | `a_F` × W^`b_F` | la plus grande des deux courbes : `a_F` × W^`b_F` ou `a_F_petit` × W^`b_F_petit` | Nawwab 1987 ; le raccord est un choix du projet | Voir `fish.a_F_petit` |
 
 **Effet des valeurs du poisson sur le gain par jour** (calcul à la main à 28 °C : ration et protéine de la table de l'app, sans floc, eau sans stress)

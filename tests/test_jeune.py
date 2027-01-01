@@ -6,11 +6,12 @@ from bftsim3.fish import CohortsL0, FishParams
 from bftsim3.states import S
 
 
-def _flux(w, gut_g=0.0, **reglages):
+def _flux(w, gut_g=0.0, floc=0.0, **reglages):
     f = CohortsL0(FishParams(**reglages), 100, w, 10.0)
     f.gut_feed_g, f.gut_n_g = gut_g, gut_g * 0.40 / 6.25
     y = np.zeros(S.N_STATES)
     y[[S.O2, S.TEMP, S.ALK, S.DIC, S.HOUR]] = 6.0, 28.0, 2.0, 24.0, 2.0      # 2 h : aucun repas
+    y[S.XH] = floc
     return f._fluxes(y, 1.0 / 96.0), f.p
 
 
@@ -19,8 +20,14 @@ def test_perte_a_jeun(w):
     flux, p = _flux(w)
     perdu = -flux["dw_energy"] * p.ed_inc_const / (w / 1000.0) ** 0.8       # kJ/kg^0,8/j
     assert flux["dw"] < 0.0
-    assert perdu == pytest.approx(p.k_g * p.a_E * 1000.0 ** 0.8 * (1.0 + p.c_pump_maint), rel=1e-6)
+    assert perdu == pytest.approx(p.k_g * p.a_E * 1000.0 ** 0.8, rel=1e-6)    # eau claire : rien à filtrer
     assert 25.0 < perdu < 54.0                                               # mesuré de 24 à 32 °C
+
+
+def test_filtrer_le_floc_coute_de_l_energie():
+    """Le surcoût c_pump_maint ne compte que s'il y a du floc à filtrer."""
+    (clair, p), (floc, _) = _flux(50.0), _flux(50.0, floc=100.0)
+    assert floc["e_maint"] == pytest.approx(clair["e_maint"] * (1.0 + p.c_pump_maint), rel=1e-6)
 
 
 def test_pas_de_saut_a_l_equilibre():

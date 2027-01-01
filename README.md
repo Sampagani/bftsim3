@@ -314,7 +314,7 @@ L'effet sur le poids n'a pas encore été mesuré : `python outils/controle_croi
 
 ## Changement de modèle : poisson à jeun
 
-Un poisson sans aliment perd désormais `k_g` × entretien, soit 45 kJ/kg⁰·⁸ par jour à 28 °C (49 avec la recherche de nourriture), au lieu de 83. Mesuré : 25 à 44 vers 28 °C (`REFERENCES.md` n° 50). Le diviseur 0,85, sans source, est retiré.
+Un poisson sans aliment perd désormais `k_g` × entretien, soit 45 kJ/kg⁰·⁸ par jour à 28 °C en eau claire (49 s'il y a du floc à filtrer), au lieu de 83. Mesuré : 25 à 44 vers 28 °C (`REFERENCES.md` n° 50). Le diviseur 0,85, sans source, est retiré.
 
 Effet attendu : environ moitié moins de poids perdu quand l'aliment est arrêté, ou quand il ne couvre pas l'entretien. Pas encore mesuré : `python outils/controle_croissance.py`, qui rejoue aussi 5 essais de Nawwab 1987 (jeûne, puis rations de 1 à 4 %).
 
