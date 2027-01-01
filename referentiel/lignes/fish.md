@@ -138,8 +138,8 @@
 | 618 | E34 | `_fluxes` | `dE_net = DE - e_maint` |
 | 619 | E35 | `_fluxes` | `ed_body = p.a_ED + p.b_ED * self.W` |
 | 620 | E35 | `_fluxes` | `ed_inc = p.ed_inc_const if p.ed_inc_const > 0.0 else p.a_ED + 2.0 * p.b_ED * self.W` |
-| 625 | E36 | `_fluxes` | `dw_energy = (k_energy * max(0.0, dE_net)) / (max(1e-9, self.N) * ed_inc)` |
-| 627 | E36 | `_fluxes` | `dw_energy = dE_net / (max(1e-9, self.N) * ed_inc * 0.85)` |
+| 626 | E36 | `_fluxes` | `bilan = dE_net if can_catab else max(0.0, dE_net)` |
+| 627 | E36 | `_fluxes` | `dw_energy = k_energy * bilan / (max(1e-9, self.N) * ed_inc)` |
 | 629 | E37 | `_fluxes` | `DP_pellet = 6.25 * n_dig * adc_p_pellet` |
 | 631 | E37 | `_fluxes` | `dp_floc_raw = 6.25 * p.f_prot_floc * cod_grazed * ( p.ADC_P_H * I_N_XH * fh + p.ADC_P_S * I_N_XS * fs + p.ADC_P_ALG * I_N_XALG * falg + p.ADC_P_EPS * I_N_XEPS * feps )` |
 | 635 | E37 | `_fluxes` | `DP_floc = min(dp_floc_raw, 6.25 * max(0.0, n_grazed - n_fec_floc))` |

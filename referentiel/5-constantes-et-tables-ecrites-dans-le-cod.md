@@ -53,7 +53,6 @@ Limites cachées dans les formules :
 | Gaspillage d'aliment limité à 25 % | `fish.py:505` | le gaspillage ne peut jamais dépasser 25 % |
 | Digestibilité limitée à 97 % | `fish.py:496` | borne l'effet du probiotique |
 | Broutage limité à la moitié du floc par pas de calcul | `fish.py:572` | évite de vider le floc d'un coup |
-| Rendement 0,85 à jeun | `fish.py:619` | un poisson qui maigrit perd son énergie à 85 % |
 | Mortalité de stress limitée à 1 par jour | `fish.py:671` | borne hors manque total d'oxygène |
 | Mort de choc thermique : écart de 4 °C | `fish.py:668` | forme choisie par le projet |
 | Ration coupée à 30 % si H₂S haut | `advisor.py:206` | choix du projet |

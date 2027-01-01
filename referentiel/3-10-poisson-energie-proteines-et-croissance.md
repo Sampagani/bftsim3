@@ -278,5 +278,6 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **À quoi il sert :** Le poisson puise dans ses réserves à jeun.
 - **Valeur dans l'app :** on
 - **Référentiel du projet :** 0 ; hypothèse, preuve B. Source : commutateur 0=plancher dw>=0 P0, 1=perte de poids en déficit énergétique/protéique
-- **Si on le met sur off :** aucun effet visible
-- **Place dans le code :** défini `fish.py:297` ; utilisé `fish.py:620`
+- **Si on le met sur off :** aucun effet visible (mesuré avant le 1er janvier 2027)
+- **Place dans le code :** défini `fish.py:297` ; utilisé `fish.py:622`
+- **À savoir :** à jeun, le poisson perd `k_g` × entretien, soit 45 à 49 kJ/kg⁰·⁸/j à 28 °C ; mesuré 25 à 44 (`REFERENCES.md` n° 50). Le poids perdu reste plus rapide que chez Nawwab 1987.

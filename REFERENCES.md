@@ -465,6 +465,20 @@ attaque, aucun essai ne montre de meilleure survie (S004, S010, S021, S024).
       3,3 % à 10 g, 1,43 % à 100 g, 1,11 % à 200 g. L'app donne 4,9 %, 4,1 %, 2,5 % et 1,8 % (table FAO × 0,82) : plus.
       Maximum mesuré avec 6 repas : 9,1 % à 10 g et 2,4 % à 200 g, non conseillé en élevage par l'auteur.
     - Essais en biofloc : voir n° 32. Pas d'accord entre eux.
+50. **Poisson à jeun** (`fish.py`, croissance permise par l'énergie) :
+    - Retenu : énergie gardée = `k_g` × (énergie digérée − entretien), nourri ou à jeun. À jeun et à 28 °C :
+      0,64 × 70 = 45 kJ/kg⁰·⁸/j, et 49 avec la recherche de nourriture (`c_pump_maint`).
+      Avant : 70 ÷ 0,85 = 83. Le 0,85 n'avait pas de source.
+    - Wageningen 2025, lu (https://edepot.wur.nl/705246) : 30 à 43 à 30 °C ; pente 0,65 ; entretien 57 à 66.
+    - Wageningen 2023, lu (https://edepot.wur.nl/634101) : 28 à 24 °C, 54 à 32 °C ; cite 44 à 27–28 °C (Schrama et al. 2018).
+    - Lupatsch, tilapia hybride, extrait (https://www.globalseafood.org/advocate/optimized-feed-management-for-intensively-reared-tilapia/) :
+      34,4, divisé par 0,62 = 55,5 pour l'entretien.
+    - Étude de 1989, résumé (https://www.sciencedirect.com/science/article/abs/pii/0044848689904699) : 25.
+    - Nawwab 1987, tableaux 45 et 46, lus (https://www.storre.stir.ac.uk/handle/1893/31334) : 25 à 29 (calcul fait ici
+      avec la composition du poisson). Perte de 0,05 g par jour à 13 g ; l'app donne environ 0,23 (0,43 avant).
+      L'app perd donc encore trop de poids : 6,5 kJ par gramme perdu, contre 14 à 18 chez Nawwab.
+    - Avis contraire, extrait seulement : 33 % du poids perdu en 21 jours
+      (https://www.academia.edu/82400939/). L'énergie par gramme perdu reste donc à vérifier.
 
 ## Ce que ces sources ne disent pas
 

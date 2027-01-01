@@ -47,7 +47,16 @@ ESSAIS = {
     "Article 2, biofloc": (11.43, 33.35, 538, 63, .929, None, 26.7, .50, .10, .09, .03, "quotidien", 1.5, 10.582),
     "Article 1, eau claire": (76.2, 317.1, 50, 107, .944, 1.40, 25.5, .34, .06, .09, .05, "clair", 1, None),
     "Article 2, eau claire": (11.43, 63.4, 538, 63, .981, None, 26.7, .50, .10, .09, .03, "clair", 2, 18.634),
+    # Nawwab 1987, tableau 45 (REFERENCES.md n° 50) : 20 poissons par bac de 50 L, 3 repas par jour.
+    # Aliment kg/m³ = mg mangés par poisson et par jour × 49 j × 400 poissons/m³ ÷ 10⁶.
+    # Survie pas donnée (comptée 100 %) ; fibres pas données (5 % comme les autres).
+    "Nawwab, jeûne": (14.09, 11.60, 400, 49, 1.0, None, 27.5, .49, .075, .0975, .05, "clair", 2, 0.0),
+    "Nawwab, ration 1 %": (13.90, 21.27, 400, 49, 1.0, None, 27.5, .49, .075, .0975, .05, "clair", 2, 3.337),
+    "Nawwab, ration 2 %": (14.00, 32.60, 400, 49, 1.0, None, 27.5, .49, .075, .0975, .05, "clair", 2, 8.095),
+    "Nawwab, ration 3 %": (14.71, 51.65, 400, 49, 1.0, None, 27.5, .49, .075, .0975, .05, "clair", 2, 17.248),
+    "Nawwab, ration 4 %": (14.80, 41.80, 400, 49, 1.0, None, 27.5, .49, .075, .0975, .05, "clair", 2, 19.335),
 }
+GROUPES = ("Article", "Nawwab")            # un écart moyen par groupe : le premier reste comparable à avant
 DEFAUT = "Scénario par défaut"
 
 
@@ -105,16 +114,18 @@ def main() -> None:
     with ProcessPoolExecutor(max(1, min(4, (os.cpu_count() or 2) - 1))) as ex:
         res = dict(zip(taches, ex.map(calcule, taches)))
     print(f"\n{'Essai':<24}{'°C':>6}{'Mesuré':>9}" + "".join(f"{v:>17}" for v in VERSIONS))
-    ecarts: dict[str, list[float]] = {v: [] for v in VERSIONS}
+    ecarts: dict[tuple[str, str], list[float]] = {(g, v): [] for g in GROUPES for v in VERSIONS}
     for nom in ESSAIS:
         wf, ligne = ESSAIS[nom][1], ""
         for v in VERSIONS:
             w = res[nom, v, None]["poids"]
             e = 100.0 * (w / wf - 1.0)
-            ecarts[v].append(abs(e))
+            ecarts[nom.split()[0].rstrip(","), v].append(abs(e))
             ligne += f"{w:>9.1f} ({e:+4.0f}%)"
         print(f"{nom:<24}{ESSAIS[nom][6]:>6.1f}{wf:>9.1f}{ligne}")
-    print(f"{'Écart moyen':<39}" + "".join(f"{sum(x) / len(x):>16.0f}%" for x in ecarts.values()))
+    for g in GROUPES:
+        moyennes = [sum(ecarts[g, v]) / len(ecarts[g, v]) for v in VERSIONS]
+        print(f"{'Écart moyen, ' + g:<39}" + "".join(f"{x:>16.0f}%" for x in moyennes))
     print(f"\n{DEFAUT} (180 jours) : poids final en g")
     print(f"{'°C':<39}" + "".join(f"{v:>17}" for v in VERSIONS))
     for t in TEMPERATURES:

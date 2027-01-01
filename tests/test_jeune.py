@@ -1,0 +1,34 @@
+"""Poisson à jeun : même droite d'énergie que le poisson nourri (REFERENCES.md n° 50)."""
+import numpy as np
+import pytest
+
+from bftsim3.fish import CohortsL0, FishParams
+from bftsim3.states import S
+
+
+def _flux(w, gut_g=0.0, **reglages):
+    f = CohortsL0(FishParams(**reglages), 100, w, 10.0)
+    f.gut_feed_g, f.gut_n_g = gut_g, gut_g * 0.40 / 6.25
+    y = np.zeros(S.N_STATES)
+    y[[S.O2, S.TEMP, S.ALK, S.DIC, S.HOUR]] = 6.0, 28.0, 2.0, 24.0, 2.0      # 2 h : aucun repas
+    return f._fluxes(y, 1.0 / 96.0), f.p
+
+
+@pytest.mark.parametrize("w", [13.0, 50.0, 200.0])
+def test_perte_a_jeun(w):
+    flux, p = _flux(w)
+    perdu = -flux["dw_energy"] * p.ed_inc_const / (w / 1000.0) ** 0.8       # kJ/kg^0,8/j
+    assert flux["dw"] < 0.0
+    assert perdu == pytest.approx(p.k_g * p.a_E * 1000.0 ** 0.8 * (1.0 + p.c_pump_maint), rel=1e-6)
+    assert 25.0 < perdu < 54.0                                               # mesuré de 24 à 32 °C
+
+
+def test_pas_de_saut_a_l_equilibre():
+    """La pente ne change pas quand le bilan d'énergie passe de négatif à positif."""
+    g = [_flux(50.0, gut, c_pump_maint=0.0)[0]["dw_energy"] for gut in (0.0, 20.0, 40.0, 60.0)]
+    assert g[0] < 0.0 < g[3]
+    assert np.diff(g) == pytest.approx([g[1] - g[0]] * 3)
+
+
+def test_sans_catabolisme():
+    assert _flux(50.0, fasting_catab_on=False)[0]["dw"] == 0.0

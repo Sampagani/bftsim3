@@ -312,6 +312,12 @@ Les résultats enregistrés avant ce changement sont marqués « ancien modèle 
 
 L'effet sur le poids n'a pas encore été mesuré : `python outils/controle_croissance.py` compare « 3 repas » et « Actuel ».
 
+## Changement de modèle : poisson à jeun
+
+Un poisson sans aliment perd désormais `k_g` × entretien, soit 45 kJ/kg⁰·⁸ par jour à 28 °C (49 avec la recherche de nourriture), au lieu de 83. Mesuré : 25 à 44 vers 28 °C (`REFERENCES.md` n° 50). Le diviseur 0,85, sans source, est retiré.
+
+Effet attendu : environ moitié moins de poids perdu quand l'aliment est arrêté, ou quand il ne couvre pas l'entretien. Pas encore mesuré : `python outils/controle_croissance.py`, qui rejoue aussi 5 essais de Nawwab 1987 (jeûne, puis rations de 1 à 4 %).
+
 ## Changements à connaître pour un scénario existant
 
 - **Pression atmosphérique** : 101,325 kPa par défaut (niveau de la mer). Indiquer l'altitude du site

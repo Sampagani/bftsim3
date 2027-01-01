@@ -621,10 +621,10 @@ class CohortsL0:
 
         can_catab = p.fasting_catab_on and (o2 > 0.05)
         k_energy = 1.0 if p.ne_on else p.k_g
-        if not can_catab or dE_net >= 0.0:
-            dw_energy = (k_energy * max(0.0, dE_net)) / (max(1e-9, self.N) * ed_inc)
-        else:
-            dw_energy = dE_net / (max(1e-9, self.N) * ed_inc * 0.85)
+        # Une seule droite, nourri ou à jeun : énergie gardée = k_g × (énergie digérée − entretien).
+        # À jeun : 0,64 × 70 = 45 kJ/kg^0,8/j ; mesuré 25 à 44 vers 28 °C (REFERENCES.md n° 50).
+        bilan = dE_net if can_catab else max(0.0, dE_net)
+        dw_energy = k_energy * bilan / (max(1e-9, self.N) * ed_inc)
 
         DP_pellet = 6.25 * n_dig * adc_p_pellet
         if cod_grazed > 0.0:

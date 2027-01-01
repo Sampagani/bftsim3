@@ -252,7 +252,7 @@ Fichier `bftsim3/fish.py`
 | E33 | 598-610 | Bilan en énergie nette (mode facultatif) | bilan = NE aliment + DE floc·k_g − N·FHP·W^0,8·Q10^((T − Tréf)/10) | 1.1, 1.7 | 🟡 |
 | E34 | 611-616 | Énergie d’entretien et bilan | entretien = N·a_E·W^b_e·Q10^((T − Tréf)/10)·(1 + coût de filtration) ; bilan = DE − entretien | 1.7, 1.8 | 🟡 |
 | E35 | 617-618 | Énergie contenue dans 1 g de poisson | corps = a_ED + b_ED·W ; pour 1 g de plus : a_ED + 2·b_ED·W | 1.1b | ✅ |
-| E36 | 620-625 | Croissance permise par l’énergie | dW = k_g·bilan/(N·énergie du gain) ; à jeun : bilan/(N·énergie·0,85) | 1.1b, 1.7 | ✅ |
+| E36 | 620-627 | Croissance permise par l’énergie | dW = k_g·bilan/(N·énergie du gain), nourri ou à jeun | 1.1b, 1.7 | ✅ |
 | E37 | 627-636 | Protéine digestible (aliment + floc) | DP = 6,25·N digéré·ADC_P + 6,25·f·Σ(DCO·ADC_P·teneur en N) | 2B.6 | ✅ |
 | E38 | 637-644 | Croissance permise par la protéine | dW = k_p·(DP − N·a_P·W^b_p)/(N·0,16) | 1.7 | 🟡 |
 | E39 | 646-651 | Croissance finale : le plus petit des deux | dW = min(énergie ; protéine), perte limitée à la moitié du poids par jour | 1.1b | ✅ |
@@ -299,7 +299,7 @@ Remarques :
 - **E33** : Étude 2018 [1] : NE d’entretien 44 ± 7 kJ/kg^0,8/j ; le code met 41.
 - **E34** : Référentiel : exposant qui change avec le poids. a_E était à 0,20, sous presque toutes les mesures lues ; **corrigé à 0,28** (voir partie 2).
 - **E35** : Dérivée exacte de E = a·W + b·W².
-- **E36** : k_g = 0,64 confirmé : 64,5 % avec l’amidon, 58,4 % avec les fibres [2]. Le 0,85 à jeun est une hypothèse.
+- **E36** : k_g = 0,64 confirmé : 64,5 % avec l’amidon, 58,4 % avec les fibres [2]. À jeun, même droite depuis le 1er janvier 2027 (`REFERENCES.md` n° 50) ; avant, le bilan était divisé par 0,85, sans source.
 - **E38** : Le référentiel baisse k_p quand la ration approche du maximum (2.5). Une thèse [2] montre 53 % à DP/DE 16,6 g/MJ et 32 % à 27,4 : k_p = 0,54 fixe est près du maximum.
 - **E41** : Référentiel : courbe de Hill avec un point à 50 %.
 - **E42** : Référentiel : courbe de Hill.
