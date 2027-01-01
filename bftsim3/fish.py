@@ -171,8 +171,8 @@ class FishParams:
     k_p: float = 0.54
     a_ED: float = 5.37
     b_ED: float = 0.0055
-    PD_fish: float = 0.16            # poisson entier nourri : 0,149 à 0,18 mesuré, REFERENCES.md n° 51
-    PL_fish: float = 0.064           # poisson entier : 0,049 à 0,072 (Wageningen 2025)
+    PD_fish: float = 0.15            # poisson entier nourri : 0,149 à 0,187 mesuré, 0,15 conseillé en biofloc, REFERENCES.md n° 51
+    PL_fish: float = 0.07            # poisson entier : 0,049 à 0,072 (Wageningen 2025)
     P_feed: float = 0.010
     P_body: float = 0.0045
     f_ash_feed: float = 0.09
@@ -195,7 +195,7 @@ class FishParams:
     e_maint_ft_on: bool = False
     # Énergie du gain (kJ/g). 6,3 : milieu de 6,2 à 6,4 (Nawwab 1987, REFERENCES.md n° 51), dans la
     # plage 6,0 (Xie et al. 1997) à 6,8 (Lupatsch et al. 2010) ; contrôle interne du modèle par la
-    # composition corporelle : 6,30. 0 = ancienne droite a_ED + 2·b_ED·W (sans source, 10,6 kJ/g à 480 g).
+    # composition corporelle : 6,31. 0 = ancienne droite a_ED + 2·b_ED·W (sans source, 10,6 kJ/g à 480 g).
     ed_inc_const: float = 6.3
     # Énergie nette (NE)
     ne_on: bool = False

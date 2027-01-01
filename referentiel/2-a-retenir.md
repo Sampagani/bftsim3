@@ -45,7 +45,7 @@ L'article 13 montre qu'un tilapia peut passer de 30 à 820 g en 171 jours, soit 
 
 ### 2.3 Écarts avec le référentiel du projet
 
-182 paramètres du code ont un équivalent dans le référentiel du projet. 22 ont une valeur différente (interrupteurs et valeurs « 0 = désactivé » mis à part). Les autres paramètres de ce référentiel n'existent plus dans le code, ou portent un autre nom.
+182 paramètres du code ont un équivalent dans le référentiel du projet. 23 ont une valeur différente (interrupteurs et valeurs « 0 = désactivé » mis à part). Les autres paramètres de ce référentiel n'existent plus dans le code, ou portent un autre nom.
 
 | Paramètre | Code | Référentiel | Plage du référentiel | Le code est | Preuve |
 |---|---|---|---|---|---|
@@ -57,6 +57,7 @@ L'article 13 montre qu'un tilapia peut passer de 30 à 820 g en 171 jours, soit 
 | `fish.NO2_crit_mort` | 10 | 2 g N/m3 (`NO2_seuil`) | [1 ; 3] g N/m3 | ❌ hors plage | D |
 | `fish.R_stom_max` | 0,06 | 0,2 g MS/g/j | [0,15 ; 0,25] g MS/g/j | ❌ hors plage | B |
 | `fish.k_p` | 0,54 | 0,47 fraction | [0,4 ; 0,55] fraction | dans la plage | B |
+| `fish.PD_fish` | 0,15 (0,149 avant) | 0,16 g protéine/g, mais 0,15 en biofloc | [0,15 ; 0,18] g protéine/g | dans la plage | B |
 | `fish.feed_frac` | 0,82 | 1 | [0 ; 1,5] | dans la plage | D |
 | `fish.a_E` | 0,28 (0,2 avant) | 0,24 kJ/g^b_e/j | [0,18 ; 0,24] kJ/g^b_e/j | au-dessus, choix appuyé sur l'article 23 | D |
 | `bio.k_La_20` | 6 | 4,5 /h | [2 ; 10] /h | dans la plage | B |
@@ -309,17 +310,16 @@ Ces valeurs sont dans le code. Contrôle du 29 décembre (`outils/controle_crois
 
 ### 2.11 Valeurs changées fin décembre 2026 et le 1er janvier 2027
 
-Ces changements sont dans le code, sur la branche `claude/repas-par-poids`. **Aucun effet n'est encore mesuré par l'app** : les effets ci-dessous sont des calculs à la main, sauf mention contraire. Pour les mesurer, sur PC : `python outils/controle_croissance.py` (colonnes « 3 repas », « Poisson avant » et « Actuel »). Les effets écrits dans les fiches et dans les autres tableaux de la partie 2 datent d'avant.
+Ces changements sont dans le code, sur la branche `claude/repas-par-poids`. **Aucun effet n'est encore mesuré par l'app** : les effets ci-dessous sont des calculs à la main, sauf mention contraire. Pour les mesurer, sur PC : `python outils/controle_croissance.py` (colonnes « 3 repas », « Poisson avant », « Protéine 16 % » et « Actuel »). Les effets écrits dans les fiches et dans les autres tableaux de la partie 2 datent d'avant.
 
 **Paramètres changés**
 
 | Paramètre | Rôle | Avant | Maintenant | Référence | Effet attendu |
 |---|---|---|---|---|---|
-| `fish.PD_fish` | Protéine dans le poisson | 0,149 | 0,16 | Référentiel du projet (0,15 à 0,18) ; Nawwab 1987 : 0,166 à 0,187. Avis contraire : Wageningen 2025, 0,149 à 0,154 | Gain par jour −6,9 % quand la protéine limite. Poids final : environ −10 %, estimé d'après l'essai à 0,167 (−16 %, ancien modèle) |
+| `fish.PD_fish` | Protéine dans le poisson | 0,149 | 0,15 | Référentiel du projet en biofloc : 0,15 ; Wageningen 2025 : 0,149 à 0,154 ; article 21 : 0,151 à 0,153. Nawwab 1987 donne plus : 0,166 à 0,187 | Gain par jour −0,7 % quand la protéine limite : presque rien. 0,16 a été essayé puis abandonné : gain −6,9 % |
 | `fish.ed_inc_const` | Énergie pour 1 g de poisson (kJ/g) | 6,5 | 6,3 | Nawwab 1987 : 6,2 à 6,4 (calcul fait ici) ; plage 6,0 à 6,8 | Gain par jour +3,2 % quand l'énergie limite ; rien quand c'est la protéine |
 | `fish.a_F_petit` | Appétit du petit poisson : coefficient | n'existait pas | 0,25 | Nawwab 1987, mesuré de 10,5 à 178 g | Appétit maximal 6,0 → 9,0 % du poids par jour à 10 g, 2,9 → 3,3 % à 100 g, 2,3 → 2,4 % à 200 g, inchangé au-dessus d'environ 280 g. Peu d'effet sur le poids attendu : la ration donnée est plus basse (4,0 % à 10 g) |
 | `fish.b_F_petit` | Appétit du petit poisson : exposant | n'existait pas | 0,557 | Nawwab 1987 | Va avec `fish.a_F_petit` |
-| `fish.PL_fish` | Lipides dans le poisson | 0,07 | 0,064 | Wageningen 2025 : 0,049 à 0,072 | Aucun sur la croissance. Le contrôle interne donne 6,30 kJ/g, comme `fish.ed_inc_const` |
 | `fish.meals_per_day` | Repas par jour | 3 | 0 = selon le poids : 6 sous 2 g, 5 jusqu'à 30 g, 4 jusqu'à 175 g, puis 3 | FAO, table 26b (Orachunwong et al. 2001) | La ration du jour ne change pas, elle est répartie en plus de repas. Effet sur le poids inconnu |
 | `fish.meal_hours` | Heures des repas | 8 h, 12 h 30, 17 h | vide = automatique ; premier repas à 7 h 30 avec 5 ou 6 repas | Aucune : choix du projet | Déplace les baisses d'oxygène dans la journée |
 
@@ -334,12 +334,12 @@ Ces changements sont dans le code, sur la branche `claude/repas-par-poids`. **Au
 
 | Poids | Gain avant | Gain maintenant | Écart | Ce qui limite maintenant |
 |---|---|---|---|---|
-| 10 g | 0,365 g/j | 0,367 g/j | +0,6 % | protéine |
-| 50 g | 1,17 g/j | 1,09 g/j | −6,9 % | protéine |
-| 100 g | 1,92 g/j | 1,79 g/j | −6,9 % | protéine |
-| 200 g | 2,55 g/j | 2,38 g/j | −6,9 % | protéine |
-| 400 g | 3,55 g/j | 3,31 g/j | −6,9 % | protéine |
+| 10 g | 0,365 g/j | 0,376 g/j | +3,2 % | énergie |
+| 50 g | 1,17 g/j | 1,16 g/j | −0,7 % | protéine |
+| 100 g | 1,92 g/j | 1,90 g/j | −0,7 % | protéine |
+| 200 g | 2,55 g/j | 2,54 g/j | −0,7 % | protéine |
+| 400 g | 3,55 g/j | 3,53 g/j | −0,7 % | protéine |
 
-**Vérifiés et gardés :** `fish.R_stom_max` 0,06, `fish.a_E` 0,28, `fish.k_g` 0,64, `fish.ADC_P_pellet` 0,88 et `fish.ADC_DM_feed` 0,78 (un peu haut : 0,65 à 0,73 chez Nawwab 1987).
+**Vérifiés et gardés :** `fish.PL_fish` 0,07 (0,049 à 0,072 dans Wageningen 2025), `fish.R_stom_max` 0,06, `fish.a_E` 0,28, `fish.k_g` 0,64, `fish.ADC_P_pellet` 0,88 et `fish.ADC_DM_feed` 0,78 (un peu haut : 0,65 à 0,73 chez Nawwab 1987).
 
 **Liens :** [Nawwab 1987](https://www.storre.stir.ac.uk/handle/1893/31334) (passages lus) ; [Wageningen 2025](https://edepot.wur.nl/705246) (lu) ; [Wageningen 2023](https://edepot.wur.nl/634101) (lu) ; [FAO, table 26](https://www.fao.org/fileadmin/user_upload/affris/img/Niletilapia_table/table_26.pdf) (lu) ; [Lupatsch, tilapia hybride](https://www.globalseafood.org/advocate/optimized-feed-management-for-intensively-reared-tilapia/) (extrait) ; [étude de 1989](https://www.sciencedirect.com/science/article/abs/pii/0044848689904699) (résumé). Détails : `REFERENCES.md` n° 49, 50 et 51.

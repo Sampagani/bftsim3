@@ -320,17 +320,16 @@ Effet attendu : environ moitié moins de poids perdu quand l'aliment est arrêt�
 
 ## Changement de modèle : appétit, énergie et protéine du poisson
 
-Valeurs rapprochées de Nawwab 1987 (`REFERENCES.md` n° 51) :
+Appétit et énergie d'après Nawwab 1987 (`REFERENCES.md` n° 51) :
 
 | Valeur | Avant | Maintenant |
 |---|---|---|
 | Appétit maximal à 10 g (% du poids par jour) | 6,0 | 9,0 |
 | Appétit maximal à 200 g | 2,3 | 2,4 |
 | Énergie du gain `ed_inc_const` (kJ/g) | 6,5 | 6,3 |
-| Protéine du poisson `PD_fish` | 0,149 | 0,16 |
-| Lipides du poisson `PL_fish` (contrôle seulement) | 0,07 | 0,064 |
+| Protéine du poisson `PD_fish` | 0,149 | 0,15 |
 
-Au-dessus d'environ 280 g, l'appétit ne change pas. Effet attendu : poids final plus bas quand la protéine limite la croissance (jusqu'à 7 % de gain en moins par jour), un peu plus haut quand c'est l'énergie. Pas encore mesuré : `python outils/controle_croissance.py` compare « Poisson avant » et « Actuel ». Les poids cités ailleurs (430 g, 378 g) datent d'avant.
+Au-dessus d'environ 280 g, l'appétit ne change pas. Protéine : 15 % est la valeur conseillée en biofloc ; Nawwab donne plus (16,6 à 18,7 %). Effet attendu : faible, −0,7 % de gain par jour quand la protéine limite la croissance, jusqu'à +3,2 % quand c'est l'énergie. Pas encore mesuré : `python outils/controle_croissance.py` compare « Poisson avant », « Protéine 16 % » et « Actuel ». Les poids cités ailleurs (430 g, 378 g) datent d'avant.
 
 ## Changements à connaître pour un scénario existant
 

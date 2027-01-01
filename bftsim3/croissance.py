@@ -184,9 +184,9 @@ VARIABLES: tuple[Variable, ...] = (
         "6,2 à 6,4 chez Nawwab 1987 ; moyenne de 6,7 dans une autre étude. Un article lu donne plus : 7,2 à 8,1.",
         (_BESOINS, _ENTRETIEN_2021)),
     Variable(
-        "fish.PD_fish", "poisson", "Protéines dans 1 g de poisson", 0.16, 0.142, 0.167, 0.001,
+        "fish.PD_fish", "poisson", "Protéines dans 1 g de poisson", 0.15, 0.142, 0.167, 0.001,
         "%.3f", "0,138 + 0,000037 × poids, soit 0,142 à 100 g ; jusqu'à 0,167 dans une autre étude.",
-        "0,149 à 0,163 publié ; 0,151 à 0,153 dans un article lu ; 0,16 à 0,18 chez Nawwab 1987.",
+        "0,149 à 0,163 publié ; 0,151 à 0,153 dans un article lu ; 0,166 à 0,187 chez Nawwab 1987.",
         (Source("Composition du tilapia en cages selon le poids",
                 "https://www.researchgate.net/publication/276156794_Length-weight_relationship_"
                 "and_prediction_equations_of_body_composition_for_growing-finishing_cage-farmed_"

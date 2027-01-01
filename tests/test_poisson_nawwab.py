@@ -28,5 +28,5 @@ def test_appetit_du_gros_poisson_inchange():
 
 def test_energie_du_gain_et_composition_d_accord():
     p = FishParams()
-    assert p.PD_fish == 0.16 and p.ed_inc_const == 6.3
+    assert p.PD_fish == 0.15 and p.ed_inc_const == 6.3
     assert 23.6 * p.PD_fish + 39.5 * p.PL_fish == pytest.approx(p.ed_inc_const, rel=0.005)

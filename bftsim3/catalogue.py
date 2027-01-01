@@ -148,7 +148,7 @@ _CONDUITE = {
 # suffit en biofloc). Calcul approché, à confirmer par calage.
 PLAGES_LITTERATURE: dict[str, tuple[float, float, str]] = {
     # Énergie du gain du tilapia (corps entier) : Xie et al. 1997 (~6 kJ/g),
-    # Lupatsch et al. 2010 (6,8 kJ/g) ; contrôle interne par la composition corporelle : 6,30.
+    # Lupatsch et al. 2010 (6,8 kJ/g) ; contrôle interne par la composition corporelle : 6,31.
     "fish.ed_inc_const": (6.0, 6.8, "littérature (Xie et al. 1997 ; Lupatsch et al. 2010)"),
     "fish.f_floc_diet_max": (0.30, 0.60, "littérature (calcul approché, azote 15 sur tilapia)"),
     # Entretien du tilapia : 56 à 89 kJ/kg^0,8/j sur 8 essais, ÷ 251,2 pour l'unité du code.

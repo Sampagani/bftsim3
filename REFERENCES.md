@@ -479,7 +479,7 @@ attaque, aucun essai ne montre de meilleure survie (S004, S010, S021, S024).
       L'app perd donc encore trop de poids : 6,3 kJ par gramme perdu, contre 14 à 18 chez Nawwab.
     - Avis contraire, extrait seulement : 33 % du poids perdu en 21 jours
       (https://www.academia.edu/82400939/). L'énergie par gramme perdu reste donc à vérifier.
-51. **Appétit, énergie et protéine du poisson** (`a_F_petit`, `b_F_petit`, `ed_inc_const`, `PD_fish`, `PL_fish`) :
+51. **Appétit, énergie et protéine du poisson** (`a_F_petit`, `b_F_petit`, `ed_inc_const`, `PD_fish`) :
     - Nawwab 1987, lu (https://www.storre.stir.ac.uk/handle/1893/31334), poissons de 10,5 à 178 g, 27,5 °C, nourris
       toutes les 2 heures : ln(appétit en %) = 3,22 − 0,443 × ln(poids), soit 9,0 % à 10 g et 2,4 % à 200 g.
       Écrit en g par jour : 0,25 × W^0,557. L'app donnait 6,0 % et 2,3 %.
@@ -487,10 +487,11 @@ attaque, aucun essai ne montre de meilleure survie (S004, S010, S021, S024).
       (0,125 × W^0,68) à partir d'environ 280 g. Ce raccord est un choix du projet.
     - Énergie du gain : 6,2 à 6,4 kJ/g chez Nawwab (calcul fait ici) ; retenu 6,3. Dans la plage 6,0 à 6,8.
       Wageningen 2025, lu (https://edepot.wur.nl/705246) : poisson entier 5,5 à 6,5.
-    - Protéine : 16,6 à 18,7 % du poisson nourri chez Nawwab ; retenu 16 %, la valeur du référentiel du projet
-      (plage 15 à 18 %). Wageningen 2025 donne moins, 14,9 à 15,4 %, et le référentiel conseille 15 % en biofloc.
-    - Lipides : 4,9 à 7,2 % dans Wageningen 2025 ; retenu 6,4 % (ration moyenne). Ne sert qu'au contrôle :
-      16 % de protéine et 6,4 % de lipides font 6,30 kJ/g, comme l'énergie du gain.
+    - Protéine : retenu 15 %, la valeur du référentiel du projet en biofloc. Wageningen 2025 : 14,9 à 15,4 % ;
+      article 21 : 15,1 à 15,3 %. Nawwab donne plus, 16,6 à 18,7 % (étude ancienne, en eau claire). 16 % a été
+      essayé le 1er janvier 2027, puis abandonné.
+    - Lipides : 4,9 à 7,2 % dans Wageningen 2025 ; 7 % gardé. Ne sert qu'au contrôle : 15 % de protéine et 7 %
+      de lipides font 6,31 kJ/g, proche de l'énergie du gain (6,3).
 
 ## Ce que ces sources ne disent pas
 

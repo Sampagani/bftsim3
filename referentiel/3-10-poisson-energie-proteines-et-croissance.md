@@ -142,7 +142,7 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 #### `fish.PD_fish` ✅
 
 - **À quoi il sert :** Part de protéines dans le poisson.
-- **Valeur dans l'app :** 0,16 ; plage de l'app : 0,08 à 0,24 (exploratoire ×0,5–×1,5 (non validée))
+- **Valeur dans l'app :** 0,15 ; plage de l'app : 0,075 à 0,225 (exploratoire ×0,5–×1,5 (non validée))
 - **Plage publiée :** 0,138 + 0,000037 × poids (g) ; 0,149–0,163 ; 0,167
 - **Référence :** [Composition du tilapia en cages selon le poids](https://www.researchgate.net/publication/276156794_Length-weight_relationship_and_prediction_equations_of_body_composition_for_growing-finishing_cage-farmed_Nile_tilapia) ; [Israeli J. Aquaculture, besoins du tilapia](https://ija.scholasticahq.com/article/20354.pdf)
 - **Articles lus :** 50 à 55 % de protéines dans la matière sèche, 67 à 73 % d'eau, soit environ 15 à 18 % du poids frais (calcul fait ici) ([article 11](https://doi.org/10.1155/anu/5868806))
@@ -153,12 +153,12 @@ Ce que devient l'aliment digéré : entretien, puis chair.
 - **Au maximum (0,2235) :** poids final 257 g (−48 %) ; survie 95,3 % ; FCR 1,61 ; O₂ minimum 4,9 mg/L ; nitrate final 545 ; MES moyennes 203 ; bicarbonate 334 kg ; électricité 10,7 kWh/kg ; marge −339
 - **Essai à 0,167 :** poids final 417 g (−16 %) ; FCR 1,28 ; nitrate final 681 ; électricité 6,61 kWh/kg ; marge 1239. Avec carbone quotidien : poids final 564 g (−13 %) ; FCR 1,1 ; bicarbonate 172 kg ; électricité 5,03 kWh/kg ; marge 1903
 - **Place dans le code :** défini `fish.py:174` ; utilisé `fish.py:641`, `644`, `706`, `707` et 2 autres lignes
-- **À savoir :** 0,149 avant le 1er janvier 2027 ; effets ci-dessus mesurés avant. Nawwab 1987 : 0,166 à 0,187 ; Wageningen 2025 : 0,149 à 0,154 (`REFERENCES.md` n° 51). Une valeur basse fait grossir plus vite avec la même protéine.
+- **À savoir :** 0,15 est la valeur conseillée en biofloc ; 0,149 avant le 1er janvier 2027 ; effets ci-dessus mesurés avant. Nawwab 1987 : 0,166 à 0,187 ; Wageningen 2025 : 0,149 à 0,154 (`REFERENCES.md` n° 51). Une valeur basse fait grossir plus vite avec la même protéine.
 
 #### `fish.PL_fish` ✅
 
 - **À quoi il sert :** Part de lipides dans le poisson.
-- **Valeur dans l'app :** 0,064 ; plage de l'app : 0,032 à 0,096 (exploratoire ×0,5–×1,5 (non validée))
+- **Valeur dans l'app :** 0,07 ; plage de l'app : 0,035 à 0,105 (exploratoire ×0,5–×1,5 (non validée))
 - **Plage publiée :** 0,006 à 0,024 (chair) ; 0,093 + 0,000057 × poids (corps entier) ; 0,049 à 0,072 (corps entier, Wageningen 2025, lu)
 - **Référence :** [Composition du tilapia en cages selon le poids](https://www.researchgate.net/publication/276156794_Length-weight_relationship_and_prediction_equations_of_body_composition_for_growing-finishing_cage-farmed_Nile_tilapia)
 - **Au minimum (0,035) :** aucun effet visible
