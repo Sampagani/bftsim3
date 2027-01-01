@@ -318,7 +318,7 @@ Ces changements sont dans le code, sur la branche `claude/repas-par-poids`. Les 
 |---|---|---|---|---|---|
 | `fish.PD_fish` | Protéine dans le poisson | 0,149 | 0,15 | Référentiel du projet en biofloc : 0,15 ; Wageningen 2025 : 0,149 à 0,154 ; article 21 : 0,151 à 0,153. Nawwab 1987 donne plus : 0,166 à 0,187 | Gain par jour −0,7 % quand la protéine limite : presque rien. 0,16 a été essayé puis abandonné : gain −6,9 % |
 | `fish.ed_inc_const` | Énergie pour 1 g de poisson (kJ/g) | 6,5 | 6,3 | Nawwab 1987 : 6,2 à 6,4 (calcul fait ici) ; plage 6,0 à 6,8 | Gain par jour +3,2 % quand l'énergie limite ; rien quand c'est la protéine |
-| `fish.a_F_petit` | Appétit du petit poisson : coefficient | n'existait pas | 0,25 | Nawwab 1987, mesuré de 10,5 à 178 g | Appétit maximal 6,0 → 9,0 % du poids par jour à 10 g, 2,9 → 3,3 % à 100 g, 2,3 → 2,4 % à 200 g, inchangé au-dessus d'environ 280 g. Peu d'effet sur le poids attendu : la ration donnée est plus basse (4,0 % à 10 g) |
+| `fish.a_F_petit` | Appétit du petit poisson : coefficient | n'existait pas | 0,25 | Nawwab 1987, mesuré de 10,5 à 178 g | Inchangé sous 5 g, raccord de 5 à 10,5 g. Appétit maximal 5,9 → 8,8 % du poids par jour à 10,5 g, 2,9 → 3,3 % à 100 g, 2,3 → 2,4 % à 200 g, inchangé au-dessus d'environ 280 g. Peu d'effet sur le poids attendu : la ration donnée est plus basse (4,0 % à 10 g) |
 | `fish.b_F_petit` | Appétit du petit poisson : exposant | n'existait pas | 0,557 | Nawwab 1987 | Va avec `fish.a_F_petit` |
 | `fish.f_floc_diet_max` | Floc mangé au maximum (part de la ration) | 0,40 | 0,18 | Référentiel du projet : 0,15 à 0,21. Le résumé d'Avnimelech 2007 donne plutôt 0,24 à 0,56 | Mesuré : écart moyen avec 7 essais 20 → 15 % ; scénario par défaut, aliment du modèle : 448 → 383 g à 28 °C, 395 → 306 g à 23 °C, 361 → 314 g à 32 °C |
 | `fish.meals_per_day` | Repas par jour | 3 | 0 = selon le poids : 6 sous 2 g, 5 jusqu'à 30 g, 4 jusqu'à 175 g, puis 3 | FAO, table 26b (Orachunwong et al. 2001) | La ration du jour ne change pas, elle est répartie en plus de repas. Effet sur le poids inconnu |
@@ -329,7 +329,7 @@ Ces changements sont dans le code, sur la branche `claude/repas-par-poids`. Les 
 | Formule | Avant | Maintenant | Référence | Effet attendu |
 |---|---|---|---|---|
 | Poisson à jeun (E36) | manque d'énergie ÷ 0,85 (sans source) | manque d'énergie × `fish.k_g`, comme le poisson nourri | Wageningen 2023 et 2025, Lupatsch, étude de 1989, Nawwab 1987 : 25 à 44 kJ/kg⁰·⁸/j vers 28 °C | Énergie perdue 83 → 45 kJ/kg⁰·⁸/j en eau claire (91 → 49 s'il y a du floc à filtrer, sans compter le floc mangé). Perte à 13 g en eau claire : 0,39 → 0,22 g/j ; Nawwab mesure 0,05. Ne joue que si l'aliment manque |
-| Appétit (E20) | `a_F` × W^`b_F` | la plus grande des deux courbes : `a_F` × W^`b_F` ou `a_F_petit` × W^`b_F_petit` | Nawwab 1987 ; le raccord est un choix du projet | Voir `fish.a_F_petit` |
+| Appétit (E20) | `a_F` × W^`b_F` | `a_F_petit` × W^`b_F_petit` de 10,5 à environ 280 g, `a_F` × W^`b_F` sous 5 g et au-delà de 280 g | Nawwab 1987 ; les raccords (5 à 10,5 g, et vers 280 g) sont des choix du projet | Voir `fish.a_F_petit` |
 
 **Effet des valeurs du poisson sur le gain par jour** (calcul à la main à 28 °C : ration et protéine de la table de l'app, sans floc, eau sans stress)
 
@@ -345,7 +345,7 @@ Ces changements sont dans le code, sur la branche `claude/repas-par-poids`. Les 
 
 **Liens :** [Nawwab 1987](https://www.storre.stir.ac.uk/handle/1893/31334) (passages lus) ; [Wageningen 2025](https://edepot.wur.nl/705246) (lu) ; [Wageningen 2023](https://edepot.wur.nl/634101) (lu) ; [FAO, table 26](https://www.fao.org/fileadmin/user_upload/affris/img/Niletilapia_table/table_26.pdf) (lu) ; [Lupatsch, tilapia hybride](https://www.globalseafood.org/advocate/optimized-feed-management-for-intensively-reared-tilapia/) (extrait) ; [étude de 1989](https://www.sciencedirect.com/science/article/abs/pii/0044848689904699) (résumé). Détails : `REFERENCES.md` n° 49, 50 et 51.
 
-**Mesures du 1er janvier 2027** (`outils/controle_croissance.py` et `outils/mesurer_chiffres.py`, sur PC, version `8db1338`)
+**Mesures du 1er janvier 2027** (`outils/controle_croissance.py` et `outils/mesurer_chiffres.py`, sur PC, version `8db1338`, **avant** la limite de la courbe de Nawwab à 10,5 g : à refaire)
 
 Scénario par défaut, 180 jours : **383 g** avec l'aliment du modèle (FCR 1,32, marge 856), **336 g** avec le programme FAO (FCR 1,39, marge 429). Avec `f_floc_diet_max` à 0,40, c'était 448 g et 399 g.
 
@@ -369,7 +369,7 @@ Une seule chose remise à son ancienne valeur, le reste comme maintenant (alimen
 | Article 1, eau claire | 317,1 g | 315,0 g | −1 % |
 | Article 2, eau claire | 63,4 g | 46,0 g | −28 % |
 
-- **Les anciennes valeurs du poisson restent plus proches des essais** : 11 % au lieu de 15 %. Presque tout vient de la nurserie (+9 au lieu de +31 %). Les trois valeurs ont été remises ensemble : on ne sait pas laquelle en est la cause. Les colonnes « Énergie 6,5 » et « Sans a_F_petit » du contrôle sont là pour le dire.
+- **Les anciennes valeurs du poisson restent plus proches des essais** : 11 % au lieu de 15 %. Presque tout vient de la nurserie (+9 au lieu de +31 %). La cause est `a_F_petit` : sans elle, la nurserie finit à +10 % et l'écart moyen est de 11 % ; avec `ed_inc_const` à 6,5 seulement, +30 % et 14 %. La courbe de Nawwab était prolongée sous les poids mesurés ; elle est limitée depuis à 10,5 g, avec un raccord dès 5 g.
 - **Le nouveau calcul du jeûne n'a pas de colonne « avant »** : c'est une formule, pas un réglage. Son effet seul n'est pas mesuré.
 - **Le carbone une fois par jour ne rapporte plus** avec le programme FAO : +38 g, mais marge 298 au lieu de 429. Avec `f_floc_diet_max` à 0,40, il augmentait la marge. Cette conclusion dépend donc d'une valeur à caler.
 - **Essais de Nawwab : l'écart suit la ration.** Jeûne −54 %, 1 % −32 %, 2 % −12 %, 3 % +11 %, 4 % +51 %. Le poisson de l'app maigrit trop vite à jeun (14,1 → 5,4 g ; mesuré 11,6 g, soit une perte 3,5 fois trop forte) et grossit trop aux fortes rations. Cause non trouvée.

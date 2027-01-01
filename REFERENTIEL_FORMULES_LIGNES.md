@@ -2,8 +2,8 @@
 
 Annexe de `REFERENTIEL_FORMULES.md`. Ce fichier est **écrit par `outils/lignes_calcul.py`**, qui lit le code sans le lancer.
 
-- 1299 instructions de calcul dans 29 fichiers du moteur.
-- 1299 sont rattachées à une formule du référentiel, 0 ne le sont pas encore et portent « à documenter ».
+- 1301 instructions de calcul dans 29 fichiers du moteur.
+- 1301 sont rattachées à une formule du référentiel, 0 ne le sont pas encore et portent « à documenter ».
 - Est comptée comme instruction de calcul toute instruction qui fait une opération (+, −, ×, ÷, puissance) ou appelle `min`, `max`, `sum`, `abs`, `round` ou `math`. Un `math.isfinite` qui vérifie un nombre, un « + » entre deux textes et un assemblage de listes n'en sont pas.
 - Une instruction écrite sur plusieurs lignes compte pour une, au numéro de sa première ligne.
 
@@ -28,7 +28,7 @@ Le détail est dans `referentiel/lignes/`, un fichier par fichier de code.
 | [`etudes.py`](referentiel/lignes/etudes.md) | 13 | 0 |
 | [`ferme.py`](referentiel/lignes/ferme.md) | 88 | 0 |
 | [`fiches.py`](referentiel/lignes/fiches.md) | 4 | 0 |
-| [`fish.py`](referentiel/lignes/fish.md) | 274 | 0 |
+| [`fish.py`](referentiel/lignes/fish.md) | 276 | 0 |
 | [`limites.py`](referentiel/lignes/limites.md) | 1 | 0 |
 | [`resultats.py`](referentiel/lignes/resultats.md) | 6 | 0 |
 | [`scenario.py`](referentiel/lignes/scenario.md) | 12 | 0 |

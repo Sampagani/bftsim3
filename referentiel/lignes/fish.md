@@ -60,7 +60,6 @@
 | 454 | E19 | `_fluxes` | `B = self.N * self.W` |
 | 455 | E19 | `_fluxes` | `dens_kg_m3 = B / (1000.0 * max(1e-9, self.V))` |
 | 456 | E19 | `_fluxes` | `f_dens = 1.0 / (1.0 + (dens_kg_m3 / p.DENS_50) ** p.DENS_n) if p.DENS_50 > 0.0 else 1.0` |
-| 470 | E21 | `_fluxes` | `faim = max(p.a_F * self.W ** p.b_F, p.a_F_petit * self.W ** p.b_F_petit)` |
 | 471 | E21 | `_fluxes` | `r_phys = self.N * faim * f_t * f_do * f_uia * f_no2 * f_h2s * f_tss_app` |
 | 472 | E20 | `_fluxes` | `appetite = r_phys * f_dens` |
 | 474 | E21 | `_fluxes` | `ration_table = _log_interp(_RATE_TABLE, self.W) * B * p.feed_frac` |
@@ -276,3 +275,6 @@
 | 883 | E55 | `cp_plateau_mean` | `cp_p = (self._plateau_D - self._plateau_floc + self._plateau_maint) / self._plateau_q` |
 | 884 | E55 | `cp_plateau_mean` | `return min(1.0, max(0.0, cp_p))` |
 | 890 | E55 | `cp_feed_mean` | `return self._cp_q / self._eaten_q` |
+| 900 | E20 | `appetit_max` | `base = p.a_F * w_g ** p.b_F` |
+| 902 | E20 | `appetit_max` | `part = min(1.0, max(0.0, (w_g - bas) / (haut - bas)))` |
+| 903 | E20 | `appetit_max` | `return base + part * max(0.0, p.a_F_petit * w_g ** p.b_F_petit - base)` |

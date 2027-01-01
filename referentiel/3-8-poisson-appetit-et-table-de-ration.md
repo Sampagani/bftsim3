@@ -12,7 +12,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Au minimum (0,0625) :** poids final 289 g (−42 %) ; survie 95,5 % ; FCR 1,54 ; O₂ minimum 5,2 mg/L ; nitrate final 567 ; MES moyennes 384 ; bicarbonate 396 kg ; électricité 9,55 kWh/kg ; eau 23,6 m³ ; marge −108
 - **Au maximum (0,1875) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:143` ; utilisé `fish.py:463`
-- **À savoir :** Depuis le 1er janvier 2027, cette courbe ne joue qu'au-dessus d'environ 280 g ; en dessous, voir `fish.a_F_petit`. Effets ci-dessus mesurés avant. La FAO donne une ration (3 à 5 % par jour à 30 g), pas un appétit maximal. `a_F` et `b_F` vont ensemble. **Référence à confirmer :** la formule de Zemach a été vue une seule fois, dans un résumé, et mal imprimée (l'exposant y est lu ici) ; une deuxième recherche ne l'a pas retrouvée.
+- **À savoir :** Depuis le 1er janvier 2027, cette courbe joue sous 5 g et au-dessus d'environ 280 g ; entre les deux, voir `fish.a_F_petit`. Effets ci-dessus mesurés avant. La FAO donne une ration (3 à 5 % par jour à 30 g), pas un appétit maximal. `a_F` et `b_F` vont ensemble. **Référence à confirmer :** la formule de Zemach a été vue une seule fois, dans un résumé, et mal imprimée (l'exposant y est lu ici) ; une deuxième recherche ne l'a pas retrouvée.
 
 #### `fish.b_F` 🟡
 
@@ -28,12 +28,12 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 
 #### `fish.a_F_petit` ✅
 
-- **À quoi il sert :** Appétit maximal du petit poisson : coefficient. L'app garde la plus grande des deux courbes, `a_F_petit` × W^`b_F_petit` ou `a_F` × W^`b_F`.
+- **À quoi il sert :** Appétit maximal du petit poisson : coefficient. De 10,5 à environ 280 g, l'appétit est `a_F_petit` × W^`b_F_petit`. Sous 5 g et au-dessus de 280 g, c'est `a_F` × W^`b_F`. De 5 à 10,5 g, l'app passe peu à peu de l'une à l'autre.
 - **Valeur dans l'app :** 0,25 ; 0 = une seule courbe, comme avant
 - **Plage publiée :** 0,25 (9,0 % du poids par jour à 10 g, 2,4 % à 200 g), mesuré de 10,5 à 178 g à 27,5 °C
 - **Référence :** [Nawwab 1987, thèse, université de Stirling, prise alimentaire du tilapia du Nil](https://www.storre.stir.ac.uk/handle/1893/31334)
 - **Place dans le code :** défini et utilisé dans `fish.py`
-- **À savoir :** Sous 10 g, la courbe est prolongée sans mesure ; la table de ration limite alors avant l'appétit. Le raccord vers 280 g est un choix du projet (`REFERENCES.md` n° 51).
+- **À savoir :** Nawwab n'a rien mesuré sous 10,5 g. D'abord prolongée jusqu'aux alevins, sa courbe donnait 30 % du poids par jour à 0,66 g, et l'essai publié de nurserie finissait 31 % trop haut (10 % sans elle). Limitée le 1er janvier 2027. Les deux raccords, de 5 à 10,5 g et vers 280 g, sont des choix du projet (`REFERENCES.md` n° 51).
 
 #### `fish.b_F_petit` ✅
 

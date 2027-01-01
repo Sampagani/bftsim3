@@ -329,8 +329,8 @@ DESCRIPTIONS: dict[str, str] = {
     'env.xmin_on': 'Compter la matière minérale dans les MES',
     'fish.a_F': 'Appétit maximal : coefficient (ration physiologique = a_F × W^b_F)',
     'fish.b_F': 'Appétit maximal : exposant du poids',
-    'fish.a_F_petit': "Appétit maximal du petit poisson : coefficient. L'app garde la plus grande des "
-                      "deux courbes ; 0 = une seule courbe",
+    'fish.a_F_petit': "Appétit maximal du petit poisson : coefficient. Joue de 10,5 à environ "
+                      "280 g, avec un raccord dès 5 g ; 0 = une seule courbe",
     'fish.b_F_petit': 'Appétit maximal du petit poisson : exposant du poids',
     'fish.feed_frac': "Part de la table de ration réellement distribuée ; fixée par le pilote s'il est actif",
     'fish.f_waste': "Part de l'aliment distribué non mangé",

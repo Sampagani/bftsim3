@@ -143,8 +143,8 @@ class FishParams:
     a_F: float = 0.125
     b_F: float = 0.68
     # Petit poisson : plus grand appétit mesuré de 10,5 à 178 g à 27,5 °C, 25 × W^-0,443 % du poids par
-    # jour (Nawwab 1987, REFERENCES.md n° 51). On garde la plus grande des deux courbes : celle-ci
-    # jusqu'à environ 280 g, a_F × W^b_F au-delà. a_F_petit = 0 : une seule courbe, comme avant.
+    # jour (Nawwab 1987, REFERENCES.md n° 51). Joue de 10,5 à environ 280 g, a_F × W^b_F ailleurs ;
+    # raccord de 5 à 10,5 g : voir appetit_max. a_F_petit = 0 : une seule courbe, comme avant.
     a_F_petit: float = 0.25
     b_F_petit: float = 0.557
     feed_frac: float = 0.82
@@ -467,7 +467,7 @@ class CohortsL0:
             feed = None                      # composition du modèle, comme sans programme
         self.feed_last = feed
 
-        faim = max(p.a_F * self.W ** p.b_F, p.a_F_petit * self.W ** p.b_F_petit)
+        faim = appetit_max(p, self.W)
         r_phys = self.N * faim * f_t * f_do * f_uia * f_no2 * f_h2s * f_tss_app
         appetite = r_phys * f_dens
         if p.feed_plan_on:
@@ -889,3 +889,15 @@ class CohortsL0:
             return 0.0
         return self._cp_q / self._eaten_q
 
+
+# Nawwab 1987 n'a rien mesuré sous 10,5 g : prolongée à 0,66 g, sa courbe donnerait 30 % du poids par
+# jour et l'essai publié de nurserie finit 31 % trop haut. Début du raccord (5 g) : choix du projet.
+_RACCORD_APPETIT_G = (5.0, 10.5)
+
+
+def appetit_max(p: FishParams, w_g: float) -> float:
+    """Plus grand appétit d'un poisson de ce poids, sans aucun frein (g d'aliment par jour)."""
+    base = p.a_F * w_g ** p.b_F
+    bas, haut = _RACCORD_APPETIT_G
+    part = min(1.0, max(0.0, (w_g - bas) / (haut - bas)))
+    return base + part * max(0.0, p.a_F_petit * w_g ** p.b_F_petit - base)

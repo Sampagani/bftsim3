@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from bftsim3.fish import CohortsL0, FishParams
+from bftsim3.fish import CohortsL0, FishParams, appetit_max
 from bftsim3.states import S
 
 
@@ -16,9 +16,21 @@ def _appetit_pct(w, **reglages):
     return 100.0 * f._fluxes(y, 1.0 / 96.0)["eaten"] / w
 
 
-@pytest.mark.parametrize("w, attendu", [(10.0, 9.02), (200.0, 2.395)])
+@pytest.mark.parametrize("w, attendu", [(10.5, 8.82), (200.0, 2.395)])
 def test_appetit_de_nawwab(w, attendu):
     assert _appetit_pct(w) == pytest.approx(attendu, rel=0.01)
+
+
+def test_appetit_sous_le_plus_petit_poids_mesure():
+    """Sous 5 g : ancienne courbe. De 5 à 10,5 g : raccord sans saut."""
+    p, avant = FishParams(), FishParams(a_F_petit=0.0)
+    for w in (0.66, 2.0, 5.0):
+        assert appetit_max(p, w) == pytest.approx(appetit_max(avant, w))
+    assert appetit_max(avant, 8.0) < appetit_max(p, 8.0) < 0.25 * 8.0 ** 0.557
+    for w in (5.0, 10.5):
+        assert appetit_max(p, w - 1e-6) == pytest.approx(appetit_max(p, w + 1e-6), rel=1e-5)
+    poids = np.linspace(0.5, 400.0, 2000)
+    assert np.all(np.diff([appetit_max(p, w) for w in poids]) > 0.0)      # plus gros, mange plus
 
 
 def test_appetit_du_gros_poisson_inchange():
