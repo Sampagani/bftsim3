@@ -412,6 +412,12 @@ FICHE: tuple[Champ, ...] = (
     Champ("ration_pct", "Ration (en % de la table d'alimentation)", "nombre", "Alimentation",
           "%", 60, 100, 1, dv="ration", facteur=0.01,
           aide="82 % par défaut : le pilote l'ajuste ensuite selon l'eau."),
+    Champ("repas_j", "Repas par jour", "choix", "Alimentation", defaut="0",
+          choix=(("0", "Selon le poids (conseillé)"),
+                 *((str(n), f"{n} repas") for n in range(2, 7))),
+          aide="Selon le poids : 6 repas sous 2 g, 5 jusqu'à 30 g, 4 jusqu'à 175 g, puis 3 (FAO). "
+               "Si vous ne pouvez pas nourrir aussi souvent, choisissez un nombre fixe : la ration "
+               "du jour prévue est la même, en moins de repas."),
     Champ("monnaie", "Monnaie des prix", "choix", "Économie", dv="monnaie",
           choix=(("", "Non précisée"), ("DZD", "Dinar algérien (DZD)"), ("TND", "Dinar tunisien (TND)"),
                  ("EUR", "Euro (EUR)"), ("USD", "Dollar (USD)")),
@@ -704,6 +710,9 @@ def _reglages_de_ferme(params: dict[str, Any], fiche: Mapping[str, Any]) -> None
     top, sec = params["top"], params["sections"]
     # La capacité saisie est un maximum : pas de renfort automatique quand l'O₂ baisse.
     sec["bio"]["kla_boost_max"] = 0.0
+    repas = int(fiche.get("repas_j") or 0)       # 0 ou fiche d'avant : selon le poids
+    if repas:
+        sec["fish"]["meals_per_day"] = repas
     if fiche.get("altitude_m"):
         sec["bio"]["P_atm_kPa"] = pression_altitude_kpa(float(fiche["altitude_m"]))
     alk = float(fiche.get("alcalinite_eau", 100.0)) / 50.0           # mg CaCO₃/L -> éq/m³

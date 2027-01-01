@@ -19,6 +19,7 @@ Ce que l'éleveur saisit. Hors de ces bornes, l'app refuse la valeur.
 | Évaporation | 0 | 0 | 20 | mm/jour | `env.evap_rate_d` |
 | Altitude de la ferme | 0 | 0 | 3000 | m | `bio.P_atm_kPa` |
 | Ration (en % de la table d'alimentation) | 82 | 60 | 100 | % | `fish.feed_frac` |
+| Repas par jour | selon le poids | 2 | 6 | repas | `fish.meals_per_day` |
 | Monnaie des prix | Non précisée | — | — | — | — |
 | Prix de l'aliment | 1,15 | 0 | 5000 | par kg | `eco.feed_per_kg` |
 | Source de carbone | Mélasse de canne | — | — | — | `bio.carbon_source` |

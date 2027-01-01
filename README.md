@@ -307,7 +307,7 @@ Les résultats enregistrés avant ce changement sont marqués « ancien modèle 
 
 - **La ration du jour ne change pas** : elle est répartie en plus ou moins de repas. Le nombre est choisi une fois par jour, à 6 h.
 - **Nombre fixe** : `meals_per_day` de 2 à 6, dans le YAML ou sur la page Croissance. Un scénario qui fixe déjà ce nombre le garde.
-- **Plans de ferme** : le nombre de repas et leurs heures changent au fil du cycle. Les plans déjà calculés ne changent pas.
+- **Plans de ferme** : le nombre de repas et leurs heures changent au fil du cycle, sauf si la fiche du bassin impose un nombre (« Repas par jour », 2 à 6). Les plans déjà calculés ne changent pas.
 - **Premier repas à 7 h 30** avec 5 ou 6 repas (avant : 6 h avec 5), après les mesures de 7 h. Heures : choix du projet.
 
 L'effet sur le poids n'a pas encore été mesuré : `python outils/controle_croissance.py` compare « 3 repas » et « Actuel ».

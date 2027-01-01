@@ -43,3 +43,20 @@ def test_la_ration_du_jour_est_donnee_en_entier(w0):
     y[S.HOUR] = 6.0
     f._fluxes(y, pas / 24.0)
     assert len(f._repas_du_jour) == repas_selon_poids(35.0)   # nouvel horaire le lendemain à 6 h
+
+
+def test_repas_choisis_dans_la_fiche_du_bassin():
+    """« Repas par jour » de la fiche : selon le poids par défaut, sinon le nombre choisi."""
+    from bftsim3 import dashboard_advanced as d
+    from bftsim3 import ferme
+
+    base = {"nom": "x", "mise_en_eau": "2026-12-01", "poids_initial_g": 5}
+
+    def repas(**fiche):
+        p = ferme.params_depuis_fiche(ferme.valider_fiche({**base, **fiche}), "Rapide")
+        return d._apply(d._base_config(p["yaml"]), p).fish
+
+    assert len(heures_repas(repas(), 5.0)) == 5
+    assert heures_repas(repas(repas_j="3"), 5.0) == (8.0, 12.5, 17.0)
+    with pytest.raises(ValueError, match="Repas par jour"):
+        ferme.valider_fiche({**base, "repas_j": "1"})

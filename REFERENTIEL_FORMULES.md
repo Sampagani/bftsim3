@@ -535,26 +535,26 @@ Fichier `bftsim3/ferme.py`
 | N° | Lignes | Ce qui est calculé | Formule | Réf. | Verdict |
 |---|---|---|---|---|---|
 | N1 | 183-340 | Droits et codes d’accès | texte et listes | — | ⚙️ |
-| N2 | 537-594 | Valeurs par défaut et contrôles de la fiche | valeur/facteur, arrondie | — | ⚙️ |
-| N3 | 640-648 | Fiche → réglages | valeur·facteur ; prix = prix·(1 − invendable) | 8.2 | ⚙️ |
-| N4 | 672-690 | Eau de départ, pertes d’alevins, évaporation | Alk éq = mg/L/50 ; DIC = 12·Alk, ou formule A8b si l’eau est analysée ; N = N·(1 − pertes) ; prix alevin/(1 − pertes) ; évaporation = mm/1000/profondeur | 4.3, 6.4 | 🟡 |
-| N5 | 711-717 | Temps avant danger si l’aération s’arrête | minutes = min((O₂ − 1)/consommation)·1440 | — | ⬜ |
-| N6 | 727-750 | Contrôle de la croissance contre deux essais publiés | x = W^(1/3) ; vitesse = (813,8^(1/3) − 79,2^(1/3))/168 ; poids limite = (x + vitesse·jours)³ | 1.10 | ✅ |
-| N7 | 767-818 | Avertissements du plan | densité = biomasse/volume ; comparaisons | — | ⚙️ |
-| N8 | 831-856 | Coût du probiotique et trois cas de marge | kg = arrondi supérieur(jours/rythme)·3 g/m³·volume/1000 ; marge = r·recette·p − a·aliment − autres | 8.2 | 🟡 |
-| N9 | 884-1024 | Jour du cycle, rappel du probiotique | jour = date − mise en eau ; rappel si jour est un multiple du rythme | — | ⚙️ |
-| N10 | 1031-1035 | Alerte : le floc s’effondre | alerte si valeur < 0,5·maximum des 7 derniers jours | — | ⚙️ |
-| N11 | 1045-1057 | Mesures à faire chaque jour | reste de jour/7 | — | ⚙️ |
-| N12 | 1092-1185 | Plan jour par jour tiré de la simulation | valeur à l’heure de la mesure ; aliment du jour = cumul(j + 1) − cumul(j) ; petites doses de bicarbonate reportées | — | ⚙️ |
-| N12b | 1239-1244 | Repas du jour et aliment par repas dans le plan | horaire selon le poids à 6 h (6, 5, 4 ou 3 repas), ou nombre fixe réglé ; aliment par repas = aliment du jour ÷ nombre de repas | — | ⚙️ |
-| N13 | 1297-1424 | Volume de curage à faire | m³ = kg de boue sèche/teneur de la boue | — | ⬜ |
-| N14 | 1549-1581 | Liste des tâches | arrondi | — | ⚙️ |
-| N15 | 1594-1620 | Seuils d’alerte du bassin | morts = max(minimum ; 0,5 % du stock par jour) ; MES = max(seuil général ; facteur·cible) | 7.6 | 🟡 |
-| N16 | 1647-1741 | Dates et contrôle des saisies | jour = date − mise en eau | — | ⚙️ |
-| N17 | 709 | Alcalinité de la fiche, en unités du moteur | éq/m³ = mg CaCO₃/L ÷ 50,04 | — | ✅ |
-| N18 | 724-725 | Bicarbonate ajouté au remplissage pour atteindre l’alcalinité du plan | manque = max(0 ; alcalinité du plan ÷ 50,04 − ALK de l’eau) ; carbone ajouté = manque × 12,011 g C par équivalent | — | ✅ |
-| N19 | 1193-1195 | Heure civile des séries horaires | heure = (rang de l’heure − heure de départ) ÷ 24 ; les heures d’avant la mise en eau restent vides | — | ⚙️ |
-| N20 | 1485 | Oxygène rangé par jour civil | la série horaire est découpée en tranches de 24 heures | — | ⚙️ |
+| N2 | 543-600 | Valeurs par défaut et contrôles de la fiche | valeur/facteur, arrondie | — | ⚙️ |
+| N3 | 646-654 | Fiche → réglages | valeur·facteur ; prix = prix·(1 − invendable) | 8.2 | ⚙️ |
+| N4 | 678-696 | Eau de départ, pertes d’alevins, évaporation | Alk éq = mg/L/50 ; DIC = 12·Alk, ou formule A8b si l’eau est analysée ; N = N·(1 − pertes) ; prix alevin/(1 − pertes) ; évaporation = mm/1000/profondeur | 4.3, 6.4 | 🟡 |
+| N5 | 720-726 | Temps avant danger si l’aération s’arrête | minutes = min((O₂ − 1)/consommation)·1440 | — | ⬜ |
+| N6 | 736-759 | Contrôle de la croissance contre deux essais publiés | x = W^(1/3) ; vitesse = (813,8^(1/3) − 79,2^(1/3))/168 ; poids limite = (x + vitesse·jours)³ | 1.10 | ✅ |
+| N7 | 776-827 | Avertissements du plan | densité = biomasse/volume ; comparaisons | — | ⚙️ |
+| N8 | 840-865 | Coût du probiotique et trois cas de marge | kg = arrondi supérieur(jours/rythme)·3 g/m³·volume/1000 ; marge = r·recette·p − a·aliment − autres | 8.2 | 🟡 |
+| N9 | 893-1033 | Jour du cycle, rappel du probiotique | jour = date − mise en eau ; rappel si jour est un multiple du rythme | — | ⚙️ |
+| N10 | 1040-1044 | Alerte : le floc s’effondre | alerte si valeur < 0,5·maximum des 7 derniers jours | — | ⚙️ |
+| N11 | 1054-1066 | Mesures à faire chaque jour | reste de jour/7 | — | ⚙️ |
+| N12 | 1101-1194 | Plan jour par jour tiré de la simulation | valeur à l’heure de la mesure ; aliment du jour = cumul(j + 1) − cumul(j) ; petites doses de bicarbonate reportées | — | ⚙️ |
+| N12b | 1248-1253 | Repas du jour et aliment par repas dans le plan | horaire selon le poids à 6 h (6, 5, 4 ou 3 repas), ou nombre fixe réglé ; aliment par repas = aliment du jour ÷ nombre de repas | — | ⚙️ |
+| N13 | 1306-1433 | Volume de curage à faire | m³ = kg de boue sèche/teneur de la boue | — | ⬜ |
+| N14 | 1558-1590 | Liste des tâches | arrondi | — | ⚙️ |
+| N15 | 1603-1629 | Seuils d’alerte du bassin | morts = max(minimum ; 0,5 % du stock par jour) ; MES = max(seuil général ; facteur·cible) | 7.6 | 🟡 |
+| N16 | 1656-1750 | Dates et contrôle des saisies | jour = date − mise en eau | — | ⚙️ |
+| N17 | 718 | Alcalinité de la fiche, en unités du moteur | éq/m³ = mg CaCO₃/L ÷ 50,04 | — | ✅ |
+| N18 | 733-734 | Bicarbonate ajouté au remplissage pour atteindre l’alcalinité du plan | manque = max(0 ; alcalinité du plan ÷ 50,04 − ALK de l’eau) ; carbone ajouté = manque × 12,011 g C par équivalent | — | ✅ |
+| N19 | 1202-1204 | Heure civile des séries horaires | heure = (rang de l’heure − heure de départ) ÷ 24 ; les heures d’avant la mise en eau restent vides | — | ⚙️ |
+| N20 | 1494 | Oxygène rangé par jour civil | la série horaire est découpée en tranches de 24 heures | — | ⚙️ |
 | N21 | `croissance.py` 248-279 | Densité d’empoissonnement de la page croissance | densité = nombre de poissons ÷ volume ; nombre = densité × volume, arrondi | — | ✅ |
 
 Remarques :

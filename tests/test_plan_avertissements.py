@@ -177,7 +177,7 @@ def test_ancienne_fiche_garde_ses_reponses():
     f = ferme.valider_fiche({"nom": "x", "mise_en_eau": "2026-12-01"})
     neufs = ("eau_depart", "alcalinite_eau", "nitrate_eau", "evaporation_mm", "altitude_m",
              "pertes_depart_pct", "carbone_regle", "rendement_aerateur", "invendable_pct",
-             "prix_probiotique", "sel")
+             "prix_probiotique", "sel", "repas_j")
     assert set(neufs) <= set(f)
     vieille = {k: v for k, v in f.items() if k not in neufs}
     assert ferme.params_depuis_fiche(vieille) == ferme.params_depuis_fiche(f)

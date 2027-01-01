@@ -15,7 +15,7 @@ import { Card, Chargement, Discret, Filet, Info, Section, Urgence, ValueGrid } f
 import { Ecran } from '@/ui/ecran';
 import { useCouleurs } from '@/ui/theme';
 
-const HYPOTHESES = ['mise_en_eau', 'duree_j', 'volume_m3', 'eau_depart', 'n_poissons', 'poids_initial_g', 'temperature_c', 'ration_pct', 'carbone', 'carbone_regle', 'kla', 'o2_cible', 'echange_eau', 'prix_aliment', 'prix_poisson', 'monnaie'];
+const HYPOTHESES = ['mise_en_eau', 'duree_j', 'volume_m3', 'eau_depart', 'n_poissons', 'poids_initial_g', 'temperature_c', 'ration_pct', 'repas_j', 'carbone', 'carbone_regle', 'kla', 'o2_cible', 'echange_eau', 'prix_aliment', 'prix_poisson', 'monnaie'];
 
 export default function Resultat() {
   const { id } = useLocalSearchParams<{ id: string }>();
