@@ -26,7 +26,8 @@ def _bassin(params, nom, graine):
 
 
 def _job_calage(params, don, vrais=None):
-    r = calage.caler({"params": params, "donnees": don, "blocs": ["croissance"], "max_eval": 6,
+    # 12 essais : avec 6, le calage part de 0,18 et s'arrête à 0,45, avant la valeur cachée 0,55.
+    r = calage.caler({"params": params, "donnees": don, "blocs": ["croissance"], "max_eval": 12,
                       **({"vrais": vrais} if vrais else {})}, lambda f, m: None)
     jid = jobs.soumettre("calage", "c", {"params": params, "donnees": don}, par="x@y.org")
     jobs._maj(jid, statut="termine", resultat=jobs._json(r), fin="2027-01-01T00:00:00+00:00")
