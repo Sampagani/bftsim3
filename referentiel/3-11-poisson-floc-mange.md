@@ -166,15 +166,18 @@
 
 #### `fish.ADC_DM_H` 🟡
 
-- **À quoi il sert :** Digestibilité de la matière des bactéries.
+- **À quoi il sert :** Part de la matière sèche des bactéries vivantes (X_H) que le poisson digère. Le coefficient (ADC) est une fraction : 0,6 veut dire que 60 g sur 100 g mangés sont digérés, 40 g partent dans les fèces. Chaque composant du floc a le sien (`ADC_DM_S`, `ADC_DM_ALG`, `ADC_DM_EPS`).
 - **Valeur dans l'app :** 0,6 ; plage de l'app : 0,3 à 0,9 (exploratoire ×0,5–×1,5 (non validée))
 - **Plage publiée :** valeurs voisines : 0,37 pour des détritus avec leurs bactéries ; 0,43 cité pour Tilapia nilotica (résumé de recherche seulement)
 - **Référence :** [Farine de biofloc pour tilapia et carpe](https://www.researchgate.net/publication/324090835_Utilization_of_biofloc_meal_as_a_feed_ingredient_for_Nile_tilapia_and_common_carp) ; [Bowen 1979, tilapia mangeur de détritus, lac Sibaya](https://agris.fao.org/search/en/records/65dfe93e6eef00c2cea3564f)
 - **Référentiel du projet (`ADC_DM_floc`) :** 0,42 fraction ; plage [0,3 ; 0,58] fraction ; littérature, preuve B. Source : R2 M2-BIS (Luo 2014b) — digestibilité de la matière sèche du biofloc
 - **Au minimum (0,3) :** poids final 520 g (+4,2 %) ; MES moyennes 267 ; marge 2355. Avec carbone quotidien : nitrate final 150 ; carbone 2357 kg ; marge 2902
 - **Au maximum (0,9) :** poids final 481 g (−3,6 %) ; MES moyennes 221 ; marge 1892. Avec carbone quotidien : nitrate final 196 ; carbone 2952 kg ; marge 2553
-- **Place dans le code :** défini `fish.py:287` ; utilisé `fish.py:557`, `582`
-- **À savoir :** 0,6 est au-dessus de ces valeurs voisines, mais des bactéries vivantes se digèrent mieux que des détritus. Le référentiel du projet donne 0,42 pour tout le floc. **Paramètre important** : aucun coefficient mesuré sur du floc.
+- **Place dans le code :** défini `fish.py:287` ; utilisé `fish.py:565`, `590`
+- **Choix documenté :** 0,6 est **gardé volontairement** pour les bactéries vivantes. Raison : les valeurs publiées (0,37 à 0,43) concernent des détritus ou des farines de floc, où les bactéries sont mortes ; des bactéries vivantes se digèrent mieux. Le référentiel du projet donne 0,42 pour **tout** le floc, moyenne qui mélange bactéries et détritus : il n'est pas utilisé ici pour la seule part bactérienne.
+- **Ce qui n'est pas établi :** aucune mesure de digestibilité sur du floc vivant de tilapia n'a été trouvée. Le 0,6 est donc une hypothèse, pas une valeur mesurée.
+- **Effet :** plus ce coefficient est haut, plus le floc nourrit le poisson en énergie et en protéine, et moins il produit de fèces. Le passer à 0,42 réduirait donc le poids calculé ; cet effet n'a pas encore été mesuré.
+- **À faire :** mesurer la digestibilité du floc vivant, ou la faire caler sur un bassin (`fish.ADC_DM_H` est dans la liste des paramètres à caler).
 
 #### `fish.ADC_DM_ALG` 🟡
 
