@@ -310,7 +310,7 @@ Ces valeurs sont dans le code. Contrôle du 29 décembre (`outils/controle_crois
 
 ### 2.11 Valeurs changées fin décembre 2026 et le 1er janvier 2027
 
-Ces changements sont dans le code, sur la branche `claude/repas-par-poids`. **Aucun effet n'est encore mesuré par l'app** : les effets ci-dessous sont des calculs à la main, sauf mention contraire. Pour les mesurer, sur PC : `python outils/controle_croissance.py` (colonnes « 3 repas », « Poisson avant », « Protéine 16 % » et « Actuel »). Les effets écrits dans les fiches et dans les autres tableaux de la partie 2 datent d'avant.
+Ces changements sont dans le code, sur la branche `claude/repas-par-poids`. Les effets des trois premiers tableaux sont des calculs à la main ; les mesures sont à la fin de cette partie. Les effets écrits dans les fiches et dans les autres tableaux de la partie 2 datent d'avant.
 
 **Paramètres changés**
 
@@ -344,16 +344,19 @@ Ces changements sont dans le code, sur la branche `claude/repas-par-poids`. **Au
 
 **Liens :** [Nawwab 1987](https://www.storre.stir.ac.uk/handle/1893/31334) (passages lus) ; [Wageningen 2025](https://edepot.wur.nl/705246) (lu) ; [Wageningen 2023](https://edepot.wur.nl/634101) (lu) ; [FAO, table 26](https://www.fao.org/fileadmin/user_upload/affris/img/Niletilapia_table/table_26.pdf) (lu) ; [Lupatsch, tilapia hybride](https://www.globalseafood.org/advocate/optimized-feed-management-for-intensively-reared-tilapia/) (extrait) ; [étude de 1989](https://www.sciencedirect.com/science/article/abs/pii/0044848689904699) (résumé). Détails : `REFERENCES.md` n° 49, 50 et 51.
 
-**Mesures du 1er janvier 2027 (remplacent les calculs à la main ci-dessus)** — `outils/controle_croissance.py` et `outils/mesurer_chiffres.py` sur PC, après le push `d9e07f7` :
+**Mesures du 1er janvier 2027** (`outils/controle_croissance.py` et `outils/mesurer_chiffres.py`, sur PC)
 
-| Essai ou scénario | Avant | Maintenant | Remarque |
-|---|---|---|---|
-| Défaut, aliment du modèle, 28 °C | 451 g | **448 g** | Référence de la page Stratégie (`REF_DEFAUT`) |
-| Défaut, aliment FAO, 28 °C | 378 g | **399 g** | `SENSIBILITE_REF` |
-| Protéine du poisson 16 % au lieu de 15 % | — | **410 g** (−8,5 %) | Mon calcul à la main donnait −0,7 % : faux |
-| Écart moyen, essais biofloc et nurserie | 17 % (« Poisson avant ») | **20 %** | Plus loin des essais publiés |
-| Écart moyen, essais Nawwab | 30 % (« Poisson avant ») | **32 %** | |
-| Jeûne Nawwab, 49 jours | 14 g → 5,4 g | 14 g → 5,4 g | Toujours environ 3 fois trop rapide (mesuré : 11,6 g) |
-| Nawwab, ration 4 % | — | +51 % | Fortes rations : le modèle surestime |
+Scénario par défaut, 180 jours : **448 g** avec l'aliment du modèle (430 g le 29 décembre), **399 g** avec le programme FAO (378 g le 29 décembre).
 
-Cause probable de l'écart des essais : l'appétit des petits poissons (`a_F_petit`), non testé seul.
+Une seule chose remise à son ancienne valeur, le reste comme maintenant (aliment du modèle) :
+
+| Version | 23 °C | 28 °C | 32 °C | Écart moyen, 7 essais | Écart moyen, 5 essais Nawwab |
+|---|---|---|---|---|---|
+| Actuel | 395 g | 448 g | 361 g | 20 % | 32 % |
+| 3 repas à tous les poids | 392 g | 439 g | 350 g | 20 % | 32 % |
+| Anciennes valeurs du poisson (`ed_inc_const` 6,5, `PD_fish` 0,149, sans `a_F_petit`) | 355 g | 446 g | 359 g | 17 % | 30 % |
+| Protéine 16 % | 367 g | 410 g | 335 g | 18 % | 32 % |
+
+- **Les nouvelles valeurs du poisson éloignent un peu l'app des essais** : 17 → 20 %. L'essai de nurserie change le plus (+22 → +38 %). Les trois valeurs ont été remises ensemble : on ne sait pas laquelle en est la cause.
+- **Le nouveau calcul du jeûne n'a pas de colonne « avant »** : c'est une formule, pas un réglage. Son effet seul n'est pas mesuré.
+- **Essais de Nawwab : l'écart suit la ration.** Jeûne −54 %, 1 % −32 %, 2 % −12 %, 3 % +11 %, 4 % +51 %. Le poisson de l'app maigrit trop vite à jeun (14,1 → 5,4 g ; mesuré 11,6 g, soit une perte 3,5 fois trop forte) et grossit trop aux fortes rations. Cause non trouvée.

@@ -174,10 +174,8 @@
 - **Au minimum (0,3) :** poids final 520 g (+4,2 %) ; MES moyennes 267 ; marge 2355. Avec carbone quotidien : nitrate final 150 ; carbone 2357 kg ; marge 2902
 - **Au maximum (0,9) :** poids final 481 g (−3,6 %) ; MES moyennes 221 ; marge 1892. Avec carbone quotidien : nitrate final 196 ; carbone 2952 kg ; marge 2553
 - **Place dans le code :** défini `fish.py:287` ; utilisé `fish.py:565`, `590`
-- **Choix documenté :** 0,6 est **gardé volontairement** pour les bactéries vivantes. Raison : les valeurs publiées (0,37 à 0,43) concernent des détritus ou des farines de floc, où les bactéries sont mortes ; des bactéries vivantes se digèrent mieux. Le référentiel du projet donne 0,42 pour **tout** le floc, moyenne qui mélange bactéries et détritus : il n'est pas utilisé ici pour la seule part bactérienne.
-- **Ce qui n'est pas établi :** aucune mesure de digestibilité sur du floc vivant de tilapia n'a été trouvée. Le 0,6 est donc une hypothèse, pas une valeur mesurée.
-- **Effet :** plus ce coefficient est haut, plus le floc nourrit le poisson en énergie et en protéine, et moins il produit de fèces. Le passer à 0,42 réduirait donc le poids calculé ; cet effet n'a pas encore été mesuré.
-- **À faire :** mesurer la digestibilité du floc vivant, ou la faire caler sur un bassin (`fish.ADC_DM_H` est dans la liste des paramètres à caler).
+- **Choix documenté :** 0,6 est **gardé**, c'est une hypothèse. Il ne vaut que pour les bactéries ; le 0,42 du référentiel vaut pour tout le floc. Des bactéries vivantes se digèrent sans doute mieux que des détritus (0,37), mais aucune mesure trouvée ne donne ce chiffre de 0,6.
+- **Effet :** ce coefficient règle les fèces venues du floc, donc les MES et l'azote rejeté. L'énergie et la protéine tirées du floc ont leurs propres coefficients (`fish.ADC_E_H`, `fish.ADC_P_H`). Le baisser **augmente** un peu le poids (voir « Au minimum » et « Au maximum », mesurés avant les corrections de fin décembre 2026). L'effet de 0,42 n'a pas été mesuré.
 
 #### `fish.ADC_DM_ALG` 🟡
 

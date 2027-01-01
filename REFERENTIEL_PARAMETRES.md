@@ -16,7 +16,7 @@ python -c "from outils import referentiel; print(referentiel.texte())" > /tmp/re
 | Chapitre | Lignes | Fichier |
 |---|---|---|
 | 1. Comment lire | 33 | [`referentiel/1-comment-lire.md`](referentiel/1-comment-lire.md) |
-| 2. À retenir | 359 | [`referentiel/2-a-retenir.md`](referentiel/2-a-retenir.md) |
+| 2. À retenir | 362 | [`referentiel/2-a-retenir.md`](referentiel/2-a-retenir.md) |
 | 3. Fiches des paramètres | 1 | [`referentiel/3-fiches-des-parametres.md`](referentiel/3-fiches-des-parametres.md) |
 | 3.1 Le bassin et sa conduite | 319 | [`referentiel/3-1-le-bassin-et-sa-conduite.md`](referentiel/3-1-le-bassin-et-sa-conduite.md) |
 | 3.2 Aération, gaz et pression | 136 | [`referentiel/3-2-aeration-gaz-et-pression.md`](referentiel/3-2-aeration-gaz-et-pression.md) |
