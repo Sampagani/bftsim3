@@ -365,7 +365,7 @@ class CohortsL0:
         self.probiotic_saved = 0.0        # poissons épargnés (mortalité NH3 évitée), cumul
         self._repas_du_jour: tuple[float, ...] = ()
         self._heure_journee = math.inf    # heures écoulées depuis _DEBUT_JOURNEE_H au dernier appel
-        if int(p.meals_per_day) != 0 and not 2 <= int(p.meals_per_day) <= 6:
+        if p.meals_per_day not in (0, 2, 3, 4, 5, 6):        # 0,5 ou 2,5 : refusé, pas arrondi
             raise ValueError(f"meals_per_day={p.meals_per_day} : 2 à 6 repas/j, "
                              "ou 0 (selon le poids)")
         if int(p.meals_per_day) == 0 and p.meal_hours and not 2 <= len(p.meal_hours) <= 6:

@@ -557,6 +557,8 @@ def _type_txt(val: Any, f) -> str:
 def _fmt(v: Any) -> str:
     if v is None:
         return "—"
+    if v == ():
+        return "vide"
     if isinstance(v, bool):
         return "on" if v else "off"
     if isinstance(v, float):

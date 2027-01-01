@@ -473,7 +473,7 @@ Fichier `bftsim3/comparaison.py`
 | N° | Lignes | Ce qui est calculé | Formule | Réf. | Verdict |
 |---|---|---|---|---|---|
 | K15 | 110-179 | Écart entre scénarios et meilleur résultat | écart % = 100·(valeur − référence)/référence ; vainqueur seulement si l’écart dépasse le minimum | — | ⚙️ |
-| K16 | 288-415 | Moyenne par jour et courbes | moyenne des points du jour | — | ⚙️ |
+| K16 | 289-421 | Moyenne par jour et courbes | moyenne des points du jour | — | ⚙️ |
 
 Fichier `bftsim3/etudes.py`
 
@@ -619,7 +619,7 @@ Fichier `bftsim3/catalogue.py`
 | N° | Lignes | Ce qui est calculé | Formule | Réf. | Verdict |
 |---|---|---|---|---|---|
 | P4 | 62-69 | Plage d’essai de chaque paramètre | ± 5 °C ; ± 0,5 pH ; sinon × 0,5 à × 1,5 | — | ⚙️ |
-| P5 | 605-810 | Tableaux du catalogue | texte | — | ⚙️ |
+| P5 | 607-812 | Tableaux du catalogue | texte | — | ⚙️ |
 | P6 | `limites.py` 66 | Marge de tolérance sur la ration en eau chaude | l’avertissement se déclenche si ration < ration essayée − 0,005 | 7.2 | ⚙️ |
 
 Remarques :

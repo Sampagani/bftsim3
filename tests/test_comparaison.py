@@ -253,3 +253,12 @@ def test_tous_les_reglages_ont_un_nom_francais():
     sans = [k for k in cmp._aplatir(p)
             if k != "yaml" and cmp.libelle_entree(k) == k.removeprefix("sections.")]
     assert not sans, sans
+
+
+def test_repas_lisibles_dans_la_comparaison():
+    """0 = « selon le poids » ; un scénario qui n'a rien choisi suit le réglage par défaut."""
+    def p(**fish):
+        return {"yaml": "", "top": {}, "sections": {"fish": fish}}
+    df = cmp.entrees_modifiees([("A", p(meals_per_day=0.0)), ("B", p(meals_per_day=4.0)), ("C", p())])
+    assert df.iloc[0].to_dict() == {"entrée": "Repas par jour", "A": "selon le poids", "B": "4",
+                                    "C": "réglage par défaut"}

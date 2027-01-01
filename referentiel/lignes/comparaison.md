@@ -8,9 +8,9 @@
 | 174 | K15 | `meilleur` | `best = max(v for v, _ in vals) if sens > 0 else min(v for v, _ in vals)` |
 | 178 | K15 | `meilleur` | `ecart = min(abs(best - v) for v, n in vals if n != gagnants[0])` |
 | 179 | K15 | `meilleur` | `if ecart > ECART_MIN_PCT / 100.0 * max(abs(v) for v, _ in vals):` |
-| 288 | K16 | `_composition_lisible` | `parts.append(f"{lib} {v * facteur:.3g}{' ' + u if u else ''}")` |
-| 403 | K16 | `moyenne_journaliere` | `g = pd.DataFrame({"j": np.floor(t + 1e-9), "y": y}).groupby("j")["y"].agg(["mean", "size"])` |
-| 406 | K16 | `moyenne_journaliere` | `g = g[g["size"] >= 0.5 * g["size"].median()]` |
-| 407 | K16 | `moyenne_journaliere` | `return g.index.to_numpy() + 0.5, g["mean"].to_numpy()` |
-| 418 | K16 | `spec_superposee` | `pas = max(1, len(t) // points_max)` |
-| 419 | K16 | `spec_superposee` | `data = [[round(float(a), 4), None if not math.isfinite(b) else round(float(b), 6)] for a, b in zip(t[::pas], y[::pas])]` |
+| 289 | K16 | `_composition_lisible` | `parts.append(f"{lib} {v * facteur:.3g}{' ' + u if u else ''}")` |
+| 409 | K16 | `moyenne_journaliere` | `g = pd.DataFrame({"j": np.floor(t + 1e-9), "y": y}).groupby("j")["y"].agg(["mean", "size"])` |
+| 412 | K16 | `moyenne_journaliere` | `g = g[g["size"] >= 0.5 * g["size"].median()]` |
+| 413 | K16 | `moyenne_journaliere` | `return g.index.to_numpy() + 0.5, g["mean"].to_numpy()` |
+| 424 | K16 | `spec_superposee` | `pas = max(1, len(t) // points_max)` |
+| 425 | K16 | `spec_superposee` | `data = [[round(float(a), 4), None if not math.isfinite(b) else round(float(b), 6)] for a, b in zip(t[::pas], y[::pas])]` |

@@ -235,6 +235,7 @@ LIBELLES_ENTREES: dict[str, str] = {
     "sections.fish.feed_frac": "Ration (part de la table)",
     "sections.fish.cp_scale": "Protéine de l'aliment (facteur)",
     "sections.fish.f_floc_diet_max": "Part maximale de floc dans le régime",
+    "sections.fish.meals_per_day": "Repas par jour",
     "sections.fish.probiotic_cfu_ml": "Probiotique : dose (UFC/mL)",
     "sections.fish.probiotic_interval_d": "Probiotique : intervalle (j)",
     "sections.eco.fish_per_kg": "Prix de vente du poisson (/kg)",
@@ -365,8 +366,10 @@ def entrees_modifiees(params: Sequence[tuple[str, Mapping[str, Any]]]) -> pd.Dat
             continue
         lib = libelle_entree(cle)
         trad = _VALEURS_LISIBLES.get(cle, {})
-        lignes.append({"entrée": lib, **{n: trad.get(ligne[n], _valeur_lisible(ligne[n]))
-                                         for n in noms}})
+        absent = _SI_ABSENT.get(cle, "—")
+        lignes.append({"entrée": lib, **{
+            n: absent if (x := _valeur_lisible(ligne[n])) == "—" else trad.get(ligne[n], x)
+            for n in noms}})
     return pd.DataFrame(lignes, columns=["entrée"] + noms)
 
 
@@ -374,7 +377,10 @@ _SOURCES_CARBONE = libelles.SOURCES_CARBONE
 _VALEURS_LISIBLES: dict[str, dict[Any, str]] = {
     "sections.bio.carbon_source": _SOURCES_CARBONE,
     "engine_opts.carbon_mode": libelles.MODES_CARBONE,
+    "sections.fish.meals_per_day": {0: "selon le poids"},
 }
+# Réglage écrit seulement s'il a été choisi : sans lui, la valeur par défaut du modèle s'applique.
+_SI_ABSENT = {"sections.fish.meals_per_day": "réglage par défaut"}
 
 
 def ecarts_reglages(params: Sequence[tuple[str, Mapping[str, Any]]]) -> pd.DataFrame:

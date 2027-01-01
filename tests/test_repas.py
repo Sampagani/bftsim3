@@ -18,7 +18,8 @@ def test_reglages_fixes():
     assert len(heures_repas(FishParams(meals_per_day=6), 300.0)) == 6
     assert heures_repas(FishParams(meal_hours=(9.0, 15.0)), 1.0) == (9.0, 15.0)
     assert heures_repas(FishParams(meals_per_day=2, meal_hours=(9.0, 15.0)), 1.0) == (9.0, 15.0)
-    for refuse in ({"meals_per_day": 1}, {"meals_per_day": 7}, {"meal_hours": (8.0,)}):
+    for refuse in ({"meals_per_day": 1}, {"meals_per_day": 7}, {"meals_per_day": 0.5},
+                   {"meals_per_day": 2.5}, {"meal_hours": (8.0,)}):
         with pytest.raises(ValueError):
             CohortsL0(FishParams(**refuse), 100, 10.0, 1.0)
 
