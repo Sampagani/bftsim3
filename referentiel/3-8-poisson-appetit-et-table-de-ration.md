@@ -314,23 +314,24 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Au minimum (0,25) :** aucun effet visible
 - **Au maximum (0,75) :** aucun effet visible
 - **Place dans le code :** défini `fish.py:261` ; utilisé `fish.py:515`
-- **À savoir :** L'app utilise 30 min.
+- **À savoir :** L'app utilise 30 min. Satiété atteinte en 10 à 15 min chez [Nawwab 1987, thèse](https://www.storre.stir.ac.uk/handle/1893/31334) (passages lus), poissons d'environ 31 g. Ce n'est pas la même chose : ici, c'est le temps pour distribuer la ration, et il ne change pas la quantité du jour.
 
 #### `fish.k_gut_d` ✅
 
 - **À quoi il sert :** Vitesse de vidange de l'intestin (1/j).
 - **Valeur dans l'app :** 4 ; plage de l'app : 2 à 6 (exploratoire ×0,5–×1,5 (non validée))
-- **Plage publiée :** 80 % vidé en 6 à 9 h (soit 4,3 à 6,4/j) ; vidange complète en 7 h à 28 °C
+- **Plage publiée :** 80 % vidé en 6 à 9 h (soit 4,3 à 6,4/j) ; vidange complète en 7 h à 28 °C ; 50 % en 5,8 h, 75 % en 9,3 h et 90 % en 11,7 h, interpolé ici à 28 °C entre 20 et 35 °C, poissons de 27 g, [Nawwab 1987, thèse](https://www.storre.stir.ac.uk/handle/1893/31334) (passages lus)
 - **Référence :** [Vidange de l'estomac et retour de l'appétit](https://www.researchgate.net/publication/44843221_Effect_of_feeding_frequency_on_gastric_evacuation_and_the_return_of_appetite_in_tilapia_Oreochromis_niloticus_L)
 - **Au minimum (2) :** poids final 522 g (+4,8 %) ; O₂ minimum 4,9 mg/L ; électricité 5,26 kWh/kg ; marge 2413
 - **Au maximum (6) :** poids final 462 g (−7,3 %) ; FCR 1,23 ; O₂ minimum 4,4 mg/L ; électricité 6 kWh/kg ; marge 1651
 - **Place dans le code :** défini `fish.py:262` ; utilisé `fish.py:510`
+- **À savoir :** L'app vide 50 % en 4,2 h, 75 % en 8,3 h et 90 % en 13,8 h à 28 °C, à tous les poids et pour toutes les tailles de repas. Chez Nawwab, la durée monte avec le poids (puissance 0,28) et avec la taille du repas (puissance 0,48).
 
-#### `fish.q10_gut` 🟡
+#### `fish.q10_gut` ✅
 
 - **À quoi il sert :** Effet de la température sur la digestion (Q10).
 - **Valeur dans l'app :** 1,9 ; plage de l'app : 0,95 à 2,85 (exploratoire ×0,5–×1,5 (non validée))
-- **Plage publiée :** 1,7 (résumé de recherche seulement)
+- **Plage publiée :** 1,7 (résumé de recherche seulement) ; 1,95 de 20 à 35 °C, [Nawwab 1987, thèse](https://www.storre.stir.ac.uk/handle/1893/31334) (passages lus)
 - **Référence :** [Vidange de l'estomac d'un poisson plat, qui cite 1,7 pour le tilapia du Nil](https://www.maxapress.com/article/doi/10.1155/2024/1803613)
 - **Au minimum (0,95) :** aucun effet visible
 - **Au maximum (2,85) :** aucun effet visible
