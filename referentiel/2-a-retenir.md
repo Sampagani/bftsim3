@@ -343,3 +343,17 @@ Ces changements sont dans le code, sur la branche `claude/repas-par-poids`. **Au
 **Vérifiés et gardés :** `fish.PL_fish` 0,07 (0,049 à 0,072 dans Wageningen 2025), `fish.R_stom_max` 0,06, `fish.a_E` 0,28, `fish.k_g` 0,64, `fish.ADC_P_pellet` 0,88 et `fish.ADC_DM_feed` 0,78 (un peu haut : 0,65 à 0,73 chez Nawwab 1987).
 
 **Liens :** [Nawwab 1987](https://www.storre.stir.ac.uk/handle/1893/31334) (passages lus) ; [Wageningen 2025](https://edepot.wur.nl/705246) (lu) ; [Wageningen 2023](https://edepot.wur.nl/634101) (lu) ; [FAO, table 26](https://www.fao.org/fileadmin/user_upload/affris/img/Niletilapia_table/table_26.pdf) (lu) ; [Lupatsch, tilapia hybride](https://www.globalseafood.org/advocate/optimized-feed-management-for-intensively-reared-tilapia/) (extrait) ; [étude de 1989](https://www.sciencedirect.com/science/article/abs/pii/0044848689904699) (résumé). Détails : `REFERENCES.md` n° 49, 50 et 51.
+
+**Mesures du 1er janvier 2027 (remplacent les calculs à la main ci-dessus)** — `outils/controle_croissance.py` et `outils/mesurer_chiffres.py` sur PC, après le push `d9e07f7` :
+
+| Essai ou scénario | Avant | Maintenant | Remarque |
+|---|---|---|---|
+| Défaut, aliment du modèle, 28 °C | 451 g | **448 g** | Référence de la page Stratégie (`REF_DEFAUT`) |
+| Défaut, aliment FAO, 28 °C | 378 g | **399 g** | `SENSIBILITE_REF` |
+| Protéine du poisson 16 % au lieu de 15 % | — | **410 g** (−8,5 %) | Mon calcul à la main donnait −0,7 % : faux |
+| Écart moyen, essais biofloc et nurserie | 17 % (« Poisson avant ») | **20 %** | Plus loin des essais publiés |
+| Écart moyen, essais Nawwab | 30 % (« Poisson avant ») | **32 %** | |
+| Jeûne Nawwab, 49 jours | 14 g → 5,4 g | 14 g → 5,4 g | Toujours environ 3 fois trop rapide (mesuré : 11,6 g) |
+| Nawwab, ration 4 % | — | +51 % | Fortes rations : le modèle surestime |
+
+Cause probable de l'écart des essais : l'appétit des petits poissons (`a_F_petit`), non testé seul.

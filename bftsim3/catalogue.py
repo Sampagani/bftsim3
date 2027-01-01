@@ -102,7 +102,7 @@ _PLAGES_TABLEAU: dict[str, tuple[float, float]] = {
 # Étude de sensibilité du 29/12/2026 (outils/mesurer_chiffres.py) : 180 j, précision Standard, un
 # paramètre à la fois, bassin de 100 m³ et programme d'aliments FAO. Plages publiées quand il y en a.
 # (bas, haut, poids bas g, poids haut g, autre effet notable)
-SENSIBILITE_REF = {"poids_g": 378.4, "fcr": 1.340, "marge": 805.0}
+SENSIBILITE_REF = {"poids_g": 399.2, "fcr": 1.304, "marge": 998.0}
 SENSIBILITE: dict[str, tuple[float, float, float, float, str]] = {
     "racine.n_fish": (3300, 10000, 371.5, 345.4, "marge -163 → 1743 ; O2 min 5,8 → 4,1"),
     "racine.t_c": (26.0, 32.0, 420.1, 265.9, "378 g à 28 °C ; marge 1272 → -358 ; FCR 1,27 → 1,61"),
