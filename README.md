@@ -331,6 +331,12 @@ Appétit et énergie d'après Nawwab 1987 (`REFERENCES.md` n° 51) :
 
 Au-dessus d'environ 280 g, l'appétit ne change pas. Protéine : 15 % est la valeur conseillée en biofloc ; Nawwab donne plus (16,6 à 18,7 %). Effet attendu : faible, −0,7 % de gain par jour quand la protéine limite la croissance, jusqu'à +3,2 % quand c'est l'énergie. Pas encore mesuré : `python outils/controle_croissance.py` compare « Poisson avant », « Protéine 16 % » et « Actuel ». Les poids cités ailleurs (430 g, 378 g) datent d'avant.
 
+## Changement de modèle : floc mangé au maximum
+
+`fish.f_floc_diet_max` passe de 0,40 à 0,18 (référentiel du projet : 0,15 à 0,21 ; `REFERENCES.md` n° 52). Écart moyen avec 7 essais publiés : 20 → 15 %. Scénario par défaut, aliment du modèle, 28 °C : 448 → 383 g. Le curseur « Plafond du floc » avance maintenant de 1 en 1 %. Un scénario enregistré avec 0,40 garde 0,40 ; un YAML qui ne donne pas cette valeur prend 0,18.
+
+La page Stratégie, l'étude de sensibilité et `SCENARIOS_EXEMPLES.md` montrent encore les chiffres mesurés à 0,40.
+
 ## Changements à connaître pour un scénario existant
 
 - **Pression atmosphérique** : 101,325 kPa par défaut (niveau de la mer). Indiquer l'altitude du site

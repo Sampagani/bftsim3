@@ -192,10 +192,12 @@ def test_plafond_du_floc_zero_veut_dire_illimite():
     from bftsim3 import catalogue as cat
     from bftsim3 import comparaison as cmp
     assert cmp.VARIABLES_VARIANTE["floc_cap"][1] > 0
+    from bftsim3.fish import FishParams
+    assert FishParams().f_floc_diet_max == 0.18
     floc = next(c for c in etudes.candidats() if c["cle"] == "fish.f_floc_diet_max")
     assert floc["bas"] > 0
     ligne = next(r for r in cat.parametres() if r["cle_yaml"] == "fish.f_floc_diet_max")
-    assert (ligne["plage_min"], ligne["plage_max"]) == ("0.3", "0.6")
+    assert (ligne["plage_min"], ligne["plage_max"]) == ("0.15", "0.6")
     assert ligne["source_plage"].startswith("littérature")
 
 
@@ -234,11 +236,12 @@ def test_calage_enregistre_garde_ses_valeurs(params, tmp_path):
     assert bouge["sections"]["fish"]["f_floc_diet_max"] == 0.6
     assert bouge["sections"]["bio"]["mu_max_AOB"] == 0.913
     # Variante réglée exprès sur la valeur arrondie que montre le curseur.
-    assert dv["floc_cap"] == 45
+    assert dv["floc_cap"] == 47
     expres = d._build_params({**dv, "_choisis": ("floc_cap",)}, yaml_path, base)
-    assert expres["sections"]["fish"]["f_floc_diet_max"] == 0.45
+    assert expres["sections"]["fish"]["f_floc_diet_max"] == 0.47
     # Un scénario ordinaire ne change pas : mêmes réglages, donc même résultat enregistré.
     dv, yaml_path, base = _recharger(params, tmp_path, "Ordinaire")
+    assert dv["floc_cap"] == 18                                  # le curseur montre la vraie valeur
     assert not d._valeurs_exactes(dv, yaml_path, base)
 
 

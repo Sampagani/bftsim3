@@ -32,8 +32,8 @@ logging.disable(logging.CRITICAL)
 
 SORTIE = Path(__file__).with_name("chiffres_mesures.json")
 REFERENCE, MODELE = "Défaut (programme FAO)", "Défaut (aliment du modèle)"
-# Plage publiée d'un paramètre absent de la page Croissance (REFERENCES.md n° 29).
-PLAGES = {"bio.k_H_XF": (0.5, 5.8)}
+# Plage publiée d'un paramètre absent de la page Croissance (REFERENCES.md n° 29 et 52).
+PLAGES = {"bio.k_H_XF": (0.5, 5.8), "fish.f_floc_diet_max": (0.15, 0.60)}
 COLONNES = (("w_final", "poids g", 1), ("survie", "survie", 1), ("fcr_dist", "FCR", 3),
             ("marge", "marge", 0), ("o2_min", "O2 min", 2), ("no2_max", "NO2 max", 3),
             ("no3_final", "NO3 fin", 0), ("tss_max", "MES max", 0), ("tss_moy", "MES moy", 0),

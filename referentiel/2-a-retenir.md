@@ -50,7 +50,7 @@ L'article 13 montre qu'un tilapia peut passer de 30 à 820 g en 171 jours, soit 
 | Paramètre | Code | Référentiel | Plage du référentiel | Le code est | Preuve |
 |---|---|---|---|---|---|
 | `fish.DENS_50` | 35 | 16,7 kg/m3 | [10 ; 25] kg/m3 | ❌ hors plage | C |
-| `fish.f_floc_diet_max` | 0,4 | 0,18 g MS/g MS (`f_floc_pellet`) | [0,15 ; 0,21] g MS/g MS | ❌ hors plage | B |
+| `fish.f_floc_diet_max` | 0,18 (0,4 avant) | 0,18 g MS/g MS (`f_floc_pellet`) | [0,15 ; 0,21] g MS/g MS | dans la plage | B |
 | `bio.b_H` | 0,15 | 0,35 /j | [0,2 ; 0,5] /j | ❌ hors plage | C |
 | `fish.ADC_DM_H` | 0,6 | 0,42 fraction (`ADC_DM_floc`, tout le floc) | [0,3 ; 0,58] fraction | ❌ hors plage, **choix documenté** (bactéries vivantes, fiche 3.11) | B |
 | `bio.f_XI` | 0,1 | 0,2 fraction COD | [0,15 ; 0,25] fraction COD | ❌ hors plage | C |
@@ -175,7 +175,7 @@ Le référentiel consolidé du projet (formules, version 5.3) a été lu en enti
 | Sujet | Code | Référentiel | Conséquence |
 |---|---|---|---|
 | Eau filtrée par le poisson | `V_filt_max` compté par **heure**, valeur 0,08, plus un supplément si la ration baisse | par **jour**, valeur 0,04 | Le code filtre 48 fois plus : 70 L/jour au lieu de 1,5 pour un poisson de 100 g. Le floc mangé n'est alors arrêté que par la limite `f_floc_diet_max` |
-| Limite du floc mangé | 40 % de la ration | pas de limite dans la formule ; résultat attendu 0,15 à 0,21 | Voir les essais ci-dessous |
+| Limite du floc mangé | 18 % de la ration (40 % avant le 1er janvier 2027) | pas de limite dans la formule ; résultat attendu 0,15 à 0,21 | Voir les essais ci-dessous |
 | Efficacité de la protéine | fixe, 0,54 | 0,47 (tableau 1.3) ou **0,53** en biofloc (§ 2.3 ter) ; baisse quand la ration monte (éq. 2.5) | Le référentiel donne deux valeurs |
 | Énergie du gain | fixe, 6,3 kJ/g | 5,37 + 0,0055 × poids | Choix sourcé du code (voir `REFERENCES.md`) |
 | Digestibilité du floc | fixe pour chaque composant | dépend de l'acidité de l'estomac (éq. 2B.5) | Non testé |
@@ -320,6 +320,7 @@ Ces changements sont dans le code, sur la branche `claude/repas-par-poids`. Les 
 | `fish.ed_inc_const` | Énergie pour 1 g de poisson (kJ/g) | 6,5 | 6,3 | Nawwab 1987 : 6,2 à 6,4 (calcul fait ici) ; plage 6,0 à 6,8 | Gain par jour +3,2 % quand l'énergie limite ; rien quand c'est la protéine |
 | `fish.a_F_petit` | Appétit du petit poisson : coefficient | n'existait pas | 0,25 | Nawwab 1987, mesuré de 10,5 à 178 g | Appétit maximal 6,0 → 9,0 % du poids par jour à 10 g, 2,9 → 3,3 % à 100 g, 2,3 → 2,4 % à 200 g, inchangé au-dessus d'environ 280 g. Peu d'effet sur le poids attendu : la ration donnée est plus basse (4,0 % à 10 g) |
 | `fish.b_F_petit` | Appétit du petit poisson : exposant | n'existait pas | 0,557 | Nawwab 1987 | Va avec `fish.a_F_petit` |
+| `fish.f_floc_diet_max` | Floc mangé au maximum (part de la ration) | 0,40 | 0,18 | Référentiel du projet : 0,15 à 0,21. Le résumé d'Avnimelech 2007 donne plutôt 0,24 à 0,56 | Mesuré : écart moyen avec 7 essais 20 → 15 % ; scénario par défaut, aliment du modèle : 448 → 383 g à 28 °C, 395 → 306 g à 23 °C, 361 → 314 g à 32 °C |
 | `fish.meals_per_day` | Repas par jour | 3 | 0 = selon le poids : 6 sous 2 g, 5 jusqu'à 30 g, 4 jusqu'à 175 g, puis 3 | FAO, table 26b (Orachunwong et al. 2001) | La ration du jour ne change pas, elle est répartie en plus de repas. Effet sur le poids inconnu |
 | `fish.meal_hours` | Heures des repas | 8 h, 12 h 30, 17 h | vide = automatique ; premier repas à 7 h 30 avec 5 ou 6 repas | Aucune : choix du projet | Déplace les baisses d'oxygène dans la journée |
 
@@ -344,7 +345,7 @@ Ces changements sont dans le code, sur la branche `claude/repas-par-poids`. Les 
 
 **Liens :** [Nawwab 1987](https://www.storre.stir.ac.uk/handle/1893/31334) (passages lus) ; [Wageningen 2025](https://edepot.wur.nl/705246) (lu) ; [Wageningen 2023](https://edepot.wur.nl/634101) (lu) ; [FAO, table 26](https://www.fao.org/fileadmin/user_upload/affris/img/Niletilapia_table/table_26.pdf) (lu) ; [Lupatsch, tilapia hybride](https://www.globalseafood.org/advocate/optimized-feed-management-for-intensively-reared-tilapia/) (extrait) ; [étude de 1989](https://www.sciencedirect.com/science/article/abs/pii/0044848689904699) (résumé). Détails : `REFERENCES.md` n° 49, 50 et 51.
 
-**Mesures du 1er janvier 2027** (`outils/controle_croissance.py` et `outils/mesurer_chiffres.py`, sur PC)
+**Mesures du 1er janvier 2027, avant le passage de `f_floc_diet_max` à 0,18** (à refaire ; `outils/controle_croissance.py` et `outils/mesurer_chiffres.py`, sur PC)
 
 Scénario par défaut, 180 jours : **448 g** avec l'aliment du modèle (430 g le 29 décembre), **399 g** avec le programme FAO (378 g le 29 décembre).
 

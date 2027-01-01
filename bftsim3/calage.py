@@ -70,7 +70,7 @@ BLOCS: dict[str, dict[str, Any]] = {
 # Ce que chaque paramètre calé veut dire, en mots simples (affiché dans la page Calage).
 PARAM_SENS = {
     "fish.f_floc_diet_max": "part maximale du repas que le poisson peut tirer du floc "
-                            "(0,4 = jusqu'à 40 % de sa ration)",
+                            "(0,18 = jusqu'à 18 % de sa ration)",
     "bio.mu_max_AOB": "vitesse des bactéries qui transforment l'ammoniac (TAN) en nitrite (NO2)",
     "bio.mu_max_NOB": "vitesse des bactéries qui transforment le nitrite (NO2) en nitrate (NO3)",
     "bio.k_H_XF": "vitesse à laquelle les matières lentes (fibres, boues) sont décomposées : "

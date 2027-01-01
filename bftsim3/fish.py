@@ -278,7 +278,7 @@ class FishParams:
     eta_max_vis: float = 0.50
     W_vis: float = 25.0              # poids où la capture visuelle s'efface (g) ; l'adulte ne chasse plus à vue : Northcott 1988, Zoologia 2015
     R_stom_max: float = 0.06         # plafond de remplissage de l'estomac (g d'aliment/g de poisson), pas la capacité mesurée (repas de 0,013 à 0,020 sec) ; 0,02 affame les alevins : REFERENCES.md n° 30
-    f_floc_diet_max: float = 0.40
+    f_floc_diet_max: float = 0.18   # floc mangé au maximum (part de la ration) ; référentiel 0,15 à 0,21 : REFERENCES.md n° 52
     edibilite_ALG: float = 0.7
     K_refuge_ALG: float = 10.0
     k_comp_grazing: float = 3.0

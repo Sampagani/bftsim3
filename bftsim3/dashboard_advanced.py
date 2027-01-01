@@ -694,7 +694,7 @@ def _widget_defaults(base: ScenarioConfig, saved: dict[str, Any] | None) -> dict
         "alpha": _clamp(base.bio.alpha_aer, 0.3, 1.0),
         "alpha_tss": _clamp(base.bio.alpha_tss_k, 0.0, 5e-4),
         "cp_scale": _clamp(base.fish.cp_scale, 0.85, 1.15),
-        "floc_cap": int(round(100.0 * _clamp(base.fish.f_floc_diet_max, 0.0, 1.0) / 5.0) * 5),
+        "floc_cap": int(round(100.0 * _clamp(base.fish.f_floc_diet_max, 0.0, 1.0))),
         "ration_ft": bool(base.fish.ration_ft_on),
         "ration_app": bool(base.fish.ration_appetit_on),
         "ne_on": bool(base.fish.ne_on),
@@ -813,7 +813,7 @@ def _valeurs_exactes(v: dict[str, Any], yaml_path: str,
                      base: ScenarioConfig) -> dict[str, float]:
     """Nombres du scénario enregistré à garder tels quels : ``{"sections.fish.x": valeur}``.
 
-    Un calage ou un optimum donne des valeurs hors des crans des curseurs (0,47 affiché 45 %) ou
+    Un calage ou un optimum donne des valeurs hors des crans des curseurs (0,473 affiché 47 %) ou
     sans curseur (vitesses de nitrification). Elles sont gardées tant que le curseur n'a pas
     bougé. ``v["_choisis"]`` : curseurs réglés exprès, même si leur valeur est celle affichée."""
     origine = _base_config(yaml_path)
@@ -1708,13 +1708,14 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                              'tranche et la table FAO. 1,0 = aliment tel quel ; 0,85 = 15 % de '
                              'protéine en moins (28 % devient 23,8 %). Le prix ne change pas.')
                     v["floc_cap"] = st.select_slider(
-                        "Plafond du floc dans la ration", list(range(0, 105, 5)), dv["floc_cap"],
+                        "Plafond du floc dans la ration", list(range(0, 101)), dv["floc_cap"],
                         format_func=lambda x: "sans plafond" if x == 0 else f"{x} %",
                         help='Floc mangé au maximum, en % de la ration de granulés '
                              '(f_floc_diet_max). '
                              "C'est lui qui limite le broutage dans le modèle : il fixe presque seul "
-                             "la part de floc dans l'énergie. Valeur du modèle : 40 %, non mesurée ; "
-                             "plage tirée de la littérature : 30 à 60 % (calcul approché). "
+                             "la part de floc dans l'énergie. Valeur du modèle : 18 % (référentiel du "
+                             "projet : 15 à 21 %), à caler ; plage tirée de la littérature : "
+                             "15 à 60 % (calcul approché). "
                              "Attention : à 0, le modèle ne met AUCUN plafond (floc illimité), il "
                              "ne supprime pas le floc.")
                     v["ration_ft"] = st.checkbox("Ration modulée par T° (ration_ft_on)", dv["ration_ft"],

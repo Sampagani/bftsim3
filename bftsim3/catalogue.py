@@ -102,6 +102,7 @@ _PLAGES_TABLEAU: dict[str, tuple[float, float]] = {
 # Étude de sensibilité du 01/01/2027 (outils/mesurer_chiffres.py) : 180 j, précision Standard, un
 # paramètre à la fois, bassin de 100 m³ et programme d'aliments FAO. Plages publiées quand il y en a.
 # (bas, haut, poids bas g, poids haut g, autre effet notable)
+# Mesuré avec f_floc_diet_max = 0,40, avant le passage à 0,18 : à refaire avec ce script.
 SENSIBILITE_REF = {"poids_g": 399.2, "fcr": 1.304, "marge": 998.0}
 SENSIBILITE: dict[str, tuple[float, float, float, float, str]] = {
     "racine.n_fish": (3300, 10000, 392.5, 360.7, "marge -59 → 1971 ; O2 min 5,65 → 4,05"),
@@ -145,12 +146,13 @@ _CONDUITE = {
 # protéine de floc par poisson et par jour), en supposant une ration de 1,5 à 2,5 % du poids
 # à 30 % de protéine et un floc à 30-40 % de protéine. Cohérent avec Burford et al. 2004
 # (crevette : 18-29 % de l'azote retenu) et Azim & Little 2008 (tilapia : 24 % de protéine
-# suffit en biofloc). Calcul approché, à confirmer par calage.
+# suffit en biofloc). Calcul approché, à confirmer par calage. Bas de la plage : référentiel du
+# projet, 0,15 à 0,21 (REFERENCES.md n° 52).
 PLAGES_LITTERATURE: dict[str, tuple[float, float, str]] = {
     # Énergie du gain du tilapia (corps entier) : Xie et al. 1997 (~6 kJ/g),
     # Lupatsch et al. 2010 (6,8 kJ/g) ; contrôle interne par la composition corporelle : 6,31.
     "fish.ed_inc_const": (6.0, 6.8, "littérature (Xie et al. 1997 ; Lupatsch et al. 2010)"),
-    "fish.f_floc_diet_max": (0.30, 0.60, "littérature (calcul approché, azote 15 sur tilapia)"),
+    "fish.f_floc_diet_max": (0.15, 0.60, "littérature (référentiel du projet 0,15 à 0,21 ; azote 15 sur tilapia)"),
     # Entretien du tilapia : 56 à 89 kJ/kg^0,8/j sur 8 essais, ÷ 251,2 pour l'unité du code.
     "fish.a_E": (0.22, 0.35, "littérature (Schrama et al. 2018, 8 essais de tilapia)"),
     # Entretien : + 63 % de 24 à 32 °C, soit 1,84 ; oxygène au repos 1,79 ; revue du genre 1,5 à 2,0.
@@ -420,7 +422,7 @@ DESCRIPTIONS: dict[str, str] = {
     'fish.W_vis': 'Poids au-delà duquel la capture visuelle disparaît (g)',
     'fish.R_stom_max': "Plafond de remplissage de l'estomac (g d'aliment/g de poisson)",
     'fish.f_floc_diet_max': 'Floc mangé au maximum, en part de la ration ; à caler (point 8). '
-                            'Plage littérature : 0,3 à 0,6 (calcul approché). '
+                            'Plage littérature : 0,15 à 0,6 (calcul approché). '
                             'Attention : 0 = aucun plafond (floc illimité), pas « sans floc »',
     'fish.edibilite_ALG': 'Part des algues consommable',
     'fish.K_refuge_ALG': "Concentration d'algues sous laquelle elles échappent au broutage",

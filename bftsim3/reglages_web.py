@@ -286,10 +286,10 @@ SECTIONS: tuple[Section, ...] = (
         Champ("floc_cap", "Plafond du floc dans la ration", "", "choix",
               "Floc mangé au maximum, en % de la ration de granulés (f_floc_diet_max). C'est lui "
               "qui limite le broutage dans le modèle : il fixe presque seul la part de floc dans "
-              "l'énergie. Valeur du modèle : 40 %, non mesurée ; plage tirée de la littérature : 30"
-              " à 60 % (calcul approché). Attention : à 0, le modèle ne met AUCUN plafond (floc "
+              "l'énergie. Valeur du modèle : 18 % (référentiel du projet : 15 à 21 %), à caler ; "
+              "plage tirée de la littérature : 15 à 60 % (calcul approché). Attention : à 0, le modèle ne met AUCUN plafond (floc "
               "illimité), il ne supprime pas le floc.",
-              choix=((0, "Sans plafond"), *((x, f"{x} %") for x in range(5, 105, 5)))),
+              choix=((0, "Sans plafond"), *((x, f"{x} %") for x in range(1, 101)))),
         Champ("ration_ft", "Ration selon la température", "", "oui_non",
               "Coché : les poissons mangent moins quand l'eau est froide ou trop chaude. Décoché : "
               "la table est suivie quelle que soit la température."),

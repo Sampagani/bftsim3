@@ -492,6 +492,12 @@ attaque, aucun essai ne montre de meilleure survie (S004, S010, S021, S024).
       essayé le 1er janvier 2027, puis abandonné.
     - Lipides : 4,9 à 7,2 % dans Wageningen 2025 ; 7 % gardé. Ne sert qu'au contrôle : 15 % de protéine et 7 %
       de lipides font 6,31 kJ/g, proche de l'énergie du gain (6,3).
+52. **Floc mangé au maximum** (`f_floc_diet_max`, 0,40 → 0,18, 1er janvier 2027) :
+    - Référentiel du projet (`f_floc_pellet`) : 0,18 g de floc sec par g d'aliment, de 0,15 à 0,21. Il cite
+      Avnimelech 2007, mais le résumé de cet article donne plutôt 0,24 à 0,56 (calcul fait ici) : source à vérifier.
+    - Essais rejoués (`outils/controle_croissance.py`, 0,40 puis 0,18) : articles 1, 4 et 11 de +24, +28 et +10 %
+      à +11, +10 et +6 % ; nurserie +38 à +31 % ; article 2 de −9 à −16 %. Écart moyen 20 → 15 %.
+    - Le référentiel donne le floc mangé en moyenne ; l'app s'en sert comme maximum. À caler sur un bassin.
 
 ## Ce que ces sources ne disent pas
 

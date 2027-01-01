@@ -37,6 +37,7 @@ VERSIONS: dict[str, dict[str, dict[str, float]]] = {
     "Poisson avant": {"fish": {"ed_inc_const": 6.5, "PD_fish": 0.149,
                                "a_F_petit": 0.0}},   # n° 51
     "Protéine 16 %": {"fish": {"PD_fish": 0.16}},   # valeur essayée, pas retenue (n° 51)
+    "Floc 0,40": {"fish": {"f_floc_diet_max": 0.40}},   # n° 52 : valeur d'avant
     "Actuel": {},
 }
 TEMPERATURES = (23.0, 28.0, 32.0)          # scénario par défaut
