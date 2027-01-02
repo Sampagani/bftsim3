@@ -24,7 +24,7 @@ export type FicheMesure = {
   /** Gestes dans l'ordre, cinq au plus. Jamais de seuil, de dose ni d'horaire : ils viennent du serveur. */
   gestes: readonly string[];
   mot?: MotExplique;
-  /** Fichiers du dépôt d'où vient le texte (pour relire, pas affiché). */
+  /** D'où vient le texte : fichier du dépôt ou page lue (pour relire, pas affiché). */
   sources: readonly string[];
   /** Ce qui manque dans nos sources (pour relire, pas affiché). */
   aCompleter?: string;
