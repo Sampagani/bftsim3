@@ -97,3 +97,8 @@ la prochaine tâche. Le relire au début de chaque session. Cocher la tâche dan
 Répondre en français, simplement, avec des plans numérotés et concrets. Ne jamais mettre deux
 graphiques sur la même ligne (les empiler).
 </communication>
+
+## Skills
+
+Quatre skills de design et de code Expo sont dans `.claude/skills/` (voir `SOURCES.md`).
+Le style Marée et les règles de ce fichier passent avant eux.
