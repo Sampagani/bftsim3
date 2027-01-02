@@ -70,7 +70,7 @@ export const MESSAGES_SERVEUR: Record<number, string> = {
   403: 'Votre compte n’a pas accès à cette ferme.',
   404: 'Introuvable : la donnée a peut-être été supprimée.',
   429: 'Trop de demandes : attendez une minute, puis réessayez.',
-  503: 'Le serveur ne peut pas vérifier les comptes Google pour le moment. Utilisez votre code d’accès, ou réessayez plus tard.',
+  503: 'Le serveur ne peut pas vérifier les comptes Google pour le moment. Réessayez plus tard.',
 };
 
 const RESEAU = 'Pas de réseau, ou le serveur ne répond pas. Vérifiez la connexion, puis réessayez.';

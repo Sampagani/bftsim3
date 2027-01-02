@@ -4,7 +4,7 @@ Noms utilisés par les flux Maestro (`maestro/`) et les tests. Les renommer cass
 
 | Écran | testID |
 |---|---|
-| Connexion | `connexion-serveur`, `connexion-serveur-modifier`, `connexion-google`, `connexion-code-ouvrir`, `connexion-code`, `connexion-valider`, `connexion-lien-confirmer`, `connexion-lien-annuler` |
+| Connexion | `connexion-serveur`, `connexion-serveur-modifier`, `connexion-google`, `connexion-code`, `connexion-valider`, `connexion-lien-confirmer`, `connexion-lien-annuler` |
 | Compléter le profil | `completer-pays-DZ`, `completer-pays-TN`, `completer-pays-autre`, `completer-numero`, `completer-envoyer`, `code-sms`, `completer-verifier`, `completer-renvoyer`, `completer-continuer`, `completer-plus-tard` |
 | Relier la ferme | `lier-code`, `lier-valider`, `lier-autre-compte` |
 | Ma journée | `journee-progression`, `journee-urgence`, `journee-bilan`, `tache-<bassin>-<id>`, `fait-<bassin>-<id>` (rond « Fait »), `actions-<bassin>-<id>` (autres actions), `suite-<bassin>-<id>` |

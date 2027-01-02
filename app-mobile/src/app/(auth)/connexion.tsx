@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { adresse, ErreurApi, HorsLigne, verifierServeur } from '@/api';
@@ -8,11 +8,10 @@ import { messageErreur } from '@/lib/erreurs';
 import { useSession } from '@/session';
 import { Annule, avecDelai, googleDispo, lireProfil } from '@/supabase';
 import { CLES, lire } from '@/stockage';
-import { espace, rayon, texte } from '@/theme';
-import { BoutonGoogle, Button, Confirmer, Field, Ou, Urgence, Vigilance } from '@/ui/composants';
-import * as I from '@/ui/icones';
-import { CartePhoto, Logo, MotMarque } from '@/ui/marque';
-import { useCouleurs, useSombre } from '@/ui/theme';
+import { espace, texte } from '@/theme';
+import { BoutonGoogle, Button, Card, Confirmer, Field, Urgence, Vigilance } from '@/ui/composants';
+import { CartePhoto, LogoNu, MotMarque } from '@/ui/marque';
+import { useCouleurs } from '@/ui/theme';
 
 /** Serveur proposé d'office (facultatif) : EXPO_PUBLIC_BFTSIM_SERVEUR dans .env. */
 const SERVEUR_DEFAUT = process.env.EXPO_PUBLIC_BFTSIM_SERVEUR ?? '';
@@ -28,16 +27,17 @@ async function controlerServeur(serveur: string): Promise<string | null> {
   }
 }
 
+/** Connexion par compte Google seulement. Le code d'accès n'est demandé ici que si l'app est lancée
+ * sans Supabase (essai sur ordinateur) ; sinon il sert une seule fois, après, dans lier.tsx. */
 export default function Connexion() {
   const c = useCouleurs();
-  const sombre = useSombre();
+  const compact = useWindowDimensions().height < 760;
   const { top: haut, bottom: bas } = useSafeAreaInsets();
   const { connecter, connecterGoogle, motifSortie } = useSession();
   // Lien donné par le conseiller : bftsim://connexion?serveur=…&code=…
   const p = useLocalSearchParams<{ serveur?: string; code?: string }>();
   const [serveur, setServeur] = useState<string>(p.serveur ?? SERVEUR_DEFAUT);
   const [modifServeur, setModifServeur] = useState(false);
-  const [ouvert, setOuvert] = useState(!!p.code);
   const [code, setCode] = useState(p.code ?? '');
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
@@ -86,7 +86,7 @@ export default function Connexion() {
         setErreur('La connexion Google n’a pas abouti. Réessayez ; si cela recommence, vérifiez dans Supabase les adresses de retour (exp://** et bftsim://auth).');
         return;
       }
-      setErreur(e instanceof ErreurApi && e.statut === 401 ? 'Le serveur n’a pas reconnu votre compte Google. Réessayez, ou utilisez votre code d’accès.' : messageErreur(e));
+      setErreur(e instanceof ErreurApi && e.statut === 401 ? 'Le serveur n’a pas reconnu votre compte Google. Réessayez, ou demandez de l’aide à votre conseiller.' : messageErreur(e));
     } finally {
       setEnvoiG(false);
     }
@@ -117,7 +117,7 @@ export default function Connexion() {
   };
 
   const serveurAffiche = serveur.trim().replace(/^https?:\/\//, '').replace(/\/$/, '');
-  const codeOuvert = ouvert || !googleDispo;
+  const serveurConnu = !!serveurAffiche && !modifServeur;
 
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
@@ -136,33 +136,28 @@ export default function Connexion() {
             flexGrow: 1,
           }}>
           <View style={{ alignItems: 'center', gap: 6 }}>
-            <Logo />
+            <LogoNu taille={compact ? 77 : 125} />
             <MotMarque />
             <Text style={[texte.bodyMd, { color: c.onSurfaceVariant, textAlign: 'center', maxWidth: 280 }]}>
               Pilotez votre biofloc avec précision, de la simulation à la ferme.
             </Text>
           </View>
 
-          <CartePhoto source={require('@/assets/images/accueil/ferme.webp')} description="Bassins ronds de biofloc sous serre, avec des tilapias rouges" ratio={16 / 9} />
+          <CartePhoto source={require('@/assets/images/accueil/ferme.webp')} description="Bassins ronds de biofloc sous serre, avec des tilapias rouges" ratio={compact ? 16 / 9 : 4 / 3} />
 
           {motifSortie && !erreur ? <Vigilance titre="Vous avez été déconnecté">{motifSortie}</Vigilance> : null}
           {erreur ? <Urgence titre="Connexion impossible">{erreur}</Urgence> : null}
 
-          {serveurAffiche && !modifServeur ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 }}>
-              <Text style={[texte.labelSm, { color: c.onSurfaceVariant }]}>SERVEUR</Text>
-              <Text style={[texte.monoMd, { color: c.onSurface, flex: 1 }]} numberOfLines={1}>
-                {serveurAffiche}
-              </Text>
-              <Button titre="Modifier" genre="tertiaire" onPress={() => setModifServeur(true)} testID="connexion-serveur-modifier" />
-            </View>
-          ) : (
+          {serveurConnu ? null : (
             <Field
               libelle="Adresse du serveur"
               aide="donnée par votre conseiller"
               placeholder="bftsim.ma-ferme.fr"
               value={serveur}
-              onChangeText={setServeur}
+              onChangeText={(v) => {
+                setServeur(v);
+                setModifServeur(true); // le champ reste ouvert pendant la saisie
+              }}
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="url"
@@ -172,62 +167,33 @@ export default function Connexion() {
           )}
 
           {googleDispo ? (
-            <>
-              <BoutonGoogle onPress={google} chargement={envoiG} desactive={envoi} />
-              <Ou>OU</Ou>
-            </>
+            <BoutonGoogle onPress={google} chargement={envoiG} />
+          ) : (
+            <Card style={{ gap: 14 }}>
+              <Field
+                libelle="Code d’accès"
+                aide="essai sans Google"
+                value={code}
+                onChangeText={setCode}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                placeholder="1A2B3C-4D5E6F-…"
+                onSubmitEditing={valider}
+                testID="connexion-code"
+              />
+              <Button titre="Se connecter avec le code" genre="fonce" onPress={valider} chargement={envoi} desactive={!code.trim()} testID="connexion-valider" />
+            </Card>
+          )}
+
+          <View style={{ flex: 1 }} />
+          {serveurConnu ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+              <Text style={[texte.bodyMd, { color: c.onSurfaceVariant, flexShrink: 1 }]} numberOfLines={1}>
+                Serveur : {serveurAffiche}
+              </Text>
+              <Button titre="Modifier" genre="tertiaire" onPress={() => setModifServeur(true)} testID="connexion-serveur-modifier" />
+            </View>
           ) : null}
-
-          <View style={{ backgroundColor: c.abysse, borderRadius: rayon.radiusLg, overflow: 'hidden', borderWidth: sombre ? 1 : 0, borderColor: c.outlineVariant }}>
-            <Pressable
-              testID="connexion-code-ouvrir"
-              onPress={() => googleDispo && setOuvert(!ouvert)}
-              disabled={!googleDispo}
-              accessibilityRole={googleDispo ? 'button' : undefined}
-              accessibilityState={googleDispo ? { expanded: codeOuvert } : undefined}
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 14, opacity: pressed ? 0.85 : 1 })}>
-              <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: c.pastilleIcone }}>
-                <I.Cle couleur={c.floc} taille={20} />
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[texte.titleMd, { color: c.ecume }]}>Code d’accès</Text>
-                <Text style={[texte.labelMd, { color: c.floc }]}>Donné par votre conseiller · hors-ligne dès la connexion</Text>
-              </View>
-              {googleDispo ? (
-                <View style={{ transform: [{ rotate: codeOuvert ? '180deg' : '0deg' }] }}>
-                  <I.Bas couleur={c.ecume} taille={20} />
-                </View>
-              ) : null}
-            </Pressable>
-            {codeOuvert ? (
-              <View style={{ backgroundColor: c.surfaceContainer, margin: 6, marginTop: 0, padding: 14, gap: 14, borderRadius: rayon.radiusMd }}>
-                <Field
-                  libelle="Code d’accès"
-                  value={code}
-                  onChangeText={setCode}
-                  autoCapitalize="characters"
-                  autoCorrect={false}
-                  placeholder="1A2B3C-4D5E6F-…"
-                  onSubmitEditing={valider}
-                  testID="connexion-code"
-                />
-                <Button
-                  titre="Se connecter avec le code"
-                  genre="fonce"
-                  onPress={valider}
-                  chargement={envoi}
-                  desactive={!code.trim() || envoiG}
-                  testID="connexion-valider"
-                />
-              </View>
-            ) : null}
-          </View>
-
-          <View style={{ flex: 1, minHeight: 16 }} />
-          <View style={{ alignItems: 'center', gap: 4 }}>
-            <Text style={[texte.labelMd, { color: c.onSurface }]}>BFTSim Farm &amp; Academy</Text>
-            <Text style={[texte.labelSm, { color: c.secondary }]}>Aquaculture · Innovation · Réussite</Text>
-          </View>
         </ScrollView>
       </KeyboardAvoidingView>
       <Confirmer
@@ -239,7 +205,6 @@ export default function Connexion() {
         onConfirmer={() => {
           setServeur(lienAutreServeur ?? serveur);
           setCode(p.code ?? '');
-          setOuvert(!!p.code);
           setLienAutreServeur(null);
         }}
         onAnnuler={() => setLienAutreServeur(null)}>
