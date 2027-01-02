@@ -80,6 +80,7 @@ VARIABLES_VARIANTE: dict[str, tuple[str, float, float, float]] = {
     "cp_scale": ("Échelle protéines aliment", 0.85, 1.15, 0.01),
     # Plage publiée ; 0 signifierait « sans plafond » dans le modèle (fish.py), pas « sans floc ».
     "floc_cap": ("Floc mangé au maximum (% ration complète)", 15.0, 60.0, 1.0),
+    "floc_prot": ("Protéines du floc (% matière sèche)", 22.0, 34.0, 1.0),
     "kla": ("Transfert d'oxygène, k_La à 20 °C (1/h)", 1.0, 15.0, 0.5),
     "w0": ("Poids initial (g)", 1.0, 200.0, 1.0),
     "volume": ("Volume (m³)", 1.0, 2000.0, 1.0),
@@ -235,6 +236,7 @@ LIBELLES_ENTREES: dict[str, str] = {
     "sections.fish.feed_frac": "Ration (part de la table)",
     "sections.fish.cp_scale": "Protéine de l'aliment (facteur)",
     "sections.fish.f_floc_diet_max": "Part maximale de floc dans le régime",
+    "sections.fish.prot_floc_max": "Protéines du floc, au maximum (g/g de matière sèche)",
     "sections.fish.meals_per_day": "Repas par jour",
     "sections.fish.probiotic_cfu_ml": "Probiotique : dose (UFC/mL)",
     "sections.fish.probiotic_interval_d": "Probiotique : intervalle (j)",

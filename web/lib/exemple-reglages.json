@@ -845,7 +845,7 @@
      "libelle": "Floc mangé au maximum (% ration complète)",
      "unite": "",
      "genre": "choix",
-     "aide": "Floc mangé au maximum, en % de la ration complète de la table (f_floc_diet_max) : donner moins d'aliment ne le réduit pas. C'est lui qui limite le broutage dans le modèle. Plage tirée des publications : 15 à 60 % (calcul approché) ; valeur du modèle : 24 %. Plus haut = plus de poids et un meilleur indice dans le calcul, sans preuve pour votre bassin : à caler avec les pesées. Choix réservé à l'administrateur.",
+     "aide": "Floc mangé au maximum, en % de la ration complète de la table (f_floc_diet_max) : donner moins d'aliment ne le réduit pas. C'est lui qui limite le broutage dans le modèle. Plage : 15 à 60 %, calculée à partir des publications ; aucune ne soutient plus de 56 %. Valeur du modèle : 24 %. Plus haut = plus de poids et un meilleur indice dans le calcul, sans preuve pour votre bassin : à caler avec les pesées. Choix du chercheur ou de l'administrateur.",
      "mini": 0.0,
      "maxi": 0.0,
      "pas": 0.0,
@@ -1033,6 +1033,71 @@
       [
        60,
        "60 %"
+      ]
+     ],
+     "si": []
+    },
+    {
+     "cle": "floc_prot",
+     "libelle": "Protéines du floc (% matière sèche)",
+     "unite": "",
+     "genre": "choix",
+     "aide": "Protéines du floc mangé, en % de sa matière sèche (prot_floc_max), avec 35 % de cendres. Mesuré dans les publications : 22 à 34 % selon le milieu, environ 30 % en grossissement. Valeur du modèle : 34 %, le haut de la plage. Plus haut = plus de poids et un meilleur indice dans le calcul. Mettez la valeur de votre laboratoire si vous l'avez. Choix du chercheur ou de l'administrateur.",
+     "mini": 0.0,
+     "maxi": 0.0,
+     "pas": 0.0,
+     "choix": [
+      [
+       22,
+       "22 %"
+      ],
+      [
+       23,
+       "23 %"
+      ],
+      [
+       24,
+       "24 %"
+      ],
+      [
+       25,
+       "25 %"
+      ],
+      [
+       26,
+       "26 %"
+      ],
+      [
+       27,
+       "27 %"
+      ],
+      [
+       28,
+       "28 %"
+      ],
+      [
+       29,
+       "29 %"
+      ],
+      [
+       30,
+       "30 %"
+      ],
+      [
+       31,
+       "31 %"
+      ],
+      [
+       32,
+       "32 %"
+      ],
+      [
+       33,
+       "33 %"
+      ],
+      [
+       34,
+       "34 %"
       ]
      ],
      "si": []
@@ -1284,6 +1349,7 @@
   "alpha_tss": 8e-05,
   "cp_scale": 1,
   "floc_cap": 24,
+  "floc_prot": 34,
   "ration_ft": true,
   "ration_app": false,
   "ed_inc": 6.5,

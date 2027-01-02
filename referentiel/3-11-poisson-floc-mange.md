@@ -168,12 +168,12 @@
 
 #### `fish.prot_floc_max` ✅
 
-- **À quoi il sert :** Protéines du floc mangé, au maximum (g par g de matière organique). Les bactéries du modèle sont pures et en ont trop ; 0 = pas de limite.
-- **Valeur dans l'app :** 0,46 ; plage de l'app : 0,34 à 0,52 (littérature (floc à 22 à 34 % de protéines, 35 % de cendres))
-- **Plage publiée :** 0,34 à 0,52, calcul fait ici : 22 à 34 % de la matière sèche, avec 35 % de cendres
+- **À quoi il sert :** Protéines du floc mangé, au maximum (g par g de matière sèche, à 35 % de cendres). Les bactéries du modèle sont pures et en ont trop ; 0 = pas de limite.
+- **Valeur dans l'app :** 0,34 ; plage de l'app : 0,22 à 0,34 (littérature (protéines mesurées dans le floc, REFERENCES.md n° 54))
+- **Plage publiée :** 0,22 à 0,34 selon le milieu ; 0,30 en grossissement
 - **Référence :** [Article 1](https://doi.org/10.1590/0001-3765202620250607) ; [article 4](https://doi.org/10.1038/s41598-025-28812-x)
-- **Place dans le code :** défini `fish.py:290` ; utilisé `fish.py:646`
-- **À savoir :** ajouté le 2 janvier 2027 (`REFERENCES.md` n° 54). Effet de la valeur finale à mesurer.
+- **Place dans le code :** défini `fish.py:291` ; utilisé `fish.py:647`
+- **À savoir :** ajouté le 2 janvier 2027 (`REFERENCES.md` n° 54). 0,34 est le haut de la plage, choix du projet. Réglable par le chercheur et l'administrateur. Effet à mesurer.
 
 #### `fish.ADC_DM_H` 🟡
 

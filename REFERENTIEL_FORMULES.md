@@ -253,7 +253,7 @@ Fichier `bftsim3/fish.py`
 | E34 | 611-616 | Énergie d’entretien et bilan | entretien = N·a_E·W^b_e·Q10^((T − Tréf)/10)·(1 + coût de filtration) ; bilan = DE − entretien | 1.7, 1.8 | 🟡 |
 | E35 | 617-618 | Énergie contenue dans 1 g de poisson | corps = a_ED + b_ED·W ; pour 1 g de plus : a_ED + 2·b_ED·W | 1.1b | ✅ |
 | E36 | 620-627 | Croissance permise par l’énergie | dW = k_g·bilan/(N·énergie du gain), nourri ou à jeun | 1.1b, 1.7 | ✅ |
-| E37 | 640-648 | Protéine digestible (aliment + floc) | DP = 6,25·N digéré·ADC_P + 6,25·f·Σ(DCO·ADC_P·teneur en N) × min(1 ; 0,46 / protéine du floc) | 2B.6 | ✅ |
+| E37 | 641-650 | Protéine digestible (aliment + floc) | DP = 6,25·N digéré·ADC_P + 6,25·f·Σ(DCO·ADC_P·teneur en N) × min(1 ; (0,34 / 0,65) / protéine du floc) | 2B.6 | ✅ |
 | E38 | 637-644 | Croissance permise par la protéine | dW = k_p·(DP − N·a_P·W^b_p)/(N·0,16) | 1.7 | 🟡 |
 | E39 | 646-651 | Croissance finale : le plus petit des deux | dW = min(énergie ; protéine), perte limitée à la moitié du poids par jour | 1.1b | ✅ |
 | E40 | 653-655 | Mortalité de base | Z = Z_0·W^(−b_Z) | 7.1 | ✅ |

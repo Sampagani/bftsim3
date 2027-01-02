@@ -27,6 +27,7 @@ _MEAL_SCHEDULES: dict[int, tuple[float, ...]] = {
 # intensif. Lignes publiées : 6 jusqu'à 1 g, 5 de 2 à 15 g, 4 de 30 à 100 g, 3 dès 175 g. Entre
 # deux lignes, on garde le nombre de la plus petite. REFERENCES.md n° 49.
 _REPAS_PAR_POIDS: tuple[tuple[float, int], ...] = ((2.0, 6), (30.0, 5), (175.0, 4), (math.inf, 3))
+_CENDRES_FLOC = 0.35       # cendres du floc mesurées avec ses protéines (REFERENCES.md n° 54)
 # Le nombre de repas est fixé une fois par jour, à cette heure (début du calcul, avant le premier repas).
 _DEBUT_JOURNEE_H = 6.0
 
@@ -284,10 +285,10 @@ class FishParams:
     k_comp_grazing: float = 3.0
     GE_floc: float = 20.2
     f_prot_floc: float = 0.90
-    # Protéines brutes du floc mangé, au maximum (g/g de matière organique). Mesuré : 30 % de la matière sèche
-    # avec 35 % de cendres, soit 0,30 / 0,65 (REFERENCES.md n° 54). Les bactéries pures du modèle en ont 0,65.
-    # L'azote en trop est rejeté, pas perdu. 0 = pas de limite, comme avant.
-    prot_floc_max: float = 0.46
+    # Protéines brutes du floc mangé, au maximum (g/g de matière sèche, à 35 % de cendres). Mesuré : 0,22 à 0,34,
+    # 0,30 en grossissement (REFERENCES.md n° 54) ; 0,34 = haut de la plage, choix du projet. Le modèle seul, avec
+    # ses bactéries pures, donnerait environ 0,42. L'azote en trop est rejeté, pas perdu. 0 = pas de limite.
+    prot_floc_max: float = 0.34
     ADC_DM_H: float = 0.60
     ADC_DM_ALG: float = 0.55
     ADC_DM_S: float = 0.25
@@ -643,8 +644,9 @@ class CohortsL0:
                 + p.ADC_P_ALG * I_N_XALG * falg + p.ADC_P_EPS * I_N_XEPS * feps
             )
             prot_floc = 6.25 * n_grazed / grazed_ms
-            if 0.0 < p.prot_floc_max < prot_floc:
-                dp_floc_raw *= p.prot_floc_max / prot_floc
+            prot_max = p.prot_floc_max / (1.0 - _CENDRES_FLOC)      # par g de matière organique
+            if 0.0 < prot_max < prot_floc:
+                dp_floc_raw *= prot_max / prot_floc
             DP_floc = min(dp_floc_raw, 6.25 * max(0.0, n_grazed - n_fec_floc))
         else:
             DP_floc = 0.0

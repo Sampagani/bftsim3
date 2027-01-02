@@ -153,29 +153,26 @@ def test_reglages_renvoyes_tels_quels_ne_changent_rien(cl, court, sans_simuler):
     assert r.status_code == 202, r.text
 
 
-def test_plafond_du_floc_reserve_a_l_administrateur(cl, court, sans_simuler):
-    r = _lancer(cl, CHERCHEUR, court, prix_confirmes=True, valeurs={"floc_cap": 30},
-                enregistrer_sous="Floc 30")
-    assert r.status_code == 403 and "administrateur" in r.json()["detail"]
-    assert jobs.lister() == []
-    # La ration, elle, est permise au chercheur, dans la plage publiée.
-    for ration, code in ((0.60, 422), (0.75, 202)):
-        r = _lancer(cl, CHERCHEUR, court, prix_confirmes=True, valeurs={"ration": ration},
-                    enregistrer_sous="Ration")
-        assert r.status_code == code, r.text
+def test_floc_choisi_par_le_chercheur_dans_la_plage(cl, court, sans_simuler):
+    for i, (valeurs, code) in enumerate((
+            ({"floc_cap": 14}, 422), ({"floc_cap": 61}, 422), ({"floc_cap": 30}, 202),
+            ({"floc_prot": 21}, 422), ({"floc_prot": 35}, 422), ({"floc_prot": 28}, 202),
+            ({"ration": 0.60}, 422), ({"ration": 0.75}, 202))):
+        r = _lancer(cl, CHERCHEUR, court, prix_confirmes=True, valeurs=valeurs,
+                    enregistrer_sous=f"Essai {i}")
+        assert r.status_code == code, (valeurs, r.text)
 
 
-def test_choix_du_plafond_du_floc_selon_le_role():
-    def choix(actuel, admin):
-        return [x for s in reglages_web.sections({"floc_cap": actuel}, admin)
+def test_choix_du_plafond_du_floc():
+    def choix(actuel):
+        return [x for s in reglages_web.sections({"floc_cap": actuel, "floc_prot": 34})
                 for c in s["champs"] if c["cle"] == "floc_cap" for x, _ in c["choix"]]
-    assert choix(18, False) == [18]
-    assert choix(18, True) == list(range(15, 61))
-    assert choix(70, True)[-1] == 70                       # ancien scénario : valeur gardée
-    assert reglages_web.verifier({"floc_cap": 70}, 70) == {"floc_cap": 70}
+    assert choix(18) == list(range(15, 61))
+    assert choix(70)[-1] == 70                       # ancien scénario : valeur gardée
+    assert reglages_web.verifier({"floc_cap": 70}, {"floc_cap": 70}) == {"floc_cap": 70}
     for x in (0, 10, 70, True):
         with pytest.raises(ValueError):
-            reglages_web.verifier({"floc_cap": x}, 18)
+            reglages_web.verifier({"floc_cap": x}, {"floc_cap": 18})
 
 
 def test_reglages_modifies_enregistres_avant_le_calcul(cl, court, sans_simuler):

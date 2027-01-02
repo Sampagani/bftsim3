@@ -21,11 +21,19 @@ MAX_PANNES = 50
 # Plafond du floc mangé, en % de la ration : plage publiée (catalogue.PLAGES_LITTERATURE,
 # REFERENCES.md n° 52). 0 voudrait dire « sans plafond » dans le moteur : jamais proposé.
 PLAFONDS_FLOC = tuple(range(15, 61))
+PROTEINES_FLOC = tuple(range(22, 35))      # % de la matière sèche, plage mesurée (REFERENCES.md n° 54)
 AIDE_PLAFOND_FLOC = (
     "Floc mangé au maximum, en % de la ration complète de la table (f_floc_diet_max) : donner moins "
-    "d'aliment ne le réduit pas. C'est lui qui limite le broutage dans le modèle. Plage tirée des publications : 15 à 60 % (calcul approché) ; valeur "
-    "du modèle : 24 %. Plus haut = plus de poids et un meilleur indice dans le calcul, sans preuve "
-    "pour votre bassin : à caler avec les pesées. Choix réservé à l'administrateur.")
+    "d'aliment ne le réduit pas. C'est lui qui limite le broutage dans le modèle. Plage : 15 à 60 %, calculée à partir des publications ; aucune ne "
+    "soutient plus de 56 %. Valeur du modèle : 24 %. Plus haut = plus de poids et un meilleur indice dans le calcul, sans preuve "
+    "pour votre bassin : à caler avec les pesées. Choix du chercheur ou de l'administrateur.")
+AIDE_PROTEINE_FLOC = (
+    "Protéines du floc mangé, en % de sa matière sèche (prot_floc_max), avec 35 % de cendres. Mesuré dans "
+    "les publications : 22 à 34 % selon le milieu, environ 30 % en grossissement. Valeur du modèle : "
+    "34 %, le haut de la plage. Plus haut = plus de poids et un meilleur indice dans le calcul. Mettez la "
+    "valeur de votre laboratoire si vous l'avez. Choix du chercheur ou de l'administrateur.")
+# Réglages du floc : choix proposés, et le nom du 0, accepté seulement s'il vient du scénario.
+CHOIX_FLOC = {"floc_cap": (PLAFONDS_FLOC, "Sans plafond"), "floc_prot": (PROTEINES_FLOC, "Sans limite")}
 
 
 @dataclass(frozen=True)
@@ -294,6 +302,8 @@ SECTIONS: tuple[Section, ...] = (
               mini=0.85, maxi=1.15, pas=0.01),
         Champ("floc_cap", "Floc mangé au maximum (% ration complète)", "", "choix",
               AIDE_PLAFOND_FLOC, choix=tuple((x, f"{x} %") for x in PLAFONDS_FLOC)),
+        Champ("floc_prot", "Protéines du floc (% matière sèche)", "", "choix",
+              AIDE_PROTEINE_FLOC, choix=tuple((x, f"{x} %") for x in PROTEINES_FLOC)),
         Champ("ration_ft", "Ration selon la température", "", "oui_non",
               "Coché : les poissons mangent moins quand l'eau est froide ou trop chaude. Décoché : "
               "la table est suivie quelle que soit la température."),
@@ -343,14 +353,13 @@ def valeurs_web(v: Mapping[str, Any]) -> dict[str, Any]:
     return out
 
 
-def sections(v: Mapping[str, Any], admin: bool) -> list[dict[str, Any]]:
-    """Description du formulaire pour ce scénario et ce rôle. Le plafond du floc garde la valeur
-    du scénario même hors de la plage ; sans le rôle administrateur, c'est le seul choix."""
-    actuel = v["floc_cap"]
+def sections(v: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Description du formulaire pour ce scénario. Les réglages du floc gardent la valeur du
+    scénario même hors de la plage."""
     out = [asdict(s) for s in SECTIONS]
-    for c in (c for s in out for c in s["champs"] if c["cle"] == "floc_cap"):
-        permis = {*PLAFONDS_FLOC, actuel} if admin else {actuel}
-        c["choix"] = [(x, "Sans plafond" if x == 0 else f"{x} %") for x in sorted(permis)]
+    for c in (c for s in out for c in s["champs"] if c["cle"] in CHOIX_FLOC):
+        permis, zero = CHOIX_FLOC[c["cle"]]
+        c["choix"] = [(x, zero if x == 0 else f"{x} %") for x in sorted({*permis, v[c["cle"]]})]
     return out
 
 
@@ -377,18 +386,18 @@ def _pannes(lignes: Any) -> pd.DataFrame:
     return pd.DataFrame(out, columns=["debut_j", "fin_j", "aer_mult"], dtype=float)
 
 
-def verifier(valeurs: Mapping[str, Any], plafond_actuel: Any = None) -> dict[str, Any]:
+def verifier(valeurs: Mapping[str, Any], actuelles: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """Valeurs reçues du navigateur → valeurs des curseurs ; ``ValueError`` si l'une ne convient
-    pas (réglage inconnu, hors bornes, choix absent de la liste). ``plafond_actuel`` : plafond du
-    floc du scénario, accepté tel quel même hors de la plage."""
+    pas (réglage inconnu, hors bornes, choix absent de la liste). ``actuelles`` : valeurs
+    du scénario ; celles du floc sont acceptées telles quelles même hors de la plage."""
     out: dict[str, Any] = {}
     for cle, x in valeurs.items():
         c = CHAMPS.get(cle)
         if c is None:
             raise ValueError(f"réglage inconnu : {cle[:40]}")
-        if cle == "floc_cap" and plafond_actuel is not None and not isinstance(x, bool) \
-                and x == plafond_actuel:
-            out[cle] = plafond_actuel
+        if cle in CHOIX_FLOC and actuelles is not None and not isinstance(x, bool) \
+                and x == actuelles[cle]:
+            out[cle] = actuelles[cle]
         elif c.genre == "oui_non":
             if not isinstance(x, bool):
                 raise ValueError(f"{c.libelle} : oui ou non attendu")

@@ -695,6 +695,7 @@ def _widget_defaults(base: ScenarioConfig, saved: dict[str, Any] | None) -> dict
         "alpha_tss": _clamp(base.bio.alpha_tss_k, 0.0, 5e-4),
         "cp_scale": _clamp(base.fish.cp_scale, 0.85, 1.15),
         "floc_cap": int(round(100.0 * _clamp(base.fish.f_floc_diet_max, 0.0, 1.0))),
+        "floc_prot": int(round(100.0 * _clamp(base.fish.prot_floc_max, 0.0, 1.0))),
         "ration_ft": bool(base.fish.ration_ft_on),
         "ration_app": bool(base.fish.ration_appetit_on),
         "ne_on": bool(base.fish.ne_on),
@@ -892,6 +893,7 @@ def _params_curseurs(v: dict[str, Any], yaml_path: str, base: ScenarioConfig) ->
                      "ration_ft_on": bool(v["ration_ft"]),
                      "ration_appetit_on": bool(v["ration_app"]),
                      "f_floc_diet_max": float(v["floc_cap"]) / 100.0,
+                     "prot_floc_max": float(v["floc_prot"]) / 100.0,
                      # Sans probiotique, le niveau reste au fond (efficacité 0) : sans effet.
                      "probiotic_uia_protection": float(v["prob_prot"]) / 100.0,
                      "probiotic_adc_gain": float(v["prob_dig"]) / 100.0,
@@ -949,7 +951,7 @@ def _params_aliments(v: dict[str, Any], base: ScenarioConfig) -> dict[str, Any]:
 
 # Réglages réservés aux rôles « chercheur » et « admin » (sections Système, Eau, Expert).
 _CLES_EXPERTES = (
-    "kla", "sae", "alpha", "alpha_tss", "cp_scale", "floc_cap", "ration_ft", "ration_app", "ne_on", "ed_inc", "exch_on", "exch_no3",
+    "kla", "sae", "alpha", "alpha_tss", "cp_scale", "floc_cap", "floc_prot", "ration_ft", "ration_app", "ne_on", "ed_inc", "exch_on", "exch_no3",
     "exch_int", "salt_on", "salt_ratio", "alk_on", "alk_min", "po4_on", "po4_min", "drain_on", "drain_mode",
     "drain_load_ms", "drain_load_cod", "drain_int", "outages", "probiotic", "prob_prot", "prob_dig", "prob_stress", "prob_g_m3", "prob_int_j",
     "precision", "dt_max", "record", "pilot_on", "ff_min", "hypoxia", "uia_alert", "fcr_max",
@@ -1472,11 +1474,10 @@ def _journaliser(email: str, action: str, detail: str = "") -> None:
         st.toast(f"Journal non écrit : {exc}", icon=":material/warning:")
 
 
-def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True, admin: bool = True,
+def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
              email: str = "local") -> dict[str, Any] | None:
     """Barre latérale du scénario. ``expert`` = False : seuls la durée et la conduite sont
-    modifiables, le reste vient du scénario choisi (rôle opérateur). ``admin`` = False : le
-    plafond du floc est montré, pas modifiable."""
+    modifiables, le reste vient du scénario choisi (rôle opérateur)."""
     with st.sidebar:
         st.header("Scénario", icon=":material/tune:")
         toast = st.session_state.pop("_toast", None)
@@ -1629,7 +1630,12 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True, admin: bool 
                         "Floc mangé au maximum (% ration complète)",
                         sorted({*reglages_web.PLAFONDS_FLOC, dv["floc_cap"]}), dv["floc_cap"],
                         format_func=lambda x: "sans plafond" if x == 0 else f"{x} %",
-                        disabled=not admin, help=reglages_web.AIDE_PLAFOND_FLOC)
+                        help=reglages_web.AIDE_PLAFOND_FLOC)
+                    v["floc_prot"] = st.select_slider(
+                        "Protéines du floc (% matière sèche)",
+                        sorted({*reglages_web.PROTEINES_FLOC, dv["floc_prot"]}), dv["floc_prot"],
+                        format_func=lambda x: "sans limite" if x == 0 else f"{x} %",
+                        help=reglages_web.AIDE_PROTEINE_FLOC)
                 chaude = limites.texte_eau_chaude(float(v["t_c"]), float(v["ration"]))
                 if chaude:
                     st.warning(chaude, icon=":material/thermostat:")
@@ -3443,7 +3449,6 @@ def _simulation_page() -> None:
                    "scénario choisi, préparé par un chercheur.")
 
     params = _sidebar(expert=expert, peut_enregistrer="enregistrer_scenario" in droits,
-                      admin="administrer" in droits,
                       email=email)
     params = _choix_fiche(params, expert)
     slot = st.container()
@@ -3826,8 +3831,7 @@ def _comparer_page() -> None:
                     "sans l'enregistrer")
         c1, c2, c3 = st.columns([2, 2, 1], vertical_alignment="bottom")
         base_nom = c1.selectbox("Partir de", noms, key="var_base")
-        cle = c2.selectbox("Changer", [k for k in cmp.VARIABLES_VARIANTE
-                                       if k != "floc_cap" or "administrer" in droits],
+        cle = c2.selectbox("Changer", list(cmp.VARIABLES_VARIANTE),
                            format_func=lambda k: cmp.VARIABLES_VARIANTE[k][0], key="var_cle")
         lab, lo, hi, pas = cmp.VARIABLES_VARIANTE[cle]
         valeur = c3.number_input("Nouvelle valeur", lo, hi, None, pas, key=f"var_val::{cle}",
