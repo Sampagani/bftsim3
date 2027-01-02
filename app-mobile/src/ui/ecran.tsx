@@ -28,7 +28,7 @@ export function useNomBassin(): (id: string) => string {
   };
 }
 
-export function Ecran({ titre, retour, repere, droite, children, rafraichir, enRafraichissement, large, entete, pied, page, fleches }: {
+export function Ecran({ titre, retour, repere, droite, children, rafraichir, enRafraichissement, large, entete, pied, page, fleches, onglets }: {
   titre: string;
   /** X20 : contenu jusqu'à 1200 de large (deux colonnes sur tablette et web), au lieu de 640. */
   large?: boolean;
@@ -42,13 +42,16 @@ export function Ecran({ titre, retour, repere, droite, children, rafraichir, enR
   entete?: ReactNode;
   /** Boutons fixes en bas : toujours visibles, le contenu défile au-dessus. */
   pied?: ReactNode;
+  /** Écran d'onglet : la barre du bas réserve déjà la zone sûre, on ne la compte pas deux fois. */
+  onglets?: boolean;
   /** Change à chaque étape : le contenu repart du haut. */
   page?: string;
   /** Pages successives : flèches rondes sur les bords, fixes pendant que le contenu défile. */
   fleches?: { precedent: Fleche | null; suivant: Fleche | null };
 }) {
   const c = useCouleurs();
-  const bas = useSafeAreaInsets().bottom;
+  const insets = useSafeAreaInsets();
+  const bas = onglets ? 0 : insets.bottom;
   const { cfg, role, enLigne, journal, compteJournal, envoyerJournal, abandonner } = useSession();
   const [envoi, setEnvoi] = useState(false);
   const nom = useNomBassin();

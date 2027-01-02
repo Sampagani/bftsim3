@@ -12,7 +12,7 @@ Noms utilisés par les flux Maestro (`maestro/`) et les tests. Les renommer cass
 | Feuille d'une tâche | `feuille-pourquoi`, `feuille-quantite`, `feuille-fait`, `feuille-defaire`, `feuille-saisir`, `feuille-plus-tard-<1h\|3h\|soir>`, `feuille-annuler`, `motif-<motif>`, `motif-autre`, `feuille-annuler-confirmer` |
 | Bilan du soir | `bilan-morts`, `bilan-comportement-<puce>`, `bilan-eau` (ouvre la liste), `bilan-eau-<couleur>`, `bilan-photo-camera`, `bilan-photo-galerie`, `bilan-note`, `bilan-envoyer`, `bilan-deja` |
 | Historique | `historique-resume`, `historique-type` et `historique-jour` (ouvrent la liste), `historique-type-<tout\|tache\|mesure\|bilan\|message>`, `historique-jour-<tous\|j>`, `historique-<uuid>` |
-| Bassins | `calage-<bassin>` (badge), `bassins-premier` (état vide) |
+| Mes bassins | `bassin-<bassin>`, `bassins-nouveau`, `bassins-premier` (état vide) |
 | Bienvenue | `bienvenue-precedent`, `bienvenue-suivant`, `bienvenue-pagination` |
 | Nouveau bassin | `nouveau-etape`, `nouveau-suivant`, `nouveau-precedent`, `nouveau-creer`, `fiche-<cle>`, `fiche-<cle>-<option>` |
 | En haut de chaque écran du fermier | `haut-alertes`, `haut-reglages` |

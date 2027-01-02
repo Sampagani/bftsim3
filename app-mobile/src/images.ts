@@ -11,3 +11,7 @@ export const photosBassin = {
   produits: require('@/assets/images/bassin/produits.webp'),
   charges: require('@/assets/images/bassin/charges.webp'),
 } as const;
+
+/** Photo d'exemple d'un bassin, choisie par son identifiant : il garde la sienne, même quand l'ordre change. */
+const PHOTOS = [photosBassin.bassin, photosBassin.serre] as const;
+export const photoDuBassin = (id: string) => PHOTOS[[...id].reduce((n, x) => n + x.charCodeAt(0), 0) % PHOTOS.length];

@@ -23,6 +23,11 @@ export function texteTaches(faites: number, total: number): string {
   return `${faites} tâche${faites > 1 ? 's' : ''} faite${faites > 1 ? 's' : ''} sur ${total}`;
 }
 
+/** « 2 tâches à faire ». */
+export function texteReste(n: number): string {
+  return n === 0 ? 'Tâches du jour faites' : `${n} tâche${n > 1 ? 's' : ''} à faire`;
+}
+
 /** Mesure qui va avec une alerte du serveur, d'après son premier mot (`actions_alerte`, bftsim3/ferme.py). */
 const MESURES: [string, string, string, number][] = [
   ['Oxygène', 'o2', 'mg/L', 1], ['Eau trop', 'temp', '°C', 1], ['pH', 'ph', '', 1], ['Nitrate', 'no3', 'mg N/L', 0], ['MES', 'tss', 'mg/L', 0],

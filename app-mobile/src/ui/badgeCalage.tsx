@@ -1,7 +1,7 @@
 /* Badge « calé / non calé » (I01) : le plan a-t-il été calculé avec une fiche de calage de la
  * ferme ? Sur le détail du bassin, toucher ouvre une feuille qui explique ce que cela change. */
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable } from 'react-native';
 
 import type { ResumeBassin } from '../api';
 import { Badge } from './cartes';
@@ -15,17 +15,10 @@ export function texteCalage(fc: Calage | null | undefined): string {
   return fc ? `calé · ${fc.nom} v${fc.version}` : 'non calé';
 }
 
-/** `seul` : badge sans feuille, quand il est déjà dans une carte qu'on touche (liste des bassins). */
-export function BadgeCalage({ plan, testID, seul }: { plan: ResumeBassin['plan']; testID?: string; seul?: boolean }) {
+export function BadgeCalage({ plan, testID }: { plan: ResumeBassin['plan']; testID?: string }) {
   const [ouvert, setOuvert] = useState(false);
   if (!plan || plan.statut !== 'pret') return null; // pas de plan prêt : rien à dire du calage
   const fc = plan.fiche_calage ?? null;
-  if (seul)
-    return (
-      <View testID={testID}>
-        <Badge ton={fc ? 'stable' : 'neutre'}>{fc ? 'calé' : 'non calé'}</Badge>
-      </View>
-    );
   return (
     <>
       <Pressable

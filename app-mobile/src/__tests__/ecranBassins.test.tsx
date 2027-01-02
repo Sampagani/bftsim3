@@ -20,10 +20,20 @@ jest.mock('@/lecture', () => ({
     rafraichir: async () => undefined,
   }),
 }));
+// Journée du jour : Nord lu et sans alerte, Sud encore en calcul.
+jest.mock('@/maJournee', () => ({
+  useMaJournee: () => ({
+    bassins: FAUX_SERVEUR['/bassins'], lus: [{ bassin: 'N1', nom: 'Nord', journee: { saisi: {} } }],
+    taches: [{ bassin: 'N1', etat: 'a_faire', faite: false }, { bassin: 'N1', etat: 'fait', faite: true }],
+    urgences: [], rappels: [], faites: 1, total: 2, chargement: false, erreur: null, ancien: false, locales: [], majLe: null,
+    enRafraichissement: false, rafraichir: async () => undefined,
+  }),
+}));
+jest.mock('@/retard', () => ({ useEnRetard: () => [] }));
 jest.mock('@/session', () => ({ useSession: () => ({ cfg: { serveur: 'http://essai', code: 'x' } }) }));
 jest.mock('@/ui/ecran', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
-  return { Ecran: ({ children }: { children: React.ReactNode }) => <View>{children}</View> };
+  return { Ecran: ({ children, pied }: { children: React.ReactNode; pied?: React.ReactNode }) => <View>{children}{pied}</View> };
 });
 jest.mock('@/supabase', () => ({ supabase: null, jetonGoogle: async () => null }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
@@ -34,11 +44,12 @@ describe('écran Bassins (T03)', () => {
   it('affiche chaque bassin du faux serveur avec son état', async () => {
     await render(<Bassins />);
     expect(screen.getByText('Nord')).toBeTruthy();
-    expect(screen.getByText('jour 12 sur 120')).toBeTruthy();
-    expect(screen.getByText('plan prêt')).toBeTruthy();
+    expect(screen.getByText('Jour 12 sur 120')).toBeTruthy();
+    expect(screen.getByText('Pas d’alerte')).toBeTruthy();
+    expect(screen.getByText('1 tâche à faire')).toBeTruthy();
     expect(screen.getByText('Sud')).toBeTruthy();
-    expect(screen.getByText('démarre dans 3 j')).toBeTruthy();
-    expect(screen.getByText('plan en calcul')).toBeTruthy();
+    expect(screen.getByText('Démarre dans 3 j')).toBeTruthy();
+    expect(screen.getByText('Plan en calcul')).toBeTruthy();
     expect(screen.getByText('Nouveau bassin')).toBeTruthy();
   });
 });

@@ -4,14 +4,13 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { ErreurApi, type Moi, type ResumeBassin } from '@/api';
+import { ErreurApi, type Moi } from '@/api';
+import { useCartesBassins } from '@/cartesBassins';
 import { useLecture } from '@/lecture';
-import { etatBassin, lireUrgence, momentTache, prochaineTache, urgencesTriees } from '@/lib/accueil';
+import { momentTache, prochaineTache } from '@/lib/accueil';
 import { messageErreur } from '@/lib/erreurs';
 import { misAJour, type Tache } from '@/lib/maJournee';
-import { useMaJournee } from '@/maJournee';
 import { useRepondreTache } from '@/repondreTache';
-import { useEnRetard } from '@/retard';
 import { useSession } from '@/session';
 import { espace, rayon } from '@/theme';
 import { CarteTache, CarteUrgence, ToutEstFait } from '@/ui/accueil/CarteDuMoment';
@@ -31,8 +30,7 @@ export default function Accueil() {
   const c = useCouleurs();
   const { cfg } = useSession();
   const moi = useLecture<Moi>('/moi').donnees;
-  const mj = useMaJournee();
-  const retard = useEnRetard(true);
+  const { mj, urgences, cartes } = useCartesBassins();
   const envoyerReponse = useRepondreTache();
   const [feuille, setFeuille] = useState<Tache | null>(null);
   const [faite, setFaite] = useState<Tache | null>(null); // dernière tâche cochée ici : elle peut se défaire
@@ -40,8 +38,7 @@ export default function Accueil() {
   if (!cfg) return null; // la garde de routes mène à la connexion
 
   const maintenant = new Date();
-  const bassins = mj.bassins.filter((b) => !b.archive_le);
-  const urgences = urgencesTriees(mj.urgences).map((u) => lireUrgence(u, mj.lus.find((l) => l.bassin === u.bassin)?.journee.saisi));
+  const bassins = cartes.map((x) => x.b);
   const urgence = urgences[0];
   const tache = prochaineTache(mj.taches, maintenant);
 
@@ -61,17 +58,11 @@ export default function Accueil() {
     }
   };
 
-  const cartes = bassins
-    .map((b: ResumeBassin) => {
-      const u = urgences.find((x) => x.bassin === b.bassin);
-      return { b, urgent: !!u, etat: etatBassin(b, u?.titre ?? null, retard.some((r) => r.bassin === b.bassin), mj.lus.some((l) => l.bassin === b.bassin)) };
-    })
-    .sort((x, y) => Number(y.urgent) - Number(x.urgent));
-
   const rien = !mj.chargement && !mj.erreur && bassins.length === 0;
   return (
     <Ecran
       titre="Accueil"
+      onglets
       entete={<EnteteAccueil prenom={moi?.nom} maintenant={maintenant} faites={mj.faites} total={mj.total} />}
       rafraichir={mj.rafraichir}
       enRafraichissement={mj.enRafraichissement}>

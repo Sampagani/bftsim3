@@ -3,24 +3,19 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import type { ResumeBassin } from '@/api';
-import { photosBassin } from '@/images';
-import type { EtatBassin } from '@/lib/accueil';
+import type { CarteBassin } from '@/cartesBassins';
+import { photoDuBassin } from '@/images';
 import { espace, rayon, tapMin, texte } from '@/theme';
 import { Card, StatusChip } from '@/ui/composants';
 import { useCouleurs } from '@/ui/theme';
 
-/** Photo choisie par l'identifiant : un bassin garde la sienne, même quand l'ordre change. */
-const PHOTOS = [photosBassin.bassin, photosBassin.serre] as const;
-const photo = (b: ResumeBassin) => PHOTOS[[...b.bassin].reduce((n, x) => n + x.charCodeAt(0), 0) % PHOTOS.length];
-
-export function MesBassins({ cartes, onOuvrir }: { cartes: { b: ResumeBassin; etat: EtatBassin }[]; onOuvrir: (id: string) => void }) {
+export function MesBassins({ cartes, onOuvrir }: { cartes: CarteBassin[]; onOuvrir: (id: string) => void }) {
   const c = useCouleurs();
   const seul = cartes.length === 1;
   const liste = cartes.map(({ b, etat }) => (
     <Card key={b.bassin} onPress={() => onOuvrir(b.bassin)} libelle={`${b.nom}, ${etat.quand}${etat.puce ? `, ${etat.puce.texte}` : ''}`} style={[styles.carte, !seul && styles.etroite]}>
       <View testID={`accueil-bassin-${b.bassin}`}>
-        <Image source={photo(b)} style={styles.photo} contentFit="cover" transition={200} accessible={false} />
+        <Image source={photoDuBassin(b.bassin)} style={styles.photo} contentFit="cover" transition={200} accessible={false} />
         <View style={styles.corps}>
           <Text numberOfLines={1} style={[texte.titleLg, { color: c.onSurface }]}>{b.nom}</Text>
           <Text style={[texte.bodyMd, { color: c.onSurfaceVariant }]}>{etat.quand}</Text>

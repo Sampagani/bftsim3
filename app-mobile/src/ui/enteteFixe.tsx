@@ -14,7 +14,8 @@ export function EnteteFixe({ titre, repere, lectureRepere, retour, children, tes
   titre: string;
   /** Petit texte sous le titre (« 3 sur 10 »), et sa version lue à voix haute. */
   repere?: string; lectureRepere?: string;
-  retour: () => void; children?: ReactNode;
+  /** Absent sur un onglet : rien derrière. */
+  retour?: () => void; children?: ReactNode;
   /** Posé sur le repère. */
   testID?: string;
 }) {
@@ -25,9 +26,9 @@ export function EnteteFixe({ titre, repere, lectureRepere, retour, children, tes
       <StatusBar style="light" />
       <View style={styles.contenu}>
         <View style={styles.ligne}>
-          <Pressable onPress={retour} accessibilityRole="button" accessibilityLabel="Retour" style={({ pressed }) => [styles.retour, { backgroundColor: c.surfaceContainer, borderColor: c.outlineVariant, opacity: pressed ? 0.7 : 1 }]}>
+          {retour ? <Pressable onPress={retour} accessibilityRole="button" accessibilityLabel="Retour" style={({ pressed }) => [styles.retour, { backgroundColor: c.surfaceContainer, borderColor: c.outlineVariant, opacity: pressed ? 0.7 : 1 }]}>
             <I.Retour couleur={c.onSurface} />
-          </Pressable>
+          </Pressable> : null}
           <View style={{ flex: 1 }}>
             <Text accessibilityRole="header" numberOfLines={1} style={[texte.headlineMd, { color: c.onVoile }]}>{titre}</Text>
             {repere ? <Text testID={testID} accessibilityLabel={lectureRepere} numberOfLines={1} style={[texte.bodyMd, { color: c.onVoile }]}>{repere}</Text> : null}
