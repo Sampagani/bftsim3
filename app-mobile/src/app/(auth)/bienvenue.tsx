@@ -215,17 +215,17 @@ function Apprendre() {
   );
 }
 
-/** Carte sombre « formule » : illustration de ce que fera le calculateur. */
+/** Carte menthe « formule » : illustration de ce que fera le calculateur. */
 function Formule() {
   const c = useCouleurs();
   return (
     <View
-      style={{ backgroundColor: c.abysse, borderRadius: rayon.radiusLg, paddingHorizontal: 18, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+      style={{ backgroundColor: c.secondaryContainer, borderRadius: rayon.radiusLg, paddingHorizontal: 18, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}
       accessible
       accessibilityLabel="Formule des matières en suspension : T S S égale P2 moins P1, divisé par V">
       <View style={{ flex: 1, gap: 4 }}>
-        <Text style={[texte.labelSm, { color: c.floc }]}>FORMULE TSS</Text>
-        <Text style={{ fontFamily: police.serifItalique, fontSize: 22, lineHeight: 28, color: c.ecume }} adjustsFontSizeToFit numberOfLines={1}>
+        <Text style={[texte.labelSm, { color: c.onSurfaceVariant }]}>FORMULE TSS</Text>
+        <Text style={{ fontFamily: police.serifItalique, fontSize: 22, lineHeight: 28, color: c.onSurface }} adjustsFontSizeToFit numberOfLines={1}>
           TSS = (P₂ − P₁) / V
         </Text>
       </View>
