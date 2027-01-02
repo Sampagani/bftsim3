@@ -12,7 +12,6 @@ import { ecrireFichePerso, lireFichePerso, petitePhoto } from '@/fichePerso';
 import { messageErreur } from '@/lib/erreurs';
 import { initiale, lireNaissance, naissanceLisible, QUALIFICATIONS, type FichePerso } from '@/lib/fichePerso';
 import { lireNombre } from '@/lib/format';
-import { espaceDuRole } from '@/lib/navigation';
 import { numeroLisible } from '@/lib/telephone';
 import { adresseDe, fx, usePositionAuto } from '@/position';
 import { compresser } from '@/photos';
@@ -24,7 +23,7 @@ import {
 import { texte } from '@/theme';
 import { Button, Card, Chargement, Choix, Discret, Field, Section, StatusChip, T, Toast, Urgence, Vigilance } from '@/ui/composants';
 import { Carte, Point } from '@/ui/carte';
-import { BoutonReglages, Cloche } from '@/ui/cloche';
+import { IconesDuHaut } from '@/ui/cloche';
 import { Ecran } from '@/ui/ecran';
 import { CartePosition } from '@/ui/position';
 import * as I from '@/ui/icones';
@@ -99,16 +98,6 @@ function FicheEditable({ fiche, photo, sousTitre, droite, occupe, onPhoto, onRet
   );
 }
 
-function EnTete() {
-  const { role } = useSession();
-  return (
-    <View style={{ flexDirection: 'row', gap: 8 }}>
-      {espaceDuRole(role) !== 'chercheur' ? <Cloche /> : null}
-      <BoutonReglages />
-    </View>
-  );
-}
-
 export default function ProfilEcran() {
   const { cfg } = useSession();
   return cfg?.google ? <ProfilGoogle /> : <ProfilCode />;
@@ -140,7 +129,7 @@ function ProfilCode() {
     }
   };
   return (
-    <Ecran titre="Profil" droite={<EnTete />}>
+    <Ecran titre="Profil" droite={<IconesDuHaut />}>
       {erreur ? <Urgence titre="Pas enregistré">{erreur}</Urgence> : null}
       {!fiche ? <Chargement /> : (
         <FicheEditable
@@ -309,7 +298,7 @@ function ProfilGoogle() {
   };
 
   return (
-    <Ecran titre="Profil" droite={<EnTete />}>
+    <Ecran titre="Profil" droite={<IconesDuHaut />}>
       {erreur ? <Urgence titre="Chargement impossible">{erreur}</Urgence> : null}
       {retour ? retour.genre === 'ok' ? <Toast>{retour.texte}</Toast> : <Urgence titre="Pas enregistré">{retour.texte}</Urgence> : null}
       {!charge ? <Chargement /> : null}

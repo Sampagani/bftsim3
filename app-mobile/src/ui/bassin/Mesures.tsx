@@ -1,34 +1,57 @@
-/* Saisie des mesures d'un jour (écran « Mesurer »). Les consignes et les messages sont sur la page du bassin. */
-import { useState } from 'react';
-import { Text, View } from 'react-native';
+/* Saisie des mesures d'un jour, en pages courtes : l'eau, l'azote, le floc… puis la vérification et
+ * l'enregistrement. On peut s'arrêter avant la fin et revenir plus tard (les morts se notent le soir). */
+import { Image } from 'expo-image';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import { BackHandler, Text, useWindowDimensions, View } from 'react-native';
 
-import { Comparaison, ErreurApi, Journee, MesureSchema, ResumeBassin } from '@/api';
+import { Comparaison, ErreurApi, Journee, ResumeBassin } from '@/api';
+import { photosBassin } from '@/images';
 import { useLecture, useReperes } from '@/lecture';
+import { avecUnite, dateLongue } from '@/lib/format';
 import { saisieLocale } from '@/lib/journal';
-import { avecUnite, dateLongue, nombre } from '@/lib/format';
+import { conseil, pagesDuJour } from '@/lib/pagesMesures';
 import { chuteDuFloc, depassements, flocParJour, mesuresParJour, nh3Libre, sauts } from '@/lib/seuils';
 import { lireMesures } from '@/lib/validation';
 import { useSession } from '@/session';
-import { texte } from '@/theme';
-import { Button, Card, Chargement, Confirmer, DayNav, Field, Filet, Section, Toast, Urgence, ValueGrid, Vigilance } from '@/ui/composants';
+import { rayon, texte } from '@/theme';
+import { Button, Card, Chargement, Choix, Confirmer, Discret, Field, Urgence, ValueGrid, Vigilance } from '@/ui/composants';
+import { Ecran } from '@/ui/ecran';
+import { EnteteEtapes, EnteteFixe } from '@/ui/enteteFixe';
 import { useCouleurs } from '@/ui/theme';
+import { useToast } from '@/ui/toast';
 
-export function Mesures({ info, j, setJ }: { info: ResumeBassin; j: number; setJ: (j: number) => void }) {
+type Mesure = Journee['prelevements'][number];
+
+const PHOTOS: Record<string, number> = {
+  eau: photosBassin.eau, azote: photosBassin.produits, mineraux: photosBassin.charges, floc: photosBassin.entretien,
+  pesee: photosBassin.poissons, journee: photosBassin.aliment, ajouts: photosBassin.bassin,
+};
+
+const phrase = (t: string) => (t ? `${t[0].toUpperCase()}${t.slice(1)}.` : '');
+
+export function Mesures({ info, j }: { info: ResumeBassin; j: number }) {
   const c = useCouleurs();
+  const petit = useWindowDimensions().height < 700;
+  const toast = useToast();
   const { cfg, ajouterSaisie, journal } = useSession();
   const bassin = info.bassin;
   const lecture = useLecture<Journee>(`/bassins/${encodeURIComponent(bassin)}/jour/${j}`);
-  // Groupes des grandeurs et repères d'alerte : du serveur, gardés en cache (pas de seuil en dur).
-  const schema = useLecture<MesureSchema[]>('/mesures').donnees ?? [];
-  const { reperes } = useReperes();
+  const { reperes } = useReperes(); // seuils d'alerte : du serveur, gardés en cache
   const reel = useLecture<Comparaison>(`/bassins/${encodeURIComponent(bassin)}/comparaison`).donnees?.reel;
   const d = lecture.donnees ?? null;
-  const ancien = lecture.ancien;
+  const pages = useMemo(() => pagesDuJour(d?.prelevements ?? []), [d]);
+  const [etape, setEtape] = useState(0);
   const [saisie, setSaisie] = useState<Record<string, string>>({});
   const [remarque, setRemarque] = useState('');
-  const [retour, setRetour] = useState<{ genre: 'ok' | 'attente' | 'erreur'; texte: string } | null>(null);
+  const [change, setChange] = useState(false); // quelque chose a été tapé et n'est pas enregistré
+  const [ajouts, setAjouts] = useState<string[]>([]); // apports choisis dans la liste
+  const [fautes, setFautes] = useState<Record<string, string>>({});
+  const [doutes, setDoutes] = useState<{ textes: string[]; suite: 'page' | 'fin' | 'envoi' } | null>(null);
+  const [surs, setSurs] = useState<string[]>([]); // valeurs étonnantes déjà confirmées
+  const [refus, setRefus] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
-  const [doutes, setDoutes] = useState<string[]>([]);
+  const [quitter, setQuitter] = useState(false);
   // Formulaire rempli une fois, à la première réponse (ou au cache) ; une saisie du journal pas
   // encore acceptée l'emporte sur ce que le serveur connaît. (Mise à jour d'état pendant le rendu,
   // gardée par `rempli` : motif « état dérivé » de React.)
@@ -41,124 +64,214 @@ export function Mesures({ info, j, setJ }: { info: ResumeBassin; j: number; setJ
     if (local) for (const [k, v] of Object.entries(local.valeurs)) s[k] = String(v).replace('.', ',');
     setSaisie(s);
     setRemarque(local?.remarque ?? '');
+    // Apports montrés d'emblée : déjà notés, conseillés par le plan, ou rappel du jour.
+    setAjouts(d.prelevements.filter((m) => m.si_fait && (s[m.cle] !== undefined || m.rappel || conseil(m.cle, d.consignes) !== null)).map((m) => m.cle));
   }
-  const echec = !d && lecture.erreur ? (lecture.erreur instanceof ErreurApi ? lecture.erreur.message : 'Pas de réseau, et ce jour n’a pas encore été ouvert sur ce téléphone.') : null;
 
-  if (!d) return echec ? <Urgence titre="Chargement impossible">{echec}</Urgence> : <Chargement />;
+  const partir = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace({ pathname: '/bassin/[id]', params: { id: bassin } });
+  };
+  const retour = () => (change ? setQuitter(true) : partir());
+  // Bouton retour d'Android : même question que la flèche de l'en-tête.
+  useFocusEffect(
+    useCallback(() => {
+      if (!change) return;
+      const ecoute = BackHandler.addEventListener('hardwareBackPress', () => {
+        setQuitter(true);
+        return true;
+      });
+      return () => ecoute.remove();
+    }, [change]),
+  );
+
+  if (!d || !pages.length)
+    return (
+      <Ecran titre="Mesurer" entete={<EnteteFixe titre="Mesurer" repere={info.nom} retour={retour} />}>
+        {d ? (
+          <Vigilance titre="Rien à mesurer">Ce jour est hors du cycle.</Vigilance>
+        ) : lecture.erreur ? (
+          <Urgence titre="Chargement impossible">{lecture.erreur instanceof ErreurApi ? lecture.erreur.message : 'Pas de réseau, et ce jour n’a pas encore été ouvert sur ce téléphone.'}</Urgence>
+        ) : <Chargement />}
+      </Ecran>
+    );
+
+  const fin = pages.length; // dernière page : vérifier et enregistrer
+  const page = etape < fin ? pages[etape] : null;
+  const lues = lireMesures(d.prelevements, saisie).valeurs;
+
+  const fautesDe = (mesures: readonly Mesure[]) => {
+    const out: Record<string, string> = {};
+    for (const m of mesures) {
+      const f = lireMesures([m], saisie).fautes[0];
+      if (f) out[m.cle] = f;
+    }
+    return out;
+  };
+  const allerA = (i: number) => {
+    setRefus(null);
+    setEtape(Math.max(0, Math.min(fin, i)));
+  };
+  /** Valeurs très loin de la mesure d'avant (faute de frappe ?), pas encore confirmées. */
+  const etonnantes = (mesures: readonly Mesure[]) =>
+    reel ? sauts(lireMesures(mesures, saisie).valeurs, mesuresParJour(reel as Record<string, [number, number][]>), d.j).filter((t) => !surs.includes(t)) : [];
+
+  const changer = (cle: string, x: string) => {
+    setSaisie((s) => ({ ...s, [cle]: x }));
+    setFautes(({ [cle]: _, ...reste }) => reste);
+    setChange(true);
+  };
+
+  /** Quitte la page vers la suivante ou vers la vérification, si ses valeurs sont bonnes. */
+  const avancer = (suite: 'page' | 'fin') => {
+    if (!page) return;
+    const f = fautesDe(page.mesures);
+    setFautes(f);
+    if (Object.keys(f).length) return;
+    const textes = etonnantes(page.mesures);
+    if (textes.length) setDoutes({ textes, suite });
+    else allerA(suite === 'fin' ? fin : etape + 1);
+  };
 
   const enregistrer = async (sur = false) => {
     if (!cfg) return;
-    setDoutes([]);
-    const { valeurs, fautes } = lireMesures(d.prelevements, saisie);
-    if (fautes.length) {
-      setRetour({ genre: 'erreur', texte: fautes.join('\n') });
-      return;
-    }
-    // Valeur très loin de la mesure d'avant : faute de frappe ? On demande avant de l'enregistrer.
-    const etranges = sur || !reel ? [] : sauts(valeurs, mesuresParJour(reel as Record<string, [number, number][]>), d.j);
-    if (etranges.length) {
-      setDoutes(etranges);
-      return;
-    }
+    setRefus(null);
+    const f = fautesDe(d.prelevements);
+    setFautes(f);
+    const fautive = pages.findIndex((p) => p.mesures.some((m) => f[m.cle]));
+    if (fautive >= 0) return allerA(fautive);
+    const textes = sur ? [] : etonnantes(d.prelevements);
+    if (textes.length) return setDoutes({ textes, suite: 'envoi' });
     setEnvoi(true);
     try {
       // Toute saisie entre d'abord au journal du téléphone, puis part si le réseau le permet.
-      const sort = await ajouterSaisie(bassin, d.j, { valeurs, remarque });
-      if (sort === 'envoyee') setRetour({ genre: 'ok', texte: 'Mesures enregistrées.' });
-      else if (sort === 'attente') setRetour({ genre: 'attente', texte: 'Pas de réseau : la saisie est gardée sur le téléphone et partira toute seule.' });
-      else setRetour({ genre: 'erreur', texte: `Le serveur refuse la saisie : ${sort.refus}. Corrigez puis enregistrez à nouveau.` });
+      const sort = await ajouterSaisie(bassin, d.j, { valeurs: lues, remarque });
+      if (sort === 'envoyee' || sort === 'attente') {
+        toast(sort === 'envoyee' ? 'Mesures enregistrées.' : 'Pas de réseau : vos mesures sont gardées sur le téléphone et partiront toutes seules.', sort === 'envoyee' ? undefined : { genre: 'info' });
+        partir();
+      } else setRefus(`Le serveur refuse la saisie : ${sort.refus}. Corrigez puis enregistrez à nouveau.`);
     } catch (e) {
-      setRetour({ genre: 'erreur', texte: e instanceof Error ? e.message : String(e) });
+      setRefus(e instanceof Error ? e.message : String(e));
     } finally {
       setEnvoi(false);
     }
   };
 
-  // Saisie par groupe (ordre de `/api/mesures`), puis contrôle immédiat des valeurs déjà lisibles.
-  const groupeDe = new Map(schema.map((m) => [m.cle, m.groupe]));
-  const groupes: [string, typeof d.prelevements][] = [];
-  for (const m of d.prelevements) {
-    const g = groupeDe.get(m.cle) ?? 'À noter';
-    const deja = groupes.find(([x]) => x === g);
-    if (deja) deja[1].push(m);
-    else groupes.push([g, [m]]);
-  }
-  const lues = lireMesures(d.prelevements, saisie).valeurs;
-  const nh3 = lues.tan !== undefined && lues.ph !== undefined && lues.temp !== undefined ? nh3Libre(lues.tan, lues.ph, lues.temp) : null;
-  const groupeNh3 = groupeDe.get('tan') ?? null;
-  const alertes = depassements(lues, { ...reperes, ...(d.reperes ?? {}) });
+  const confirmerDoute = () => {
+    if (!doutes) return;
+    setSurs((s) => [...s, ...doutes.textes]);
+    setDoutes(null);
+    if (doutes.suite === 'envoi') void enregistrer(true);
+    else allerA(doutes.suite === 'fin' ? fin : etape + 1);
+  };
+
+  // Contrôle immédiat : sur la page où la valeur est tapée, et toutes ensemble à la vérification.
+  const surPage = (cle: string) => !page || page.mesures.some((m) => m.cle === cle);
+  const alertes = depassements(lues, { ...reperes, ...(d.reperes ?? {}) }).filter((a) => surPage(a.cle === 'nh3_libre' ? 'tan' : a.cle));
+  const nh3 = surPage('tan') && lues.tan !== undefined && lues.ph !== undefined && lues.temp !== undefined ? nh3Libre(lues.tan, lues.ph, lues.temp) : null;
   // K10 : chute du floc d'après la semaine passée et la saisie en cours ; pas en double si le serveur l'a déjà dite.
-  const chute = reel ? chuteDuFloc(flocParJour(reel, d.j, lues), d.j) : null;
+  const chute = reel && (surPage('imhoff') || surPage('tss')) ? chuteDuFloc(flocParJour(reel, d.j, lues), d.j) : null;
   const dejaDite = chute !== null && [...d.actions_alerte, ...(d.rappels ?? []), ...d.alertes].some((t) => t.includes('floc s’effondre') || t.includes("floc s'effondre"));
 
+  const consigne = page?.consigne ? page.mesures.find((m) => m.cle === page.consigne)?.quand : undefined;
+  const auxAjouts = page?.cle === 'ajouts';
+  const champs = page ? (auxAjouts ? page.mesures.filter((m) => ajouts.includes(m.cle)) : page.mesures) : [];
+  const resteAjouts = auxAjouts ? page.mesures.filter((m) => !ajouts.includes(m.cle)) : [];
+  const notees = d.prelevements.filter((m) => lues[m.cle] !== undefined);
+
+  /** Repère sous le champ : ce que le plan conseille ou prévoit, et le moment s'il est propre à la mesure. */
+  const repereDe = (m: Mesure) => {
+    const q = d.actions_alerte.length && m.cle === 'aliment' ? null : conseil(m.cle, d.consignes);
+    const pv = d.prevu[m.cle];
+    return [
+      q !== null ? `Conseillé : ${avecUnite(q, m.unite, 2)}` : typeof pv === 'number' ? `Prévu : ${avecUnite(pv, m.unite, 2)}` : '',
+      m.rappel || (!consigne && !auxAjouts) ? phrase(m.quand) : '',
+    ].filter(Boolean).join('\n');
+  };
+
   return (
-    <>
-      <DayNav
-        j={d.j}
-        duree={d.duree_d}
-        date={dateLongue(d.date)}
-        aujourdhui={d.j === info.jour}
-        precedent={j > 0 ? () => setJ(j - 1) : undefined}
-        suivant={j < d.duree_d - 1 ? () => setJ(j + 1) : undefined}
-      />
-      {retour?.genre === 'ok' ? <Toast>{retour.texte}</Toast> : null}
-      {retour?.genre === 'attente' ? <Vigilance titre="Hors ligne">{retour.texte}</Vigilance> : null}
-      {retour?.genre === 'erreur' ? <Urgence titre="À corriger">{retour.texte}</Urgence> : null}
-      {ancien ? <Vigilance titre="Données du téléphone">Pas de réseau : voici les dernières valeurs connues pour ce jour.</Vigilance> : null}
+    <Ecran
+      titre="Mesurer"
+      page={page?.cle ?? 'fin'}
+      entete={<EnteteEtapes testID="mesurer-etape" titre="Mesurer" etape={etape + 1} total={fin + 1} retour={retour} />}
+      pied={
+        <>
+          {etape > 0 ? <Button testID="mesurer-precedent" genre="secondaire" titre="Précédent" onPress={() => allerA(etape - 1)} style={{ flex: 1 }} /> : null}
+          {page ? (
+            <Button testID="mesurer-suivant" titre="Suivant" onPress={() => avancer('page')} style={{ flex: 1.3 }} />
+          ) : (
+            <Button testID="jour-enregistrer" titre="Enregistrer" onPress={() => void enregistrer()} chargement={envoi} desactive={!notees.length && !remarque.trim()} style={{ flex: 1.3 }} />
+          )}
+        </>
+      }>
+      {refus ? <Urgence titre="Pas enregistré">{refus}</Urgence> : null}
+      {etape === 0 ? d.actions_alerte.map((a, i) => <Urgence key={'a' + i} titre="Urgence">{a}</Urgence>) : null}
+      {etape === 0 && lecture.ancien ? <Vigilance titre="Données du téléphone">Pas de réseau : voici les dernières valeurs connues pour ce jour.</Vigilance> : null}
 
-      {d.actions_alerte.map((a, i) => <Urgence key={'a' + i} titre="Urgence">{a}</Urgence>)}
-      {chute && !dejaDite ? <View testID="jour-chute-floc"><Urgence titre="Floc">{chute}</Urgence></View> : null}
-
-      {d.prelevements.length ? (
-        <View style={{ gap: 8 }}>
-          <Section>À mesurer et à noter</Section>
-          <Card style={{ gap: 16 }}>
-            {groupes.map(([groupe, liste], gi) => (
-              <View key={groupe} style={{ gap: 16 }}>
-                {gi ? <Filet /> : null}
-                <Text style={[texte.labelSm, { color: c.onSurfaceVariant, textTransform: 'uppercase' }]}>{groupe}</Text>
-                {liste.map((m) => {
-                  const pv = d.prevu[m.cle];
-                  return (
-                    <View key={m.cle} style={{ gap: 4 }}>
-                      <Field
-                        libelle={m.libelle}
-                        aide={m.quand}
-                        unite={m.unite || undefined}
-                        nombreSaisi
-                        testID={`mesure-${m.cle}`}
-                        value={saisie[m.cle] ?? ''}
-                        onChangeText={(x) => setSaisie({ ...saisie, [m.cle]: x })}
-                        keyboardType="decimal-pad"
-                        inputMode="decimal"
-                      />
-                      {pv !== null && pv !== undefined ? (
-                        <Text style={[texte.monoMd, { fontSize: 12, color: c.onSurfaceVariant }]}>prévu {nombre(pv, 2)}</Text>
-                      ) : null}
-                    </View>
-                  );
-                })}
-                {groupe === groupeNh3 && nh3 !== null ? (
-                  <View testID="jour-nh3" accessible accessibilityLabel={`NH₃ libre calculé : ${nombre(nh3, 3)} milligrammes d’azote par litre`}>
-                    <ValueGrid lignes={[['NH₃ libre (calculé : TAN, pH, T)', avecUnite(nh3, 'mg N/L', 3)]]} />
-                  </View>
-                ) : null}
-              </View>
-            ))}
-            <Filet />
-            <Field libelle="Remarque" aide="ce que vous avez fait autrement, ce que vous avez vu" value={remarque} onChangeText={setRemarque} multiline maxLength={1000} />
-          </Card>
-          {alertes.length ? (
-            <View testID="jour-alerte-seuil">
-              <Urgence titre="Seuil dépassé">{alertes.map((a) => a.texte).join('\n') + '\nAgissez sans attendre l’envoi : renforcez l’aération ou suivez la consigne d’alerte.'}</Urgence>
-            </View>
-          ) : null}
-          <Button titre="Enregistrer" onPress={() => void enregistrer()} chargement={envoi} testID="jour-enregistrer" />
-          <Confirmer visible={doutes.length > 0} testID="jour-doute" titre="Êtes-vous sûr ?" confirmer="Oui, enregistrer" annuler="Corriger" onConfirmer={() => void enregistrer(true)} onAnnuler={() => setDoutes([])}>
-            {`Très différent de la mesure d’avant :\n${doutes.join('\n').replace(/(\d)\.(\d)/g, '$1,$2')}`}
-          </Confirmer>
+      {alertes.length ? (
+        <View testID="jour-alerte-seuil">
+          <Urgence titre="Seuil dépassé">{alertes.map((a) => a.texte).join('\n') + '\nAgissez sans attendre l’envoi : renforcez l’aération ou suivez la consigne d’alerte.'}</Urgence>
         </View>
       ) : null}
-    </>
+      {chute && !dejaDite ? <View testID="jour-chute-floc"><Urgence titre="Floc">{chute}</Urgence></View> : null}
+
+      {page ? (
+        <Card style={{ gap: 14, paddingTop: auxAjouts && champs.length > 2 ? 16 : 10 }}>
+          {/* Pas de photo quand il y a beaucoup de champs : la page tiendrait mal à l'écran. */}
+          {auxAjouts && champs.length > 2 ? null : <Image source={PHOTOS[page.cle] ?? photosBassin.bassin} style={{ height: petit ? 64 : 84, marginHorizontal: -10, borderRadius: rayon.radiusMd }} contentFit="cover" transition={200} accessible={false} />}
+          <View style={{ gap: 2 }}>
+            <Text accessibilityRole="header" style={[texte.headlineMd, { color: c.onSurface }]}>{page.titre}</Text>
+            <Text style={[texte.bodyMd, { color: c.onSurfaceVariant }]}>
+              {auxAjouts ? 'Quantité totale de la journée. Rien ajouté, rien retiré ? Passez.' : consigne ? phrase(consigne) : `Jour ${d.j}, ${dateLongue(d.date)}.`}
+            </Text>
+          </View>
+          {champs.map((m) => {
+            const repere = repereDe(m);
+            return (
+              <View key={m.cle} style={{ gap: 4 }}>
+                <Field
+                  libelle={m.libelle}
+                  unite={m.unite || undefined}
+                  nombreSaisi
+                  erreur={fautes[m.cle]}
+                  testID={`mesure-${m.cle}`}
+                  value={saisie[m.cle] ?? ''}
+                  onChangeText={(x) => changer(m.cle, x)}
+                  keyboardType="decimal-pad"
+                  inputMode="decimal"
+                />
+                {repere ? <Text style={[texte.bodyMd, { color: c.onSurfaceVariant }]}>{repere}</Text> : null}
+              </View>
+            );
+          })}
+          {resteAjouts.length ? (
+            <Choix testID="mesurer-ajout" libelle="Noter autre chose" options={resteAjouts.map((m) => [m.cle, m.libelle] as [string, string])} valeur="" onChange={(k) => setAjouts((l) => [...l, k])} />
+          ) : null}
+          {nh3 !== null ? (
+            <View testID="jour-nh3" accessible accessibilityLabel={`NH₃ libre calculé : ${avecUnite(nh3, 'milligrammes d’azote par litre', 3)}`}>
+              <ValueGrid lignes={[['NH₃ libre (calculé)', avecUnite(nh3, 'mg N/L', 3)]]} />
+            </View>
+          ) : null}
+        </Card>
+      ) : (
+        <Card style={{ gap: 14 }}>
+          <View style={{ gap: 2 }}>
+            <Text accessibilityRole="header" style={[texte.headlineMd, { color: c.onSurface }]}>Vérifiez, puis enregistrez</Text>
+            <Text style={[texte.bodyMd, { color: c.onSurfaceVariant }]}>{`Jour ${d.j}, ${dateLongue(d.date)}.`}</Text>
+          </View>
+          {notees.length ? <ValueGrid lignes={notees.map((m) => [m.libelle, avecUnite(lues[m.cle], m.unite === 'nombre' ? '' : m.unite, 2)])} /> : <Discret>Aucune mesure notée pour ce jour.</Discret>}
+          <Field testID="mesurer-remarque" libelle="Remarque" aide="facultatif" value={remarque} onChangeText={(x) => { setRemarque(x); setChange(true); }} multiline maxLength={1000} />
+        </Card>
+      )}
+      {page && change ? <Button testID="mesurer-terminer" genre="tertiaire" titre="Terminer maintenant" onPress={() => avancer('fin')} /> : null}
+      {!page ? <Discret>Vous pourrez revenir aujourd’hui pour compléter ou corriger.</Discret> : null}
+
+      <Confirmer visible={doutes !== null} testID="jour-doute" titre="Êtes-vous sûr ?" confirmer="Oui, c’est juste" annuler="Corriger" onConfirmer={confirmerDoute} onAnnuler={() => setDoutes(null)}>
+        {`Très différent de la mesure d’avant :\n${(doutes?.textes ?? []).join('\n').replace(/(\d)\.(\d)/g, '$1,$2')}`}
+      </Confirmer>
+      <Confirmer visible={quitter} testID="mesurer-quitter" titre="Quitter sans enregistrer ?" confirmer="Quitter" annuler="Rester" danger onConfirmer={() => { setQuitter(false); partir(); }} onAnnuler={() => setQuitter(false)}>
+        Les valeurs tapées seront perdues.
+      </Confirmer>
+    </Ecran>
   );
 }

@@ -11,6 +11,8 @@ import { cleLecture } from '../requetes';
 import { useSession } from '../session';
 import { espace } from '../theme';
 import { BandeauJournal } from './bandeauJournal';
+import { espaceDuRole } from '../lib/navigation';
+import { IconesDuHaut } from './cloche';
 import { AppBar } from './composants';
 import { useCouleurs } from './theme';
 
@@ -44,10 +46,13 @@ export function Ecran({ titre, retour, repere, droite, children, rafraichir, enR
 }) {
   const c = useCouleurs();
   const bas = useSafeAreaInsets().bottom;
-  const { cfg, enLigne, journal, compteJournal, envoyerJournal, abandonner } = useSession();
+  const { cfg, role, enLigne, journal, compteJournal, envoyerJournal, abandonner } = useSession();
   const [envoi, setEnvoi] = useState(false);
   const nom = useNomBassin();
-  const surAttente = usePathname() === '/attente';
+  const ici = usePathname();
+  const surAttente = ici === '/attente';
+  // Alertes et réglages restent en haut de tous les écrans du fermier, une fois connecté.
+  const icones = cfg && espaceDuRole(role) === 'eleveur' && ici !== '/completer' ? <IconesDuHaut /> : undefined;
   const refus = refusees(journal).map((e) => ({
     uuid: e.uuid,
     titre: `${nom(e.bassin)}, jour ${e.jour}`,
@@ -55,7 +60,7 @@ export function Ecran({ titre, retour, repere, droite, children, rafraichir, enR
   }));
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
-      {entete ?? <AppBar titre={titre} retour={retour} repere={repere} droite={droite} />}
+      {entete ?? <AppBar titre={titre} retour={retour} repere={repere} droite={droite ?? icones} />}
       {cfg ? (
         <BandeauJournal
           enLigne={enLigne}

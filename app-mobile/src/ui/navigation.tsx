@@ -18,10 +18,12 @@ export function AppBar({ titre, retour, repere, droite }: { titre: string; retou
           <I.Retour couleur={c.onSurface} />
         </Pressable>
       ) : null}
-      <Text accessibilityRole="header" numberOfLines={1} style={[texte.headlineLgMobile, { color: c.onSurface, flex: 1, marginStart: retour ? 8 : 12 }]}>
-        {titre}
-      </Text>
-      {repere ? <Text style={[texte.labelSm, { color: c.onSurfaceVariant, marginEnd: 4 }]}>{repere}</Text> : null}
+      <View style={{ flex: 1, marginStart: retour ? 8 : 12 }}>
+        <Text accessibilityRole="header" numberOfLines={retour ? 2 : 1} style={[retour ? texte.headlineMd : texte.headlineLgMobile, { color: c.onSurface }]}>
+          {titre}
+        </Text>
+        {repere ? <Text numberOfLines={1} style={[texte.labelMd, { color: c.onSurfaceVariant }]}>{repere}</Text> : null}
+      </View>
       {droite}
     </View>
   );
