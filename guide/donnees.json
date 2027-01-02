@@ -106,51 +106,51 @@
    "n": "Article 1",
    "b": true,
    "m": 314.8,
-   "c": 349.1,
+   "c": 381.2,
    "d": "71 g au départ, 107 jours, 50 poissons/m³, 24,9 °C.",
    "s": "Silva et al. 2026",
    "l": "https://doi.org/10.1590/0001-3765202620250607",
-   "p": 11
+   "p": 21
   },
   {
    "n": "Article 4",
    "b": true,
    "m": 251.0,
-   "c": 275.2,
+   "c": 294.2,
    "d": "10,5 g au départ, 180 jours, 50 poissons/m³, 27 °C.",
    "s": "Sallam et al. 2025",
    "l": "https://doi.org/10.1038/s41598-025-28812-x",
-   "p": 10
+   "p": 17
   },
   {
    "n": "Article 11",
    "b": true,
    "m": 252.9,
-   "c": 269.1,
+   "c": 280.7,
    "d": "71 g au départ, 109 jours, 32 poissons/m³, 26,6 °C.",
    "s": "Aquaculture Nutrition 2025",
    "l": "https://doi.org/10.1155/anu/5868806",
-   "p": 6
+   "p": 11
   },
   {
    "n": "Article 5",
    "b": true,
    "m": 18.7,
-   "c": 24.5,
+   "c": 24.1,
    "d": "Alevins de 0,66 g, 44 jours, 200 poissons/m³, 28 °C.",
    "s": "Silva B.C. et al. 2022",
    "l": "https://doi.org/10.1590/1413-7054202246022321",
-   "p": 31
+   "p": 29
   },
   {
    "n": "Article 2",
    "b": true,
    "m": 33.4,
-   "c": 28.1,
+   "c": 32.6,
    "d": "11,4 g au départ, 63 jours, 538 poissons/m³, 26,7 °C.",
    "s": "Bambi Langa et al. 2026",
    "l": "https://doi.org/10.1155/are/6748659",
-   "p": -16
+   "p": -2
   },
   {
    "n": "Article 1 bis",
