@@ -19,13 +19,13 @@ Les groupes `(auth)` et `(onglets)` ne changent pas les adresses : `/connexion`,
 
 | Rôle | Onglets |
 |---|---|
-| éleveur, technicien, connexion par code | Accueil · Bassins · Outils · Profil |
+| éleveur, technicien, connexion par code | Ma journée · Bassins · Accueil (rond du milieu) · Outils · Profil |
 | chercheur, administrateur | Projets · Données · Simulations · Profil |
 
 `src/lib/navigation.ts` (`espaceDuRole`, `ongletDeDepart`) décide, avec des tests. Les onglets de
 l'autre rôle sont retirés par `Tabs.Protected` : un éleveur qui ouvre `/projets` n'y arrive pas.
 Outils, Projets, Données et Simulations sont **provisoires** : ils disent ce qui arrive
-et à quelle étape (12, 13, 14). Ma journée (tâches du jour de tous les bassins) s'ouvre depuis l'accueil, sans onglet à elle.
+et à quelle étape (12, 13, 14). Ma journée (tâches du jour de tous les bassins) a son onglet, et s'ouvre aussi depuis l'accueil.
 
 En développement seulement, la clé `bftsim.dev.role` (AsyncStorage, `localStorage` en web) force un
 rôle : c'est ainsi que les captures montrent les onglets chercheur sans compte Google.

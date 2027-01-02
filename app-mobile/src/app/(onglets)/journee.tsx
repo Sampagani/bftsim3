@@ -68,7 +68,7 @@ export default function Journee() {
   const action = (t: Tache) => (t.cochable ? () => repondre(t, t.faite ? { etat: 'defait' } : { etat: 'fait', quantite: null }) : () => mesurer(t.bassin, t.jour));
 
   return (
-    <Ecran titre="Ma journée" retour={() => router.navigate('/accueil')} rafraichir={mj.rafraichir} enRafraichissement={mj.enRafraichissement}>
+    <Ecran titre="Ma journée" onglets rafraichir={mj.rafraichir} enRafraichissement={mj.enRafraichissement}>
       <View style={{ gap: 6 }}>
         <T style={[texte.titleLg, { textTransform: 'capitalize' }]}>{dateLongue(isoLocal(maintenant))}</T>
         {mj.total > 0 && !apercu ? (

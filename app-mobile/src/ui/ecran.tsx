@@ -42,7 +42,7 @@ export function Ecran({ titre, retour, repere, droite, children, rafraichir, enR
   entete?: ReactNode;
   /** Boutons fixes en bas : toujours visibles, le contenu défile au-dessus. */
   pied?: ReactNode;
-  /** Écran d'onglet : la barre du bas réserve déjà la zone sûre, on ne la compte pas deux fois. */
+  /** Écran d'onglet : la barre du bas réserve déjà la zone sûre, et son rond dépasse de 23 sur le contenu. */
   onglets?: boolean;
   /** Change à chaque étape : le contenu repart du haut. */
   page?: string;
@@ -98,7 +98,7 @@ export function Ecran({ titre, retour, repere, droite, children, rafraichir, enR
           {fleches ? <Fleches {...fleches} /> : null}
         </View>
         {pied ? (
-          <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: espace.pageMargin, paddingTop: 8, paddingBottom: 12 + bas, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
+          <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: espace.pageMargin, paddingTop: 8, paddingBottom: onglets ? 34 : 12 + bas, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
             {pied}
           </View>
         ) : null}
