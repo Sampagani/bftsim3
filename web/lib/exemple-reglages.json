@@ -842,10 +842,10 @@
     },
     {
      "cle": "floc_cap",
-     "libelle": "Floc mangé au maximum (% de la ration)",
+     "libelle": "Floc mangé au maximum (% ration complète)",
      "unite": "",
      "genre": "choix",
-     "aide": "Floc mangé au maximum, en % de l'aliment donné (f_floc_diet_max). C'est lui qui limite le broutage dans le modèle. Plage tirée des publications : 15 à 60 % (calcul approché) ; valeur du modèle : 18 %. Plus haut = plus de poids et un meilleur indice dans le calcul, sans preuve pour votre bassin : à caler avec les pesées. Choix réservé à l'administrateur.",
+     "aide": "Floc mangé au maximum, en % de la ration complète de la table (f_floc_diet_max) : donner moins d'aliment ne le réduit pas. C'est lui qui limite le broutage dans le modèle. Plage tirée des publications : 15 à 60 % (calcul approché) ; valeur du modèle : 18 %. Plus haut = plus de poids et un meilleur indice dans le calcul, sans preuve pour votre bassin : à caler avec les pesées. Choix réservé à l'administrateur.",
      "mini": 0.0,
      "maxi": 0.0,
      "pas": 0.0,

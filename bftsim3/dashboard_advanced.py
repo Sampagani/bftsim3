@@ -1626,7 +1626,7 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True, admin: bool 
                                "publiée, tant que ce curseur ne bouge pas.")
                 if expert:
                     v["floc_cap"] = st.select_slider(
-                        "Floc mangé au maximum (% de la ration)",
+                        "Floc mangé au maximum (% ration complète)",
                         sorted({*reglages_web.PLAFONDS_FLOC, dv["floc_cap"]}), dv["floc_cap"],
                         format_func=lambda x: "sans plafond" if x == 0 else f"{x} %",
                         disabled=not admin, help=reglages_web.AIDE_PLAFOND_FLOC)

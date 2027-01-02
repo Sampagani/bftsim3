@@ -345,7 +345,13 @@ La page Stratégie, l'étude de sensibilité et `SCENARIOS_EXEMPLES.md` sont mes
 | Ration (part de la table) | 0,75 à 1,00, soit 0 à 25 % d'aliment en moins | chercheur et administrateur |
 | Floc mangé au maximum | 15 à 60 % de la ration (18 % par défaut) | administrateur seulement |
 
-Sources : `REFERENCES.md` n° 52 et 53. Un scénario enregistré hors de ces plages garde sa valeur tant que le curseur ne bouge pas. Limite connue : le plafond est une part de l'aliment donné, donc réduire la ration réduit aussi le floc que le poisson peut manger.
+Sources : `REFERENCES.md` n° 52 et 53. Un scénario enregistré hors de ces plages garde sa valeur tant que le curseur ne bouge pas.
+
+## Changement de modèle : plafond du floc sur la ration complète
+
+Le floc mangé au maximum était une part de l'aliment **donné** : réduire la ration réduisait aussi le floc permis. C'est maintenant une part de la ration **complète** de la table (`REFERENCES.md` n° 53). À ration 0,82, le plafond monte de 22 % ; à ration 1,00, rien ne change.
+
+Conséquences : aux rations réduites, le poids calculé monte et l'indice baisse un peu. Le plafond ne baisse plus quand le pilote coupe l'aliment. Avec un aliment noté jour par jour (calage, ferme), il suit aussi la table, pas l'aliment noté : une fiche de calage du floc faite avant est à refaire. **Les chiffres écrits dans ce fichier, le référentiel, la page Stratégie et l'étude de sensibilité datent d'avant ce changement** : à remesurer avec `outils/mesurer_chiffres.py` et `outils/controle_croissance.py`.
 
 ## Changements à connaître pour un scénario existant
 

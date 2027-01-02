@@ -22,8 +22,8 @@ MAX_PANNES = 50
 # REFERENCES.md n° 52). 0 voudrait dire « sans plafond » dans le moteur : jamais proposé.
 PLAFONDS_FLOC = tuple(range(15, 61))
 AIDE_PLAFOND_FLOC = (
-    "Floc mangé au maximum, en % de l'aliment donné (f_floc_diet_max). C'est lui qui limite le "
-    "broutage dans le modèle. Plage tirée des publications : 15 à 60 % (calcul approché) ; valeur "
+    "Floc mangé au maximum, en % de la ration complète de la table (f_floc_diet_max) : donner moins "
+    "d'aliment ne le réduit pas. C'est lui qui limite le broutage dans le modèle. Plage tirée des publications : 15 à 60 % (calcul approché) ; valeur "
     "du modèle : 18 %. Plus haut = plus de poids et un meilleur indice dans le calcul, sans preuve "
     "pour votre bassin : à caler avec les pesées. Choix réservé à l'administrateur.")
 
@@ -292,7 +292,7 @@ SECTIONS: tuple[Section, ...] = (
               "table FAO. 1,0 = aliment tel quel ; 0,85 = 15 % de protéine en moins (28 % devient "
               "23,8 %). Le prix ne change pas.",
               mini=0.85, maxi=1.15, pas=0.01),
-        Champ("floc_cap", "Floc mangé au maximum (% de la ration)", "", "choix",
+        Champ("floc_cap", "Floc mangé au maximum (% ration complète)", "", "choix",
               AIDE_PLAFOND_FLOC, choix=tuple((x, f"{x} %") for x in PLAFONDS_FLOC)),
         Champ("ration_ft", "Ration selon la température", "", "oui_non",
               "Coché : les poissons mangent moins quand l'eau est froide ou trop chaude. Décoché : "

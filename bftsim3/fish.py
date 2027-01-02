@@ -278,7 +278,7 @@ class FishParams:
     eta_max_vis: float = 0.50
     W_vis: float = 25.0              # poids où la capture visuelle s'efface (g) ; l'adulte ne chasse plus à vue : Northcott 1988, Zoologia 2015
     R_stom_max: float = 0.06         # plafond de remplissage de l'estomac (g d'aliment/g de poisson), pas la capacité mesurée (repas de 0,013 à 0,020 sec) ; 0,02 affame les alevins : REFERENCES.md n° 30
-    f_floc_diet_max: float = 0.18   # floc mangé au maximum (part de la ration) ; référentiel 0,15 à 0,21 : REFERENCES.md n° 52
+    f_floc_diet_max: float = 0.18   # floc mangé au maximum (part de la ration complète) ; référentiel 0,15 à 0,21 : REFERENCES.md n° 52
     edibilite_ALG: float = 0.7
     K_refuge_ALG: float = 10.0
     k_comp_grazing: float = 3.0
@@ -471,13 +471,13 @@ class CohortsL0:
         r_phys = self.N * faim * f_t * f_do * f_uia * f_no2 * f_h2s * f_tss_app
         appetite = r_phys * f_dens
         if p.feed_plan_on:
-            ration_table = _log_interp(_RATE_TABLE, self.W) * B * p.feed_frac
+            ration_pleine = _log_interp(_RATE_TABLE, self.W) * B
             cp = _log_interp(_CP_TABLE, self.W) * p.cp_scale
         else:
-            ration_table = p.ration_const * B * p.feed_frac
+            ration_pleine = p.ration_const * B
             cp = p.cp_const * p.cp_scale
-        if p.ration_ft_on:
-            ration_table *= f_t
+        ration_pleine *= f_t if p.ration_ft_on else 1.0
+        ration_table = ration_pleine * p.feed_frac
         imposee = self.ration_imposee_g_d is not None
         if imposee:
             # L'aliment noté est distribué tel quel ; ce que le poisson ne mange pas reste dans l'eau.
@@ -576,7 +576,7 @@ class CohortsL0:
                 term_stom = max(
                     0.0, p.R_stom_max * self.W - self.gut_feed_g / max(1e-9, self.N)
                 ) * k_gut_eff
-                ref_daily = ration_table / max(1e-9, self.N)
+                ref_daily = ration_pleine / max(1e-9, self.N)       # moins d'aliment ne réduit pas le floc permis
                 term_cap = (p.f_floc_diet_max * ref_daily * f_tss_app) if p.f_floc_diet_max > 0.0 else float("inf")
                 i_floc_ms = min(term_filt, term_stom, term_cap)
                 cod_avail = pool_cod * self.V

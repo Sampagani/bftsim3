@@ -420,7 +420,7 @@ DESCRIPTIONS: dict[str, str] = {
     'fish.eta_max_vis': 'Capture visuelle maximale du floc (petits poissons)',
     'fish.W_vis': 'Poids au-delà duquel la capture visuelle disparaît (g)',
     'fish.R_stom_max': "Plafond de remplissage de l'estomac (g d'aliment/g de poisson)",
-    'fish.f_floc_diet_max': 'Floc mangé au maximum, en part de la ration ; à caler (point 8). '
+    'fish.f_floc_diet_max': 'Floc mangé au maximum, en part de la ration complète ; à caler (point 8). '
                             'Plage littérature : 0,15 à 0,6 (calcul approché). '
                             'Attention : 0 = aucun plafond (floc illimité), pas « sans floc »',
     'fish.edibilite_ALG': 'Part des algues consommable',

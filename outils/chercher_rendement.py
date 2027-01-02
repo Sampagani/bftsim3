@@ -32,7 +32,7 @@ warnings.simplefilter("ignore")
 logging.disable(logging.CRITICAL)
 
 SORTIE = Path(__file__).with_name("rendement.json")
-PROTEINES = (1.0, 1.07, 1.14)              # × l'étiquette ; plage de la page Croissance
+PROTEINES = (1.0,)                         # × l'étiquette : aliment du commerce, tel quel
 RATIONS = (0.75, 0.82, 0.90, 1.0)          # part de la table ; même plage
 POISSONS = (4500.0, 6700.0)                # étape 2 ; 5 600 par défaut dans 100 m³
 # Étape 2 : réglages mal connus (plages de mesurer_chiffres.py), puis un été chaud.

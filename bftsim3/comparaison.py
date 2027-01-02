@@ -79,7 +79,7 @@ VARIABLES_VARIANTE: dict[str, tuple[str, float, float, float]] = {
     "ratio_cn": ("Ratio C:N du dosage", 8.0, 25.0, 0.1),
     "cp_scale": ("Échelle protéines aliment", 0.85, 1.15, 0.01),
     # Plage publiée ; 0 signifierait « sans plafond » dans le modèle (fish.py), pas « sans floc ».
-    "floc_cap": ("Floc mangé au maximum (% de la ration)", 15.0, 60.0, 1.0),
+    "floc_cap": ("Floc mangé au maximum (% ration complète)", 15.0, 60.0, 1.0),
     "kla": ("Transfert d'oxygène, k_La à 20 °C (1/h)", 1.0, 15.0, 0.5),
     "w0": ("Poids initial (g)", 1.0, 200.0, 1.0),
     "volume": ("Volume (m³)", 1.0, 2000.0, 1.0),

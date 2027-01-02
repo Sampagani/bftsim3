@@ -519,6 +519,10 @@ attaque, aucun essai ne montre de meilleure survie (S004, S010, S021, S024).
     - Plafond du floc : Avnimelech 2007 (<https://www.sciencedirect.com/science/article/abs/pii/S0044848606008933>)
       donne 6,2 g de floc sec par kg de poisson et par jour. Calcul fait ici : 21 % de la ration si elle est de 3 %
       du poids, 31 % à 2 %, 41 % à 1,5 %. La plage de l'app, 15 à 60 %, contient ces valeurs.
+    - Formule changée le 2 janvier 2027 : le plafond est une part de la ration complète de la table, plus de
+      l'aliment donné. Avnimelech compte le floc par kg de poisson, pas par kg d'aliment. À ration 0,82, le plafond
+      monte de 22 % : 0,18 vaut alors 0,22 g de floc par g d'aliment donné, juste au-dessus du référentiel du projet
+      (0,15 à 0,21). L'effet sur le poids et l'indice reste à mesurer.
 
 ## Ce que ces sources ne disent pas
 

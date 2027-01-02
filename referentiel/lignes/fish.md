@@ -62,11 +62,12 @@
 | 456 | E19 | `_fluxes` | `f_dens = 1.0 / (1.0 + (dens_kg_m3 / p.DENS_50) ** p.DENS_n) if p.DENS_50 > 0.0 else 1.0` |
 | 471 | E21 | `_fluxes` | `r_phys = self.N * faim * f_t * f_do * f_uia * f_no2 * f_h2s * f_tss_app` |
 | 472 | E20 | `_fluxes` | `appetite = r_phys * f_dens` |
-| 474 | E21 | `_fluxes` | `ration_table = _log_interp(_RATE_TABLE, self.W) * B * p.feed_frac` |
+| 474 | E21 | `_fluxes` | `ration_pleine = _log_interp(_RATE_TABLE, self.W) * B` |
 | 475 | E21 | `_fluxes` | `cp = _log_interp(_CP_TABLE, self.W) * p.cp_scale` |
-| 477 | E21 | `_fluxes` | `ration_table = p.ration_const * B * p.feed_frac` |
+| 477 | E21 | `_fluxes` | `ration_pleine = p.ration_const * B` |
 | 478 | E21 | `_fluxes` | `cp = p.cp_const * p.cp_scale` |
-| 480 | E21 | `_fluxes` | `ration_table *= f_t` |
+| 479 | E21 | `_fluxes` | `ration_pleine *= f_t if p.ration_ft_on else 1.0` |
+| 480 | E21 | `_fluxes` | `ration_table = ration_pleine * p.feed_frac` |
 | 484 | E21 | `_fluxes` | `ration_table = max(0.0, float(self.ration_imposee_g_d))` |
 | 505 | E22 | `_fluxes` | `gain_dig = max(0.0, p.probiotic_adc_gain * self.probiotic_eff)` |
 | 507 | E22 | `_fluxes` | `k_dig = 1.0 + gain_dig` |
@@ -107,7 +108,7 @@
 | 574 | E28 | `_fluxes` | `v_filt_m3_d = 0.024 * p.V_filt_max * (self.W ** p.b_pump) * (1.0 + p.k_comp_grazing * deficit)` |
 | 575 | E28 | `_fluxes` | `term_filt = v_filt_m3_d * tss_tot * eta_capt * f_tss_app` |
 | 576 | E29 | `_fluxes` | `term_stom = max( 0.0, p.R_stom_max * self.W - self.gut_feed_g / max(1e-9, self.N) ) * k_gut_eff` |
-| 579 | E29 | `_fluxes` | `ref_daily = ration_table / max(1e-9, self.N)` |
+| 579 | E29 | `_fluxes` | `ref_daily = ration_pleine / max(1e-9, self.N) # moins d'aliment ne réduit pas le floc permis` |
 | 580 | E29 | `_fluxes` | `term_cap = (p.f_floc_diet_max * ref_daily * f_tss_app) if p.f_floc_diet_max > 0.0 else float("inf")` |
 | 581 | E29 | `_fluxes` | `i_floc_ms = min(term_filt, term_stom, term_cap)` |
 | 582 | E30 | `_fluxes` | `cod_avail = pool_cod * self.V` |

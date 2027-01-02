@@ -92,7 +92,7 @@
 
 #### `fish.f_floc_diet_max` 🟡
 
-- **À quoi il sert :** Floc mangé au maximum, en part de la ration du jour (0,18 = 18 %).
+- **À quoi il sert :** Floc mangé au maximum, en part de la ration complète de la table ce jour-là (0,18 = 18 %). Depuis le 2 janvier 2027, donner moins d'aliment ne réduit plus cette limite (`REFERENCES.md` n° 53).
 - **Valeur dans l'app :** 0,18 ; plage de l'app : 0,15 à 0,6 (littérature (référentiel du projet 0,15 à 0,21 ; azote 15 sur tilapia))
 - **Plage publiée :** 0,24 à 0,34 (azote 15) ou 0,40 à 0,56 (baisse du floc), calcul fait ici sur le résumé d'Avnimelech 2007 (résumé de recherche seulement). Part de l'azote ou de la protéine du poisson venue du floc : 25 à 50 %, jusqu'à 70 % dans un essai. **Ce n'est pas la même unité que ce réglage** (floc mangé / ration)
 - **Référence :** [Avnimelech 2007, floc mangé par le tilapia](https://www.researchgate.net/publication/248341155_Feeding_with_microbial_floc_by_tilapia_in_minimal_discharge_bioflocs_technology_ponds) ; [Azote 15 et part du floc](https://www.globalseafood.org/advocate/nitrogen-isotope-evaluating-protein-uptake-biofloc-systems/) ; [Avnimelech 2007, page du résumé](https://www.sciencedirect.com/science/article/abs/pii/S0044848606008933)
