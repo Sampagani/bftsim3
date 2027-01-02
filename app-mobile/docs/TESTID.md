@@ -14,7 +14,8 @@ Noms utilisés par les flux Maestro (`maestro/`) et les tests. Les renommer cass
 | Bassins | `calage-<bassin>` (badge), `bassins-premier` (état vide) |
 | Nouveau bassin | `nouveau-etape`, `nouveau-suivant`, `nouveau-precedent`, `nouveau-creer`, `fiche-<cle>`, `fiche-<cle>-<option>` |
 | En haut de chaque écran du fermier | `haut-alertes`, `haut-reglages` |
-| Détail du bassin | `detail-mesurer`, `detail-bilan`, `detail-historique`, `detail-courbes`, `detail-plan`, `detail-resultat`, `detail-archiver`, `bassin-aliment`, `detail-calage` (écran « Le plan »), `plan-resultat`, `plan-relancer` (plan en échec), `relancer-confirmer`, `relancer-annuler`, `plan-semaine-en-cours`, `courbes-periode-<7\|30\|tout>`, `courbe-point-<i>`, `courbe-valeur` |
+| Détail du bassin | `detail-mesurer`, `detail-bilan`, `detail-historique`, `detail-courbes`, `detail-plan`, `detail-resultat`, `detail-archiver`, `bassin-aliment`, `detail-calage` (écran « Le plan »), `plan-resultat`, `plan-relancer` (plan en échec), `relancer-confirmer`, `relancer-annuler`, `plan-semaine-en-cours` |
+| Courbes | `courbes-grandeur` et `courbes-grandeur-<cle>`, `courbes-periode-<7\|30\|tout>`, `courbe-zone`, `courbe-valeur`, `courbes-mesurer` |
 | Mesurer | `mesurer-etape`, `mesurer-precedent`, `mesurer-suivant`, `mesurer-terminer`, `mesurer-ajout` et `mesurer-ajout-<cle>`, `mesurer-remarque`, `mesurer-quitter-confirmer`, `mesurer-quitter-annuler`, `mesure-<cle>`, `jour-nh3`, `jour-alerte-seuil`, `jour-chute-floc`, `jour-doute-confirmer`, `jour-doute-annuler`, `jour-enregistrer` |
 | Résultat prévu | `resultat-recolte`, `resultat-survie`, `resultat-fcr` |
 | Onglets | `onglet-journee`, `onglet-bassins`, `onglet-outils`, `onglet-profil` ; chercheur : `onglet-projets`, `onglet-donnees`, `onglet-simulations` |

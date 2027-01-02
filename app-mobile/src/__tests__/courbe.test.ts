@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { echelle, fenetre, resumeCourbe, sousEchantillon } from '@/lib/courbe';
+import { echelle, fenetre, graduations, resumeCourbe, sousEchantillon } from '@/lib/courbe';
 
 const DIM = { W: 340, H: 200, gauche: 40, droite: 10, bas: 22, haut: 10 };
 
@@ -28,6 +28,16 @@ describe('échelle de la courbe', () => {
   });
   it('rien à tracer : null', () => {
     expect(echelle([null, null], [], { haut: 2 }, DIM)).toBeNull();
+  });
+});
+
+describe('graduations', () => {
+  it('valeurs rondes, entre les bornes', () => {
+    expect(graduations(0, 560)).toEqual([0, 200, 400]);
+    expect(graduations(4.6, 6.2)).toEqual([5, 5.5, 6]);
+    expect(graduations(0, 0.43)).toEqual([0, 0.2, 0.4]);
+    expect(graduations(0, 179, 3)).toEqual([0, 100]);
+    expect(graduations(3, 3)).toEqual([]);
   });
 });
 

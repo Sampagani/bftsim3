@@ -37,6 +37,13 @@ export function dateLongue(iso: string): string {
   return `${JOURS[d.getDay()]} ${j} ${MOIS[m - 1]}`;
 }
 
+/** Date du jour `j` du cycle, « AAAA-MM-JJ » (calcul en UTC : pas de décalage d'heure d'été). */
+export function dateDuJour(miseEnEau: string, j: number): string {
+  const d = new Date(`${miseEnEau.slice(0, 10)}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + j);
+  return d.toISOString().slice(0, 10);
+}
+
 /** Horodatage du serveur → « 19 déc., 20:10 ». */
 export function quand(iso: string): string {
   const d = new Date(iso.includes('T') || iso.includes(' ') ? iso.replace(' ', 'T') : iso + 'T12:00:00');

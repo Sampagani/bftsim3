@@ -75,3 +75,14 @@ export function sousEchantillon(prevu: readonly (number | null)[], max = 300): [
   if (out[out.length - 1] !== dernier) out.push(dernier);
   return out;
 }
+
+/** Graduations rondes (1, 2, 2,5 ou 5 × 10ⁿ) entre deux bornes, quatre environ. */
+export function graduations(min: number, max: number, voulues = 4): number[] {
+  const brut = (max - min) / voulues;
+  if (!(brut > 0)) return [];
+  const base = 10 ** Math.floor(Math.log10(brut));
+  const pas = ([1, 2, 2.5, 5].find((k) => k * base >= brut) ?? 10) * base;
+  const out: number[] = [];
+  for (let k = Math.ceil(min / pas - 1e-9); k * pas <= max + 1e-9 * pas; k++) out.push(Number((k * pas).toPrecision(10)));
+  return out;
+}
