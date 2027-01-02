@@ -232,7 +232,7 @@ const RANG_MOMENT: Record<Moment, number> = { matin: 0, midi: 1, soir: 2 };
 /** Heure de tri des tâches sans heure : mesures avant la pesée, pesée avant le premier repas,
  * apports en fin de matinée, relevé du soir en dernier. */
 const HEURE_TRI: Record<string, string> = { 'mesures-matin': '06:00', pesee: '07:30', 'releve-soir': '19:00' };
-const heureTri = (t: Tache) => t.heure ?? HEURE_TRI[t.id] ?? '11:00';
+export const heureTri = (t: Tache) => t.heure ?? HEURE_TRI[t.id] ?? '11:00';
 
 /** H01–H04 : toutes les tâches du jour, urgences en tête, progression. */
 export function construireMaJournee(bassins: BassinDuJour[], journal: Entree[]): MaJournee {

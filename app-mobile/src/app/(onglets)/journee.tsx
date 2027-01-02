@@ -7,19 +7,16 @@ import { Pressable, View } from 'react-native';
 import { ErreurApi } from '@/api';
 import { messageErreur } from '@/lib/erreurs';
 import { dateLongue } from '@/lib/format';
-import { bilanMisEnAvant, enRetard, heurePlusTard, MOMENTS, misAJour, Tache, texteProgression } from '@/lib/maJournee';
+import { bilanMisEnAvant, enRetard, MOMENTS, misAJour, Tache, texteProgression } from '@/lib/maJournee';
 import { useMaJournee } from '@/maJournee';
 import { useEnRetard } from '@/retard';
-import { hhmm } from '@/lib/rappels';
-import { demanderPermission } from '@/notifications';
+import { useRepondreTache } from '@/repondreTache';
 import { useSession } from '@/session';
 import { texte } from '@/theme';
 import { Button, Card, Discret, ErreurEcran, ProgressBar, Section, Squelette, T, Urgence, Vide, Vigilance } from '@/ui/composants';
 import { Ecran } from '@/ui/ecran';
 import { FeuilleTache, Reponse } from '@/ui/feuilleTache';
 import { TacheCarte } from '@/ui/tacheCarte';
-import { useToast } from '@/ui/toast';
-import { vibrer } from '@/vibrer';
 import { useCouleurs } from '@/ui/theme';
 
 /** Date du téléphone « AAAA-MM-JJ » (pas l'UTC : juste après minuit, ce serait la veille). */
@@ -37,8 +34,8 @@ function mesurer(bassin: string, j: number) {
 
 export default function Journee() {
   const c = useCouleurs();
-  const { cfg, agirTache } = useSession();
-  const toast = useToast();
+  const { cfg } = useSession();
+  const envoyerReponse = useRepondreTache();
   const [feuille, setFeuille] = useState<Tache | null>(null);
   const mj = useMaJournee();
   const retard = useEnRetard(true);
@@ -64,35 +61,14 @@ export default function Journee() {
       onPress={() => router.push({ pathname: '/bassin/[id]/bilan', params: { id: releve.bassin, j: String(releve.jour) } })}
     />
   ) : null;
-  // J01–J06 : chaque réponse est une nouvelle entrée du journal, suivie d'un retour au toucher et d'un toast.
   const repondre = async (t: Tache, r: Reponse) => {
     setFeuille(null);
-    const base = { tache: t.id };
-    if (r.etat === 'fait') {
-      await agirTache(t.bassin, t.jour, { ...base, etat: 'fait', quantite: r.quantite ?? t.quantite, unite: t.unite });
-      vibrer();
-      toast(`${t.titre} : fait`);
-    } else if (r.etat === 'defait') {
-      await agirTache(t.bassin, t.jour, { ...base, etat: 'defait' });
-      vibrer('leger');
-      toast(`${t.titre} : à faire`, { genre: 'info' });
-    } else if (r.etat === 'plus_tard') {
-      const jusqu = heurePlusTard(r.choix, new Date());
-      await agirTache(t.bassin, t.jour, { ...base, etat: 'plus_tard', jusqu_a: jusqu });
-      vibrer('leger');
-      toast(`${t.titre} : rappel à ${hhmm(jusqu)}`, { genre: 'info' });
-      // K04 : la permission des rappels n'est demandée qu'ici, au premier « Plus tard ».
-      void demanderPermission();
-    } else {
-      await agirTache(t.bassin, t.jour, { ...base, etat: 'annule', motif: r.motif });
-      vibrer('leger');
-      toast(`${t.titre} : annulée (${r.motif})`, { genre: 'info' });
-    }
+    await envoyerReponse(t, r);
   };
   const action = (t: Tache) => (t.cochable ? () => repondre(t, t.faite ? { etat: 'defait' } : { etat: 'fait', quantite: null }) : () => mesurer(t.bassin, t.jour));
 
   return (
-    <Ecran titre="Ma journée" rafraichir={mj.rafraichir} enRafraichissement={mj.enRafraichissement}>
+    <Ecran titre="Ma journée" retour={() => router.navigate('/accueil')} rafraichir={mj.rafraichir} enRafraichissement={mj.enRafraichissement}>
       <View style={{ gap: 6 }}>
         <T style={[texte.titleLg, { textTransform: 'capitalize' }]}>{dateLongue(isoLocal(maintenant))}</T>
         {mj.total > 0 && !apercu ? (

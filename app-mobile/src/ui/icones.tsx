@@ -12,6 +12,8 @@ function Base({ couleur, taille = 20, children }: P & { children: React.ReactNod
   );
 }
 
+export const Maison = (p: P) => <Base {...p}><Path d="M4 11l8-7 8 7v8.5a1 1 0 0 1-1 1h-4.500v-6h-5v6H5a1 1 0 0 1-1-1z" /></Base>;
+export const Cuve = (p: P) => <Base {...p}><Path d="M3 8c0-1.900 4-3.500 9-3.500s9 1.600 9 3.500-4 3.500-9 3.500S3 9.900 3 8z" /><Path d="M3 8v7.500c0 2 4 3.500 9 3.500s9-1.500 9-3.500V8" /></Base>;
 export const Retour = (p: P) => <Base {...p}><Path d="M15 5l-7 7 7 7" /></Base>;
 export const Suivant = (p: P) => <Base {...p}><Path d="M9 5l7 7-7 7" /></Base>;
 export const Coche = (p: P) => <Base {...p}><Path d="M5 12.5l4.5 4.5L19 7.5" /></Base>;

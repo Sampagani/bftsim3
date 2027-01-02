@@ -8,8 +8,8 @@ export function espaceDuRole(role: RoleNav): Espace {
 }
 
 /** Premier onglet ouvert. */
-export function ongletDeDepart(role: RoleNav): '/journee' | '/projets' {
-  return espaceDuRole(role) === 'chercheur' ? '/projets' : '/journee';
+export function ongletDeDepart(role: RoleNav): '/accueil' | '/projets' {
+  return espaceDuRole(role) === 'chercheur' ? '/projets' : '/accueil';
 }
 
 /** Retour d'un écran de pile : vers l'écran d'avant, ou vers l'onglet Bassins s'il a été ouvert

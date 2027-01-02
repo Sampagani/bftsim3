@@ -20,6 +20,8 @@ const PERIODE_MS = 10 * 60 * 1000;
 export type EtatMaJournee = MaJournee & {
   /** Bassins de la ferme (même ceux sans journée lisible). */
   bassins: ResumeBassin[];
+  /** Journées lues (serveur ou téléphone), une par bassin lisible. */
+  lus: BassinDuJour[];
   chargement: boolean;
   /** Rien à montrer : erreur de la liste, ou aucune journée lue. */
   erreur: Error | null;
@@ -85,6 +87,7 @@ export function useMaJournee(): EtatMaJournee {
   return {
     ...etat,
     bassins,
+    lus,
     chargement: liste.chargement || (bassins.length > 0 && !lus.length && jours.some((q) => q.isPending && q.fetchStatus === 'fetching')),
     erreur,
     ancien,

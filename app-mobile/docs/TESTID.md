@@ -7,6 +7,7 @@ Noms utilisés par les flux Maestro (`maestro/`) et les tests. Les renommer cass
 | Connexion | `connexion-serveur`, `connexion-serveur-modifier`, `connexion-google`, `connexion-code`, `connexion-valider`, `connexion-lien-confirmer`, `connexion-lien-annuler` |
 | Compléter le profil | `completer-pays-DZ`, `completer-pays-TN`, `completer-pays-autre`, `completer-numero`, `completer-envoyer`, `code-sms`, `completer-verifier`, `completer-renvoyer`, `completer-continuer`, `completer-plus-tard` |
 | Compte pas encore relié | `lier-reessayer`, `lier-autre-compte`, `lier-chercheur` |
+| Accueil | `accueil-taches`, `accueil-tache`, `accueil-fait`, `accueil-actions`, `accueil-defaire`, `accueil-urgence`, `accueil-quoi-faire`, `accueil-alertes`, `accueil-mesurer`, `accueil-courbes`, `accueil-plan`, `accueil-nouveau`, `accueil-voir-tout`, `accueil-bassin-<bassin>`, `choix-<bassin>` |
 | Ma journée | `journee-progression`, `journee-urgence`, `journee-bilan`, `tache-<bassin>-<id>`, `fait-<bassin>-<id>` (rond « Fait »), `actions-<bassin>-<id>` (autres actions), `suite-<bassin>-<id>` |
 | Feuille d'une tâche | `feuille-pourquoi`, `feuille-quantite`, `feuille-fait`, `feuille-defaire`, `feuille-saisir`, `feuille-plus-tard-<1h\|3h\|soir>`, `feuille-annuler`, `motif-<motif>`, `motif-autre`, `feuille-annuler-confirmer` |
 | Bilan du soir | `bilan-morts`, `bilan-comportement-<puce>`, `bilan-eau` (ouvre la liste), `bilan-eau-<couleur>`, `bilan-photo-camera`, `bilan-photo-galerie`, `bilan-note`, `bilan-envoyer`, `bilan-deja` |
@@ -19,7 +20,7 @@ Noms utilisés par les flux Maestro (`maestro/`) et les tests. Les renommer cass
 | Courbes | `courbes-titre`, `courbes-barre`, `courbes-page`, `courbes-precedent`, `courbes-suivant`, `courbes-periode`, `courbes-zoom-plus`, `courbes-zoom-moins`, `courbe-zone`, `courbe-valeur`, `courbes-mesurer`, `courbes-comprendre`, `comprendre-precedent`, `comprendre-suivant`, `comprendre-fermer` |
 | Mesurer | `mesurer-etape`, `mesurer-precedent`, `mesurer-suivant`, `mesurer-terminer`, `mesurer-comment`, `comment-page`, `comment-precedent`, `comment-suivant`, `comment-fermer`, `mesurer-ajout` et `mesurer-ajout-<cle>`, `mesurer-remarque`, `mesurer-quitter-confirmer`, `mesurer-quitter-annuler`, `mesure-<cle>`, `jour-nh3`, `jour-alerte-seuil`, `jour-chute-floc`, `jour-doute-confirmer`, `jour-doute-annuler`, `jour-enregistrer` |
 | Résultat prévu | `resultat-recolte`, `resultat-survie`, `resultat-fcr` |
-| Onglets | `onglet-journee`, `onglet-bassins`, `onglet-outils`, `onglet-profil` ; chercheur : `onglet-projets`, `onglet-donnees`, `onglet-simulations` |
+| Onglets | `onglet-accueil`, `onglet-bassins`, `onglet-outils`, `onglet-profil` ; chercheur : `onglet-projets`, `onglet-donnees`, `onglet-simulations` |
 | Rappels | `profil-rappels`, `rappels-prevus`, `rappels-type-<repas\|mesures\|probiotique\|bilan\|plus_tard>`, `rappels-heureMesures`, `rappels-heureProbiotique`, `rappels-heureBilan`, `rappels-nuit`, `rappels-nuit-debut`, `rappels-nuit-fin`, `rappels-autoriser`, `rappels-reglages-tel` ; détail du bassin : `jour-chute-floc` |
 | Profil | `profil-sortie` (code : changer de code), `profil-role-eleveur`, `profil-role-technicien`, `profil-role-chercheur`, `profil-sortie`, `profil-supprimer`, `suppression-confirmer`, `suppression-annuler` |
 | Déconnexion | `sortie-confirmer`, `sortie-annuler` |

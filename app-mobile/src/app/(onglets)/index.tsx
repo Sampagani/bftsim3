@@ -1,4 +1,4 @@
-/* « / » : ouvre le premier onglet du rôle (Ma journée ou Projets). */
+/* « / » : ouvre le premier onglet du rôle (Accueil ou Projets). */
 import { Redirect } from 'expo-router';
 
 import { ongletDeDepart } from '@/lib/navigation';

@@ -6,7 +6,7 @@ describe('onglets par rôle', () => {
   it('éleveur et technicien ont les onglets de la ferme', () => {
     expect(espaceDuRole('eleveur')).toBe('eleveur');
     expect(espaceDuRole('technicien')).toBe('eleveur');
-    expect(ongletDeDepart('eleveur')).toBe('/journee');
+    expect(ongletDeDepart('eleveur')).toBe('/accueil');
   });
   it('chercheur et administrateur ont les onglets de recherche', () => {
     expect(espaceDuRole('chercheur')).toBe('chercheur');

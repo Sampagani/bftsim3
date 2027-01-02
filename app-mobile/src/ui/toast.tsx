@@ -44,8 +44,9 @@ function Bulle({ message }: { message: Message }) {
     info: { fond: c.primary, texte: c.onPrimary, icone: <I.Cloche couleur={c.onPrimary} /> },
     erreur: { fond: c.urgence, texte: c.onUrgence, icone: <I.Croix couleur={c.onUrgence} /> },
   }[message.genre];
+  // 88 : au-dessus de la barre d'onglets et des boutons fixes du bas, sans les cacher.
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', start: 16, end: 16, bottom: bas + 24 }}>
+    <View pointerEvents="none" style={{ position: 'absolute', start: 16, end: 16, bottom: bas + 88 }}>
       <Animated.View entering={FadeInDown.duration(mouvement.entree)} exiting={FadeOutDown.duration(mouvement.sortie)}>
         <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={[s.toast, { backgroundColor: v.fond }]}>
           {v.icone}
