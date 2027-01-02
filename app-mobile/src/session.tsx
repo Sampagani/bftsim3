@@ -51,8 +51,8 @@ type Session = {
   connecter: (serveur: string, code: string) => Promise<void>;
   /** Connexion Google ; renvoie false si le compte doit encore être relié à une ferme. */
   connecterGoogle: (serveur: string) => Promise<boolean>;
-  /** Relie le compte Google à la ferme d'un code d'accès (une seule fois). */
-  lier: (code: string) => Promise<void>;
+  /** Redemande au serveur si le Gmail a été enregistré pour une ferme ; erreur 403 sinon. */
+  verifierLien: () => Promise<void>;
   /** Déconnexion voulue : caches vidés, saisies non envoyées abandonnées (D09 : l'écran prévient avant). */
   deconnecter: () => Promise<void>;
   /** D10 : supprime le compte Google (serveur BFTSim puis Supabase) et ferme la session. */
@@ -345,9 +345,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setCfg(c);
         return ok;
       },
-      async lier(code) {
+      async verifierLien() {
         if (!cfg?.google) throw new Error('pas de session Google');
-        await appel(cfg, '/lier', { method: 'POST', body: JSON.stringify({ code: code.trim() }), signaler: false });
+        await appel(cfg, '/moi', { signaler: false });
         await viderRequetes();
         setRelie(true);
       },

@@ -1,69 +1,65 @@
-/* Après la première connexion Google : relier le compte à sa ferme, une seule fois, avec le
- * code d'accès donné par le conseiller. */
+/* Compte Google que le serveur ne connaît pas : aucune ferme n'est enregistrée pour ce Gmail.
+ * Un fermier enregistré par son conseiller ne voit jamais cet écran, il entre dans sa ferme. */
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ErreurApi } from '@/api';
+import { COMPTE_NON_RELIE, ErreurApi } from '@/api';
 import { messageErreur } from '@/lib/erreurs';
 import { useSession } from '@/session';
-import { Button, Card, Field, Info, Urgence } from '@/ui/composants';
-import { Ecran } from '@/ui/ecran';
+import { espace, texte } from '@/theme';
+import { Button, Urgence, Vigilance } from '@/ui/composants';
+import { LogoNu } from '@/ui/marque';
+import { useCouleurs } from '@/ui/theme';
 
-export default function Lier() {
-  const { lier, deconnecter, choisirRole } = useSession();
-  const [chercheur, setChercheur] = useState(false);
-  const [code, setCode] = useState('');
+export default function NonRelie() {
+  const c = useCouleurs();
+  const { top, bottom } = useSafeAreaInsets();
+  const compact = useWindowDimensions().height < 760;
+  const { profil, verifierLien, deconnecter, choisirRole } = useSession();
+  const [occupe, setOccupe] = useState<'essai' | 'chercheur' | null>(null);
+  const [toujours, setToujours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [envoi, setEnvoi] = useState(false);
 
-  const valider = async () => {
+  const faire = async (quoi: 'essai' | 'chercheur', action: () => Promise<void>) => {
     setErreur(null);
-    setEnvoi(true);
+    setToujours(false);
+    setOccupe(quoi);
     try {
-      await lier(code);
+      await action();
       router.replace('/');
     } catch (e) {
-      setErreur(
-        e instanceof ErreurApi && e.statut === 422
-          ? 'Ce code d’accès n’est pas reconnu, ou il a été désactivé. Vérifiez-le avec votre conseiller.'
-          : e instanceof ErreurApi && e.statut === 401
-            ? 'La session Google a expiré : reconnectez-vous.'
-            : messageErreur(e),
-      );
+      if (e instanceof ErreurApi && e.statut === 403 && e.message === COMPTE_NON_RELIE) setToujours(true);
+      else setErreur(messageErreur(e));
     } finally {
-      setEnvoi(false);
+      setOccupe(null);
     }
   };
 
   return (
-    <Ecran titre="Relier votre ferme">
-      <Info>
-        Votre compte Google est bien reconnu. Il reste à le relier à votre ferme : entrez une seule fois le code d’accès donné par votre conseiller. Ensuite, Google suffira.
-      </Info>
-      {erreur ? <Urgence titre="Liaison impossible">{erreur}</Urgence> : null}
-      <Card style={{ gap: 16 }}>
-        <Field libelle="Code d’accès" value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} placeholder="1A2B3C-4D5E6F-…" onSubmitEditing={valider} testID="lier-code" />
-      </Card>
-      <Button testID="lier-valider" titre="Relier ma ferme" onPress={valider} chargement={envoi} desactive={!code.trim()} />
-      <Button
-        testID="lier-chercheur"
-        titre="Je suis chercheur (sans ferme)"
-        genre="secondaire"
-        chargement={chercheur}
-        onPress={async () => {
-          setErreur(null);
-          setChercheur(true);
-          try {
-            await choisirRole('chercheur');
-            router.replace('/');
-          } catch (e) {
-            setErreur(messageErreur(e));
-          } finally {
-            setChercheur(false);
-          }
-        }}
-      />
-      <Button testID="lier-autre-compte" titre="Utiliser un autre compte" genre="tertiaire" onPress={deconnecter} />
-    </Ecran>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: c.surface }}
+      contentContainerStyle={{ flexGrow: 1, paddingTop: top + 24, paddingBottom: bottom + 24, paddingHorizontal: espace.pageMargin, gap: 16, width: '100%', maxWidth: 480, alignSelf: 'center' }}>
+      <View style={{ flexGrow: 1, justifyContent: 'center', gap: 16 }}>
+        <View style={{ alignItems: 'center' }}>
+          <LogoNu taille={compact ? 77 : 125} />
+        </View>
+        <Text accessibilityRole="header" style={[texte.headlineLgMobile, { color: c.onSurface, textAlign: 'center' }]}>
+          Votre compte n’est pas encore relié
+        </Text>
+        <Text style={[texte.bodyLg, { color: c.onSurfaceVariant, textAlign: 'center' }]}>
+          Donnez votre adresse Gmail à votre conseiller. Il l’enregistre, et votre ferme s’ouvre ici.
+        </Text>
+        {profil?.email ? <Text style={[texte.titleMd, { color: c.onSurface, textAlign: 'center' }]}>{profil.email}</Text> : null}
+        {toujours ? <Vigilance titre="Pas encore">Votre conseiller n’a pas encore enregistré cette adresse.</Vigilance> : null}
+        {erreur ? <Urgence titre="Vérification impossible">{erreur}</Urgence> : null}
+      </View>
+      <View style={{ gap: 8 }}>
+        <Button testID="lier-reessayer" titre="Réessayer" onPress={() => faire('essai', verifierLien)} chargement={occupe === 'essai'} desactive={!!occupe} />
+        <Button testID="lier-autre-compte" titre="Utiliser un autre compte" genre="secondaire" onPress={deconnecter} />
+        <Button testID="lier-chercheur" titre="Je suis chercheur" genre="tertiaire" onPress={() => faire('chercheur', () => choisirRole('chercheur'))} chargement={occupe === 'chercheur'} desactive={!!occupe} />
+      </View>
+    </ScrollView>
   );
 }

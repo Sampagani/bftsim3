@@ -16,9 +16,9 @@ autre serveur que celui déjà réglé demande une confirmation (D06).
 ## Garde de routes (B04)
 
 `src/app/_layout.tsx` décide seul ce qui s'ouvre : sans session, accueil et connexion ; compte
-Google non relié, « Relier » ; sinon les écrans de la ferme. Un 401 ou un 403 « non relié »
+Google non relié, « Votre compte n’est pas encore relié » ; sinon les écrans de la ferme. Un 401 ou un 403 « non relié »
 venu de n'importe quel appel prévient la session (`surRefus` dans `src/api.ts`), qui se ferme
-ou passe à « Relier ». Les écrans ne redirigent plus eux-mêmes.
+ou passe à ce message. Les écrans ne redirigent plus eux-mêmes.
 
 ## Renouvellement de la session (D08)
 

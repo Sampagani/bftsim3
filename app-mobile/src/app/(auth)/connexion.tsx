@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { adresse, ErreurApi, HorsLigne, verifierServeur } from '@/api';
 import { messageErreur } from '@/lib/erreurs';
 import { useSession } from '@/session';
-import { Annule, avecDelai, googleDispo, lireProfil } from '@/supabase';
+import { Annule, googleDispo } from '@/supabase';
 import { CLES, lire } from '@/stockage';
 import { espace, texte } from '@/theme';
 import { BoutonGoogle, Button, Card, Confirmer, Field, Urgence, Vigilance } from '@/ui/composants';
@@ -28,7 +28,7 @@ async function controlerServeur(serveur: string): Promise<string | null> {
 }
 
 /** Connexion par compte Google seulement. Le code d'accès n'est demandé ici que si l'app est lancée
- * sans Supabase (essai sur ordinateur) ; sinon il sert une seule fois, après, dans lier.tsx. */
+ * sans Supabase (essai sur ordinateur) ; sinon le serveur reconnaît le Gmail enregistré par le conseiller. */
 export default function Connexion() {
   const c = useCouleurs();
   const compact = useWindowDimensions().height < 760;
@@ -75,11 +75,7 @@ export default function Connexion() {
         return;
       }
       const relie = await connecterGoogle(serveur);
-      const suite = relie ? '/' : '/lier';
-      // Téléphone pas encore vérifié : on propose de compléter le profil d'abord.
-      const p = await avecDelai(lireProfil(), 8000).catch(() => null);
-      if (p && !p.telephone_verifie_le) router.replace({ pathname: '/completer', params: { suite } });
-      else router.replace(suite);
+      router.replace(relie ? '/' : '/lier');
     } catch (e) {
       // Page Google fermée avant la fin (retour arrière, ou adresse de retour refusée par Supabase).
       if (e instanceof Annule) {

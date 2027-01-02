@@ -1,4 +1,4 @@
-/* Compléter mon profil, après la première connexion Google : on reprend du compte Google le
+/* Compléter mon profil, ouvert depuis le Profil (plus après la connexion) : on reprend du compte Google le
  * nom, l'adresse e-mail et la photo ; on ajoute le téléphone (vérifié par un code SMS à
  * 6 chiffres envoyé par Supabase) et la position du téléphone (demandée et lue automatiquement). */
 import { Image } from 'expo-image';
@@ -26,7 +26,7 @@ type Etape = 'numero' | 'code';
 
 export default function Completer() {
   const c = useCouleurs();
-  // suite : '/' (accueil), '/lier' (compte à relier à une ferme) ou 'retour' (depuis le profil).
+  // suite : 'retour' (depuis le profil) ou '/' (accueil).
   const { suite = '/' } = useLocalSearchParams<{ suite?: string }>();
   const [profil, setProfil] = useState<Profil | null>(null);
   const [charge, setCharge] = useState(false);
@@ -115,7 +115,7 @@ export default function Completer() {
 
   const continuer = () => {
     if (suite === 'retour') router.back();
-    else router.replace(suite === '/lier' ? '/lier' : '/');
+    else router.replace('/');
   };
 
   if (!charge) return <Ecran titre="Votre profil"><Chargement /></Ecran>;
