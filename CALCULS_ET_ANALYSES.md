@@ -83,9 +83,9 @@ freine le carbone qu'au-delà de la MES cible. Avant, ces trois règles cumulée
 environ 80 g par poisson sur 180 jours.
 
 Comparaison faite à ce moment-là, avec du carbone apporté en continu. Depuis, le carbone n'est
-donné que si l'ammoniac dépasse un seuil : le scénario par défaut donne **336 g** avec le programme d'aliments FAO, FCR
-distribué 1,39, O₂ minimum 4,87 mg/L et marge 429 (180 jours, mesuré le 01/01/2027). Avec l'aliment du
-modèle : 383 g, FCR 1,32 et marge 856. Aucun de ces chiffres n'a encore
+donné que si l'ammoniac dépasse un seuil : le scénario par défaut donne **356 g** avec le programme d'aliments FAO, FCR
+distribué 1,36, O₂ minimum 4,82 mg/L et marge 615 (180 jours, mesuré le 02/01/2027). Avec l'aliment du
+modèle : 403 g, FCR 1,29 et marge 1052. Aucun de ces chiffres n'a encore
 été comparé à un vrai bassin.
 
 | | Pilote avant | Sans pilote | Pilote corrigé |

@@ -103,7 +103,7 @@ EXEMPLES: tuple[Exemple, ...] = (
         "ensuite (jamais 28 %). Ration 0,82, probiotique tout le cycle, mélasse une fois par "
         "jour (C:N 10).",
         "Chercher un FCR entre 1,1 et 1,2. Ce n'est pas prouvé en bassin : dans 3 essais publiés "
-        "en biofloc, menés jusqu'à 250-315 g, l'app donne un poids final trop haut de 10 à 17 %. "
+        "en biofloc, menés jusqu'à 250-315 g, l'app donne un poids final trop haut de 11 à 21 %. "
         "Attendre plutôt environ 1,25 à 300 g et 1,35 en fin de cycle (estimation à la main).",
         "FCR selon le poids : une récolte à 200-300 g donne un FCR plus bas. Comparer avec "
         "« Opérateur 1 » et « Chercheur 4 ». Mettre le vrai prix de chaque aliment avant de "

@@ -369,21 +369,20 @@ Les seuils d'alerte de l'application :
 ### Quelle confiance donner au poids calculé
 
 Sept essais publiés ont été recalculés avec l'aliment réellement donné par leurs auteurs.
-L'écart moyen avec le poids mesuré est de **17 %** (mesuré avant que l'entretien suive la
-température). Les numéros d'articles sont ceux de
+L'écart moyen avec le poids mesuré est de **16 %** (mesuré le 2 janvier 2027). Les numéros d'articles sont ceux de
 `REFERENTIEL_PARAMETRES.md`.
 
 | Essai | Mesuré | Calculé | Écart |
 |---|---|---|---|
-| Article 1, biofloc | 314,8 g | 363,0 g | +15 % |
-| Article 4, biofloc | 251,0 g | 315,2 g | +26 % |
-| Article 11, biofloc | 252,9 g | 263,2 g | +4 % |
-| Article 5, nurserie | 18,7 g | 23,1 g | +23 % |
-| Article 2, biofloc | 33,4 g | 28,9 g | −13 % |
-| Article 1, eau claire | 317,1 g | 294,2 g | −7 % |
-| Article 2, eau claire | 63,4 g | 42,3 g | −33 % |
+| Article 1, biofloc | 314,8 g | 381,2 g | +21 % |
+| Article 4, biofloc | 251,0 g | 294,2 g | +17 % |
+| Article 11, biofloc | 252,9 g | 280,7 g | +11 % |
+| Article 5, nurserie | 18,7 g | 24,1 g | +29 % |
+| Article 2, biofloc | 33,4 g | 32,6 g | −2 % |
+| Article 1, eau claire | 317,1 g | 315,0 g | −1 % |
+| Article 2, eau claire | 63,4 g | 46,0 g | −28 % |
 
-- En biofloc, le poids annoncé est **le plus souvent trop haut**. En eau claire, il est trop bas.
+- En biofloc, le poids annoncé est **le plus souvent trop haut**. En eau claire, il est juste ou trop bas.
 - Avant un calage sur votre bassin, comparez des scénarios entre eux ; ne promettez pas un poids.
 
 ## 8. Mots techniques

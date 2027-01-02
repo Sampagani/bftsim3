@@ -99,29 +99,29 @@ _PLAGES_TABLEAU: dict[str, tuple[float, float]] = {
     "eco.water_per_m3": (0.0, 5.0),
 }
 
-# Étude de sensibilité du 01/01/2027 (outils/mesurer_chiffres.py) : 180 j, précision Standard, un
+# Étude de sensibilité du 02/01/2027 (outils/mesurer_chiffres.py) : 180 j, précision Standard, un
 # paramètre à la fois, bassin de 100 m³ et programme d'aliments FAO. Plages publiées quand il y en a.
 # (bas, haut, poids bas g, poids haut g, autre effet notable)
-SENSIBILITE_REF = {"poids_g": 336.5, "fcr": 1.388, "marge": 429.0}
+SENSIBILITE_REF = {"poids_g": 356.1, "fcr": 1.356, "marge": 615.0}
 SENSIBILITE: dict[str, tuple[float, float, float, float, str]] = {
-    "racine.n_fish": (3300, 10000, 333.6, 316.0, "marge -387 → 1378 ; O2 min 5,80 → 4,12"),
-    "racine.t_c": (26.0, 32.0, 363.6, 270.5, "336 g à 28 °C ; marge 732 → -271 ; FCR 1,33 → 1,56"),
-    "pilot.feed_frac_base": (0.75, 1.00, 267.5, 491.7,
-                             "marge -12 → 999 ; NO2 max 0,11 → 0,27 ; NaHCO3 +67 %"),
-    "pilot.target_do": (5.0, 7.0, 336.5, 334.2, "kWh/kg +11 % ; marge 429 → 257"),
-    "racine.purge_tss_cible": (200.0, 500.0, 315.4, 336.9,
-                               "336 g à 400 ; à 200 : NO2 max 8,8 et survie 91 % au lieu de 96 %"),
-    "bio.carbon_ratio": (15.0, 17.0, 336.5, 336.5, "aucun effet : ce scénario ne reçoit pas de carbone"),
-    "bio.pH_cible": (7.0, 7.6, 336.6, 336.5, "NO2 max 0,136 → 0,111 ; NaHCO3 +6 %"),
-    "fish.cp_scale": (0.89, 1.14, 275.9, 409.5, "FCR 1,53 → 1,27 ; NO3 final 507 → 742 ; NaHCO3 +63 %"),
-    "fish.ed_inc_const": (6.0, 6.8, 340.7, 325.8, "plage de la littérature ; FCR 1,38 → 1,41"),
-    "fish.V_filt_max": (0.06, 0.10, 336.5, 336.5, "AUCUN effet : ne pas caler"),
-    "fish.f_floc_diet_max": (0.15, 0.60, 324.8, 426.2,
-                             "plage tirée de la littérature ; incertain : à caler (point 8)"),
-    "fish.ADC_P_pellet": (0.84, 0.91, 312.7, 353.4, "incertain : à mesurer"),
-    "bio.mu_max_AOB": (0.64, 1.06, 336.6, 336.5, "NO2 max 0,116 → 0,119 : effet faible"),
-    "bio.k_H_XF": (0.5, 5.8, 324.8, 336.6, "à 0,5 : FCR 1,42 et MES moyennes 320 au lieu de 265"),
-    "bio.mu_max_H": (3.6, 6.0, 336.5, 336.6, "aucun effet visible"),
+    "racine.n_fish": (3300, 10000, 353.7, 334.1, "marge -277 → 1613 ; O2 min 5,75 → 4,07"),
+    "racine.t_c": (26.0, 32.0, 382.3, 289.2, "356 g à 28 °C ; marge 911 → -114 ; FCR 1,30 → 1,52"),
+    "pilot.feed_frac_base": (0.75, 1.00, 287.9, 502.6,
+                             "marge 178 → 1106 ; NO2 max 0,11 → 0,26 ; NaHCO3 +67 %"),
+    "pilot.target_do": (5.0, 7.0, 356.1, 353.7, "kWh/kg +11 % ; marge 615 → 433"),
+    "racine.purge_tss_cible": (200.0, 500.0, 338.2, 356.4,
+                               "356 g à 400 ; à 200 : NO2 max 9,5 et survie 91 % au lieu de 96 %"),
+    "bio.carbon_ratio": (15.0, 17.0, 356.1, 356.1, "aucun effet : ce scénario ne reçoit pas de carbone"),
+    "bio.pH_cible": (7.0, 7.6, 356.2, 356.1, "NO2 max 0,125 → 0,105 ; NaHCO3 +6 %"),
+    "fish.cp_scale": (0.89, 1.14, 291.4, 435.3, "FCR 1,49 → 1,23 ; NO3 final 531 → 841 ; NaHCO3 +65 %"),
+    "fish.ed_inc_const": (6.0, 6.8, 360.1, 346.0, "plage de la littérature ; FCR 1,35 → 1,37"),
+    "fish.V_filt_max": (0.06, 0.10, 356.1, 356.1, "AUCUN effet : ne pas caler"),
+    "fish.f_floc_diet_max": (0.15, 0.60, 326.0, 420.1,
+                             "aucune source au-dessus de 0,56 ; incertain : à caler (point 8)"),
+    "fish.ADC_P_pellet": (0.84, 0.91, 331.0, 374.1, "incertain : à mesurer"),
+    "bio.mu_max_AOB": (0.64, 1.06, 356.3, 356.0, "NO2 max 0,107 → 0,112 : effet faible"),
+    "bio.k_H_XF": (0.5, 5.8, 338.0, 356.2, "à 0,5 : FCR 1,41 et MES moyennes 343 au lieu de 229"),
+    "bio.mu_max_H": (3.6, 6.0, 356.0, 356.2, "aucun effet visible"),
 }
 
 # Paramètres que l'opérateur règle (conduite) ; les autres sont des paramètres de modèle.

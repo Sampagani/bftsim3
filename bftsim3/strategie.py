@@ -24,18 +24,18 @@ NOMS = {"biofloc": "Biofloc sous serre", "ras_aere": "RAS aéré", "ras_non_aere
 ETANGS = ("etang_aere", "etang_non_aere")
 
 # Référence biofloc utilisée sans résultat choisi : le scénario par défaut nourri avec l'aliment
-# unique du modèle (180 j, 10 → 383 g). Ce n'est pas ce que l'app affiche au départ : avec le
-# programme FAO à 4 aliments, le même scénario donne 336 g (catalogue.SENSIBILITE_REF).
-# Mesuré le 1er janvier 2027 avec outils/controle_croissance.py (« Pour la page Stratégie ») :
+# unique du modèle (180 j, 10 → 403 g). Ce n'est pas ce que l'app affiche au départ : avec le
+# programme FAO à 4 aliments, le même scénario donne 356 g (catalogue.SENSIBILITE_REF).
+# Mesuré le 2 janvier 2027 avec outils/controle_croissance.py (« Pour la page Stratégie ») :
 # à refaire quand le modèle change.
 REF_DEFAUT_NOM = "Référence du modèle, un seul aliment"
 REF_DEFAUT = S.Reference(volume_m3=100.0, duree_j=180.0, poids_initial_g=10.0,
-                         poids_final_g=382.6628688745714, biomasse_initiale_kg=56.0,
-                         biomasse_finale_kg=2051.2997675227407, aliment_kg=2626.9648129597804,
-                         kwh=14782.10646122708, eau_m3=122.41115968375468, survie=0.9572486899293108,
+                         poids_final_g=403.06992178918836, biomasse_initiale_kg=56.0,
+                         biomasse_finale_kg=2162.6786381512206, aliment_kg=2718.7085965724855,
+                         kwh=14798.140398464087, eau_m3=113.72273830062832, survie=0.958128089144691,
                          # Carbone au besoin (TAN > 2 mg/L) : aucun apport de mélasse sur ce scénario ;
-                         # 0,170 kg de NaHCO3 par kg d'aliment (la nitrification consomme l'alcalinité).
-                         melasse_kg=0.0, bicarbonate_kg=439.04460150589586)
+                         # 0,167 kg de NaHCO3 par kg d'aliment (la nitrification consomme l'alcalinité).
+                         melasse_kg=0.0, bicarbonate_kg=454.4051170151014)
 
 # Chaque paramètre : (libellé, valeur, unité, source ou « hypothèse »).
 PARAMETRES: dict[str, tuple[str, float, str, str]] = {

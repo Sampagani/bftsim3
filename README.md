@@ -336,11 +336,11 @@ Au-dessus d'environ 280 g, l'appétit ne change pas. Protéine : 15 % est la val
 
 `fish.f_floc_diet_max` passe de 0,40 à 0,18 (référentiel du projet : 0,15 à 0,21 ; `REFERENCES.md` n° 52). Écart moyen avec 7 essais publiés : 20 → 15 %. Scénario par défaut, aliment du modèle, 28 °C : 448 → 383 g. Le curseur du plafond du floc avance maintenant de 1 en 1 %. Un scénario enregistré avec 0,40 garde 0,40 ; un YAML qui ne donne pas cette valeur prend 0,18.
 
-La page Stratégie et l'étude de sensibilité sont mesurées avec 0,18 (1er janvier 2027) ; `SCENARIOS_EXEMPLES.md` est remesuré le 2 janvier 2027.
+Chiffres remesurés depuis avec 0,24 : voir la partie suivante.
 
 ## Changement de modèle : protéine du floc (2 janvier 2027)
 
-Les protéines du floc mangé sont limitées à 34 % de sa matière sèche (`fish.prot_floc_max`), le haut de la plage mesurée (22 à 34 %). Le plafond `fish.f_floc_diet_max` passe de 0,18 à 0,24. Sources : `REFERENCES.md` n° 54. Un scénario enregistré avec 0,18 garde 0,18. Scénario « Chercheur 7 » : FCR 1,173 → 1,150. Écart moyen avec les essais publiés : 15 → 16 %. **Chiffres à remesurer :** la page Stratégie, le Catalogue, `SCENARIOS_EXEMPLES.md` et `CRIBLE_BIOFLOC.md` donnent encore les résultats d'avant.
+Les protéines du floc mangé sont limitées à 34 % de sa matière sèche (`fish.prot_floc_max`), le haut de la plage mesurée (22 à 34 %). Le plafond `fish.f_floc_diet_max` passe de 0,18 à 0,24. Sources : `REFERENCES.md` n° 54. Un scénario enregistré avec 0,18 garde 0,18. Scénario « Chercheur 7 » : FCR 1,173 → 1,150. Écart moyen avec les essais publiés : 15 → 16 %. Scénario par défaut : 403 g avec l'aliment du modèle (FCR 1,29), 356 g avec le programme FAO (FCR 1,36). La page Stratégie, le Catalogue et `SCENARIOS_EXEMPLES.md` sont remesurés. **Encore avec les chiffres d'avant :** `CRIBLE_BIOFLOC.md`, `guide/` et `rapport/`.
 
 ## Ration et plafond du floc : qui règle quoi
 
@@ -356,7 +356,7 @@ Sources : `REFERENCES.md` n° 52 à 54. Un scénario enregistré hors de ces pla
 
 Le floc mangé au maximum était une part de l'aliment **donné** : réduire la ration réduisait aussi le floc permis. C'est maintenant une part de la ration **complète** de la table (`REFERENCES.md` n° 53). À ration 0,82, le plafond monte de 22 % ; à ration 1,00, rien ne change.
 
-Conséquences : aux rations réduites, le poids calculé monte et l'indice baisse un peu. Le plafond ne baisse plus quand le pilote coupe l'aliment. Avec un aliment noté jour par jour (calage, ferme), il suit aussi la table, pas l'aliment noté : une fiche de calage du floc faite avant est à refaire. **Les chiffres écrits dans ce fichier, le référentiel, la page Stratégie et l'étude de sensibilité datent d'avant ce changement** : à remesurer avec `outils/mesurer_chiffres.py` et `outils/controle_croissance.py`.
+Conséquences : aux rations réduites, le poids calculé monte et l'indice baisse un peu. Le plafond ne baisse plus quand le pilote coupe l'aliment. Avec un aliment noté jour par jour (calage, ferme), il suit aussi la table, pas l'aliment noté : une fiche de calage du floc faite avant est à refaire. La page Stratégie et l'étude de sensibilité sont remesurées ; d'autres chiffres de ce fichier et du référentiel datent d'avant ce changement.
 
 ## Changements à connaître pour un scénario existant
 
