@@ -31,6 +31,8 @@ elle remplace les anciennes couleurs et les anciennes polices.
    `src/theme.ts`, et le chargement dans `src/app/_layout.tsx`. Retire les anciennes polices
    seulement quand plus rien ne les utilise.
 
+   Dans `app.json`, mets le fond clair de l'écran de démarrage et de l'icône Android à `#F9F6EE`.
+
 3. **Formes.** Cartes à 22 sur les quatre coins (plus de coin à 6), champs à 16, cases à 8, boutons
    complètement ronds.
 

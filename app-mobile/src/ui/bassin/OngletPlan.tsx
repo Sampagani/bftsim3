@@ -6,7 +6,7 @@ import { Consigne, ErreurApi, Plan } from '@/api';
 import { useLecture } from '@/lecture';
 import { nombre } from '@/lib/format';
 import { chiffresFinCycle, semaineDuJour, semaines } from '@/lib/resumePlan';
-import { texte } from '@/theme';
+import { police, texte } from '@/theme';
 import { AvertissementsPlan } from '@/ui/bassin/AvertissementsPlan';
 import { Button, Card, Chargement, Discret, Filet, Info, Section, ValueGrid } from '@/ui/composants';
 import { useCouleurs } from '@/ui/theme';
@@ -76,7 +76,7 @@ export function OngletPlan({ bassin, jour }: { bassin: string; jour: number }) {
                       backgroundColor: actuelle ? c.secondaryContainer : 'transparent',
                       borderBottomWidth: i < tableau.length - 1 && !actuelle ? 1 : 0, borderBottomColor: c.surfaceContainerHigh,
                     }}>
-                    <Text style={[cell(COLONNES[0][1], true), actuelle ? { fontWeight: '700', color: c.onSecondaryContainer } : null]}>{s.n}</Text>
+                    <Text style={[cell(COLONNES[0][1], true), actuelle ? { fontFamily: police.monoMoyen, color: c.onSecondaryContainer } : null]}>{s.n}</Text>
                     <Text style={[cell(COLONNES[1][1], true), { color: actuelle ? c.onSecondaryContainer : c.onSurfaceVariant }]}>{`j${s.debut}–${s.fin}`}</Text>
                     <Text style={[cell(COLONNES[2][1]), actuelle ? { color: c.onSecondaryContainer } : null]}>{nombre(s.aliment, 1)}</Text>
                     <Text style={[cell(COLONNES[3][1]), actuelle ? { color: c.onSecondaryContainer } : null]}>{nombre(s.carbone, 1)}</Text>

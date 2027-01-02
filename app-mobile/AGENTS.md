@@ -174,6 +174,7 @@ modifie pour une autre raison.
 - Styles avec `StyleSheet.create`. Style en ligne seulement pour une valeur calculée à l'affichage.
 - Couleurs par `useCouleurs()`. **Aucune couleur écrite en dur** (sauf le bouton Google).
 - Espacements `espace`, arrondis `rayon`, textes `texte`, durées `mouvement` : tous dans `src/theme.ts`.
+- Gras : choisir une police de `police`, jamais `fontWeight` (le téléphone fabriquerait un faux gras).
 - Zone à toucher : 48 au minimum (`tapMin`).
 - Titres en Bitter, tout le reste en Fira Sans, chiffres compris. Chiffres importants : `texte.bigNumber`.
 - La planche `docs/maquettes/00-design-maree.png` fait foi. `src/theme.ts` garde l'ancien style tant que

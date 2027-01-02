@@ -10,7 +10,7 @@ import { messageErreur } from '@/lib/erreurs';
 import { nombre } from '@/lib/format';
 import { bornesSeries, deuxColonnes, ecartLisible, serieParJour, uniteMonnaie, valeur, type LigneComparaison } from '@/lib/simulations';
 import { useCatalogue, useComparaison, useSimulation } from '@/simulations';
-import { espace, texte } from '@/theme';
+import { espace, police, texte } from '@/theme';
 import { Card, Discret, ErreurEcran, Info, Section, Squelette } from '@/ui/composants';
 import { Courbe } from '@/ui/courbe';
 import { Ecran } from '@/ui/ecran';
@@ -128,7 +128,7 @@ function Ligne({ l, monnaie, large }: { l: LigneComparaison; monnaie: string; la
       <View style={{ flex: 1, alignItems: 'flex-end' }}>
         <Text
           style={[texte.monoMd, {
-            color: mieux ? c.onStableContainer : c.onSurface, fontWeight: mieux ? '700' : '400',
+            color: mieux ? c.onStableContainer : c.onSurface, fontFamily: mieux ? police.monoMoyen : police.mono,
             backgroundColor: mieux ? c.stableContainer : 'transparent', borderRadius: 6, paddingHorizontal: mieux ? 6 : 0, paddingVertical: 2,
           }]}
           accessibilityLabel={`${cote.toUpperCase()} : ${valeur(l[cote], l.chiffres, u)}${mieux ? ', mieux' : ''}`}>
