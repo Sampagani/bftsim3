@@ -5,7 +5,6 @@ import { ReactNode } from 'react';
 import { Pressable, StyleProp, Text, View, ViewStyle } from 'react-native';
 
 import { galet, police, rayon, texte } from '../theme';
-import * as I from './icones';
 import { useCouleurs, useSombre } from './theme';
 
 /** Logo seul, sans pastille ni marge, avec une ombre légère qui suit sa forme (dans l'image : boxShadow
@@ -100,31 +99,6 @@ export function Pilule({ titre, onPress }: { titre: string; onPress: () => void 
         opacity: pressed ? 0.7 : 1,
       })}>
       <Text style={[texte.labelMd, { color: c.secondary }]}>{titre}</Text>
-    </Pressable>
-  );
-}
-
-/** Bouton rond « retour ». */
-export function RondRetour({ onPress }: { onPress: () => void }) {
-  const c = useCouleurs();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel="Retour"
-      hitSlop={6}
-      style={({ pressed }) => ({
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderWidth: 1,
-        borderColor: c.outlineVariant,
-        backgroundColor: c.surfaceContainer,
-        opacity: pressed ? 0.7 : 1,
-      })}>
-      <I.Retour couleur={c.onSurface} taille={18} />
     </Pressable>
   );
 }

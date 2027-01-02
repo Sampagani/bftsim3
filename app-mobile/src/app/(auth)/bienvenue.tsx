@@ -19,9 +19,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSession } from '@/session';
 import { espace, police, rayon, texte } from '@/theme';
+import { Fleches } from '@/ui/fleches';
 import { Button } from '@/ui/composants';
 import * as I from '@/ui/icones';
-import { CartePhoto, LogoNu, MotMarque, Pilule, RondRetour } from '@/ui/marque';
+import { CartePhoto, LogoNu, MotMarque, Pilule } from '@/ui/marque';
 import { useCouleurs } from '@/ui/theme';
 
 const LARGEUR_MAX = 480;
@@ -60,32 +61,38 @@ export default function Bienvenue() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: haut }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: espace.pageMargin, height: 56, width: '100%', maxWidth: LARGEUR_MAX, alignSelf: 'center' }}>
-        {page > 0 ? <RondRetour onPress={() => aller(page - 1)} /> : <View style={{ width: 40 }} />}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', paddingHorizontal: espace.pageMargin, height: 56, width: '100%', maxWidth: LARGEUR_MAX, alignSelf: 'center' }}>
         {!derniere ? <Pilule titre="Passer" onPress={terminer} /> : null}
       </View>
 
-      <Animated.ScrollView
-        ref={defile}
-        horizontal
-        focusable
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={fin}
-        onScroll={suivre}
-        scrollEventThrottle={16}
-        style={{ flex: 1 }}>
-        {pages.map((p, i) => (
-          <ScrollView
-            key={i}
-            style={{ width }}
-            showsVerticalScrollIndicator={false}
-            accessibilityLabel={`Présentation, écran ${i + 1} sur ${pages.length}`}
-            contentContainerStyle={{ paddingHorizontal: espace.pageMargin, paddingBottom: 16, gap: 16, width: '100%', maxWidth: LARGEUR_MAX, alignSelf: 'center', flexGrow: 1, justifyContent: 'center' }}>
-            {p}
-          </ScrollView>
-        ))}
-      </Animated.ScrollView>
+      <View style={{ flex: 1 }}>
+        <Animated.ScrollView
+          ref={defile}
+          horizontal
+          focusable
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          onMomentumScrollEnd={fin}
+          onScroll={suivre}
+          scrollEventThrottle={16}
+          style={{ flex: 1 }}>
+          {pages.map((p, i) => (
+            <ScrollView
+              key={i}
+              style={{ width }}
+              showsVerticalScrollIndicator={false}
+              accessibilityLabel={`Présentation, écran ${i + 1} sur ${pages.length}`}
+              contentContainerStyle={{ paddingHorizontal: espace.pageMargin, paddingBottom: 16, gap: 16, width: '100%', maxWidth: LARGEUR_MAX, alignSelf: 'center', flexGrow: 1, justifyContent: 'center' }}>
+              {p}
+            </ScrollView>
+          ))}
+        </Animated.ScrollView>
+        <Fleches
+        hauteur="67%" // sur la photo, sans toucher le texte
+          precedent={page > 0 ? { testID: 'bienvenue-precedent', libelle: 'Page précédente', onPress: () => aller(page - 1) } : null}
+          suivant={derniere ? null : { testID: 'bienvenue-suivant', libelle: 'Page suivante', onPress: () => aller(page + 1) }}
+        />
+      </View>
 
       <View style={{ paddingHorizontal: espace.pageMargin, paddingBottom: bas + 16, paddingTop: 8, gap: 18, width: '100%', maxWidth: LARGEUR_MAX, alignSelf: 'center' }}>
         <View
@@ -105,11 +112,8 @@ export default function Bienvenue() {
           }}>
           <Points nombre={pages.length} x={x} largeur={width} />
         </View>
-        {derniere ? (
-          <Button titre="Commencer" onPress={terminer} icone={<I.Fleche couleur={c.onAccent} taille={18} />} />
-        ) : (
-          <Button titre="Suivant" genre="fonce" onPress={() => aller(page + 1)} icone={<I.Fleche couleur={c.onPrimary} taille={18} />} />
-        )}
+        {/* Même hauteur sur chaque page : la photo ne bouge pas quand le bouton apparaît. */}
+        {derniere ? <Button titre="Commencer" onPress={terminer} icone={<I.Fleche couleur={c.onAccent} taille={18} />} /> : <View style={{ height: 52 }} />}
       </View>
     </View>
   );

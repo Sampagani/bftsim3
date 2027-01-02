@@ -12,6 +12,7 @@ Noms utilisés par les flux Maestro (`maestro/`) et les tests. Les renommer cass
 | Bilan du soir | `bilan-morts`, `bilan-comportement-<puce>`, `bilan-eau` (ouvre la liste), `bilan-eau-<couleur>`, `bilan-photo-camera`, `bilan-photo-galerie`, `bilan-note`, `bilan-envoyer`, `bilan-deja` |
 | Historique | `historique-resume`, `historique-type` et `historique-jour` (ouvrent la liste), `historique-type-<tout\|tache\|mesure\|bilan\|message>`, `historique-jour-<tous\|j>`, `historique-<uuid>` |
 | Bassins | `calage-<bassin>` (badge), `bassins-premier` (état vide) |
+| Bienvenue | `bienvenue-precedent`, `bienvenue-suivant`, `bienvenue-pagination` |
 | Nouveau bassin | `nouveau-etape`, `nouveau-suivant`, `nouveau-precedent`, `nouveau-creer`, `fiche-<cle>`, `fiche-<cle>-<option>` |
 | En haut de chaque écran du fermier | `haut-alertes`, `haut-reglages` |
 | Détail du bassin | `detail-mesurer`, `detail-bilan`, `detail-historique`, `detail-courbes`, `detail-plan`, `detail-resultat`, `detail-archiver`, `bassin-aliment`, `detail-calage` (écran « Le plan »), `plan-resultat`, `plan-relancer` (plan en échec), `relancer-confirmer`, `relancer-annuler`, `plan-semaine-en-cours` |

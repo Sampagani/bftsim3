@@ -1,4 +1,4 @@
-/* Courbes d'un bassin : une page par grandeur, une barre en bas pour les pages et le zoom, ce que le plan prévoit et ce que le fermier a mesuré. */
+/* Courbes d'un bassin : une page par grandeur, des flèches sur les côtés, le zoom en bas, ce que le plan prévoit et ce que le fermier a mesuré. */
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
@@ -56,6 +56,7 @@ export function Courbes({ info }: { info: ResumeBassin }) {
     );
 
   const { cle, nom, unite, dec, couleur } = GRANDEURS[page];
+  const avant = GRANDEURS[page - 1], apres = GRANDEURS[page + 1];
   const teinte = c[couleur];
   const allerA = (i: number) => { setPage(i); setTouche(null); };
   const aujourdhui = Math.max(0, Math.min(info.jour, info.fiche.duree_j - 1));
@@ -92,7 +93,11 @@ export function Courbes({ info }: { info: ResumeBassin }) {
       titre="Courbes"
       page={cle}
       entete={entete}
-      pied={<Barre page={page} onPage={allerA} periode={periode} onPeriode={(p) => { setPeriode(p); setTouche(null); }} />}>
+      fleches={{
+        precedent: avant ? { testID: 'courbes-precedent', libelle: `Courbe précédente : ${avant.nom}`, onPress: () => allerA(page - 1) } : null,
+        suivant: apres ? { testID: 'courbes-suivant', libelle: `Courbe suivante : ${apres.nom}`, onPress: () => allerA(page + 1) } : null,
+      }}
+      pied={<Barre page={page} periode={periode} onPeriode={(p) => { setPeriode(p); setTouche(null); }} />}>
       {alerte ? <Urgence titre={`Seuil dépassé, jour ${derniere?.[0]}`}>{alerte.texte}</Urgence> : null}
       <Card style={{ gap: 12 }}>
         <View>
@@ -141,15 +146,12 @@ export function Courbes({ info }: { info: ResumeBassin }) {
   );
 }
 
-/** Barre sombre du bas : pages à gauche (‹ 3 / 12 ›), zoom à droite (− éloigne jusqu'au cycle entier, + rapproche jusqu'à 7 jours). */
-function Barre({ page, onPage, periode, onPeriode }: {
-  page: number; onPage: (i: number) => void; periode: Periode; onPeriode: (p: Periode) => void;
-}) {
+/** Barre sombre du bas : la page (3 / 12), puis le zoom (− éloigne jusqu'au cycle entier, + rapproche jusqu'à 7 jours). */
+function Barre({ page, periode, onPeriode }: { page: number; periode: Periode; onPeriode: (p: Periode) => void }) {
   const c = useCouleurs();
   const i = PERIODES.findIndex(([k]) => k === periode);
   const loin = PERIODES[i + 1], pres = PERIODES[i - 1];
-  const avant = GRANDEURS[page - 1], apres = GRANDEURS[page + 1];
-  const touche = (testID: string, Icone: typeof I.Plus, nom: string, action: (() => void) | null, rond = false) => (
+  const touche = (testID: string, Icone: typeof I.Plus, nom: string, action: (() => void) | null) => (
     <Pressable
       testID={testID}
       disabled={!action}
@@ -158,19 +160,15 @@ function Barre({ page, onPage, periode, onPeriode }: {
       accessibilityLabel={nom}
       accessibilityState={{ disabled: !action }}
       style={({ pressed }) => ({ width: tapMin, height: tapMin, alignItems: 'center', justifyContent: 'center', opacity: !action ? 0.35 : pressed ? 0.6 : 1 })}>
-      <View style={{ width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: rayon.radiusFull, backgroundColor: rond ? c.barreCreux : 'transparent' }}>
-        <Icone couleur={c.onVoile} taille={20} />
-      </View>
+      <Icone couleur={c.onVoile} taille={20} />
     </Pressable>
   );
   return (
-    <View testID="courbes-barre" style={{ flex: 1, flexDirection: 'row', alignItems: 'center', height: 56, paddingHorizontal: 4, borderRadius: rayon.radiusFull, backgroundColor: c.barre }}>
-      {touche('courbes-precedent', I.Retour, avant ? `Courbe précédente : ${avant.nom}` : 'Courbe précédente', avant ? () => onPage(page - 1) : null, true)}
-      <Text testID="courbes-page" numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={`Courbe ${page + 1} sur ${GRANDEURS.length}`} style={[texte.labelMd, { flex: 1, textAlign: 'center', color: c.onVoile }]}>{`${page + 1} / ${GRANDEURS.length}`}</Text>
-      {touche('courbes-suivant', I.Suivant, apres ? `Courbe suivante : ${apres.nom}` : 'Courbe suivante', apres ? () => onPage(page + 1) : null, true)}
+    <View testID="courbes-barre" style={{ flexDirection: 'row', alignItems: 'center', height: 52, paddingStart: 20, paddingEnd: 4, marginHorizontal: 'auto', borderRadius: rayon.radiusFull, backgroundColor: c.barre }}>
+      <Text testID="courbes-page" accessibilityLabel={`Courbe ${page + 1} sur ${GRANDEURS.length}`} style={[texte.labelMd, { color: c.onVoile, marginEnd: 16 }]}>{`${page + 1} / ${GRANDEURS.length}`}</Text>
       <View style={{ width: 1, height: 24, backgroundColor: c.onVoile, opacity: 0.25 }} />
       {touche('courbes-zoom-moins', I.Moins, loin ? `Éloigner : ${loin[1]}` : 'Éloigner', loin ? () => onPeriode(loin[0]) : null)}
-      <View style={{ flex: 1.5, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: rayon.radiusFull, backgroundColor: c.barreCreux }}>
+      <View style={{ width: 84, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: rayon.radiusFull, backgroundColor: c.barreCreux }}>
         <Text testID="courbes-periode" numberOfLines={1} adjustsFontSizeToFit accessibilityLiveRegion="polite" accessibilityLabel={periode === 'tout' ? 'Tout le cycle' : PERIODES[i][1]} style={[texte.labelMd, { color: c.onVoile }]}>{PERIODES[i][1]}</Text>
       </View>
       {touche('courbes-zoom-plus', I.Plus, pres ? `Rapprocher : ${pres[1]}` : 'Rapprocher', pres ? () => onPeriode(pres[0]) : null)}

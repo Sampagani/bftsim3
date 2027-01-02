@@ -13,6 +13,7 @@ import { espace } from '../theme';
 import { BandeauJournal } from './bandeauJournal';
 import { espaceDuRole } from '../lib/navigation';
 import { IconesDuHaut } from './cloche';
+import { Fleche, Fleches } from './fleches';
 import { AppBar } from './composants';
 import { useCouleurs } from './theme';
 
@@ -27,7 +28,7 @@ export function useNomBassin(): (id: string) => string {
   };
 }
 
-export function Ecran({ titre, retour, repere, droite, children, rafraichir, enRafraichissement, large, entete, pied, page }: {
+export function Ecran({ titre, retour, repere, droite, children, rafraichir, enRafraichissement, large, entete, pied, page, fleches }: {
   titre: string;
   /** X20 : contenu jusqu'à 1200 de large (deux colonnes sur tablette et web), au lieu de 640. */
   large?: boolean;
@@ -43,6 +44,8 @@ export function Ecran({ titre, retour, repere, droite, children, rafraichir, enR
   pied?: ReactNode;
   /** Change à chaque étape : le contenu repart du haut. */
   page?: string;
+  /** Pages successives : flèches rondes sur les bords, fixes pendant que le contenu défile. */
+  fleches?: { precedent: Fleche | null; suivant: Fleche | null };
 }) {
   const c = useCouleurs();
   const bas = useSafeAreaInsets().bottom;
@@ -81,13 +84,16 @@ export function Ecran({ titre, retour, repere, droite, children, rafraichir, enR
       ) : null}
       {/* D04 : « padding » aussi sur Android : l'app est bord à bord, la fenêtre ne se redimensionne plus pour le clavier (guide Expo « Keyboard handling »). */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView
-          key={page}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={rafraichir ? <RefreshControl refreshing={!!enRafraichissement} onRefresh={rafraichir} tintColor={c.secondary} /> : undefined}
-          contentContainerStyle={{ paddingHorizontal: espace.pageMargin, paddingTop: 8, paddingBottom: pied ? espace.gutterLg : espace.section + bas, gap: espace.gutterLg, maxWidth: large ? 1200 : 640, width: '100%', alignSelf: 'center' }}>
-          {children}
-        </ScrollView>
+        <View style={{ flex: 1 }}>
+          <ScrollView
+            key={page}
+            keyboardShouldPersistTaps="handled"
+            refreshControl={rafraichir ? <RefreshControl refreshing={!!enRafraichissement} onRefresh={rafraichir} tintColor={c.secondary} /> : undefined}
+            contentContainerStyle={{ paddingHorizontal: espace.pageMargin, paddingTop: 8, paddingBottom: pied ? espace.gutterLg : espace.section + bas, gap: espace.gutterLg, maxWidth: large ? 1200 : 640, width: '100%', alignSelf: 'center' }}>
+            {children}
+          </ScrollView>
+          {fleches ? <Fleches {...fleches} /> : null}
+        </View>
         {pied ? (
           <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: espace.pageMargin, paddingTop: 8, paddingBottom: 12 + bas, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
             {pied}

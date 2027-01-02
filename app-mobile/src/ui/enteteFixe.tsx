@@ -57,7 +57,7 @@ export function EnteteEtapes({ titre, etape, total, retour, testID }: { titre: s
 const styles = StyleSheet.create({
   fond: { borderBottomStartRadius: rayon.radiusLg, borderBottomEndRadius: rayon.radiusLg, paddingBottom: 18, marginBottom: 8 },
   contenu: { paddingHorizontal: espace.pageMargin, gap: 16, maxWidth: 640, width: '100%', alignSelf: 'center' },
-  ligne: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  ligne: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   retour: { width: tapMin, height: tapMin, borderRadius: rayon.radiusMd, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   etapes: { flexDirection: 'row', gap: 4 },
   trait: { flex: 1, height: 4, borderRadius: 2 },

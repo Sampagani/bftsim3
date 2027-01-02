@@ -194,16 +194,11 @@ export function Mesures({ info, j }: { info: ResumeBassin; j: number }) {
       titre="Mesurer"
       page={page?.cle ?? 'fin'}
       entete={<EnteteEtapes testID="mesurer-etape" titre="Mesurer" etape={etape + 1} total={fin + 1} retour={retour} />}
-      pied={
-        <>
-          {etape > 0 ? <Button testID="mesurer-precedent" genre="secondaire" titre="Précédent" onPress={() => allerA(etape - 1)} style={{ flex: 1 }} /> : null}
-          {page ? (
-            <Button testID="mesurer-suivant" titre="Suivant" onPress={() => avancer('page')} style={{ flex: 1.3 }} />
-          ) : (
-            <Button testID="jour-enregistrer" titre="Enregistrer" onPress={() => void enregistrer()} chargement={envoi} desactive={!notees.length && !remarque.trim()} style={{ flex: 1.3 }} />
-          )}
-        </>
-      }>
+      fleches={{
+        precedent: etape > 0 ? { testID: 'mesurer-precedent', libelle: 'Page précédente', onPress: () => allerA(etape - 1) } : null,
+        suivant: page ? { testID: 'mesurer-suivant', libelle: 'Page suivante', onPress: () => avancer('page') } : null,
+      }}
+      pied={page ? undefined : <Button testID="jour-enregistrer" titre="Enregistrer" onPress={() => void enregistrer()} chargement={envoi} desactive={!notees.length && !remarque.trim()} style={{ flex: 1 }} />}>
       {refus ? <Urgence titre="Pas enregistré">{refus}</Urgence> : null}
       {etape === 0 ? d.actions_alerte.map((a, i) => <Urgence key={'a' + i} titre="Urgence">{a}</Urgence>) : null}
       {etape === 0 && lecture.ancien ? <Vigilance titre="Données du téléphone">Pas de réseau : voici les dernières valeurs connues pour ce jour.</Vigilance> : null}

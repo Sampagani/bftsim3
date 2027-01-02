@@ -158,16 +158,11 @@ export default function Nouveau() {
           retour={() => retourOu(router)}
         />
       }
-      pied={
-        <>
-          {etape > 0 ? <Button testID="nouveau-precedent" genre="secondaire" titre="Précédent" onPress={() => allerA(etape - 1)} style={{ flex: 1 }} /> : null}
-          {dernier ? (
-            <Button testID="nouveau-creer" titre="Créer le bassin" onPress={creer} chargement={envoi} style={{ flex: 1.3 }} />
-          ) : (
-            <Button testID="nouveau-suivant" titre="Suivant" onPress={suivant} style={{ flex: 1.3 }} />
-          )}
-        </>
-      }>
+      fleches={{
+        precedent: etape > 0 ? { testID: 'nouveau-precedent', libelle: 'Étape précédente', onPress: () => allerA(etape - 1) } : null,
+        suivant: dernier ? null : { testID: 'nouveau-suivant', libelle: 'Étape suivante', onPress: suivant },
+      }}
+      pied={dernier ? <Button testID="nouveau-creer" titre="Créer le bassin" onPress={creer} chargement={envoi} style={{ flex: 1 }} /> : undefined}>
       {refus ? <Urgence titre="Bassin pas créé">{refus}</Urgence> : null}
       <Card style={{ gap: 16, paddingTop: 10 }}>
         {/* Photo bord à bord de la carte, comme l'image modèle ; plus basse sur un petit téléphone. */}
