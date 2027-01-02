@@ -33,7 +33,9 @@ const GRANDEURS: Grandeur[] = [
   { cle: 'alk', nom: 'Alcalinité', unite: 'mg CaCO₃/L', dec: 0, couleur: 'courbeBleu' },
   { cle: 'po4', nom: 'Phosphate', unite: 'mg P/L', dec: 1, couleur: 'chartPlanned' },
 ];
-const PERIODES: [Periode, string][] = [['7', '7 jours'], ['15', '15 jours'], ['30', '30 jours'], ['tout', 'Tout']];
+/** Hauteur visible de la barre des périodes. */
+const BARRE = 32;
+const PERIODES: [Periode, string][] = [['7', '7 j'], ['15', '15 j'], ['30', '30 j'], ['tout', 'Tout']];
 
 export function Courbes({ info }: { info: ResumeBassin }) {
   const c = useCouleurs();
@@ -152,11 +154,12 @@ export function Courbes({ info }: { info: ResumeBassin }) {
   );
 }
 
-/** Périodes dans l'en-tête vert : toujours visibles, communes à toutes les pages. */
+/** Périodes dans l'en-tête vert : une barre fine à quatre cases. La barre fait 32 de haut, la zone à toucher 48. */
 function Periodes({ valeur, onChange }: { valeur: Periode; onChange: (p: Periode) => void }) {
   const c = useCouleurs();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Période" style={{ flexDirection: 'row', gap: 6 }}>
+    <View accessibilityRole="radiogroup" accessibilityLabel="Période" style={{ flexDirection: 'row', marginVertical: (BARRE - tapMin) / 2 }}>
+      <View pointerEvents="none" style={{ position: 'absolute', start: 0, end: 0, top: (tapMin - BARRE) / 2, height: BARRE, borderRadius: rayon.radiusFull, backgroundColor: c.onVoile, opacity: 0.14 }} />
       {PERIODES.map(([k, l]) => {
         const on = k === valeur;
         return (
@@ -165,10 +168,13 @@ function Periodes({ valeur, onChange }: { valeur: Periode; onChange: (p: Periode
             testID={`courbes-periode-${k}`}
             onPress={() => onChange(k)}
             accessibilityRole="radio"
+            accessibilityLabel={k === 'tout' ? 'Tout le cycle' : `${k} jours`}
             accessibilityState={{ checked: on }}
             aria-checked={on}
-            style={({ pressed }) => ({ flex: 1, minHeight: tapMin, alignItems: 'center', justifyContent: 'center', borderRadius: rayon.radiusFull, borderWidth: 1, borderColor: c.onVoile, backgroundColor: on ? c.onVoile : 'transparent', opacity: pressed ? 0.7 : 1 })}>
-            <Text style={[texte.labelMd, { color: on ? c.abysse : c.onVoile }]}>{l}</Text>
+            style={({ pressed }) => ({ flex: 1, height: tapMin, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+            <View style={{ height: BARRE, alignItems: 'center', justifyContent: 'center', borderRadius: rayon.radiusFull, backgroundColor: on ? c.onVoile : 'transparent' }}>
+              <Text style={[texte.labelMd, { color: on ? c.abysse : c.onVoile }]}>{l}</Text>
+            </View>
           </Pressable>
         );
       })}
