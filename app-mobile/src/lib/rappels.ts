@@ -150,7 +150,7 @@ export function rappelsDuJour(mj: Pick<MaJournee, 'taches' | 'urgences' | 'o2Nui
     const un = g.taches.length === 1 ? g.taches[0] : null;
     const id = `${PREFIXE}${g.type}-${cleJour(g.quand)}-${cleHeure(g.quand)}`;
     // Un seul bassin : le toucher ouvre ce bassin (bilan : son écran de bilan) ; sinon Ma journée.
-    const urlBassin = un ? `/bassin/${encodeURIComponent(un.bassin)}?j=${un.jour}` : URL_JOURNEE;
+    const urlBassin = un ? `/bassin/${encodeURIComponent(un.bassin)}/mesurer?j=${un.jour}` : URL_JOURNEE;
     let titre = '', corps = '', url = URL_JOURNEE;
     switch (g.type) {
       case 'repas': {

@@ -1,32 +1,21 @@
-/* Onglet « Aujourd'hui » du détail d'un bassin : consignes, prévu, saisie des mesures. */
+/* Saisie des mesures d'un jour (écran « Mesurer »). Les consignes et les messages sont sur la page du bassin. */
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Comparaison, ConsigneQuantite, ErreurApi, Journee, MesureSchema, ResumeBassin } from '@/api';
+import { Comparaison, ErreurApi, Journee, MesureSchema, ResumeBassin } from '@/api';
 import { useLecture, useReperes } from '@/lecture';
-import { reponsesLocales, saisieLocale } from '@/lib/journal';
-import { avecUnite, dateLongue, nombre, quand } from '@/lib/format';
+import { saisieLocale } from '@/lib/journal';
+import { avecUnite, dateLongue, nombre } from '@/lib/format';
 import { chuteDuFloc, depassements, flocParJour, mesuresParJour, nh3Libre, sauts } from '@/lib/seuils';
 import { lireMesures } from '@/lib/validation';
 import { useSession } from '@/session';
 import { texte } from '@/theme';
-import { Button, Card, Chargement, Confirmer, DayNav, Discret, Field, Filet, Info, MessageCard, Section, Toast, Urgence, ValueGrid, Vigilance } from '@/ui/composants';
+import { Button, Card, Chargement, Confirmer, DayNav, Field, Filet, Section, Toast, Urgence, ValueGrid, Vigilance } from '@/ui/composants';
 import { useCouleurs } from '@/ui/theme';
 
-const CONSIGNES: [ConsigneQuantite, string, string][] = [
-  ['carbone_kg', 'Carbone à ajouter', 'kg'], ['bicarbonate_kg', 'Bicarbonate à ajouter', 'kg'],
-  ['purge_m3', 'Purge des boues', 'm³'],
-  ['echange_m3', 'Renouvellement d’eau', 'm³'], ['curage_m3', 'Curage du fond', 'm³'],
-  ['sel_kg', 'Sel à ajouter', 'kg'], ['phosphore_g', 'Phosphore à ajouter', 'g P'],
-];
-const PREVUS: [string, string, string, number][] = [
-  ['poids_moyen', 'Poids moyen', 'g', 1], ['o2', 'Oxygène', 'mg/L', 1], ['tan', 'TAN', 'mg N/L', 2],
-  ['no2', 'Nitrite', 'mg N/L', 2], ['tss', 'MES', 'mg/L', 0], ['ph', 'pH', '', 2], ['temp', 'Température', '°C', 1],
-];
-
-export function OngletJour({ info, j, setJ }: { info: ResumeBassin; j: number; setJ: (j: number) => void }) {
+export function Mesures({ info, j, setJ }: { info: ResumeBassin; j: number; setJ: (j: number) => void }) {
   const c = useCouleurs();
-  const { cfg, ajouterSaisie, journal, repondreMessage } = useSession();
+  const { cfg, ajouterSaisie, journal } = useSession();
   const bassin = info.bassin;
   const lecture = useLecture<Journee>(`/bassins/${encodeURIComponent(bassin)}/jour/${j}`);
   // Groupes des grandeurs et repères d'alerte : du serveur, gardés en cache (pas de seuil en dur).
@@ -85,19 +74,6 @@ export function OngletJour({ info, j, setJ }: { info: ResumeBassin; j: number; s
     }
   };
 
-  // J11 : la réponse au conseiller passe par le journal (marche hors ligne, part avec le réseau).
-  const suiteMessage = async (mid: number, statut: 'lu' | 'fait', reponse: string) => {
-    try {
-      await repondreMessage(bassin, j, { message: mid, statut, reponse });
-      await lecture.rafraichir().catch(() => undefined);
-    } catch (e) {
-      setRetour({ genre: 'erreur', texte: e instanceof Error ? e.message : String(e) });
-    }
-  };
-  const repondus = reponsesLocales(journal, bassin);
-
-  const ch = d.consignes;
-  const autres = ch ? CONSIGNES.filter(([k]) => ch[k]) : [];
   // Saisie par groupe (ordre de `/api/mesures`), puis contrôle immédiat des valeurs déjà lisibles.
   const groupeDe = new Map(schema.map((m) => [m.cle, m.groupe]));
   const groupes: [string, typeof d.prelevements][] = [];
@@ -114,7 +90,6 @@ export function OngletJour({ info, j, setJ }: { info: ResumeBassin; j: number; s
   // K10 : chute du floc d'après la semaine passée et la saisie en cours ; pas en double si le serveur l'a déjà dite.
   const chute = reel ? chuteDuFloc(flocParJour(reel, d.j, lues), d.j) : null;
   const dejaDite = chute !== null && [...d.actions_alerte, ...(d.rappels ?? []), ...d.alertes].some((t) => t.includes('floc s’effondre') || t.includes("floc s'effondre"));
-  const prevus = PREVUS.filter(([k]) => d.prevu[k] !== null && d.prevu[k] !== undefined);
 
   return (
     <>
@@ -129,53 +104,10 @@ export function OngletJour({ info, j, setJ }: { info: ResumeBassin; j: number; s
       {retour?.genre === 'ok' ? <Toast>{retour.texte}</Toast> : null}
       {retour?.genre === 'attente' ? <Vigilance titre="Hors ligne">{retour.texte}</Vigilance> : null}
       {retour?.genre === 'erreur' ? <Urgence titre="À corriger">{retour.texte}</Urgence> : null}
-      {ancien ? <Vigilance titre="Données du téléphone">Pas de réseau : voici les dernières consignes connues pour ce jour.</Vigilance> : null}
+      {ancien ? <Vigilance titre="Données du téléphone">Pas de réseau : voici les dernières valeurs connues pour ce jour.</Vigilance> : null}
 
       {d.actions_alerte.map((a, i) => <Urgence key={'a' + i} titre="Urgence">{a}</Urgence>)}
-      {(d.rappels ?? []).map((a, i) => <Vigilance key={'r' + i} titre="Rappel">{a}</Vigilance>)}
-      {(d.messages ?? []).map((m) => (
-        <MessageCard key={m.id} quand={quand(m.cree_le)} texteMessage={m.texte} lu={m.statut === 'lu' || repondus.has(m.id)} reponseDeja={m.reponse ?? repondus.get(m.id) ?? null} onSuite={(st, rep) => suiteMessage(m.id, st, rep)} />
-      ))}
-      {d.alertes.length ? <Vigilance titre="Vigilance">{d.alertes.join('\n')}</Vigilance> : null}
       {chute && !dejaDite ? <View testID="jour-chute-floc"><Urgence titre="Floc">{chute}</Urgence></View> : null}
-
-      {ch ? (
-        <View style={{ gap: 8 }}>
-          <Section>Ce qu’il faut faire</Section>
-          <Card>
-            <Discret>Aliment à distribuer</Discret>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginVertical: 2 }}>
-              <Text style={[texte.bigNumber, { color: c.onSurface }]}>{nombre(ch.aliment_kg, 2)}</Text>
-              <Text style={[texte.monoMd, { fontSize: 15, color: c.onSurfaceVariant }]}>kg</Text>
-            </View>
-            <Text style={[texte.monoMd, { color: c.onSurfaceVariant }]}>
-              {ch.repas} × {avecUnite(ch.aliment_par_repas_kg, 'kg', 2)} · {ch.heures_repas.join(' · ')}
-            </Text>
-            {autres.length ? (
-              <>
-                <Filet />
-                <ValueGrid
-                  lignes={autres.map(([k, l, u]) => [k === 'carbone_kg' && ch.carbone_source ? `${l} (${ch.carbone_source})` : l, avecUnite(ch[k], u, 2)])}
-                />
-              </>
-            ) : null}
-            <Text style={[texte.bodyMd, { color: c.onSurfaceVariant, marginTop: 14 }]}>
-              Consignes du plan théorique : si une mesure déclenche une alerte, suivez l’alerte d’abord. Notez toujours ce que vous avez réellement fait.
-            </Text>
-          </Card>
-        </View>
-      ) : !d.hors_cycle ? (
-        <Info>Les consignes apparaîtront quand le plan sera calculé.</Info>
-      ) : null}
-
-      {prevus.length ? (
-        <View style={{ gap: 8 }}>
-          <Section>Ce que le modèle prévoit</Section>
-          <Card>
-            <ValueGrid lignes={prevus.map(([k, l, u, nd]) => [l, avecUnite(d.prevu[k], u, nd)])} />
-          </Card>
-        </View>
-      ) : null}
 
       {d.prelevements.length ? (
         <View style={{ gap: 8 }}>

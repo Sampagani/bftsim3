@@ -31,6 +31,10 @@ function ouvrir(bassin: string, j?: number) {
   router.push({ pathname: '/bassin/[id]', params: j === undefined ? { id: bassin } : { id: bassin, j: String(j) } });
 }
 
+function mesurer(bassin: string, j: number) {
+  router.push({ pathname: '/bassin/[id]/mesurer', params: { id: bassin, j: String(j) } });
+}
+
 export default function Journee() {
   const c = useCouleurs();
   const { cfg, agirTache } = useSession();
@@ -85,7 +89,7 @@ export default function Journee() {
       toast(`${t.titre} : annulée (${r.motif})`, { genre: 'info' });
     }
   };
-  const action = (t: Tache) => (t.cochable ? () => repondre(t, t.faite ? { etat: 'defait' } : { etat: 'fait', quantite: null }) : () => ouvrir(t.bassin, t.jour));
+  const action = (t: Tache) => (t.cochable ? () => repondre(t, t.faite ? { etat: 'defait' } : { etat: 'fait', quantite: null }) : () => mesurer(t.bassin, t.jour));
 
   return (
     <Ecran titre="Ma journée" rafraichir={mj.rafraichir} enRafraichissement={mj.enRafraichissement}>
@@ -168,7 +172,7 @@ export default function Journee() {
       {!soir ? bilan : null}
       <FeuilleTache
         tache={feuille} maintenant={maintenant} onRepondre={repondre} onFermer={() => setFeuille(null)}
-        onSaisir={(t) => { setFeuille(null); ouvrir(t.bassin, t.jour); }}
+        onSaisir={(t) => { setFeuille(null); mesurer(t.bassin, t.jour); }}
       />
     </Ecran>
   );

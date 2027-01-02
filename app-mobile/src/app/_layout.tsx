@@ -56,6 +56,9 @@ function Pile() {
           <Stack.Screen name="(onglets)" />
           <Stack.Screen name="bassin/[id]/index" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="bassin/[id]/resultat" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="bassin/[id]/mesurer" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="bassin/[id]/plan" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="bassin/[id]/courbes" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="nouveau" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="rappels" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="reglages" options={{ animation: 'slide_from_right' }} />

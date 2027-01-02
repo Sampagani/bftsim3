@@ -19,7 +19,7 @@ import { useCfg } from '@/session';
 import { rayon, texte } from '@/theme';
 import { Button, Card, Chargement, Choix, Discret, Field, Interrupteur, Urgence } from '@/ui/composants';
 import { Ecran } from '@/ui/ecran';
-import { EnteteEtapes } from '@/ui/enteteEtapes';
+import { EnteteEtapes } from '@/ui/enteteFixe';
 import { useCouleurs } from '@/ui/theme';
 import { useToast } from '@/ui/toast';
 

@@ -85,7 +85,7 @@ export default function Attente() {
                       genre="secondaire"
                       titre="Corriger"
                       testID={`attente-corriger-${l.uuid}`}
-                      onPress={() => router.push({ pathname: '/bassin/[id]', params: { id: l.bassin, j: String(l.jour) } })}
+                      onPress={() => router.push({ pathname: '/bassin/[id]/mesurer', params: { id: l.bassin, j: String(l.jour) } })}
                     />
                     <Button
                       genre="tertiaire"

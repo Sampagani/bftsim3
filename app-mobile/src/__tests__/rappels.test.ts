@@ -33,7 +33,7 @@ describe('rappels du jour (K05)', () => {
   it('liens profonds (K08) : un bassin → son écran, plusieurs → Ma journée', () => {
     const r = rappelsDuJour(mj, REGLAGES_DEFAUT, matin);
     expect(r.find((x) => x.type === 'bilan')!.url).toBe('/bassin/NORD/bilan?j=14');
-    expect(r.find((x) => x.type === 'mesures')!.url).toBe('/bassin/B1?j=14');
+    expect(r.find((x) => x.type === 'mesures')!.url).toBe('/bassin/B1/mesurer?j=14');
     expect(r.find((x) => x.type === 'repas')!.url).toBe('/journee');
   });
   it('rien pour le passé, ni pour une tâche faite ou annulée', () => {

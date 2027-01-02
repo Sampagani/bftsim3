@@ -27,7 +27,7 @@ describe('rappels des jours suivants (point 92)', () => {
     expect([...new Set(r.map((x) => jourDe(x.quand)))]).toEqual([11, 12, 13]);
     const demain = r.filter((x) => jourDe(x.quand) === 11);
     expect(demain.filter((x) => x.type === 'repas').length).toBe(plan.contenu!.consignes[6].heures_repas.length);
-    expect(demain.some((x) => x.type === 'mesures' && hhmm(x.quand) === '07:00' && x.url === '/bassin/B1?j=6')).toBe(true);
+    expect(demain.some((x) => x.type === 'mesures' && hhmm(x.quand) === '07:00' && x.url === '/bassin/B1/mesurer?j=6')).toBe(true);
     expect(demain.some((x) => x.type === 'bilan')).toBe(true);
     expect(new Set(r.map((x) => x.id)).size).toBe(r.length);
   });

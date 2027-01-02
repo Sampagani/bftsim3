@@ -1,32 +1,31 @@
+/* Page d'un bassin : jour du cycle, alertes, consignes et raccourcis. Mesures, plan et courbes ont leur écran. */
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { appel, ErreurApi, Recalage, ResumeBassin } from '@/api';
+import { photosBassin } from '@/images';
 import { useLecture } from '@/lecture';
 import { notifierMaintenant } from '@/notifications';
 import { relireBassin } from '@/requetes';
 import { retourOu } from '@/lib/navigation';
 import { useSession } from '@/session';
-import { police, texte } from '@/theme';
-import { BadgeCalage } from '@/ui/badgeCalage';
-import { Button, Card, Chargement, Confirmer, Discret, ProgressBar, Tabs, Urgence, Vigilance } from '@/ui/composants';
-import { OngletCourbes } from '@/ui/bassin/OngletCourbes';
-import { OngletJour } from '@/ui/bassin/OngletJour';
-import { OngletPlan } from '@/ui/bassin/OngletPlan';
+import { rayon, texte } from '@/theme';
+import { Button, Card, Chargement, Confirmer, Discret, ProgressBar, Urgence, Vigilance } from '@/ui/composants';
+import { AFaire } from '@/ui/bassin/AFaire';
+import { JourEntete } from '@/ui/bassin/JourEntete';
+import { Raccourci, Raccourcis } from '@/ui/bassin/Raccourcis';
 import { Ecran } from '@/ui/ecran';
-import { useGrandePolice } from '@/ui/police';
+import { EnteteFixe } from '@/ui/enteteFixe';
 import * as I from '@/ui/icones';
 import { useCouleurs } from '@/ui/theme';
 import { useToast } from '@/ui/toast';
 
-type Onglet = 'jour' | 'plan' | 'courbes';
-
 export default function Bassin() {
-  // j : jour à ouvrir (lien « Corriger » d'une saisie refusée, F07).
+  // j : jour à ouvrir (tâche d'un autre jour).
   const { id, j: jLien } = useLocalSearchParams<{ id: string; j?: string }>();
   const c = useCouleurs();
-  const grandePolice = useGrandePolice(); // P03 : boutons l'un sous l'autre
   const { cfg, role } = useSession();
   const toast = useToast();
   // B08 : tant que le plan est en calcul, relu toutes les 2 s (avancement en direct) (refetchInterval, plus de setTimeout).
@@ -34,7 +33,6 @@ export default function Bassin() {
     refetchInterval: (d) => (d && (!d.plan || d.plan.statut === 'calcul') ? 2000 : false),
   });
   const info = lecture.donnees ?? null;
-  const [onglet, setOnglet] = useState<Onglet>('jour');
   const [jChoisi, setJ] = useState<number | null>(jLien !== undefined && /^\d+$/.test(jLien) ? Number(jLien) : null);
   const j = jChoisi ?? (info ? Math.max(0, Math.min(info.jour, info.fiche.duree_j - 1)) : null);
   const [faute, setFaute] = useState<string | null>(null);
@@ -111,55 +109,66 @@ export default function Bassin() {
   };
   const r = recal.donnees;
 
+  const pret = p?.statut === 'pret';
+  const params = { id, ...(j === null ? {} : { j: String(j) }) };
+  const ico = (I_: typeof I.Livre) => <I_ couleur={c.secondary} taille={24} />;
+  const raccourcis: Raccourci[] = [
+    { cle: 'bilan', titre: 'Bilan du soir', icone: ico(I.Livre), onPress: () => router.push({ pathname: '/bassin/[id]/bilan', params }) },
+    { cle: 'historique', titre: 'Historique', icone: ico(I.Horloge), onPress: () => router.push({ pathname: '/bassin/[id]/historique', params: { id } }) },
+    ...(pret
+      ? [
+          { cle: 'courbes', titre: 'Courbes', icone: ico(I.Courbe), onPress: () => router.push({ pathname: '/bassin/[id]/courbes', params: { id } }) },
+          { cle: 'plan', titre: 'Le plan', icone: ico(I.Cible), onPress: () => router.push({ pathname: '/bassin/[id]/plan', params: { id } }) },
+          { cle: 'resultat', titre: 'Résultat prévu', icone: ico(I.Poisson), onPress: () => router.push({ pathname: '/bassin/[id]/resultat', params: { id } }) },
+        ]
+      : []),
+    ...(peutArchiver ? [{ cle: 'archiver', titre: 'Fin du cycle', icone: ico(I.Dossier), onPress: () => setAArchiver(true) }] : []),
+  ];
+  const duree = info?.fiche.duree_j ?? 0;
+
   return (
-    <Ecran titre={info?.nom ?? 'Bassin'} retour={() => retourOu(router)} repere={info && j !== null ? `J${j} / ${info.fiche.duree_j}` : undefined}>
+    <Ecran
+      titre={info?.nom ?? 'Bassin'}
+      entete={
+        <EnteteFixe titre={info?.nom ?? 'Bassin'} retour={() => retourOu(router)}>
+          {info && j !== null ? (
+            <JourEntete j={j} duree={duree} miseEnEau={info.fiche.mise_en_eau} setJ={setJ} />
+          ) : null}
+        </EnteteFixe>
+      }
+      pied={info ? <Button testID="detail-mesurer" titre="Mesurer" icone={<I.Goutte couleur={c.onAccent} taille={20} />} onPress={() => router.push({ pathname: '/bassin/[id]/mesurer', params })} style={{ flex: 1 }} /> : undefined}>
       {erreur ? <Urgence titre="Problème">{erreur}</Urgence> : null}
       {!info && !erreur ? <Chargement /> : null}
       {info && (!p || p.statut === 'calcul') ? (
-        <Card variante="info">
-          <Text style={[texte.labelLg, { fontSize: 16, color: c.onSecondaryContainer }]}>Calcul du plan du cycle en cours</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-            <Text testID="plan-avancement" style={[texte.monoMd, { fontSize: 28, lineHeight: 34, color: c.onSecondaryContainer }]}>{`${Math.round((p?.progression ?? 0) * 100)} %`}</Text>
-            <Discret>{p?.message || 'Simulation du cycle, jour après jour.'}</Discret>
+        <Card style={{ gap: 12, paddingTop: 10 }}>
+          <Image source={photosBassin.bassin} style={{ height: 130, marginHorizontal: -10, borderRadius: rayon.radiusMd }} contentFit="cover" transition={200} accessible={false} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Text accessibilityRole="header" style={[texte.headlineMd, { color: c.onSurface, flex: 1 }]}>Votre plan est en calcul</Text>
+            <Text testID="plan-avancement" style={[texte.bigNumber, { color: c.onSurface }]}>{`${Math.round((p?.progression ?? 0) * 100)} %`}</Text>
           </View>
           <ProgressBar part={p?.progression ?? 0} libelle="Calcul du plan" />
-          <Discret>Un message s’affiche quand le plan est prêt.</Discret>
+          <Text style={[texte.bodyLg, { color: c.onSurfaceVariant }]}>{p?.message || 'Simulation du cycle, jour après jour.'}</Text>
+          <Discret>Un message s’affiche quand le plan est prêt. Les repas et les consignes arrivent ensuite ici.</Discret>
         </Card>
       ) : null}
       {p?.statut === 'echec' ? (
-        <Vigilance titre="Plan en échec">
-          {(p.message ?? 'Le calcul du plan a échoué.') + '\n'}
-          <Text testID="plan-relancer" onPress={() => setAConfirmer(true)} accessibilityRole="button" style={{ fontFamily: police.sansDemi, textDecorationLine: 'underline' }}>Relancer le calcul</Text>
-        </Vigilance>
+        <>
+          <Vigilance titre="Plan en échec">{p.message ?? 'Le calcul du plan a échoué.'}</Vigilance>
+          <Button testID="plan-relancer" genre="fonce" titre="Relancer le calcul" onPress={() => setAConfirmer(true)} />
+        </>
       ) : null}
-      {info ? <BadgeCalage plan={info.plan} testID="detail-calage" /> : null}
-      {info ? (
-        <Tabs<Onglet> onglets={[['jour', 'Aujourd’hui'], ['plan', 'Plan'], ['courbes', 'Courbes']]} actif={onglet} onChange={setOnglet} />
-      ) : null}
-      {info && j !== null && onglet === 'jour' ? (
-        <View style={{ flexDirection: grandePolice ? 'column' : 'row', gap: 8 }}>
-          <Button testID="detail-bilan" genre="secondaire" titre="Bilan" icone={<I.Livre couleur={c.secondary} taille={18} />} style={grandePolice ? null : { flex: 1 }}
-            onPress={() => router.push({ pathname: '/bassin/[id]/bilan', params: { id: info.bassin, j: String(j) } })} />
-          <Button testID="detail-historique" genre="secondaire" titre="Historique" icone={<I.Horloge couleur={c.secondary} taille={18} />} style={grandePolice ? null : { flex: 1 }}
-            onPress={() => router.push({ pathname: '/bassin/[id]/historique', params: { id: info.bassin } })} />
-        </View>
-      ) : null}
-      {info && j !== null && onglet === 'jour' ? <OngletJour key={`${j}-${info.plan?.statut ?? 'aucun'}`} info={info} j={j} setJ={setJ} /> : null}
-      {info && onglet === 'plan' ? <OngletPlan bassin={info.bassin} jour={info.jour} /> : null}
-      {info && onglet === 'courbes' ? <OngletCourbes bassin={info.bassin} jour={info.jour} /> : null}
-      {info && r?.pret && onglet === 'jour' ? (
-        <Card variante="info">
-          <Text style={[texte.labelLg, { fontSize: 16, color: c.onSecondaryContainer }]}>Caler le modèle sur ce bassin</Text>
+      {info && j !== null ? <AFaire key={`${j}-${statut ?? 'aucun'}`} bassin={info.bassin} j={j} aujourdhui={j === info.jour} planPret={pret} /> : null}
+      {info ? <Raccourcis liste={raccourcis} /> : null}
+      {info && r?.pret ? (
+        <Card variante="info" style={{ gap: 10 }}>
+          <Text style={[texte.titleLg, { color: c.onSecondaryContainer }]}>Caler le modèle sur ce bassin</Text>
           <Discret>{r.texte} Le conseiller fait le calage ; le prochain plan en tiendra compte.</Discret>
           {r.demande_le ? (
             <Discret>Demande envoyée le {new Date(r.demande_le).toLocaleDateString('fr-FR')} : en attente du conseiller.</Discret>
           ) : (
-            <Button testID="detail-recalage-demander" titre="Demander le recalage" chargement={demande} onPress={demanderRecalage} />
+            <Button testID="detail-recalage-demander" genre="fonce" titre="Demander le recalage" chargement={demande} onPress={demanderRecalage} />
           )}
         </Card>
-      ) : null}
-      {info && peutArchiver && onglet === 'jour' ? (
-        <Button testID="detail-archiver" genre="tertiaire" titre="Fin du cycle : archiver ce bassin" onPress={() => setAArchiver(true)} />
       ) : null}
       <Confirmer
         visible={aArchiver}

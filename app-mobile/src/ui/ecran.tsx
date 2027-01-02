@@ -68,7 +68,7 @@ export function Ecran({ titre, retour, repere, droite, children, rafraichir, enR
           }}
           onCorriger={(uuid) => {
             const e = journal.find((x) => x.uuid === uuid);
-            if (e) router.push({ pathname: '/bassin/[id]', params: { id: e.bassin, j: String(e.jour) } });
+            if (e) router.push({ pathname: '/bassin/[id]/mesurer', params: { id: e.bassin, j: String(e.jour) } });
           }}
           onAbandonner={abandonner}
           onDetails={surAttente ? undefined : () => router.push('/attente')}
