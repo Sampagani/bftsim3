@@ -175,7 +175,9 @@ modifie pour une autre raison.
 - Couleurs par `useCouleurs()`. **Aucune couleur écrite en dur** (sauf le bouton Google).
 - Espacements `espace`, arrondis `rayon`, textes `texte`, durées `mouvement` : tous dans `src/theme.ts`.
 - Zone à toucher : 48 au minimum (`tapMin`).
-- Chiffres importants en gros : DM Mono ou `texte.bigNumber`. Titres en Fraunces, texte en DM Sans.
+- Titres en Bitter, tout le reste en Fira Sans, chiffres compris. Chiffres importants : `texte.bigNumber`.
+- La planche `docs/maquettes/00-design-maree.png` fait foi. `src/theme.ts` garde l'ancien style tant que
+  `prompts/fermier/02-design-maree.md` n'est pas lancé.
 - `marginStart` et `paddingEnd` plutôt que `marginLeft` et `paddingRight`.
 - Trois modes à respecter : clair, sombre, plein soleil.
 
@@ -185,7 +187,7 @@ const c = useCouleurs();
 <View style={[styles.carte, { backgroundColor: c.surfaceContainer }]} />
 
 // Mal
-<View style={{ backgroundColor: '#fbf8f0', padding: 17 }} />
+<View style={{ backgroundColor: '#ffffff', padding: 17 }} />
 ```
 
 Exceptions utiles :

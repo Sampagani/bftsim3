@@ -6,6 +6,6 @@ pour que l'utilisateur regarde le résultat. À lancer depuis `app-mobile/`.
 | N° | Prompt | Image |
 |---|---|---|
 | 01 | `01-base-du-style.md` : vérifier la base du style | aucune |
-| 02 | `02-design-maree.md` : composants fidèles à la planche Marée | `docs/maquettes/00-design-maree.png` |
+| 02 | `02-design-maree.md` : nouvelles couleurs, nouvelles polices, composants fidèles à la planche | `docs/maquettes/00-design-maree.png` |
 
 Ces prompts remplacent, pour l'app du fermier, ceux du dossier parent (22 décembre), déjà réalisés.
