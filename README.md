@@ -340,7 +340,7 @@ Chiffres remesurés depuis avec 0,24 : voir la partie suivante.
 
 ## Changement de modèle : protéine du floc (2 janvier 2027)
 
-Les protéines du floc mangé sont limitées à 34 % de sa matière sèche (`fish.prot_floc_max`), le haut de la plage mesurée (22 à 34 %). Le plafond `fish.f_floc_diet_max` passe de 0,18 à 0,24. Sources : `REFERENCES.md` n° 54. Un scénario enregistré avec 0,18 garde 0,18. Scénario « Chercheur 7 » : FCR 1,173 → 1,150. Écart moyen avec les essais publiés : 15 → 16 %. Scénario par défaut : 403 g avec l'aliment du modèle (FCR 1,29), 356 g avec le programme FAO (FCR 1,36). La page Stratégie, le Catalogue et `SCENARIOS_EXEMPLES.md` sont remesurés. **Encore avec les chiffres d'avant :** `CRIBLE_BIOFLOC.md`, `guide/` et `rapport/`.
+Les protéines du floc mangé sont limitées à 34 % de sa matière sèche (`fish.prot_floc_max`), le haut de la plage mesurée (22 à 34 %). Le plafond `fish.f_floc_diet_max` passe de 0,18 à 0,24. Sources : `REFERENCES.md` n° 54. Un scénario enregistré avec 0,18 garde 0,18. Scénario « Chercheur 7 » : FCR 1,173 → 1,150. Écart moyen avec les essais publiés : 15 → 16 %. Scénario par défaut : 403 g avec l'aliment du modèle (FCR 1,29), 356 g avec le programme FAO (FCR 1,36). La page Stratégie, le Catalogue et `SCENARIOS_EXEMPLES.md` sont remesurés, comme `CRIBLE_BIOFLOC.md`, `guide/` et `rapport/`.
 
 ## Ration et plafond du floc : qui règle quoi
 
