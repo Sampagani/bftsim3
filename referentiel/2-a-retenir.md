@@ -345,7 +345,7 @@ Ces changements sont dans le code, sur la branche `claude/repas-par-poids`. Les 
 
 **Liens :** [Nawwab 1987](https://www.storre.stir.ac.uk/handle/1893/31334) (passages lus) ; [Wageningen 2025](https://edepot.wur.nl/705246) (lu) ; [Wageningen 2023](https://edepot.wur.nl/634101) (lu) ; [FAO, table 26](https://www.fao.org/fileadmin/user_upload/affris/img/Niletilapia_table/table_26.pdf) (lu) ; [Lupatsch, tilapia hybride](https://www.globalseafood.org/advocate/optimized-feed-management-for-intensively-reared-tilapia/) (extrait) ; [étude de 1989](https://www.sciencedirect.com/science/article/abs/pii/0044848689904699) (résumé). Détails : `REFERENCES.md` n° 49, 50 et 51.
 
-**Mesures du 1er janvier 2027** (`outils/controle_croissance.py` et `outils/mesurer_chiffres.py`, sur PC, version `8db1338`, **avant** la limite de la courbe de Nawwab à 10,5 g : à refaire)
+**Mesures du 1er janvier 2027** (`outils/controle_croissance.py` et `outils/mesurer_chiffres.py`, sur PC, version `0a6c414` ; mêmes valeurs avant et après la limite de la courbe de Nawwab à 10,5 g)
 
 Scénario par défaut, 180 jours : **383 g** avec l'aliment du modèle (FCR 1,32, marge 856), **336 g** avec le programme FAO (FCR 1,39, marge 429). Avec `f_floc_diet_max` à 0,40, c'était 448 g et 399 g.
 
@@ -369,7 +369,9 @@ Une seule chose remise à son ancienne valeur, le reste comme maintenant (alimen
 | Article 1, eau claire | 317,1 g | 315,0 g | −1 % |
 | Article 2, eau claire | 63,4 g | 46,0 g | −28 % |
 
-- **Les anciennes valeurs du poisson restent plus proches des essais** : 11 % au lieu de 15 %. Presque tout vient de la nurserie (+9 au lieu de +31 %). La cause est `a_F_petit` : sans elle, la nurserie finit à +10 % et l'écart moyen est de 11 % ; avec `ed_inc_const` à 6,5 seulement, +30 % et 14 %. La courbe de Nawwab était prolongée sous les poids mesurés ; elle est limitée depuis à 10,5 g, avec un raccord dès 5 g.
+- **Les anciennes valeurs du poisson restent plus proches des essais** : 11 % au lieu de 15 %. Presque tout vient de la nurserie (+9 au lieu de +31 %). L'écart vient de `a_F_petit` : sans elle, la nurserie finit à +10 % et l'écart moyen est de 11 % ; avec `ed_inc_const` à 6,5 seulement, +30 % et 14 %. Limiter la courbe aux poids mesurés (10,5 g et plus, raccord dès 5 g) n'y change rien.
+- **Pourquoi la garder quand même.** Dans ce contrôle, la nurserie reçoit environ 8,7 % du poids par jour, et près de la moitié de l'aliment est donnée au-dessus de 10,5 g. À 15 g, l'ancienne courbe s'arrête à 5,3 % : le poisson refuse une partie de l'aliment, ce qui cache un gain trop fort. Les auteurs y donnent 5,95 %. Nawwab mesure 7,5 %.
+- **Le vrai défaut est ailleurs : aux fortes rations, l'app transforme trop bien l'aliment en poids.** Calcul à la main, kg d'aliment par kg de gain, calculé contre mesuré : nurserie 0,86 contre 1,14 (le floc mangé compte en plus) ; Nawwab 3 % 1,0 contre 1,2 ; Nawwab 4 % 1,0 contre 1,8. Cause à chercher.
 - **Le nouveau calcul du jeûne n'a pas de colonne « avant »** : c'est une formule, pas un réglage. Son effet seul n'est pas mesuré.
 - **Le carbone une fois par jour ne rapporte plus** avec le programme FAO : +38 g, mais marge 298 au lieu de 429. Avec `f_floc_diet_max` à 0,40, il augmentait la marge. Cette conclusion dépend donc d'une valeur à caler.
 - **Essais de Nawwab : l'écart suit la ration.** Jeûne −54 %, 1 % −32 %, 2 % −12 %, 3 % +11 %, 4 % +51 %. Le poisson de l'app maigrit trop vite à jeun (14,1 → 5,4 g ; mesuré 11,6 g, soit une perte 3,5 fois trop forte) et grossit trop aux fortes rations. Cause non trouvée.

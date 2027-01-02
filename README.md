@@ -330,7 +330,7 @@ Appétit et énergie d'après Nawwab 1987 (`REFERENCES.md` n° 51) :
 | Énergie du gain `ed_inc_const` (kJ/g) | 6,5 | 6,3 |
 | Protéine du poisson `PD_fish` | 0,149 | 0,15 |
 
-Au-dessus d'environ 280 g, l'appétit ne change pas. Protéine : 15 % est la valeur conseillée en biofloc ; Nawwab donne plus (16,6 à 18,7 %). Effet attendu : faible, −0,7 % de gain par jour quand la protéine limite la croissance, jusqu'à +3,2 % quand c'est l'énergie. Mesuré à 28 °C : même poids avec les anciennes valeurs (383 g), mais écart moyen avec 7 essais publiés de 11 % au lieu de 15 %, surtout à cause de la nurserie : la courbe de Nawwab était prolongée sous 10,5 g, son plus petit poids mesuré. Elle est limitée depuis, avec un raccord de 5 à 10,5 g (référentiel, partie 2.11). Effet de cette limite : à mesurer.
+Au-dessus d'environ 280 g, l'appétit ne change pas. Protéine : 15 % est la valeur conseillée en biofloc ; Nawwab donne plus (16,6 à 18,7 %). Effet attendu : faible, −0,7 % de gain par jour quand la protéine limite la croissance, jusqu'à +3,2 % quand c'est l'énergie. Mesuré à 28 °C : même poids avec les anciennes valeurs (383 g), mais écart moyen avec 7 essais publiés de 11 % au lieu de 15 %, surtout à cause de la nurserie. La courbe de Nawwab est limitée depuis aux poids qu'il a mesurés (à partir de 10,5 g, raccord dès 5 g) : aucun effet sur les essais, la nurserie reste à +31 %. Explication : référentiel, partie 2.11.
 
 ## Changement de modèle : floc mangé au maximum
 

@@ -485,9 +485,10 @@ attaque, aucun essai ne montre de meilleure survie (S004, S010, S021, S024).
       Écrit en g par jour : 0,25 × W^0,557. L'app donnait 6,0 % et 2,3 %.
     - Au-delà de 178 g, rien de mesuré. L'app garde la plus grande des deux courbes, donc l'ancienne
       (0,125 × W^0,68) à partir d'environ 280 g. Ce raccord est un choix du projet.
-    - Sous 10,5 g, rien de mesuré non plus. Prolongée, la courbe donnait 30 % du poids par jour à 0,66 g et
-      l'essai de nurserie (article 5) finissait à +31 %, contre +10 % sans elle. L'app garde donc l'ancienne
-      courbe sous 5 g ; de 5 à 10,5 g, raccord progressif, choix du projet (1er janvier 2027).
+    - Sous 10,5 g, rien de mesuré non plus. Prolongée, la courbe donnait 30 % du poids par jour à 0,66 g.
+      L'app garde l'ancienne courbe sous 5 g ; de 5 à 10,5 g, raccord progressif, choix du projet (1er janvier
+      2027). Mesuré : aucun effet sur les essais. La nurserie (article 5) reste à +31 %, contre +10 % sans la
+      courbe de Nawwab : l'écart se fait au-dessus de 10,5 g, dans la plage mesurée (référentiel, partie 2.11).
     - Énergie du gain : 6,2 à 6,4 kJ/g chez Nawwab (calcul fait ici) ; retenu 6,3. Dans la plage 6,0 à 6,8.
       Wageningen 2025, lu (https://edepot.wur.nl/705246) : poisson entier 5,5 à 6,5.
     - Protéine : retenu 15 %, la valeur du référentiel du projet en biofloc. Wageningen 2025 : 14,9 à 15,4 % ;

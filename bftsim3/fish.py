@@ -891,7 +891,7 @@ class CohortsL0:
 
 
 # Nawwab 1987 n'a rien mesuré sous 10,5 g : prolongée à 0,66 g, sa courbe donnerait 30 % du poids par
-# jour et l'essai publié de nurserie finit 31 % trop haut. Début du raccord (5 g) : choix du projet.
+# jour. Début du raccord (5 g) : choix du projet, sans effet mesuré sur les essais (n° 51).
 _RACCORD_APPETIT_G = (5.0, 10.5)
 
 

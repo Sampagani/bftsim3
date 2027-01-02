@@ -33,7 +33,7 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 - **Plage publiée :** 0,25 (9,0 % du poids par jour à 10 g, 2,4 % à 200 g), mesuré de 10,5 à 178 g à 27,5 °C
 - **Référence :** [Nawwab 1987, thèse, université de Stirling, prise alimentaire du tilapia du Nil](https://www.storre.stir.ac.uk/handle/1893/31334)
 - **Place dans le code :** défini et utilisé dans `fish.py`
-- **À savoir :** Nawwab n'a rien mesuré sous 10,5 g. D'abord prolongée jusqu'aux alevins, sa courbe donnait 30 % du poids par jour à 0,66 g, et l'essai publié de nurserie finissait 31 % trop haut (10 % sans elle). Limitée le 1er janvier 2027. Les deux raccords, de 5 à 10,5 g et vers 280 g, sont des choix du projet (`REFERENCES.md` n° 51).
+- **À savoir :** Nawwab n'a rien mesuré sous 10,5 g. D'abord prolongée jusqu'aux alevins, sa courbe donnait 30 % du poids par jour à 0,66 g. Limitée le 1er janvier 2027 ; aucun effet mesuré sur les essais (nurserie toujours à +31 %, voir partie 2.11). Les deux raccords, de 5 à 10,5 g et vers 280 g, sont des choix du projet (`REFERENCES.md` n° 51).
 
 #### `fish.b_F_petit` ✅
 
