@@ -105,7 +105,7 @@ Installation sur un serveur avec Docker, connexion Google ou Microsoft, sauvegar
 
 Inventaire de tous les calculs, entrées, sorties et analyses possibles, avec les précautions d'interprétation : voir **[CALCULS_ET_ANALYSES.md](CALCULS_ET_ANALYSES.md)**.
 
-Douze scénarios d'exemple (opérateur, chercheur, administrateur), avec le quoi, le pourquoi et les résultats attendus : voir **[SCENARIOS_EXEMPLES.md](SCENARIOS_EXEMPLES.md)**. Installation : `python -m bftsim3.scenarios_exemples`.
+Treize scénarios d'exemple (opérateur, chercheur, administrateur), avec le quoi, le pourquoi et les résultats attendus : voir **[SCENARIOS_EXEMPLES.md](SCENARIOS_EXEMPLES.md)**. Installation : `python -m bftsim3.scenarios_exemples`.
 
 Graphiques : une couleur fixe par grandeur, dégradé sous la courbe, tracé animé à l'ouverture.
 
@@ -336,7 +336,7 @@ Au-dessus d'environ 280 g, l'appétit ne change pas. Protéine : 15 % est la val
 
 `fish.f_floc_diet_max` passe de 0,40 à 0,18 (référentiel du projet : 0,15 à 0,21 ; `REFERENCES.md` n° 52). Écart moyen avec 7 essais publiés : 20 → 15 %. Scénario par défaut, aliment du modèle, 28 °C : 448 → 383 g. Le curseur du plafond du floc avance maintenant de 1 en 1 %. Un scénario enregistré avec 0,40 garde 0,40 ; un YAML qui ne donne pas cette valeur prend 0,18.
 
-La page Stratégie, l'étude de sensibilité et `SCENARIOS_EXEMPLES.md` sont mesurées avec 0,18 (1er janvier 2027).
+La page Stratégie et l'étude de sensibilité sont mesurées avec 0,18 (1er janvier 2027) ; `SCENARIOS_EXEMPLES.md` est remesuré le 2 janvier 2027.
 
 ## Ration et plafond du floc : qui règle quoi
 

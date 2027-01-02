@@ -16,6 +16,8 @@ from typing import Any
 
 import pandas as pd
 
+from bftsim3 import aliments
+
 
 @dataclass(frozen=True)
 class Exemple:
@@ -95,6 +97,21 @@ EXEMPLES: tuple[Exemple, ...] = (
         "Montre jusqu'où montent les MES sans purge et quand le pilote doit couper la ration.",
         "MES, onglet Actions (ration), O₂.",
         {"purge_on": False}),
+    Exemple(
+        "Chercheur 7 - Biofloc et probiotique pour un FCR bas", "chercheur",
+        "Aliments du commerce : 40 % de protéines jusqu'à 10 g, 35 % jusqu'à 100 g, 30 % "
+        "ensuite (jamais 28 %). Ration 0,82, probiotique tout le cycle, mélasse une fois par "
+        "jour (C:N 10).",
+        "Chercher un FCR entre 1,1 et 1,2. Ce n'est pas prouvé en bassin : dans 3 essais publiés "
+        "en biofloc, menés jusqu'à 250-315 g, l'app donne un poids final trop haut de 10 à 17 %. "
+        "Attendre plutôt environ 1,25 à 300 g et 1,35 en fin de cycle (estimation à la main).",
+        "FCR selon le poids : une récolte à 200-300 g donne un FCR plus bas. Comparer avec "
+        "« Opérateur 1 » et « Chercheur 4 ». Mettre le vrai prix de chaque aliment avant de "
+        "lire la marge.",
+        {"probiotic": True, "ration": 0.82, "carbon_mode": "quotidien", "ratio_cn": 10.0,
+         "programme": [{"jusqu_a_g": 10.0, "aliment": "Alevin 40 %"},
+                       {"jusqu_a_g": 100.0, "aliment": "Juvénile 35 %"},
+                       {"jusqu_a_g": None, "aliment": "Grossissement 30 %"}]}),
     # ------------------------------------------------------------------ admin
     Exemple(
         "Admin 1 - Test rapide 30 jours", "admin",
@@ -122,6 +139,8 @@ def _curseurs(base_v: dict[str, Any], modifs: dict[str, Any]) -> dict[str, Any]:
             v["outages"] = pd.DataFrame(val, columns=["debut_j", "fin_j", "aer_mult"], dtype=float)
         else:
             v[cle] = val
+    if "programme" in modifs and not v.get("catalogue"):      # composition des aliments d'exemple
+        v["catalogue"] = {a["nom"]: a for a in aliments.exemples(float(v["fee_price"]))}
     return v
 
 

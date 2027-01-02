@@ -5,7 +5,7 @@ from bftsim3.scenarios_exemples import EXEMPLES, ecrire
 
 def test_exemples_ecrits_relus_et_decrits(tmp_path):
     chemins = ecrire(tmp_path)
-    assert len(chemins) == len(EXEMPLES) == 12
+    assert len(chemins) == len(EXEMPLES) == 13
     assert {e.role for e in EXEMPLES} == {"operateur", "chercheur", "admin"}
     noms = dash.list_scenarios(tmp_path)
     for ex in EXEMPLES:
@@ -20,6 +20,10 @@ def test_exemples_ecrits_relus_et_decrits(tmp_path):
             assert not cfg.pilot.enabled
         if ex.nom.startswith("Chercheur 5"):
             assert cfg.sludge_target_ms_gMS_m2 is None
+        if ex.nom.startswith("Chercheur 7"):
+            assert [(f.name, f.cp) for f in cfg.fish.feeds] == [
+                ("Alevin 40 %", 0.40), ("Juvénile 35 %", 0.35), ("Grossissement 30 %", 0.30)]
+            assert cfg.bio.carbon_ratio == 10.0 and "pas prouvé" in texte
         if ex.nom.startswith("Admin 1"):
             assert cfg.duration_d == 30.0
     # Une deuxième écriture garde les fichiers existants.
