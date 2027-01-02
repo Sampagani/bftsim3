@@ -1,4 +1,4 @@
-/* Courbes d'un bassin : une page par grandeur, la période en haut, ce que le plan prévoit et ce que le fermier a mesuré. */
+/* Courbes d'un bassin : une page par grandeur, deux loupes pour la période, ce que le plan prévoit et ce que le fermier a mesuré. */
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
@@ -33,9 +33,8 @@ const GRANDEURS: Grandeur[] = [
   { cle: 'alk', nom: 'Alcalinité', unite: 'mg CaCO₃/L', dec: 0, couleur: 'courbeBleu' },
   { cle: 'po4', nom: 'Phosphate', unite: 'mg P/L', dec: 1, couleur: 'chartPlanned' },
 ];
-/** Hauteur visible de la barre des périodes. */
-const BARRE = 32;
-const PERIODES: [Periode, string][] = [['7', '7 j'], ['15', '15 j'], ['30', '30 j'], ['tout', 'Tout']];
+/** Du plus près au plus loin : les loupes passent de l'une à l'autre. */
+const PERIODES: [Periode, string][] = [['7', '7 jours'], ['15', '15 jours'], ['30', '30 jours'], ['tout', 'Tout le cycle']];
 
 export function Courbes({ info }: { info: ResumeBassin }) {
   const c = useCouleurs();
@@ -46,11 +45,7 @@ export function Courbes({ info }: { info: ResumeBassin }) {
   const [periode, setPeriode] = useState<Periode>('tout');
   const [touche, setTouche] = useState<number | null>(null);
   const r = lecture.donnees ?? null;
-  const entete = (
-    <EnteteFixe titre="Courbes" repere={info.nom} retour={() => retourOu(router)}>
-      <Periodes valeur={periode} onChange={(p) => { setPeriode(p); setTouche(null); }} />
-    </EnteteFixe>
-  );
+  const entete = <EnteteFixe titre="Courbes" repere={info.nom} retour={() => retourOu(router)} />;
   if (!r)
     return (
       <Ecran titre="Courbes" entete={entete}>
@@ -117,6 +112,7 @@ export function Courbes({ info }: { info: ResumeBassin }) {
           {prevuTout ? valeur('Prévu', pv, 'trait') : null}
         </View>
         {prevuTout ? <Text style={[texte.bodyMd, { color: c.onSurface }]}>{phraseEcart(mesure, ecart, unite, dec)}</Text> : null}
+        <Zoom valeur={periode} onChange={(p) => { setPeriode(p); setTouche(null); }} />
         {rien ? (
           <Discret>{periode === 'tout' ? 'Aucune valeur pour l’instant.' : 'Aucune valeur sur cette période.'}</Discret>
         ) : (
@@ -154,30 +150,30 @@ export function Courbes({ info }: { info: ResumeBassin }) {
   );
 }
 
-/** Périodes dans l'en-tête vert : une barre fine à quatre cases. La barre fait 32 de haut, la zone à toucher 48. */
-function Periodes({ valeur, onChange }: { valeur: Periode; onChange: (p: Periode) => void }) {
+/** Période affichée, avec deux loupes : + rapproche (30, 15, 7 jours), − éloigne (jusqu'au cycle entier). */
+function Zoom({ valeur, onChange }: { valeur: Periode; onChange: (p: Periode) => void }) {
   const c = useCouleurs();
+  const i = PERIODES.findIndex(([k]) => k === valeur);
+  const loupe = (sens: -1 | 1, Icone: typeof I.ZoomPlus, nom: string, testID: string) => {
+    const cible = PERIODES[i + sens];
+    return (
+      <Pressable
+        testID={testID}
+        disabled={!cible}
+        onPress={() => cible && onChange(cible[0])}
+        accessibilityRole="button"
+        accessibilityLabel={cible ? `${nom} : ${cible[1]}` : nom}
+        accessibilityState={{ disabled: !cible }}
+        style={({ pressed }) => ({ width: tapMin, height: tapMin, alignItems: 'center', justifyContent: 'center', borderRadius: rayon.radiusFull, backgroundColor: pressed ? c.secondaryContainer : 'transparent', opacity: cible ? 1 : 0.3 })}>
+        <Icone couleur={c.onSurface} taille={26} />
+      </Pressable>
+    );
+  };
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Période" style={{ flexDirection: 'row', marginVertical: (BARRE - tapMin) / 2 }}>
-      <View pointerEvents="none" style={{ position: 'absolute', start: 0, end: 0, top: (tapMin - BARRE) / 2, height: BARRE, borderRadius: rayon.radiusFull, backgroundColor: c.onVoile, opacity: 0.14 }} />
-      {PERIODES.map(([k, l]) => {
-        const on = k === valeur;
-        return (
-          <Pressable
-            key={k}
-            testID={`courbes-periode-${k}`}
-            onPress={() => onChange(k)}
-            accessibilityRole="radio"
-            accessibilityLabel={k === 'tout' ? 'Tout le cycle' : `${k} jours`}
-            accessibilityState={{ checked: on }}
-            aria-checked={on}
-            style={({ pressed }) => ({ flex: 1, height: tapMin, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-            <View style={{ height: BARRE, alignItems: 'center', justifyContent: 'center', borderRadius: rayon.radiusFull, backgroundColor: on ? c.onVoile : 'transparent' }}>
-              <Text style={[texte.labelMd, { color: on ? c.abysse : c.onVoile }]}>{l}</Text>
-            </View>
-          </Pressable>
-        );
-      })}
+    <View style={{ flexDirection: 'row', alignItems: 'center', marginVertical: -8, marginEnd: -8 }}>
+      <Text testID="courbes-periode" accessibilityLiveRegion="polite" style={[texte.labelLg, { color: c.onSurface, flex: 1 }]}>{PERIODES[i][1]}</Text>
+      {loupe(1, I.ZoomMoins, 'Éloigner', 'courbes-zoom-moins')}
+      {loupe(-1, I.ZoomPlus, 'Rapprocher', 'courbes-zoom-plus')}
     </View>
   );
 }
