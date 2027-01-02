@@ -6,7 +6,23 @@ import { Pressable, StyleProp, Text, View, ViewStyle } from 'react-native';
 
 import { galet, police, rayon, texte } from '../theme';
 import * as I from './icones';
-import { useCouleurs } from './theme';
+import { useCouleurs, useSombre } from './theme';
+
+/** Logo seul, sans pastille ni marge, avec une ombre légère qui suit sa forme (dans l'image : boxShadow
+ * dessinerait un carré). `taille` = largeur du dessin. En thème sombre, le poisson vert foncé serait
+ * illisible : la pastille claire revient. */
+export function LogoNu({ taille }: { taille: number }) {
+  if (useSombre()) return <Logo taille={taille} />;
+  const cote = taille * (455 / 403); // l'image a 26 px de marge de chaque côté, pour l'ombre
+  return (
+    <Image
+      source={require('@/assets/images/logo-maree-ombre.webp')}
+      style={{ width: cote, height: cote, marginVertical: (taille - cote) / 2 }}
+      contentFit="contain"
+      accessibilityLabel="Logo BFTSim : un tilapia qui saute d’une vague"
+    />
+  );
+}
 
 /** Logo sur une pastille claire : en thème sombre, le poisson vert foncé reste lisible. */
 export function Logo({ taille = 104 }: { taille?: number }) {

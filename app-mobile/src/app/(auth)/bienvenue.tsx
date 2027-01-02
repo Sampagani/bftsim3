@@ -21,7 +21,7 @@ import { useSession } from '@/session';
 import { espace, police, rayon, texte } from '@/theme';
 import { Button } from '@/ui/composants';
 import * as I from '@/ui/icones';
-import { CartePhoto, Logo, MotMarque, Pilule, RondRetour } from '@/ui/marque';
+import { CartePhoto, LogoNu, MotMarque, Pilule, RondRetour } from '@/ui/marque';
 import { useCouleurs } from '@/ui/theme';
 
 const LARGEUR_MAX = 480;
@@ -152,7 +152,7 @@ function EnTete({ accroche }: { accroche?: string }) {
   const compact = useCompact();
   return (
     <View style={{ alignItems: 'center', gap: compact ? 2 : 6 }}>
-      <Logo taille={compact ? 64 : 104} />
+      <LogoNu taille={compact ? 77 : 125} />
       <MotMarque taille={compact ? 22 : 28} />
       {accroche && !compact ? <Text style={[texte.bodyMd, { color: c.onSurfaceVariant, textAlign: 'center' }]}>{accroche}</Text> : null}
     </View>
@@ -178,7 +178,7 @@ function Anticiper() {
         pied={
           <View style={{ flexDirection: 'row', paddingHorizontal: 18, paddingVertical: 14, gap: 24 }}>
             <Chiffre libelle="BIOMASSE CIBLE" valeur="680" unite="kg" />
-            <Chiffre libelle="FCR ESTIMÉ" valeur="1,32" couleur={c.secondary} />
+            <Chiffre libelle="FCR ESTIMÉ" valeur="1,15" couleur={c.secondary} />
           </View>
         }
       />
@@ -209,7 +209,7 @@ function Apprendre() {
         <Titre>Apprenez en pratiquant chaque jour</Titre>
         <Corps>Observez l’eau, faites vos propres calculs à partir des formules et voyez comment votre bassin réagit.</Corps>
       </View>
-      <CartePhoto source={require('@/assets/images/accueil/cone.webp')} description="Cône d’Imhoff d’un litre : le floc s’est déposé au fond" ratio={compact ? 2 : 5 / 4} />
+      <CartePhoto source={require('@/assets/images/accueil/cone.webp')} description="Cône d’Imhoff d’un litre : le floc s’est déposé au fond" ratio={compact ? 2 : 3 / 2} />
       <Formule />
     </>
   );
