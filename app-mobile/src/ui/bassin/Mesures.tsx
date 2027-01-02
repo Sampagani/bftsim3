@@ -21,6 +21,8 @@ import { EnteteEtapes, EnteteFixe } from '@/ui/enteteFixe';
 import { useCouleurs } from '@/ui/theme';
 import { useToast } from '@/ui/toast';
 
+import { CommentMesurer } from './CommentMesurer';
+
 type Mesure = Journee['prelevements'][number];
 
 const PHOTOS: Record<string, number> = {
@@ -177,6 +179,8 @@ export function Mesures({ info, j }: { info: ResumeBassin; j: number }) {
   const auxAjouts = page?.cle === 'ajouts';
   const champs = page ? (auxAjouts ? page.mesures.filter((m) => ajouts.includes(m.cle)) : page.mesures) : [];
   const resteAjouts = auxAjouts ? page.mesures.filter((m) => !ajouts.includes(m.cle)) : [];
+  const sansPhoto = auxAjouts && champs.length > 2;
+  const comment = page ? <CommentMesurer key={page.cle} cles={(champs.length ? champs : page.mesures).map((m) => m.cle)} /> : null;
   const notees = d.prelevements.filter((m) => lues[m.cle] !== undefined);
 
   /** Repère sous le champ : ce que le plan conseille ou prévoit, et le moment s'il est propre à la mesure. */
@@ -211,15 +215,21 @@ export function Mesures({ info, j }: { info: ResumeBassin; j: number }) {
       {chute && !dejaDite ? <View testID="jour-chute-floc"><Urgence titre="Floc">{chute}</Urgence></View> : null}
 
       {page ? (
-        <Card style={{ gap: 14, paddingTop: auxAjouts && champs.length > 2 ? 16 : 10 }}>
+        <Card style={{ gap: 14, paddingTop: sansPhoto ? 16 : 10 }}>
           {/* Pas de photo quand il y a beaucoup de champs : la page tiendrait mal à l'écran. */}
-          {auxAjouts && champs.length > 2 ? null : <Image source={PHOTOS[page.cle] ?? photosBassin.bassin} style={{ height: petit ? 64 : 84, marginHorizontal: -10, borderRadius: rayon.radiusMd }} contentFit="cover" transition={200} accessible={false} />}
+          {sansPhoto ? null : (
+            <View>
+              <Image source={PHOTOS[page.cle] ?? photosBassin.bassin} style={{ height: petit ? 64 : 84, marginHorizontal: -10, borderRadius: rayon.radiusMd }} contentFit="cover" transition={200} accessible={false} />
+              <View style={{ position: 'absolute', end: 0, bottom: 0 }}>{comment}</View>
+            </View>
+          )}
           <View style={{ gap: 2 }}>
             <Text accessibilityRole="header" style={[texte.headlineMd, { color: c.onSurface }]}>{page.titre}</Text>
             <Text style={[texte.bodyMd, { color: c.onSurfaceVariant }]}>
               {auxAjouts ? 'Quantité totale de la journée. Rien ajouté, rien retiré ? Passez.' : consigne ? phrase(consigne) : `Jour ${d.j}, ${dateLongue(d.date)}.`}
             </Text>
           </View>
+          {sansPhoto ? comment : null}
           {champs.map((m) => {
             const repere = repereDe(m);
             return (
