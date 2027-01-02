@@ -90,6 +90,7 @@ src/
     (onglets)/    onglets, selon le rôle
     bassin/[id]/  détail d'un bassin
   ui/             composants
+  contenu/        textes d'aide longs (fiches des mesures), sans React
   lib/            logique pure, sans React, testable
   types/          types (api.gen.ts est généré, ne pas l'éditer)
   __tests__/      tests jest
@@ -280,7 +281,8 @@ Hors ligne d'abord : aucune saisie ne doit se perdre. Voir `docs/HORS_LIGNE.md`.
 
 ## Langue
 
-Français simple seulement. Pas de traduction, pas de choix de langue. Les textes restent dans les écrans.
+Français simple seulement. Pas de traduction, pas de choix de langue. Les textes restent dans les écrans,
+sauf les fiches d'aide, rangées dans `src/contenu/`.
 
 ---
 
