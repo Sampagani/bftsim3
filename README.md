@@ -334,9 +334,18 @@ Au-dessus d'environ 280 g, l'appétit ne change pas. Protéine : 15 % est la val
 
 ## Changement de modèle : floc mangé au maximum
 
-`fish.f_floc_diet_max` passe de 0,40 à 0,18 (référentiel du projet : 0,15 à 0,21 ; `REFERENCES.md` n° 52). Écart moyen avec 7 essais publiés : 20 → 15 %. Scénario par défaut, aliment du modèle, 28 °C : 448 → 383 g. Le curseur « Plafond du floc » avance maintenant de 1 en 1 %. Un scénario enregistré avec 0,40 garde 0,40 ; un YAML qui ne donne pas cette valeur prend 0,18.
+`fish.f_floc_diet_max` passe de 0,40 à 0,18 (référentiel du projet : 0,15 à 0,21 ; `REFERENCES.md` n° 52). Écart moyen avec 7 essais publiés : 20 → 15 %. Scénario par défaut, aliment du modèle, 28 °C : 448 → 383 g. Le curseur du plafond du floc avance maintenant de 1 en 1 %. Un scénario enregistré avec 0,40 garde 0,40 ; un YAML qui ne donne pas cette valeur prend 0,18.
 
 La page Stratégie, l'étude de sensibilité et `SCENARIOS_EXEMPLES.md` sont mesurées avec 0,18 (1er janvier 2027).
+
+## Ration et plafond du floc : qui règle quoi
+
+| Réglage (page Simulation, « Conduite ») | Plage publiée | Qui le change |
+|---|---|---|
+| Ration (part de la table) | 0,75 à 1,00, soit 0 à 25 % d'aliment en moins | chercheur et administrateur |
+| Floc mangé au maximum | 15 à 60 % de la ration (18 % par défaut) | administrateur seulement |
+
+Sources : `REFERENCES.md` n° 52 et 53. Un scénario enregistré hors de ces plages garde sa valeur tant que le curseur ne bouge pas. Limite connue : le plafond est une part de l'aliment donné, donc réduire la ration réduit aussi le floc que le poisson peut manger.
 
 ## Changements à connaître pour un scénario existant
 

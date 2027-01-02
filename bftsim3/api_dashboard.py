@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping
-from dataclasses import asdict
 from datetime import date, datetime
 from typing import Annotated, Any, Literal, Optional, Union
 
@@ -439,7 +438,7 @@ def reglages_du_scenario(nom: str, u: dict[str, Any] = Depends(lanceur)) -> dict
     d = _dash()
     v, avant, _, _ = _valeurs(nom, u["email"])
     exemples = {x["libelle"]: x["exemple"] for x in _recap(v, avant, u["email"])["prix"]}
-    return {"sections": [asdict(s) for s in reglages_web.SECTIONS],
+    return {"sections": reglages_web.sections(v, "administrer" in u["droits"]),
             "valeurs": _propre(reglages_web.valeurs_web(v)), "modifiable": _peut_modifier(u),
             "prix": [{"cle": k, "libelle": lib, "unite": unite, "maxi": maxi, "prix": float(v[k]),
                       "exemple": exemples[lib]} for k, lib, unite, maxi, _ in d.PRIX],
@@ -595,7 +594,11 @@ def lancer(d: DemandeCalcul, reponse: Response,
         None if d.programme is None else [t.model_dump() for t in d.programme])
     recap = _recap(v, avant, email)
     reference = dash._build_params(v, yaml_path, base)
-    v.update(reglages_web.verifier(d.valeurs))
+    reglages = reglages_web.verifier(d.valeurs, v["floc_cap"])
+    if ("administrer" not in u["droits"]
+            and reglages.get("floc_cap", v["floc_cap"]) != v["floc_cap"]):
+        raise HTTPException(403, "le plafond du floc est réservé à l'administrateur")
+    v.update(reglages)
     params = dash._build_params(v, yaml_path, base)
     scenario = d.scenario
     if d.enregistrer_sous is not None:

@@ -503,6 +503,23 @@ attaque, aucun essai ne montre de meilleure survie (S004, S010, S021, S024).
       à +11, +10 et +6 % ; nurserie +38 à +31 % ; article 2 de −9 à −16 %. Écart moyen 20 → 15 %.
     - Le référentiel donne le floc mangé en moyenne ; l'app s'en sert comme maximum. À caler sur un bassin.
 
+53. **Ration réduite en biofloc et plafond du floc** (2 janvier 2027, recherche web, résumés et extraits
+    seulement) :
+    - Bambi Langa et al. 2026 (<https://doi.org/10.1155/are/6748659>) : 100, 75 et 50 % de la ration, 9 semaines.
+      Indice 1,09 à 100 %, 0,89 à 75 %, 1,13 à 50 % ; témoin 0,75.
+    - Alevins en biofloc (<https://www.sciencedirect.com/science/article/abs/pii/S0044848621009832>) : 15 % de
+      moins sans perte de croissance ni de survie.
+    - Juvéniles en biofloc, aliment avec 1 % de méthionine
+      (<https://www.scielo.br/j/cab/a/LzYnhc7QTMNqTntXs9NkCMw/?format=html&lang=en>) : 25 % de moins sans perte.
+    - Oliveira et al. 2021, 3 à 30 g (<https://www.sciencedirect.com/science/article/abs/pii/S0044848621004932>) :
+      4,3 % du poids par jour pour la marge, 6,1 % pour la croissance.
+    - Contre : Stockhausen et al. 2024 (<https://doi.org/10.1590/1678-4162-13177>), un jour sans aliment sur sept :
+      croissance plus faible.
+    - Retenu : réduire de 0 à 25 %, soit une ration de 0,75 à 1. Ces essais portent sur de petits poissons.
+    - Plafond du floc : Avnimelech 2007 (<https://www.sciencedirect.com/science/article/abs/pii/S0044848606008933>)
+      donne 6,2 g de floc sec par kg de poisson et par jour. Calcul fait ici : 21 % de la ration si elle est de 3 %
+      du poids, 31 % à 2 %, 41 % à 1,5 %. La plage de l'app, 15 à 60 %, contient ces valeurs.
+
 ## Ce que ces sources ne disent pas
 
 - **Nitrite, alcalinité, pH, phosphate, MES, Imhoff, CO₂** : les seuils d'alerte sont des choix

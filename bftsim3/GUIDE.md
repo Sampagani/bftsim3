@@ -354,7 +354,7 @@ Les seuils d'alerte de l'application :
 |---|---|
 | Énergie digestible de l'aliment | La **lire** sur la fiche du fournisseur, ou laisser l'application la calculer depuis l'étiquette |
 | Appétit | Le **mesurer** par un petit essai, ou garder la valeur |
-| Plafond du floc | Le **caler** avec les pesées et l'aliment noté chaque jour (bloc Croissance) |
+| Plafond du floc | Choix de l'administrateur, de 15 à 60 %. Le **caler** avec les pesées et l'aliment noté chaque jour (bloc Croissance) |
 | Vitesse des bactéries | La **caler** avec TAN, NO2 et NO3 (bloc Nitrification) |
 | Déchets lents | Les **caler** avec la MES pesée (bloc Solides) |
 | Digestion du floc, DCO, algues, remise en suspension des boues | **Garder** la valeur |

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import Any
 
 import pandas as pd
@@ -18,6 +18,14 @@ from bftsim3.libelles import SOURCES_CARBONE
 
 BOUE_TOTALE, BOUE_ORGANIQUE = "Total MS (g MS/m²)", "Organique seul (g COD/m²)"
 MAX_PANNES = 50
+# Plafond du floc mangé, en % de la ration : plage publiée (catalogue.PLAGES_LITTERATURE,
+# REFERENCES.md n° 52). 0 voudrait dire « sans plafond » dans le moteur : jamais proposé.
+PLAFONDS_FLOC = tuple(range(15, 61))
+AIDE_PLAFOND_FLOC = (
+    "Floc mangé au maximum, en % de l'aliment donné (f_floc_diet_max). C'est lui qui limite le "
+    "broutage dans le modèle. Plage tirée des publications : 15 à 60 % (calcul approché) ; valeur "
+    "du modèle : 18 %. Plus haut = plus de poids et un meilleur indice dans le calcul, sans preuve "
+    "pour votre bassin : à caler avec les pesées. Choix réservé à l'administrateur.")
 
 
 @dataclass(frozen=True)
@@ -83,8 +91,9 @@ SECTIONS: tuple[Section, ...] = (
         Champ("ration", "Ration", "de la table", "nombre",
               "Quantité d'aliment donnée, en part de la table d'alimentation (1,00 = toute la "
               "table, 0,82 = 82 %). Le pilote ne donne jamais plus ; il donne moins seulement quand"
-              " l'eau devient dangereuse ou que le floc nourrit déjà les poissons.",
-              mini=0.6, maxi=1.0, pas=0.01),
+              " l'eau devient dangereuse ou que le floc nourrit déjà les poissons. Plage publiée en "
+              "biofloc : réduire de 0 à 25 % (1,00 à 0,75) ; au-delà, la croissance baisse.",
+              mini=0.75, maxi=1.0, pas=0.01),
         Champ("do", "Oxygène visé", "mg/L", "nombre",
               "En dessous de cette valeur, l'aération est renforcée. Ce n'est ni l'O₂ réel de "
               "l'eau ni un minimum garanti : l'aération de base (k_La) tourne toujours, même "
@@ -283,13 +292,8 @@ SECTIONS: tuple[Section, ...] = (
               "table FAO. 1,0 = aliment tel quel ; 0,85 = 15 % de protéine en moins (28 % devient "
               "23,8 %). Le prix ne change pas.",
               mini=0.85, maxi=1.15, pas=0.01),
-        Champ("floc_cap", "Plafond du floc dans la ration", "", "choix",
-              "Floc mangé au maximum, en % de la ration de granulés (f_floc_diet_max). C'est lui "
-              "qui limite le broutage dans le modèle : il fixe presque seul la part de floc dans "
-              "l'énergie. Valeur du modèle : 18 % (référentiel du projet : 15 à 21 %), à caler ; "
-              "plage tirée de la littérature : 15 à 60 % (calcul approché). Attention : à 0, le modèle ne met AUCUN plafond (floc "
-              "illimité), il ne supprime pas le floc.",
-              choix=((0, "Sans plafond"), *((x, f"{x} %") for x in range(1, 101)))),
+        Champ("floc_cap", "Floc mangé au maximum (% de la ration)", "", "choix",
+              AIDE_PLAFOND_FLOC, choix=tuple((x, f"{x} %") for x in PLAFONDS_FLOC)),
         Champ("ration_ft", "Ration selon la température", "", "oui_non",
               "Coché : les poissons mangent moins quand l'eau est froide ou trop chaude. Décoché : "
               "la table est suivie quelle que soit la température."),
@@ -339,6 +343,17 @@ def valeurs_web(v: Mapping[str, Any]) -> dict[str, Any]:
     return out
 
 
+def sections(v: Mapping[str, Any], admin: bool) -> list[dict[str, Any]]:
+    """Description du formulaire pour ce scénario et ce rôle. Le plafond du floc garde la valeur
+    du scénario même hors de la plage ; sans le rôle administrateur, c'est le seul choix."""
+    actuel = v["floc_cap"]
+    out = [asdict(s) for s in SECTIONS]
+    for c in (c for s in out for c in s["champs"] if c["cle"] == "floc_cap"):
+        permis = {*PLAFONDS_FLOC, actuel} if admin else {actuel}
+        c["choix"] = [(x, "Sans plafond" if x == 0 else f"{x} %") for x in sorted(permis)]
+    return out
+
+
 def _nombre(x: Any, nom: str, mini: float, maxi: float) -> float:
     if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
         raise ValueError(f"{nom} : nombre attendu")
@@ -362,15 +377,19 @@ def _pannes(lignes: Any) -> pd.DataFrame:
     return pd.DataFrame(out, columns=["debut_j", "fin_j", "aer_mult"], dtype=float)
 
 
-def verifier(valeurs: Mapping[str, Any]) -> dict[str, Any]:
+def verifier(valeurs: Mapping[str, Any], plafond_actuel: Any = None) -> dict[str, Any]:
     """Valeurs reçues du navigateur → valeurs des curseurs ; ``ValueError`` si l'une ne convient
-    pas (réglage inconnu, hors bornes, choix absent de la liste)."""
+    pas (réglage inconnu, hors bornes, choix absent de la liste). ``plafond_actuel`` : plafond du
+    floc du scénario, accepté tel quel même hors de la plage."""
     out: dict[str, Any] = {}
     for cle, x in valeurs.items():
         c = CHAMPS.get(cle)
         if c is None:
             raise ValueError(f"réglage inconnu : {cle[:40]}")
-        if c.genre == "oui_non":
+        if cle == "floc_cap" and plafond_actuel is not None and not isinstance(x, bool) \
+                and x == plafond_actuel:
+            out[cle] = plafond_actuel
+        elif c.genre == "oui_non":
             if not isinstance(x, bool):
                 raise ValueError(f"{c.libelle} : oui ou non attendu")
             out[cle] = x

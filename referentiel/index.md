@@ -17,13 +17,13 @@ construisent les documents n'ont pas changé de source.
 | 3.5 Algues et lumière | 132 | [3-5-algues-et-lumiere.md](3-5-algues-et-lumiere.md) |
 | 3.6 Carbone, alcalinité et probiotique ajoutés | 163 | [3-6-carbone-alcalinite-et-probiotique-ajoute.md](3-6-carbone-alcalinite-et-probiotique-ajoute.md) |
 | 3.7 Boues du fond, soufre et décanteur | 512 | [3-7-boues-du-fond-soufre-et-decanteur.md](3-7-boues-du-fond-soufre-et-decanteur.md) |
-| 3.8 Poisson : appétit et table de ration | 418 | [3-8-poisson-appetit-et-table-de-ration.md](3-8-poisson-appetit-et-table-de-ration.md) |
+| 3.8 Poisson : appétit et table de ration | 419 | [3-8-poisson-appetit-et-table-de-ration.md](3-8-poisson-appetit-et-table-de-ration.md) |
 | 3.9 Poisson : aliment et digestion | 277 | [3-9-poisson-aliment-et-digestion.md](3-9-poisson-aliment-et-digestion.md) |
 | 3.10 Poisson : énergie, protéines et croissance | 283 | [3-10-poisson-energie-proteines-et-croissance.md](3-10-poisson-energie-proteines-et-croissance.md) |
 | 3.11 Poisson : floc mangé | 337 | [3-11-poisson-floc-mange.md](3-11-poisson-floc-mange.md) |
 | 3.12 Poisson : mortalité, urée et stress | 180 | [3-12-poisson-mortalite-uree-et-stress.md](3-12-poisson-mortalite-uree-et-stress.md) |
 | 3.13 Aliments par tranche de poids | 156 | [3-13-aliments-par-tranche-de-poids.md](3-13-aliments-par-tranche-de-poids.md) |
-| 3.14 Pilote automatique et alertes | 345 | [3-14-pilote-automatique-et-alertes.md](3-14-pilote-automatique-et-alertes.md) |
+| 3.14 Pilote automatique et alertes | 346 | [3-14-pilote-automatique-et-alertes.md](3-14-pilote-automatique-et-alertes.md) |
 | 3.15 Prix et énergie | 120 | [3-15-prix-et-energie.md](3-15-prix-et-energie.md) |
 | 3.16 Contrôles de terrain (cases à cocher) | 167 | [3-16-controles-de-terrain-cases-a-cocher.md](3-16-controles-de-terrain-cases-a-cocher.md) |
 | 4. Variables d'état | 48 | [4-variables-d-etat.md](4-variables-d-etat.md) |

@@ -47,8 +47,9 @@ Combien le poisson veut manger, et ce qui lui coupe l'appétit.
 #### `fish.feed_frac` ⚙️
 
 - **À quoi il sert :** Part de la table de ration réellement distribuée ; fixée par le pilote s'il est actif.
-- **Valeur dans l'app :** 0,82 ; plage de l'app : 0,6 à 1 (curseur du tableau de bord)
+- **Valeur dans l'app :** 0,82 ; plage de l'app : 0,75 à 1 (curseur du tableau de bord)
 - **Plage publiée :** ration réduite de 20 à 25 % tolérée en biofloc ; au-delà de 20–30 % la croissance baisse
+- **Vérifié le 2 janvier 2027** (résumés seulement) : 15 % de moins chez l'alevin et 25 % chez le juvénile sans perte ; un essai de 3 à 30 g trouve 4,3 à 6,1 % du poids par jour. Un autre essai, un jour sans aliment par semaine, perd en croissance. Rien trouvé au-dessus de 150 g. Détails : `REFERENCES.md` n° 53
 - **Référence :** [Bambi Langa 2026, ration réduite en biofloc](https://onlinelibrary.wiley.com/doi/full/10.1155/are/6748659)
 - **Articles lus :** 2,0 à 1,3 % du poids par jour de 72 à 315 g ; 3 à 2 % de 11 à 33 g ; 12,7 % (0,5–5 g), 6,8 % (5–10 g), 5,95 % (10–20 g) ([article 1](https://doi.org/10.1590/0001-3765202620250607) ; [article 2](https://doi.org/10.1155/are/6748659) ; [article 5](https://doi.org/10.1590/1413-7054202246022321))
 - **Référentiel du projet :** 1 ; plage [0 ; 1,5] ; hypothèse, preuve D. Source : fraction de la ration de table FAO effectivement visee (levier de conduite)

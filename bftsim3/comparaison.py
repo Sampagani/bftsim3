@@ -71,15 +71,15 @@ COURBES: dict[str, str] = {
 # Réglages qu'on peut changer pour créer une variante sans enregistrer de scénario.
 # clé du tableau de bord -> (libellé, minimum, maximum, pas)
 VARIABLES_VARIANTE: dict[str, tuple[str, float, float, float]] = {
-    "ration": ("Ration nominale", 0.60, 1.00, 0.01),
+    "ration": ("Ration nominale", 0.75, 1.00, 0.01),
     "n_fish": ("Nombre de poissons", 100.0, 20000.0, 100.0),
     "do": ("Consigne O₂ (mg/L)", 3.0, 7.0, 0.25),
     "tss": ("MES cible de purge (mg/L)", 250.0, 650.0, 10.0),
     "t_c": ("Température (°C)", 23.0, 32.0, 0.5),
     "ratio_cn": ("Ratio C:N du dosage", 8.0, 25.0, 0.1),
     "cp_scale": ("Échelle protéines aliment", 0.85, 1.15, 0.01),
-    # 5 au minimum : 0 signifie « sans plafond » dans le modèle (fish.py), pas « sans floc ».
-    "floc_cap": ("Plafond du floc dans la ration (%)", 5.0, 100.0, 1.0),
+    # Plage publiée ; 0 signifierait « sans plafond » dans le modèle (fish.py), pas « sans floc ».
+    "floc_cap": ("Floc mangé au maximum (% de la ration)", 15.0, 60.0, 1.0),
     "kla": ("Transfert d'oxygène, k_La à 20 °C (1/h)", 1.0, 15.0, 0.5),
     "w0": ("Poids initial (g)", 1.0, 200.0, 1.0),
     "volume": ("Volume (m³)", 1.0, 2000.0, 1.0),

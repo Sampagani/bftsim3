@@ -38,7 +38,7 @@ from bftsim3.advisor import FarmCheckInput, PilotConfig, audit_farm_observations
 from bftsim3 import catalogue as cat
 from bftsim3 import comparaison as cmp
 from bftsim3 import admin, aliments, calage, comptes, croissance, eaux, etudes, ferme, fiches, jobs, journal_eco, libelles
-from bftsim3 import guide, limites, sondes, strategie, suivi, systemes
+from bftsim3 import guide, limites, reglages_web, sondes, strategie, suivi, systemes
 from bftsim3 import resultats as sims
 from bftsim3 import store
 from bftsim3 import terrain
@@ -677,7 +677,7 @@ def _widget_defaults(base: ScenarioConfig, saved: dict[str, Any] | None) -> dict
         "t_c": _clamp(base.t_c, 23.0, 32.0),
         "temp_amp": _clamp(eng.get("temp_amp_c") or 0.0, 0.0, 6.0),
         "ration": round(_clamp(base.pilot.feed_frac_base if base.pilot.enabled
-                               else base.fish.feed_frac, 0.60, 1.00), 2),
+                               else base.fish.feed_frac, 0.75, 1.00), 2),
         "do": _clamp(base.pilot.target_do, 3.0, 7.0),
         "purge_on": base.purge_tss_cible is not None,
         "tss": int(_clamp(base.purge_tss_cible or base.pilot.tss_cible, 250.0, 650.0) // 10 * 10),
@@ -1472,10 +1472,11 @@ def _journaliser(email: str, action: str, detail: str = "") -> None:
         st.toast(f"Journal non écrit : {exc}", icon=":material/warning:")
 
 
-def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
+def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True, admin: bool = True,
              email: str = "local") -> dict[str, Any] | None:
     """Barre latérale du scénario. ``expert`` = False : seuls la durée et la conduite sont
-    modifiables, le reste vient du scénario choisi (rôle opérateur)."""
+    modifiables, le reste vient du scénario choisi (rôle opérateur). ``admin`` = False : le
+    plafond du floc est montré, pas modifiable."""
     with st.sidebar:
         st.header("Scénario", icon=":material/tune:")
         toast = st.session_state.pop("_toast", None)
@@ -1609,12 +1610,26 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                                           help='Écart de température entre le jour et la nuit.'
                                                ' 0 = eau à température fixe (bassin chauffé ou'
                                                ' couvert) ; 2 à 4 °C = serre ou plein air.')
-                v["ration"] = st.slider("Ration nominale (pilote)", 0.60, 1.00, dv["ration"], 0.01,
+                v["ration"] = st.slider("Ration nominale (pilote)", 0.75, 1.00, dv["ration"], 0.01,
+                                        disabled=not expert,
                                         help="Quantité d'aliment donnée, en part de la table "
                                              "d'alimentation (1,00 = toute la table, 0,82 = 82"
                                              ' %). Le pilote ne donne jamais plus ; il donne '
                                              "moins seulement quand l'eau devient dangereuse "
-                                             'ou que le floc nourrit déjà les poissons.')
+                                             'ou que le floc nourrit déjà les poissons. '
+                                             'Plage publiée en biofloc : réduire de 0 à 25 % '
+                                             '(1,00 à 0,75) ; au-delà, la croissance baisse. '
+                                             'Choix du chercheur ou de l\'administrateur.')
+                reelle = base.pilot.feed_frac_base if base.pilot.enabled else base.fish.feed_frac
+                if reelle < 0.75 - 1e-9:
+                    st.caption(f"Ce scénario garde sa ration de {100 * reelle:.0f} %, sous la plage "
+                               "publiée, tant que ce curseur ne bouge pas.")
+                if expert:
+                    v["floc_cap"] = st.select_slider(
+                        "Floc mangé au maximum (% de la ration)",
+                        sorted({*reglages_web.PLAFONDS_FLOC, dv["floc_cap"]}), dv["floc_cap"],
+                        format_func=lambda x: "sans plafond" if x == 0 else f"{x} %",
+                        disabled=not admin, help=reglages_web.AIDE_PLAFOND_FLOC)
                 chaude = limites.texte_eau_chaude(float(v["t_c"]), float(v["ration"]))
                 if chaude:
                     st.warning(chaude, icon=":material/thermostat:")
@@ -1707,17 +1722,6 @@ def _sidebar(*, expert: bool = True, peut_enregistrer: bool = True,
                         help='Multiplie la protéine de tous les aliments : ceux du programme par '
                              'tranche et la table FAO. 1,0 = aliment tel quel ; 0,85 = 15 % de '
                              'protéine en moins (28 % devient 23,8 %). Le prix ne change pas.')
-                    v["floc_cap"] = st.select_slider(
-                        "Plafond du floc dans la ration", list(range(0, 101)), dv["floc_cap"],
-                        format_func=lambda x: "sans plafond" if x == 0 else f"{x} %",
-                        help='Floc mangé au maximum, en % de la ration de granulés '
-                             '(f_floc_diet_max). '
-                             "C'est lui qui limite le broutage dans le modèle : il fixe presque seul "
-                             "la part de floc dans l'énergie. Valeur du modèle : 18 % (référentiel du "
-                             "projet : 15 à 21 %), à caler ; plage tirée de la littérature : "
-                             "15 à 60 % (calcul approché). "
-                             "Attention : à 0, le modèle ne met AUCUN plafond (floc illimité), il "
-                             "ne supprime pas le floc.")
                     v["ration_ft"] = st.checkbox("Ration modulée par T° (ration_ft_on)", dv["ration_ft"],
                         help="Coché : les poissons mangent moins quand l'eau est froide ou "
                              'trop chaude. Décoché : la table est suivie quelle que soit la '
@@ -3439,6 +3443,7 @@ def _simulation_page() -> None:
                    "scénario choisi, préparé par un chercheur.")
 
     params = _sidebar(expert=expert, peut_enregistrer="enregistrer_scenario" in droits,
+                      admin="administrer" in droits,
                       email=email)
     params = _choix_fiche(params, expert)
     slot = st.container()
@@ -3821,7 +3826,8 @@ def _comparer_page() -> None:
                     "sans l'enregistrer")
         c1, c2, c3 = st.columns([2, 2, 1], vertical_alignment="bottom")
         base_nom = c1.selectbox("Partir de", noms, key="var_base")
-        cle = c2.selectbox("Changer", list(cmp.VARIABLES_VARIANTE),
+        cle = c2.selectbox("Changer", [k for k in cmp.VARIABLES_VARIANTE
+                                       if k != "floc_cap" or "administrer" in droits],
                            format_func=lambda k: cmp.VARIABLES_VARIANTE[k][0], key="var_cle")
         lab, lo, hi, pas = cmp.VARIABLES_VARIANTE[cle]
         valeur = c3.number_input("Nouvelle valeur", lo, hi, None, pas, key=f"var_val::{cle}",
