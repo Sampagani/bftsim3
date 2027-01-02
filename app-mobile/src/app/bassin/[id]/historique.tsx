@@ -3,7 +3,7 @@
  * résumé des 7 derniers jours. Hors ligne : dernier historique connu + saisies de ce téléphone. */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { EntreeRecue, ResumeBassin } from '@/api';
 import { useLecture } from '@/lecture';
@@ -12,9 +12,8 @@ import { filtrer, FILTRES_TYPE, fusionner, Ligne, resumeSemaine, TypeLigne } fro
 import { retourOu } from '@/lib/navigation';
 import { useSession } from '@/session';
 import { texte } from '@/theme';
-import { Badge, Button, Card, Chargement, Discret, Section, Vide, Vigilance } from '@/ui/composants';
+import { Badge, Button, Card, Chargement, Choix, Discret, Vide, Vigilance } from '@/ui/composants';
 import { Ecran } from '@/ui/ecran';
-import { Puce } from '@/ui/puce';
 import { useCouleurs } from '@/ui/theme';
 
 /** Q02 : lignes montrées à la fois (un cycle complet dépasse 2 000 lignes). */
@@ -52,20 +51,15 @@ export default function Historique() {
         </Card>
       ) : null}
 
-      <View style={{ gap: 8 }}>
-        <Section>Type</Section>
-        <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {FILTRES_TYPE.map(([k, t]) => <Puce key={k} seule testID={`historique-type-${k}`} titre={t} choisie={type === k} onPress={() => { setType(k); setMontrees(PAR_PAGE); }} />)}
-        </View>
-      </View>
+      <Choix testID="historique-type" libelle="Type" options={FILTRES_TYPE} valeur={type} onChange={(k) => { setType(k as TypeLigne | 'tout'); setMontrees(PAR_PAGE); }} />
       {jours.length > 1 ? (
-        <View style={{ gap: 8 }}>
-          <Section>Jour</Section>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            <Puce seule testID="historique-jour-tous" titre="Tous" choisie={jour === null} onPress={() => { setJour(null); setMontrees(PAR_PAGE); }} />
-            {jours.map((j) => <Puce key={j} seule testID={`historique-jour-${j}`} titre={`J${j}`} choisie={jour === j} onPress={() => { setJour(j); setMontrees(PAR_PAGE); }} />)}
-          </ScrollView>
-        </View>
+        <Choix
+          testID="historique-jour"
+          libelle="Jour"
+          options={[['tous', 'Tous'], ...jours.map((j): [string, string] => [String(j), `Jour ${j}`])]}
+          valeur={jour === null ? 'tous' : String(jour)}
+          onChange={(k) => { setJour(k === 'tous' ? null : Number(k)); setMontrees(PAR_PAGE); }}
+        />
       ) : null}
 
       {hist.erreur && !hist.donnees ? <Vigilance titre="Historique du serveur indisponible">Voici les saisies de ce téléphone seulement.</Vigilance> : null}

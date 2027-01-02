@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { ChampGroupe, ecrireBrouillon, etapesDuSchema, fautesDuGroupe, fautesServeur, lireBrouillon, questionsSimples } from '@/lib/ficheBassin';
+import { ChampGroupe, ecrireBrouillon, etapesDuFormulaire, fautesDesChamps, fautesServeur, lireBrouillon, questionsSimples } from '@/lib/ficheBassin';
 
 // Extrait du vrai schéma (`ferme.schema_fiche()`), même ordre de groupes.
 const schema: ChampGroupe[] = [
@@ -13,8 +13,11 @@ const schema: ChampGroupe[] = [
 ];
 
 describe('fiche du nouveau bassin (I03–I04)', () => {
-  it('une étape par groupe, dans l’ordre du serveur', () => {
-    expect(etapesDuSchema(schema)).toEqual(['Bassin', 'Poissons', 'Économie', 'Options']);
+  it('écrans courts, trois questions au plus ; un champ inconnu va à la fin', () => {
+    const e = etapesDuFormulaire([...schema, { cle: 'nouveau_champ' }]);
+    expect(e.map((x) => x.cle)).toEqual(['bassin', 'poissons', 'entretien', 'vente', 'autres-0']);
+    expect(e.every((x) => x.champs.length <= 3)).toBe(true);
+    expect(e.at(-1)?.champs).toEqual([{ cle: 'nouveau_champ' }]);
   });
 
   it('les réglages techniques ne sont pas demandés, les prix si', () => {
@@ -42,15 +45,15 @@ describe('fiche du nouveau bassin (I03–I04)', () => {
     expect(lireBrouillon(null, schema)).toBeNull();
   });
 
-  it('« Suivant » ne contrôle que le groupe affiché', () => {
+  it('« Suivant » ne contrôle que les champs affichés', () => {
     const v = { nom: '', volume_m3: '0', n_poissons: 'abc' };
-    expect(Object.keys(fautesDuGroupe(schema, 'Bassin', v))).toEqual(['nom', 'volume_m3']);
-    expect(Object.keys(fautesDuGroupe(schema, 'Poissons', v))).toEqual(['n_poissons', 'poids_initial_g']);
+    expect(Object.keys(fautesDesChamps(schema.slice(0, 2), v))).toEqual(['nom', 'volume_m3']);
+    expect(Object.keys(fautesDesChamps(schema.slice(2, 4), v))).toEqual(['n_poissons', 'poids_initial_g']);
   });
 
   it('« Non précisée » (clé vide) est un choix valable ; une clé inconnue ne l’est pas', () => {
-    expect(fautesDuGroupe(schema, 'Économie', { monnaie: '' })).toEqual({});
-    expect(Object.keys(fautesDuGroupe(schema, 'Économie', { monnaie: 'XYZ' }))).toEqual(['monnaie']);
+    expect(fautesDesChamps([schema[4]], { monnaie: '' })).toEqual({});
+    expect(Object.keys(fautesDesChamps([schema[4]], { monnaie: 'XYZ' }))).toEqual(['monnaie']);
   });
 
   it('refus 422 du serveur rangé sous chaque champ', () => {

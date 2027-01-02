@@ -17,7 +17,7 @@ import { ajouterPhoto, compresser } from '@/photos';
 import { useSession } from '@/session';
 import { CLES, ecrire, lire } from '@/stockage';
 import { texte } from '@/theme';
-import { Button, Card, Discret, Field, Section, Urgence } from '@/ui/composants';
+import { Button, Card, Choix, Discret, Field, Section, Urgence } from '@/ui/composants';
 import { Ecran } from '@/ui/ecran';
 import * as I from '@/ui/icones';
 import { Puce } from '@/ui/puce';
@@ -129,12 +129,13 @@ export default function Bilan() {
         </View>
       </View>
 
-      <View style={{ gap: 8 }}>
-        <Section>Couleur de l’eau</Section>
-        <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {COULEURS_EAU.map((x) => <Puce key={x} seule testID={`bilan-eau-${x}`} titre={x} choisie={b.eau === x} onPress={() => changer({ eau: b.eau === x ? null : x })} />)}
-        </View>
-      </View>
+      <Choix
+        testID="bilan-eau"
+        libelle="Couleur de l’eau"
+        options={[['', 'Pas notée'], ...COULEURS_EAU.map((x): [string, string] => [x, x])]}
+        valeur={b.eau ?? ''}
+        onChange={(x) => changer({ eau: x || null })}
+      />
 
       {cfg.google ? (
         <View style={{ gap: 8 }}>

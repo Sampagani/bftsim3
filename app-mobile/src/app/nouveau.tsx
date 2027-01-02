@@ -1,22 +1,25 @@
-/* Nouveau bassin (I03–I04) : les questions simples de `/api/fiche`, une étape par groupe ; les
+/* Nouveau bassin (I03–I04) : les questions simples de `/api/fiche`, trois par écran au plus ; les
  * réglages techniques partent avec la valeur proposée, sans être montrés. Brouillon gardé sur le
  * téléphone, fautes (locales ou refus 422 du serveur) sous le bon champ. */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 
 import { appel, ChampFiche, ErreurApi, ResumeBassin } from '@/api';
 import { useLecture } from '@/lecture';
 import { CLES } from '@/lib/cles';
-import { ecrireBrouillon, etapesDuSchema, fautesDuGroupe, fautesServeur, lireBrouillon, questionsSimples, TECHNIQUES, ValeursFiche } from '@/lib/ficheBassin';
+import { ecrireBrouillon, etapesDuFormulaire, fautesDesChamps, fautesServeur, lireBrouillon, questionsSimples, TECHNIQUES, ValeursFiche } from '@/lib/ficheBassin';
 import { retourOu } from '@/lib/navigation';
 import { lireFiche } from '@/lib/validation';
+import { photosBassin } from '@/images';
 import { relireBassin } from '@/requetes';
 import { useCfg } from '@/session';
-import { texte } from '@/theme';
-import { Button, Card, Chargement, Choix, Discret, Field, Info, Interrupteur, ProgressBar, Section, Urgence } from '@/ui/composants';
+import { rayon, texte } from '@/theme';
+import { Button, Card, Chargement, Choix, Discret, Field, Interrupteur, Urgence } from '@/ui/composants';
 import { Ecran } from '@/ui/ecran';
+import { EnteteEtapes } from '@/ui/enteteEtapes';
 import { useCouleurs } from '@/ui/theme';
 import { useToast } from '@/ui/toast';
 
@@ -25,14 +28,18 @@ function valeurInitiale(ch: ChampFiche): string | boolean {
   return ch.defaut === null || ch.defaut === undefined ? '' : String(ch.defaut).replace('.', ',');
 }
 
+/** Photo des étapes sans photo à elles (cycle, autres réglages). */
+const PHOTO_DU_CYCLE = 'serre';
+
 export default function Nouveau() {
   const cfg = useCfg();
   const c = useCouleurs();
+  const petit = useWindowDimensions().height < 700;
   const toast = useToast();
   const fiche = useLecture<ChampFiche[]>('/fiche');
   const schema = fiche.donnees ?? null;
   const questions = useMemo(() => questionsSimples(schema ?? []), [schema]);
-  const groupes = useMemo(() => etapesDuSchema(questions), [questions]);
+  const etapes = useMemo(() => etapesDuFormulaire(questions), [questions]);
   // Valeurs proposées par le serveur, puis ce que l'éleveur a changé (seul ceci va au brouillon).
   const [modifs, setModifs] = useState<ValeursFiche>({});
   const [etape, setEtape] = useState(0);
@@ -85,12 +92,12 @@ export default function Nouveau() {
     setRefus(null);
     setRepris(false);
   };
-  const allerA = (i: number) => setEtape(Math.max(0, Math.min(groupes.length - 1, i)));
+  const allerA = (i: number) => setEtape(Math.max(0, Math.min(etapes.length - 1, i)));
   /** Première étape qui contient une faute. */
-  const etapeDe = (f: Record<string, string>) => groupes.findIndex((g) => questions.some((ch) => ch.groupe === g && f[ch.cle]));
+  const etapeDe = (f: Record<string, string>) => etapes.findIndex((e) => e.champs.some((ch) => f[ch.cle]));
 
   const suivant = () => {
-    const f = fautesDuGroupe(questions, groupes[etape], v);
+    const f = fautesDesChamps(etapes[etape].champs, v);
     setFautes(f);
     if (!Object.keys(f).length) allerA(etape + 1);
   };
@@ -128,66 +135,88 @@ export default function Nouveau() {
   };
 
   const erreurFiche = fiche.erreur ? (fiche.erreur instanceof ErreurApi ? fiche.erreur.message : 'Pas de réseau : la fiche ne peut pas être chargée.') : null;
-  const dernier = etape === groupes.length - 1;
-  const g = groupes[etape];
+  const dernier = etape === etapes.length - 1;
+  const e = etapes[etape];
+
+  if (!schema || repris === null || !e)
+    return (
+      <Ecran titre="Nouveau bassin" retour={() => retourOu(router)}>
+        {erreurFiche ? <Urgence titre="Fiche indisponible">{erreurFiche}</Urgence> : <Chargement />}
+      </Ecran>
+    );
 
   return (
-    <Ecran titre="Nouveau bassin" retour={() => retourOu(router)}>
-      {erreurFiche && !schema ? <Urgence titre="Fiche indisponible">{erreurFiche}</Urgence> : null}
-      {!schema || repris === null ? (!erreurFiche ? <Chargement /> : null) : (
+    <Ecran
+      titre="Nouveau bassin"
+      page={e.cle}
+      entete={
+        <EnteteEtapes
+          testID="nouveau-etape"
+          titre="Nouveau bassin"
+          etape={etape + 1}
+          total={etapes.length}
+          retour={() => retourOu(router)}
+        />
+      }
+      pied={
         <>
-          {repris ? (
-            <Info>
-              Brouillon repris : vos valeurs sont gardées sur ce téléphone jusqu’à la création du bassin.
-              <Text onPress={toutEffacer} accessibilityRole="button" style={{ color: c.secondary, textDecorationLine: 'underline' }}> Tout effacer</Text>
-            </Info>
-          ) : etape === 0 ? (
-            <Info>Répondez avec les chiffres de votre ferme. Les réglages techniques sont remplis pour vous. Une fois calculé, le plan ne change plus.</Info>
-          ) : null}
-          <View style={{ gap: 8 }}>
-            <View testID="nouveau-etape"><Discret>Étape {etape + 1} sur {groupes.length}</Discret></View>
-            <ProgressBar part={(etape + 1) / groupes.length} libelle="Étapes du formulaire" />
-          </View>
-          <Section>{g}</Section>
-          <Card style={{ gap: 16 }}>
-            {questions.filter((ch) => ch.groupe === g).map((ch) => {
-              const faute = fautes[ch.cle];
-              if (ch.type === 'booleen') return <Interrupteur key={ch.cle} libelle={ch.libelle} valeur={!!v[ch.cle]} onChange={(x) => changer(ch.cle, x)} />;
-              if (ch.type === 'choix' && ch.choix)
-                return (
-                  <View key={ch.cle} style={{ gap: 4 }}>
-                    <Choix libelle={ch.libelle} options={ch.choix} valeur={String(v[ch.cle] ?? '')} onChange={(x) => changer(ch.cle, x)} />
-                    {faute ? <Text accessibilityRole="alert" style={[texte.bodyMd, { color: c.texteErreur }]}>{faute}</Text> : null}
-                  </View>
-                );
-              const num = ch.type === 'nombre' || ch.type === 'entier';
-              return (
-                <Field
-                  key={ch.cle}
-                  testID={`fiche-${ch.cle}`}
-                  libelle={ch.libelle}
-                  aide={ch.aide || (ch.type === 'date' ? 'AAAA-MM-JJ' : undefined)}
-                  unite={ch.unite || undefined}
-                  nombreSaisi={num}
-                  erreur={faute}
-                  value={String(v[ch.cle] ?? '')}
-                  onChangeText={(x) => changer(ch.cle, x)}
-                  keyboardType={num ? (ch.type === 'entier' ? 'number-pad' : 'decimal-pad') : 'default'}
-                  inputMode={num ? (ch.type === 'entier' ? 'numeric' : 'decimal') : 'text'}
-                  maxLength={ch.type === 'texte' ? 60 : undefined}
-                />
-              );
-            })}
-          </Card>
-          {refus ? <Urgence titre="Bassin pas créé">{refus}</Urgence> : null}
+          {etape > 0 ? <Button testID="nouveau-precedent" genre="secondaire" titre="Précédent" onPress={() => allerA(etape - 1)} style={{ flex: 1 }} /> : null}
           {dernier ? (
-            <Button testID="nouveau-creer" titre="Créer le bassin et calculer le plan" onPress={creer} chargement={envoi} />
+            <Button testID="nouveau-creer" titre="Créer le bassin" onPress={creer} chargement={envoi} style={{ flex: 1.3 }} />
           ) : (
-            <Button testID="nouveau-suivant" titre={`Suivant : ${groupes[etape + 1]}`} onPress={suivant} />
+            <Button testID="nouveau-suivant" titre="Suivant" onPress={suivant} style={{ flex: 1.3 }} />
           )}
-          {etape > 0 ? <Button testID="nouveau-precedent" genre="secondaire" titre="Précédent" onPress={() => allerA(etape - 1)} /> : null}
         </>
-      )}
+      }>
+      {refus ? <Urgence titre="Bassin pas créé">{refus}</Urgence> : null}
+      <Card style={{ gap: 16, paddingTop: 10 }}>
+        {/* Photo bord à bord de la carte, comme l'image modèle ; plus basse sur un petit téléphone. */}
+        <Image
+          source={photosBassin[e.cle as keyof typeof photosBassin] ?? photosBassin[PHOTO_DU_CYCLE]}
+          style={{ height: petit ? 84 : 130, marginHorizontal: -10, borderRadius: rayon.radiusMd }}
+          contentFit="cover"
+          transition={200}
+          accessible={false}
+        />
+        <Text accessibilityRole="header" style={[texte.headlineMd, { color: c.onSurface }]}>{e.titre}</Text>
+        {e.champs.map((ch) => {
+          const faute = fautes[ch.cle];
+          if (ch.type === 'booleen') return <Interrupteur key={ch.cle} libelle={ch.libelle} valeur={!!v[ch.cle]} onChange={(x) => changer(ch.cle, x)} />;
+          if (ch.type === 'choix' && ch.choix)
+            return (
+              <View key={ch.cle} style={{ gap: 4 }}>
+                <Choix testID={`fiche-${ch.cle}`} libelle={ch.libelle} options={ch.choix} valeur={String(v[ch.cle] ?? '')} onChange={(x) => changer(ch.cle, x)} />
+                {faute ? <Text accessibilityRole="alert" style={[texte.bodyMd, { color: c.texteErreur }]}>{faute}</Text> : null}
+              </View>
+            );
+          const num = ch.type === 'nombre' || ch.type === 'entier';
+          return (
+            <Field
+              key={ch.cle}
+              testID={`fiche-${ch.cle}`}
+              libelle={ch.libelle}
+              aide={ch.aide || (ch.type === 'date' ? 'AAAA-MM-JJ' : undefined)}
+              unite={ch.unite || undefined}
+              nombreSaisi={num}
+              erreur={faute}
+              value={String(v[ch.cle] ?? '')}
+              onChangeText={(x) => changer(ch.cle, x)}
+              keyboardType={num ? (ch.type === 'entier' ? 'number-pad' : 'decimal-pad') : 'default'}
+              inputMode={num ? (ch.type === 'entier' ? 'numeric' : 'decimal') : 'text'}
+              maxLength={ch.type === 'texte' ? 60 : undefined}
+            />
+          );
+        })}
+      </Card>
+      {repris ? (
+        <Discret>
+          Brouillon repris.
+          <Text onPress={toutEffacer} accessibilityRole="button" style={{ color: c.secondary, textDecorationLine: 'underline' }}> Tout effacer</Text>
+        </Discret>
+      ) : etape === 0 ? (
+        <Discret>Répondez avec les chiffres de votre ferme. Les réglages techniques sont remplis pour vous.</Discret>
+      ) : null}
+      {dernier ? <Discret>Le serveur calcule ensuite le plan. Une fois calculé, il ne change plus.</Discret> : null}
     </Ecran>
   );
 }

@@ -1,9 +1,11 @@
-/* Fiche d'un nouveau bassin (I03–I04) : étapes par groupe, brouillon local, fautes par champ.
- * Le formulaire reste piloté par `/api/fiche` : seule la liste `TECHNIQUES` nomme des champs. */
+/* Fiche d'un nouveau bassin (I03–I04) : étapes courtes, brouillon local, fautes par champ.
+ * Le formulaire reste piloté par `/api/fiche` : seules les listes `TECHNIQUES` et `ETAPES` nomment des champs. */
 import { ChampAControler, lireFiche } from './validation';
 
 export type ValeursFiche = Record<string, string | boolean>;
 export type ChampGroupe = ChampAControler & { groupe: string };
+/** Un écran du formulaire : trois questions au plus, pour éviter de défiler. */
+export type Etape<T> = { cle: string; titre: string; champs: T[] };
 
 /** Brouillon gardé sur le téléphone : valeurs changées par l'éleveur et étape atteinte. */
 export type Brouillon = { v: 1; modifs: ValeursFiche; etape: number };
@@ -21,9 +23,33 @@ export function questionsSimples<T extends { cle: string }>(schema: readonly T[]
   return schema.filter((c) => !TECHNIQUES.has(c.cle));
 }
 
-/** Groupes du schéma dans l'ordre où le serveur les donne : une étape par groupe. */
-export function etapesDuSchema<T extends { groupe: string }>(schema: readonly T[]): string[] {
-  return [...new Set(schema.map((c) => c.groupe))];
+const ETAPES = [
+  { cle: 'bassin', titre: 'Le bassin', champs: ['nom', 'volume_m3', 'profondeur_m'] },
+  { cle: 'cycle', titre: 'Le cycle', champs: ['mise_en_eau', 'duree_j'] },
+  { cle: 'poissons', titre: 'Les poissons', champs: ['n_poissons', 'poids_initial_g', 'pertes_depart_pct'] },
+  { cle: 'eau', titre: 'L’eau', champs: ['temperature_c', 'eau_depart'] },
+  { cle: 'aliment', titre: 'Les repas et le floc', champs: ['repas_j', 'carbone', 'probiotique_j'] },
+  { cle: 'entretien', titre: 'L’entretien de l’eau', champs: ['echange_eau', 'sel', 'curage'] },
+  { cle: 'vente', titre: 'Aliment et vente', champs: ['monnaie', 'prix_aliment', 'prix_poisson'] },
+  { cle: 'energie', titre: 'Alevins, courant et eau', champs: ['prix_alevin', 'prix_kwh', 'prix_eau'] },
+  { cle: 'produits', titre: 'Les produits', champs: ['prix_carbone', 'prix_bicarbonate', 'prix_probiotique'] },
+  { cle: 'charges', titre: 'Autres frais', champs: ['prix_sel', 'charges_fixes', 'invendable_pct'] },
+] as const;
+const PAR_ETAPE = 3;
+
+/** Questions rangées en écrans courts. Un champ que l'app ne connaît pas encore (serveur plus récent)
+ * n'est jamais perdu : il passe dans « Autres réglages », à la fin. */
+export function etapesDuFormulaire<T extends { cle: string }>(questions: readonly T[]): Etape<T>[] {
+  const parCle = new Map(questions.map((q) => [q.cle, q]));
+  const etapes: Etape<T>[] = [];
+  for (const e of ETAPES) {
+    const champs = e.champs.flatMap((k) => parCle.get(k) ?? []);
+    if (champs.length) etapes.push({ cle: e.cle, titre: e.titre, champs });
+  }
+  const connus = new Set<string>(ETAPES.flatMap((e) => [...e.champs]));
+  const autres = questions.filter((q) => !connus.has(q.cle));
+  for (let i = 0; i < autres.length; i += PAR_ETAPE) etapes.push({ cle: `autres-${i}`, titre: 'Autres réglages', champs: autres.slice(i, i + PAR_ETAPE) });
+  return etapes;
 }
 
 /** Lit un brouillon gardé ; ne garde que les champs encore connus du schéma (le serveur a pu changer). */
@@ -44,7 +70,7 @@ export function lireBrouillon(texte: string | null, schema: readonly ChampGroupe
     if (!t) continue;
     if (t === 'booleen' ? typeof x === 'boolean' : typeof x === 'string') modifs[k] = x;
   }
-  const n = etapesDuSchema(schema).length;
+  const n = etapesDuFormulaire(schema).length;
   const etape = Math.max(0, Math.min(n - 1, Math.trunc(Number((b as Brouillon).etape) || 0)));
   return { v: 1, modifs, etape };
 }
@@ -54,9 +80,9 @@ export function ecrireBrouillon(modifs: ValeursFiche, etape: number): string | n
   return Object.keys(modifs).length ? JSON.stringify({ v: 1, modifs, etape } satisfies Brouillon) : null;
 }
 
-/** Fautes d'un groupe, par clé de champ (contrôle avant « Suivant »). */
-export function fautesDuGroupe(schema: readonly ChampGroupe[], groupe: string, v: Readonly<ValeursFiche>): Record<string, string> {
-  return lireFiche(schema.filter((c) => c.groupe === groupe), v).parChamp;
+/** Fautes des champs affichés, par clé (contrôle avant « Suivant »). */
+export function fautesDesChamps(champs: readonly ChampGroupe[], v: Readonly<ValeursFiche>): Record<string, string> {
+  return lireFiche(champs, v).parChamp;
 }
 
 /** Coupe aux « ; » qui séparent les fautes, pas à ceux d'un intervalle « [1 ; 1000] » ni d'une liste. */

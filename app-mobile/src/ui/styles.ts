@@ -16,6 +16,7 @@ export const s = StyleSheet.create({
   champ: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: tapMin, paddingHorizontal: 14, borderRadius: rayon.radiusMd },
   interrupteur: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: tapMin },
   filtre: { minHeight: 36, paddingHorizontal: 14, paddingVertical: 6, justifyContent: 'center', borderRadius: rayon.radiusFull, borderWidth: 1 },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: tapMin + 4, paddingHorizontal: 14, borderRadius: rayon.radiusMd },
   onglets: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: rayon.radiusFull },
   onglet: { flex: 1, minHeight: 40, borderRadius: rayon.radiusFull, alignItems: 'center', justifyContent: 'center' },
   daynav: { flexDirection: 'row', alignItems: 'center', gap: 8 },

@@ -25,7 +25,7 @@ export function useNomBassin(): (id: string) => string {
   };
 }
 
-export function Ecran({ titre, retour, repere, droite, children, rafraichir, enRafraichissement, large }: {
+export function Ecran({ titre, retour, repere, droite, children, rafraichir, enRafraichissement, large, entete, pied, page }: {
   titre: string;
   /** X20 : contenu jusqu'à 1200 de large (deux colonnes sur tablette et web), au lieu de 640. */
   large?: boolean;
@@ -35,6 +35,12 @@ export function Ecran({ titre, retour, repere, droite, children, rafraichir, enR
   children: ReactNode;
   rafraichir?: () => void;
   enRafraichissement?: boolean;
+  /** Remplace la barre du haut (en-tête d'un formulaire par étapes). */
+  entete?: ReactNode;
+  /** Boutons fixes en bas : toujours visibles, le contenu défile au-dessus. */
+  pied?: ReactNode;
+  /** Change à chaque étape : le contenu repart du haut. */
+  page?: string;
 }) {
   const c = useCouleurs();
   const bas = useSafeAreaInsets().bottom;
@@ -49,7 +55,7 @@ export function Ecran({ titre, retour, repere, droite, children, rafraichir, enR
   }));
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
-      <AppBar titre={titre} retour={retour} repere={repere} droite={droite} />
+      {entete ?? <AppBar titre={titre} retour={retour} repere={repere} droite={droite} />}
       {cfg ? (
         <BandeauJournal
           enLigne={enLigne}
@@ -71,11 +77,17 @@ export function Ecran({ titre, retour, repere, droite, children, rafraichir, enR
       {/* D04 : « padding » aussi sur Android : l'app est bord à bord, la fenêtre ne se redimensionne plus pour le clavier (guide Expo « Keyboard handling »). */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
+          key={page}
           keyboardShouldPersistTaps="handled"
           refreshControl={rafraichir ? <RefreshControl refreshing={!!enRafraichissement} onRefresh={rafraichir} tintColor={c.secondary} /> : undefined}
-          contentContainerStyle={{ paddingHorizontal: espace.pageMargin, paddingTop: 8, paddingBottom: espace.section + bas, gap: espace.gutterLg, maxWidth: large ? 1200 : 640, width: '100%', alignSelf: 'center' }}>
+          contentContainerStyle={{ paddingHorizontal: espace.pageMargin, paddingTop: 8, paddingBottom: pied ? espace.gutterLg : espace.section + bas, gap: espace.gutterLg, maxWidth: large ? 1200 : 640, width: '100%', alignSelf: 'center' }}>
           {children}
         </ScrollView>
+        {pied ? (
+          <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: espace.pageMargin, paddingTop: 8, paddingBottom: 12 + bas, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
+            {pied}
+          </View>
+        ) : null}
       </KeyboardAvoidingView>
     </View>
   );

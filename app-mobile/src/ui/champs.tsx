@@ -1,8 +1,10 @@
 /* Composants Marée : champs. */
 import { useState } from 'react';
-import { Platform, Pressable, Switch, Text, TextInput, TextInputProps, TextStyle, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Switch, Text, TextInput, TextInputProps, TextStyle, View } from 'react-native';
 
 import { police, texte } from '../theme';
+import { FeuilleBas } from './dialogues';
+import * as I from './icones';
 import { s } from './styles';
 import { useCouleurs } from './theme';
 
@@ -58,9 +60,62 @@ export function Interrupteur({ libelle, valeur, onChange }: { libelle: string; v
   );
 }
 
-/** Choix parmi une liste fermée, en puces (FilterChips) : tout est visible d'un coup d'œil. */
-/** testID : chaque puce reçoit « <testID>-<clé> ». */
-export function Choix({ libelle, options, valeur, onChange, testID }: { libelle: string; options: [string, string][]; valeur: string; onChange: (k: string) => void; testID?: string }) {
+type PropsChoix = { libelle: string; options: readonly [string, string][]; valeur: string; onChange: (k: string) => void; testID?: string };
+
+/** Au-delà, les puces prennent trop de place : le choix devient une liste déroulante. */
+const MAX_PUCES = 3;
+
+/** Liste déroulante : un champ fermé qui montre le choix, et une feuille du bas avec les options.
+ * testID : le champ porte « <testID> », chaque option « <testID>-<clé> ». */
+function ListeDeroulante({ libelle, options, valeur, onChange, testID }: PropsChoix) {
+  const c = useCouleurs();
+  const [ouverte, setOuverte] = useState(false);
+  const choisi = options.find(([k]) => k === valeur)?.[1] ?? 'Choisir';
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={[texte.labelLg, { color: c.onSurface }]}>{libelle}</Text>
+      <Pressable
+        testID={testID}
+        onPress={() => setOuverte(true)}
+        accessibilityRole="button"
+        accessibilityLabel={`${libelle} : ${choisi}`}
+        accessibilityHint="Ouvre la liste des choix"
+        accessibilityState={{ expanded: ouverte }}
+        style={({ pressed }) => [s.champ, { borderWidth: 1, borderColor: ouverte ? c.secondary : c.outline, backgroundColor: pressed ? c.secondaryContainer : c.surfaceField }]}>
+        <Text style={[texte.bodyLg, { color: c.onSurface, flex: 1, paddingVertical: 10 }]}>{choisi}</Text>
+        <I.Bas couleur={c.secondary} />
+      </Pressable>
+      <FeuilleBas visible={ouverte} titre={libelle} onFermer={() => setOuverte(false)}>
+        <ScrollView accessibilityRole="radiogroup" style={{ maxHeight: 400 }}>
+          {options.map(([k, l]) => {
+            const on = k === valeur;
+            return (
+              <Pressable
+                key={k}
+                testID={testID ? `${testID}-${k}` : undefined}
+                onPress={() => { onChange(k); setOuverte(false); }}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+                aria-checked={on}
+                style={({ pressed }) => [s.option, { backgroundColor: on || pressed ? c.secondaryContainer : 'transparent' }]}>
+                <Text style={[on ? texte.titleMd : texte.bodyLg, { color: on ? c.onSecondaryContainer : c.onSurface, flex: 1 }]}>{l}</Text>
+                {on ? <I.Coche couleur={c.secondary} /> : null}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </FeuilleBas>
+    </View>
+  );
+}
+
+/** Choix parmi une liste fermée : en puces jusqu'à trois options, en liste déroulante au-delà.
+ * testID : chaque option reçoit « <testID>-<clé> ». */
+export function Choix(props: PropsChoix) {
+  return props.options.length > MAX_PUCES ? <ListeDeroulante {...props} /> : <Puces {...props} />;
+}
+
+function Puces({ libelle, options, valeur, onChange, testID }: PropsChoix) {
   const c = useCouleurs();
   return (
     <View style={{ gap: 6 }}>
