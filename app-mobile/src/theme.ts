@@ -37,6 +37,9 @@ const light = {
   onUrgence: '#ffffff',
   chartPlanned: '#14837f',
   chartMeasured: '#123f49',
+  /** Barre de commande des courbes (pages et zoom), et le creux de ses pastilles. */
+  barre: '#0d2f37',
+  barreCreux: '#051a1f',
   /** Une couleur par grandeur sur l'écran Courbes ; jamais le rouge (alerte) ni l'orange (action). */
   courbeBleu: '#2372c9',
   courbeAmbre: '#a86a00',
@@ -91,6 +94,8 @@ const dark = {
   onUrgence: '#ffffff',
   chartPlanned: '#7fd0c7',
   chartMeasured: '#f4efe3',
+  barre: '#123d42',
+  barreCreux: '#06191b',
   courbeBleu: '#7db6f5',
   courbeAmbre: '#e8b450',
   courbeRose: '#f090ba',
@@ -133,6 +138,8 @@ const soleil = {
   urgence: '#7a1f0c',
   chartPlanned: '#0b4a46',
   chartMeasured: '#000000',
+  barre: '#000000',
+  barreCreux: '#2b2924',
   courbeBleu: '#0b3f86',
   courbeAmbre: '#6b4300',
   courbeRose: '#7d1550',
