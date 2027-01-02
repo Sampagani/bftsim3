@@ -12,7 +12,7 @@ elle remplace les anciennes couleurs et les anciennes polices.
    | `onPrimary`, `surfaceContainer`, `surfaceField` | `#ffffff` |
    | `fond`, `surface` | `#f9f6ee` |
    | `secondaryContainer` | `#d6ece7` |
-   | `braise`, `accent` | `#d24905` |
+   | `braise`, `accent` | `#ce4705` |
    | `stable`, `chartPlanned` | `#14837f` |
    | `stableContainer` | `#e2f4f0` |
    | `vigilance` | `#8a5200` |
