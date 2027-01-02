@@ -43,7 +43,7 @@ def test_cycle_de_vie_d_une_fiche(db, params, monkeypatch):
     f1 = fiches.lire(fiches.creer("Ferme A", job, par="x@y.org", note="essai"))
     f2 = fiches.lire(fiches.creer("Ferme A", job, par="x@y.org"))
     assert (f1["version"], f2["version"], f1["statut"]) == (1, 2, "brouillon")
-    assert f1["valeurs"]["fish.f_floc_diet_max"] > 0.45          # parti de 0,18 vers 0,55
+    assert f1["valeurs"]["fish.f_floc_diet_max"] > 0.45          # parti de 0,24 vers 0,55
     assert f1["donnees"]["bassin"] == "JUMEAU-a" and f1["empreinte_donnees"] == calage.empreinte(a)
 
     # Pas de validation sans autres données.

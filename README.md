@@ -338,12 +338,16 @@ Au-dessus d'environ 280 g, l'appétit ne change pas. Protéine : 15 % est la val
 
 La page Stratégie et l'étude de sensibilité sont mesurées avec 0,18 (1er janvier 2027) ; `SCENARIOS_EXEMPLES.md` est remesuré le 2 janvier 2027.
 
+## Changement de modèle : protéine du floc (2 janvier 2027)
+
+Les protéines du floc mangé sont limitées à 0,46 g par g de matière organique (`fish.prot_floc_max`), soit 30 % de la matière sèche avec 35 % de cendres, comme mesuré. Le plafond `fish.f_floc_diet_max` passe de 0,18 à 0,24. Sources : `REFERENCES.md` n° 54. Un scénario enregistré avec 0,18 garde 0,18. **Tests et chiffres à relancer :** la page Stratégie, le Catalogue, `SCENARIOS_EXEMPLES.md` et `CRIBLE_BIOFLOC.md` donnent encore les résultats d'avant.
+
 ## Ration et plafond du floc : qui règle quoi
 
 | Réglage (page Simulation, « Conduite ») | Plage publiée | Qui le change |
 |---|---|---|
 | Ration (part de la table) | 0,75 à 1,00, soit 0 à 25 % d'aliment en moins | chercheur et administrateur |
-| Floc mangé au maximum | 15 à 60 % de la ration (18 % par défaut) | administrateur seulement |
+| Floc mangé au maximum | 15 à 60 % de la ration (24 % par défaut) | administrateur seulement |
 
 Sources : `REFERENCES.md` n° 52 et 53. Un scénario enregistré hors de ces plages garde sa valeur tant que le curseur ne bouge pas.
 

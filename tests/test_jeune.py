@@ -30,6 +30,13 @@ def test_filtrer_le_floc_coute_de_l_energie():
     assert floc["e_maint"] == pytest.approx(clair["e_maint"] * (1.0 + p.c_pump_maint), rel=1e-6)
 
 
+def test_proteine_du_floc_limitee_a_la_mesure():
+    """Floc de bactéries pures (65 % et plus de protéines) ramené à 0,46 g/g de matière organique."""
+    sans, avec = (_flux(100.0, floc=300.0, prot_floc_max=x)[0] for x in (0.0, 0.46))
+    brute = 6.25 * 0.0875 * 1.42                         # bactéries seules : g de protéine/g de matière organique
+    assert avec["DP_floc"] == pytest.approx(sans["DP_floc"] * 0.46 / brute, rel=1e-6)
+
+
 def test_moins_d_aliment_ne_reduit_pas_le_floc_permis():
     """Plafond du floc : part de la ration complète de la table, pas de l'aliment donné."""
     plafonds = [_flux(100.0, floc=300.0, feed_frac=x)[0]["term_cap"] for x in (0.75, 0.82, 1.0)]

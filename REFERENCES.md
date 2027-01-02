@@ -524,6 +524,17 @@ attaque, aucun essai ne montre de meilleure survie (S004, S010, S021, S024).
       monte de 22 % : 0,18 vaut alors 0,22 g de floc par g d'aliment donné, juste au-dessus du référentiel du projet
       (0,15 à 0,21). L'effet sur le poids et l'indice reste à mesurer.
 
+54. **Protéine du floc et plafond à 24 %** (`prot_floc_max` = 0,46 ; `f_floc_diet_max` 0,18 → 0,24 ; 2 janvier 2027) :
+    - Mesuré : 29,9 à 30,3 % de protéines en grossissement et 35 % de cendres
+      (<https://doi.org/10.1590/0001-3765202620250607>) ; 22 à 34 % selon le milieu
+      (<https://doi.org/10.1038/s41598-025-28812-x>). Soit 0,30 / 0,65 = 0,46 g par g de matière organique.
+      Plage 0,34 à 0,52 : 22 à 34 % avec les mêmes 35 % de cendres (calcul fait ici).
+    - Le modèle en comptait environ 0,65 : ses bactéries sont pures. Leur azote n'est pas changé ; ce que le
+      poisson ne digère pas retourne dans l'eau.
+    - Plafond : 24 à 34 % d'après l'azote 15 (n° 52, calcul fait ici sur un résumé). Bas de la plage retenu.
+    - Essai fait avant d'écrire la formule, avec une valeur voisine (0,43) : écart moyen avec les essais des articles
+      15 → 14 %. **Les valeurs finales ne sont pas encore mesurées, et les tests pas encore relancés.**
+
 ## Ce que ces sources ne disent pas
 
 - **Nitrite, alcalinité, pH, phosphate, MES, Imhoff, CO₂** : les seuils d'alerte sont des choix

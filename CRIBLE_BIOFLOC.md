@@ -1,6 +1,7 @@
 # Crible du FCR : biofloc, probiotique, carbone ajouté
 
-2 janvier 2027. **Liste à vérifier.** Aucune valeur de l'app n'a été changée.
+2 janvier 2027. **Liste à vérifier.** Mesures faites avant la correction du floc : les propositions 1 et 2 de la
+partie 3 sont maintenant dans le code, pas encore testées. Les chiffres et numéros de ligne sont ceux d'avant.
 
 **Départ :** scénario « Chercheur 7 » (aliments à 40, 35 puis 30 % de protéines, ration 0,82, probiotique,
 mélasse chaque jour) : **FCR 1,173 et 485 g en 180 jours**. Chaque réglage est mis au bas puis au haut de sa

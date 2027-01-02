@@ -278,12 +278,16 @@ class FishParams:
     eta_max_vis: float = 0.50
     W_vis: float = 25.0              # poids où la capture visuelle s'efface (g) ; l'adulte ne chasse plus à vue : Northcott 1988, Zoologia 2015
     R_stom_max: float = 0.06         # plafond de remplissage de l'estomac (g d'aliment/g de poisson), pas la capacité mesurée (repas de 0,013 à 0,020 sec) ; 0,02 affame les alevins : REFERENCES.md n° 30
-    f_floc_diet_max: float = 0.18   # floc mangé au maximum (part de la ration complète) ; référentiel 0,15 à 0,21 : REFERENCES.md n° 52
+    f_floc_diet_max: float = 0.24   # floc mangé au maximum (part de la ration complète) ; azote 15 : 0,24 à 0,34, REFERENCES.md n° 52 et 54
     edibilite_ALG: float = 0.7
     K_refuge_ALG: float = 10.0
     k_comp_grazing: float = 3.0
     GE_floc: float = 20.2
     f_prot_floc: float = 0.90
+    # Protéines brutes du floc mangé, au maximum (g/g de matière organique). Mesuré : 30 % de la matière sèche
+    # avec 35 % de cendres, soit 0,30 / 0,65 (REFERENCES.md n° 54). Les bactéries pures du modèle en ont 0,65.
+    # L'azote en trop est rejeté, pas perdu. 0 = pas de limite, comme avant.
+    prot_floc_max: float = 0.46
     ADC_DM_H: float = 0.60
     ADC_DM_ALG: float = 0.55
     ADC_DM_S: float = 0.25
@@ -638,6 +642,9 @@ class CohortsL0:
                 p.ADC_P_H * I_N_XH * fh + p.ADC_P_S * I_N_XS * fs
                 + p.ADC_P_ALG * I_N_XALG * falg + p.ADC_P_EPS * I_N_XEPS * feps
             )
+            prot_floc = 6.25 * n_grazed / grazed_ms
+            if 0.0 < p.prot_floc_max < prot_floc:
+                dp_floc_raw *= p.prot_floc_max / prot_floc
             DP_floc = min(dp_floc_raw, 6.25 * max(0.0, n_grazed - n_fec_floc))
         else:
             DP_floc = 0.0

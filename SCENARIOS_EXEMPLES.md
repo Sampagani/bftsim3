@@ -28,6 +28,8 @@ d'aliments, car c'est lui qui est testé.
 
 ## Résultats attendus
 
+**À remesurer :** chiffres obtenus avant la correction de la protéine du floc (2 janvier 2027, `REFERENCES.md` n° 54).
+
 Mesurés le 02/01/2027, plafond du floc sur la ration complète, avec les calculs de `outils/mesurer_chiffres.py` : valeurs par défaut, 180 jours, programme
 d'aliments FAO (celui d'un nouveau compte). Avec l'aliment du modèle, le cycle de référence donne 397 g
 et une marge de 1003. Les marges sont calculées avec les prix par défaut du modèle, à comparer entre

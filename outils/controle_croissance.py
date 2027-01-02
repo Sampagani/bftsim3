@@ -40,6 +40,7 @@ VERSIONS: dict[str, dict[str, dict[str, float]]] = {
     "Sans a_F_petit": {"fish": {"a_F_petit": 0.0}},        # n° 51, une valeur à la fois
     "Protéine 16 %": {"fish": {"PD_fish": 0.16}},   # valeur essayée, pas retenue (n° 51)
     "Floc 0,40": {"fish": {"f_floc_diet_max": 0.40}},   # n° 52 : valeur d'avant
+    "Floc avant": {"fish": {"f_floc_diet_max": 0.18, "prot_floc_max": 0.0}},   # n° 54 : valeurs d'avant
     "Actuel": {},
 }
 TEMPERATURES = (23.0, 28.0, 32.0)          # scénario par défaut

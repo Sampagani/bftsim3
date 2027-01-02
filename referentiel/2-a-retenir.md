@@ -50,7 +50,7 @@ L'article 13 montre qu'un tilapia peut passer de 30 à 820 g en 171 jours, soit 
 | Paramètre | Code | Référentiel | Plage du référentiel | Le code est | Preuve |
 |---|---|---|---|---|---|
 | `fish.DENS_50` | 35 | 16,7 kg/m3 | [10 ; 25] kg/m3 | ❌ hors plage | C |
-| `fish.f_floc_diet_max` | 0,18 (0,4 avant) | 0,18 g MS/g MS (`f_floc_pellet`) | [0,15 ; 0,21] g MS/g MS | dans la plage | B |
+| `fish.f_floc_diet_max` | 0,24 (0,18 puis 0,4 avant) | 0,18 g MS/g MS (`f_floc_pellet`) | [0,15 ; 0,21] g MS/g MS | au-dessus : azote 15, 0,24 à 0,34 (`REFERENCES.md` n° 54) | B |
 | `bio.b_H` | 0,15 | 0,35 /j | [0,2 ; 0,5] /j | ❌ hors plage | C |
 | `fish.ADC_DM_H` | 0,6 | 0,42 fraction (`ADC_DM_floc`, tout le floc) | [0,3 ; 0,58] fraction | ❌ hors plage, **choix documenté** (bactéries vivantes, fiche 3.11) | B |
 | `bio.f_XI` | 0,1 | 0,2 fraction COD | [0,15 ; 0,25] fraction COD | ❌ hors plage | C |

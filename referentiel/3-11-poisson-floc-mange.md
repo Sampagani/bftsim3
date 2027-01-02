@@ -92,8 +92,8 @@
 
 #### `fish.f_floc_diet_max` 🟡
 
-- **À quoi il sert :** Floc mangé au maximum, en part de la ration complète de la table ce jour-là (0,18 = 18 %). Depuis le 2 janvier 2027, donner moins d'aliment ne réduit plus cette limite (`REFERENCES.md` n° 53).
-- **Valeur dans l'app :** 0,18 ; plage de l'app : 0,15 à 0,6 (littérature (référentiel du projet 0,15 à 0,21 ; azote 15 sur tilapia))
+- **À quoi il sert :** Floc mangé au maximum, en part de la ration complète de la table ce jour-là (0,24 = 24 %). Depuis le 2 janvier 2027, donner moins d'aliment ne réduit plus cette limite (`REFERENCES.md` n° 53).
+- **Valeur dans l'app :** 0,24 ; plage de l'app : 0,15 à 0,6 (littérature (référentiel du projet 0,15 à 0,21 ; azote 15 sur tilapia))
 - **Plage publiée :** 0,24 à 0,34 (azote 15) ou 0,40 à 0,56 (baisse du floc), calcul fait ici sur le résumé d'Avnimelech 2007 (résumé de recherche seulement). Part de l'azote ou de la protéine du poisson venue du floc : 25 à 50 %, jusqu'à 70 % dans un essai. **Ce n'est pas la même unité que ce réglage** (floc mangé / ration)
 - **Référence :** [Avnimelech 2007, floc mangé par le tilapia](https://www.researchgate.net/publication/248341155_Feeding_with_microbial_floc_by_tilapia_in_minimal_discharge_bioflocs_technology_ponds) ; [Azote 15 et part du floc](https://www.globalseafood.org/advocate/nitrogen-isotope-evaluating-protein-uptake-biofloc-systems/) ; [Avnimelech 2007, page du résumé](https://www.sciencedirect.com/science/article/abs/pii/S0044848606008933)
 - **Articles lus :** jusqu'à 20 % d'aliment économisé (revue). Un essai ne montre aucun gain de poids avec mélasse par rapport au bac sans mélasse à eau renouvelée (315 et 276 g contre 317 g) ([article 16](https://doi.org/10.1155/2024/7496572) ; [article 1](https://doi.org/10.1590/0001-3765202620250607))
@@ -104,6 +104,7 @@
 - **Essai à 0,1 :** poids final 393 g (−21 %) ; FCR 1,29 ; nitrate final 586 ; MES moyennes 399 ; bicarbonate 417 kg ; électricité 7,01 kWh/kg ; eau 26,1 m³ ; marge 1039. Avec carbone quotidien : poids final 406 g (−38 %) ; survie 95,8 % ; FCR 1,27 ; O₂ minimum 4,6 mg/L ; nitrite max 0,381 ; nitrate final 158 ; carbone 1473 kg ; électricité 6,83 kWh/kg ; marge 650
 - **Essai à 0,2 :** poids final 443 g (−11 %) ; FCR 1,23 ; MES moyennes 317 ; électricité 6,23 kWh/kg ; marge 1539. Avec carbone quotidien : poids final 492 g (−24 %) ; FCR 1,16 ; nitrite max 0,444 ; nitrate final 187 ; carbone 1883 kg ; électricité 5,68 kWh/kg ; marge 1392
 - **Place dans le code :** défini `fish.py:281` ; utilisé `fish.py:572`
+- **Changé le 2 janvier 2027 :** 0,18 → 0,24, bas de la mesure à l'azote 15, avec la protéine du floc corrigée (`fish.prot_floc_max`, `REFERENCES.md` n° 54). Effet à mesurer.
 - **Changé le 1er janvier 2027 :** 0,40 → 0,18. Écart moyen avec 7 essais publiés : 20 → 15 % ; 4 essais biofloc sur 5 s'améliorent, l'article 2 empire (−9 → −16 %). Le 0,18 est une cible de floc mangé, l'app s'en sert comme maximum. Sa source reste à vérifier : le résumé d'Avnimelech 2007 donne plutôt 0,24 à 0,56. Les effets ci-dessus ont été mesurés avec 0,40 comme valeur de départ. Détails : partie 2.11 et `REFERENCES.md` n° 52.
 - **À savoir :** 0,40 était le double de la cible du référentiel du projet. Avec un aliment à 23–30 % de protéines, 0,40 donne environ 21 à 26 % de l'azote digéré venu du floc, et 0,18 environ 11 à 14 % (calcul fait ici). Les essais publiés rejoués (partie 2.2) vont vers 0,18. Mettre 0 veut dire « sans limite ». **Résumé d'Avnimelech 2007** : tilapia de 107 g, 6,2 g de floc sec mangé par kg de poisson et par jour (azote 15), ou 10,3 g (baisse du floc dans l'eau). La première mesure vaut environ 25 % de la protéine d'un aliment normal, soit une ration de 18 à 26 g/kg avec un aliment à 25–35 % de protéines : d'où les plages ci-dessus. Aucune ne descend à 0,18. À 107 g, l'app plafonnait le floc à 9,6 g par kg de poisson et par jour avec 0,40 : près du haut de l'intervalle 6,2 à 10,3. Avec 0,18, le plafond est d'environ 4,3 g : sous cet intervalle. C'est ce plafond qui limite le broutage dès que les MES dépassent environ 20 mg/L ; ni la filtration ni l'estomac ne le limitent, sauf l'estomac juste après les repas sous environ 0,5 g (calcul à la main).
 
@@ -164,6 +165,15 @@
 - **Au maximum (1) :** poids final 513 g (+2,9 %) ; marge 2265. Avec carbone quotidien : poids final 670 g (+3,2 %) ; marge 2960
 - **Place dans le code :** défini `fish.py:286` ; utilisé `fish.py:629`
 - **À savoir :** 0,9 est dans la plage. Aucune mesure trouvée sur du biofloc.
+
+#### `fish.prot_floc_max` ✅
+
+- **À quoi il sert :** Protéines du floc mangé, au maximum (g par g de matière organique). Les bactéries du modèle sont pures et en ont trop ; 0 = pas de limite.
+- **Valeur dans l'app :** 0,46 ; plage de l'app : 0,34 à 0,52 (littérature (floc à 22 à 34 % de protéines, 35 % de cendres))
+- **Plage publiée :** 0,34 à 0,52, calcul fait ici : 22 à 34 % de la matière sèche, avec 35 % de cendres
+- **Référence :** [Article 1](https://doi.org/10.1590/0001-3765202620250607) ; [article 4](https://doi.org/10.1038/s41598-025-28812-x)
+- **Place dans le code :** défini `fish.py:290` ; utilisé `fish.py:646`
+- **À savoir :** ajouté le 2 janvier 2027 (`REFERENCES.md` n° 54). Effet de la valeur finale à mesurer.
 
 #### `fish.ADC_DM_H` 🟡
 

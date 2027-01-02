@@ -166,6 +166,7 @@ PLAGES_LITTERATURE: dict[str, tuple[float, float, str]] = {
     "fish.TSS_gill_crit": (200.0, 500.0, "littérature (Hargreaves 2013, SRAC 4503)"),
     "pilot.tss_gill_alert": (300.0, 500.0, "littérature (Hargreaves 2013, SRAC 4503)"),
     "fish.meals_per_day": (2.0, 6.0, "littérature (FAO, tables 24, 26 et 28 : 1 à 8 repas ; l'app en accepte 2 à 6)"),
+    "fish.prot_floc_max": (0.34, 0.52, "littérature (floc à 22 à 34 % de protéines, 35 % de cendres)"),
     "fish.d_floc_um": (50.0, 1000.0, "littérature (Ekasari et al. 2014 : moyenne 74 ; revues)"),
 }
 
@@ -428,6 +429,7 @@ DESCRIPTIONS: dict[str, str] = {
     'fish.k_comp_grazing': 'Broutage compensatoire quand la ration est réduite',
     'fish.GE_floc': 'Énergie brute du floc (kJ/g)',
     'fish.f_prot_floc': 'Part de protéines du floc assimilable',
+    'fish.prot_floc_max': 'Protéines du floc mangé, au maximum (g/g de matière organique) ; 0 = pas de limite',
     'fish.ADC_DM_H': 'Digestibilité de la matière des bactéries',
     'fish.ADC_DM_ALG': 'Digestibilité de la matière des algues',
     'fish.ADC_DM_S': 'Digestibilité de la matière du substrat',

@@ -24,7 +24,7 @@ PLAFONDS_FLOC = tuple(range(15, 61))
 AIDE_PLAFOND_FLOC = (
     "Floc mangé au maximum, en % de la ration complète de la table (f_floc_diet_max) : donner moins "
     "d'aliment ne le réduit pas. C'est lui qui limite le broutage dans le modèle. Plage tirée des publications : 15 à 60 % (calcul approché) ; valeur "
-    "du modèle : 18 %. Plus haut = plus de poids et un meilleur indice dans le calcul, sans preuve "
+    "du modèle : 24 %. Plus haut = plus de poids et un meilleur indice dans le calcul, sans preuve "
     "pour votre bassin : à caler avec les pesées. Choix réservé à l'administrateur.")
 
 

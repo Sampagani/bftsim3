@@ -32,7 +32,7 @@ Ce document donne **toutes les formules que BFTSim utilise**, fichier par fichie
 |---|---|---|---|---|
 | E34 | Énergie d'entretien `a_E` | ✅ **corrigé** : 0,28, soit 70 kJ/kg⁰·⁸/j (avant : 0,20, soit 50) | 56 à 89, moyenne 71, sur 8 essais de tilapia [1] ; 96 et 110 dans une thèse [2]. En unité de l'app : 0,22 à 0,35, moyenne 0,28 | Avant, le poisson simulé grossissait trop vite. Effet mesuré : −8 % de poids à 0,255 et −20 % à 0,315 |
 | E28 | Eau filtrée par le poisson | 0,08 **par heure** | 0,04 **par jour** dans votre référentiel | **Le code a raison** : à 100 g il donne 29 L/kg/h, et la mesure publiée environ 25. La valeur du référentiel est trop petite. Rien à corriger |
-| E29 | Limite du floc mangé | 18 % de la ration complète de la table (depuis le 2 janvier 2027) | 20 à 30 % de la **croissance** vient du floc [3] ; 48 % de l'**azote** dans un essai préliminaire | Les deux mesures ne comptent pas la même chose : 40 → 18 % le 1er janvier 2027, d'après le référentiel du projet et les essais rejoués ; à confirmer par une mesure de terrain |
+| E29 | Limite du floc mangé | 24 % de la ration complète de la table (depuis le 2 janvier 2027) | 20 à 30 % de la **croissance** vient du floc [3] ; 48 % de l'**azote** dans un essai préliminaire | Les deux mesures ne comptent pas la même chose : 40 → 18 % le 1er janvier 2027, puis 24 % le 2 janvier avec la protéine du floc corrigée (`REFERENCES.md` n° 54) ; à confirmer par une mesure de terrain |
 | E38 | Protéine gardée `k_p` | 0,54 fixe | 53 % au mieux, et 32 % quand l'aliment est très riche en protéine [2] | Avec un aliment très protéiné, l'app est trop optimiste |
 | E34 | Température et entretien | ✅ **corrigé** : × 1,8 pour 10 °C de plus (avant : aucun effet) | + 63 % de 24 à 32 °C, soit × 1,84 pour 10 °C [9] ; × 1,79 pour l'oxygène au repos, de 18 à 38 °C [10]. En sens contraire : très peu d'effet à 100 g et plus, de 20 à 26 °C [8] | Rien ne change à 28 °C. Entretien plus faible de 25 % à 23 °C, plus fort de 27 % à 32 °C |
 | C16 | Vitesse des déchets lents `k_H_XF` | 5,2 par jour à 30 °C | 0,5 à 5,8 à 30 °C pour la cellulose avec oxygène [11] [12] ; 0,11 à 0,15 sans oxygène [6], formule différente, pas comparable | Dans le haut de la plage : à caler sur vos MES. À 1 par jour, un essai déjà fait donne plus de boues (MES 371 au lieu de 240) et 4,6 % de poids en moins |
@@ -253,7 +253,7 @@ Fichier `bftsim3/fish.py`
 | E34 | 611-616 | Énergie d’entretien et bilan | entretien = N·a_E·W^b_e·Q10^((T − Tréf)/10)·(1 + coût de filtration) ; bilan = DE − entretien | 1.7, 1.8 | 🟡 |
 | E35 | 617-618 | Énergie contenue dans 1 g de poisson | corps = a_ED + b_ED·W ; pour 1 g de plus : a_ED + 2·b_ED·W | 1.1b | ✅ |
 | E36 | 620-627 | Croissance permise par l’énergie | dW = k_g·bilan/(N·énergie du gain), nourri ou à jeun | 1.1b, 1.7 | ✅ |
-| E37 | 627-636 | Protéine digestible (aliment + floc) | DP = 6,25·N digéré·ADC_P + 6,25·f·Σ(DCO·ADC_P·teneur en N) | 2B.6 | ✅ |
+| E37 | 640-648 | Protéine digestible (aliment + floc) | DP = 6,25·N digéré·ADC_P + 6,25·f·Σ(DCO·ADC_P·teneur en N) × min(1 ; 0,46 / protéine du floc) | 2B.6 | ✅ |
 | E38 | 637-644 | Croissance permise par la protéine | dW = k_p·(DP − N·a_P·W^b_p)/(N·0,16) | 1.7 | 🟡 |
 | E39 | 646-651 | Croissance finale : le plus petit des deux | dW = min(énergie ; protéine), perte limitée à la moitié du poids par jour | 1.1b | ✅ |
 | E40 | 653-655 | Mortalité de base | Z = Z_0·W^(−b_Z) | 7.1 | ✅ |

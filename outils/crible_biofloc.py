@@ -46,6 +46,7 @@ PUBLIEES: dict[str, tuple[float, float]] = {
     "bio.k_light_tss": (0.008, 0.2), "bio.K_PO4_alg": (0.001, 0.05),
     "fish.f_floc_diet_max": (0.15, 0.56), "fish.a_ES": (35.0, 45.0), "fish.b_ES": (0.0, 0.05),
     "fish.d_floc_um": (50.0, 1000.0), "fish.W_vis": (5.0, 25.0), "fish.f_prot_floc": (0.80, 0.93),
+    "fish.prot_floc_max": (0.34, 0.52),
     "fish.GE_floc": (18.1, 20.2), "fish.ADC_DM_H": (0.37, 0.60), "fish.ADC_DM_S": (0.25, 0.37),
     "fish.ADC_DM_ALG": (0.45, 0.76), "fish.ADC_E_H": (0.42, 0.55), "fish.ADC_E_S": (0.22, 0.42),
     "fish.ADC_E_ALG": (0.45, 0.76), "fish.ADC_P_H": (0.70, 0.90), "fish.ADC_P_S": (0.30, 0.46),
