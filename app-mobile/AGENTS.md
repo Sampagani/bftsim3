@@ -90,7 +90,7 @@ src/
     (onglets)/    onglets, selon le rôle
     bassin/[id]/  détail d'un bassin
   ui/             composants
-  contenu/        textes d'aide longs (fiches des mesures), sans React
+  contenu/        textes d'aide longs (fiches des mesures et des courbes), sans React
   lib/            logique pure, sans React, testable
   types/          types (api.gen.ts est généré, ne pas l'éditer)
   __tests__/      tests jest
