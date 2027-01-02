@@ -1,49 +1,54 @@
-// Généré depuis le référentiel « BFTSim » (style Marée) : tokens.json. Ne pas modifier à la main,
-// sauf la section « Ajouts de l'app » de chaque thème.
+import type { FontVariant } from 'react-native';
+
+// Mode clair : planche docs/maquettes/00-design-maree.png. Modes sombre et plein soleil : ancien référentiel,
+// à refaire avec l'utilisateur. Ne pas changer une valeur sans changer la planche.
 
 const light = {
-  abysse: '#0b2b2e',
-  lagon: '#1f7a74',
-  braise: '#c2410c',
+  abysse: '#123f49',
+  lagon: '#0c717a',
+  braise: '#ce4705',
   floc: '#d8c79a',
   algue: '#5c6b2a',
   ecume: '#fbf8f0',
-  fond: '#f4efe3',
-  surface: '#f4efe3',
-  surfaceContainer: '#fbf8f0',
-  surfaceContainerHigh: '#e7e2d6',
+  fond: '#f9f6ee',
+  surface: '#f9f6ee',
+  surfaceContainer: '#ffffff',
+  surfaceContainerHigh: '#dfe5de',
   surfaceField: '#ffffff',
-  onSurface: '#0b2b2e',
-  onSurfaceVariant: '#49473e',
-  outline: '#857f70',
-  outlineVariant: '#e7e2d6',
-  primary: '#0b2b2e',
-  onPrimary: '#fbf8f0',
-  onPrimaryVariant: '#d8c79a',
-  /** Écart au référentiel (P04) : #1f7a74 donnait 4,47:1 sur le fond, sous le seuil AA de 4,5 ; #1d746f donne 4,84. */
-  secondary: '#1d746f',
-  secondaryContainer: '#d1eae8',
-  onSecondaryContainer: '#0b2b2e',
-  accent: '#c2410c',
+  onSurface: '#123f49',
+  onSurfaceVariant: '#47666c',
+  outline: '#5d7b80',
+  outlineVariant: '#dfe5de',
+  primary: '#0c717a',
+  onPrimary: '#ffffff',
+  onPrimaryVariant: '#d6ece7',
+  secondary: '#0c717a',
+  secondaryContainer: '#d6ece7',
+  onSecondaryContainer: '#123f49',
+  accent: '#ce4705',
   onAccent: '#ffffff',
-  stable: '#1f7a74',
-  stableContainer: '#d1eae8',
-  onStableContainer: '#0b2b2e',
-  vigilance: '#b4690e',
-  vigilanceContainer: '#f3e1b3',
-  onVigilanceContainer: '#231b00',
-  urgence: '#8c2812',
+  stable: '#14837f',
+  stableContainer: '#e2f4f0',
+  onStableContainer: '#123f49',
+  vigilance: '#8a5200',
+  vigilanceContainer: '#fde6b0',
+  onVigilanceContainer: '#123f49',
+  urgence: '#a81c17',
   onUrgence: '#ffffff',
-  chartPlanned: '#1f7a74',
-  chartMeasured: '#0b2b2e',
-  // Ajouts de l'app (pas dans tokens.json)
+  chartPlanned: '#14837f',
+  chartMeasured: '#123f49',
+  // Ajouts de l'app
   /** Texte d'une faute sous un champ : lisible sur le fond (l'urgence sombre ne l'est pas). */
-  texteErreur: '#8c2812',
-  pastilleLogo: 'rgba(216, 199, 154, 0.22)',
+  texteErreur: '#a81c17',
+  pastilleLogo: '#ffffff',
   pastilleIcone: 'rgba(216, 199, 154, 0.16)',
-  voile: 'rgba(11, 43, 46, 0.72)',
-  onVoile: '#fbf8f0',
-  ombre: '#0b2b2e',
+  voile: 'rgba(18, 63, 73, 0.78)',
+  onVoile: '#ffffff',
+  ombre: '#123f49',
+  /** Décor et icônes, jamais un petit texte : barre, vagues, mesures. */
+  turquoise: '#15908c',
+  vague: '#a9ddd6',
+  mesure: '#1787b0',
 } as const;
 
 const dark = {
@@ -80,13 +85,17 @@ const dark = {
   onUrgence: '#ffffff',
   chartPlanned: '#7fd0c7',
   chartMeasured: '#f4efe3',
-  // Ajouts de l'app (pas dans tokens.json)
+  // Ajouts de l'app
   texteErreur: '#ffb4a1',
   pastilleLogo: '#f2ecdb',
   pastilleIcone: 'rgba(216, 199, 154, 0.16)',
   voile: 'rgba(11, 43, 46, 0.72)',
   onVoile: '#fbf8f0',
   ombre: '#000000',
+  /** Décor et icônes, jamais un petit texte : barre, vagues, mesures. */
+  turquoise: '#15908c',
+  vague: '#a9ddd6',
+  mesure: '#1787b0',
 } as const;
 
 /** P05 : mode plein soleil. Clair, fond blanc, textes et traits plus sombres : chaque texte passe 7:1
@@ -130,46 +139,45 @@ export const google = {
 export type Couleurs = { [K in keyof typeof light]: string };
 
 export const espace = {gutterXs: 4, gutterSm: 8, gutterMd: 12, gutterLg: 16, gutterXl: 24, section: 32, pageMargin: 24} as const;
-export const rayon = {radiusSm: 6, radiusMd: 16, radiusLg: 20, radiusCard: 28, radiusFull: 9999} as const;
+export const rayon = {radiusSm: 8, radiusMd: 16, radiusLg: 22, radiusCard: 22, radiusFull: 9999} as const;
 export const tapMin = 48;
 
-/** Carte « galet » : trois coins à 28, le coin bas gauche à 6. */
-export const galet = {
-  borderTopLeftRadius: rayon.radiusCard,
-  borderTopRightRadius: rayon.radiusCard,
-  borderBottomRightRadius: rayon.radiusCard,
-  borderBottomLeftRadius: rayon.radiusSm,
+/** Carte « galet » : quatre coins ronds. */
+export const galet = { borderRadius: rayon.radiusCard } as const;
+
+/** Noms des fontes chargées dans _layout.tsx. Bitter pour les titres, Fira Sans pour le reste ;
+ * `mono` et `monoMoyen` servent aux chiffres (alignés en colonne par `CHIFFRES`). */
+export const police = {
+  serif: 'Bitter_700Bold',
+  /** Encore demandée par l'écran de bienvenue ; à retirer quand on refera cet écran. */
+  serifItalique: 'Bitter_700Bold',
+  sans: 'FiraSans_400Regular',
+  sansMoyen: 'FiraSans_500Medium',
+  sansDemi: 'FiraSans_600SemiBold',
+  mono: 'FiraSans_400Regular',
+  monoMoyen: 'FiraSans_600SemiBold',
 } as const;
 
-/** Noms des fontes chargées dans _layout.tsx. */
-export const police = {
-  serif: 'Fraunces_600SemiBold',
-  serifItalique: 'Fraunces_600SemiBold_Italic',
-  sans: 'DMSans_400Regular',
-  sansMoyen: 'DMSans_500Medium',
-  sansDemi: 'DMSans_600SemiBold',
-  sansGras: 'DMSans_700Bold',
-  mono: 'DMMono_400Regular',
-  monoMoyen: 'DMMono_500Medium',
-} as const;
+/** Chiffres de même largeur. */
+const CHIFFRES: FontVariant[] = ['tabular-nums'];
 
 export const texte = {
-  displayLg: { fontFamily: police.serif, fontSize: 40, lineHeight: 46, letterSpacing: -0.5 },
-  displayLgMobile: { fontFamily: police.serif, fontSize: 32, lineHeight: 38, letterSpacing: -0.25 },
-  headlineLg: { fontFamily: police.serif, fontSize: 34, lineHeight: 40, letterSpacing: -0.3 },
-  headlineLgMobile: { fontFamily: police.serif, fontSize: 26, lineHeight: 32, letterSpacing: -0.2 },
-  headlineMd: { fontFamily: police.serif, fontSize: 22, lineHeight: 28, letterSpacing: -0.15 },
-  bigNumber: { fontFamily: police.serif, fontSize: 44, lineHeight: 50, letterSpacing: -0.5 },
-  message: { fontFamily: police.serifItalique, fontSize: 19, lineHeight: 26, letterSpacing: 0.0 },
-  titleLg: { fontFamily: police.sansDemi, fontSize: 18, lineHeight: 24, letterSpacing: 0.0 },
-  titleMd: { fontFamily: police.sansDemi, fontSize: 15, lineHeight: 21, letterSpacing: 0.0 },
-  bodyLg: { fontFamily: police.sans, fontSize: 16, lineHeight: 24, letterSpacing: 0.0 },
-  bodyMd: { fontFamily: police.sans, fontSize: 14, lineHeight: 21, letterSpacing: 0.0 },
-  labelLg: { fontFamily: police.sansDemi, fontSize: 15, lineHeight: 20, letterSpacing: 0.0 },
-  labelMd: { fontFamily: police.sansMoyen, fontSize: 13, lineHeight: 18, letterSpacing: 0.1 },
-  labelSm: { fontFamily: police.monoMoyen, fontSize: 11, lineHeight: 16, letterSpacing: 0.8 },
-  monoMd: { fontFamily: police.mono, fontSize: 13, lineHeight: 18, letterSpacing: 0.0 },
-  monoInput: { fontFamily: police.mono, fontSize: 17, lineHeight: 24, letterSpacing: 0.0 },
+  displayLg: { fontFamily: police.serif, fontSize: 40, lineHeight: 46 },
+  displayLgMobile: { fontFamily: police.serif, fontSize: 32, lineHeight: 38 },
+  headlineLg: { fontFamily: police.serif, fontSize: 34, lineHeight: 40 },
+  headlineLgMobile: { fontFamily: police.serif, fontSize: 24, lineHeight: 30 },
+  headlineMd: { fontFamily: police.serif, fontSize: 20, lineHeight: 26 },
+  bigNumber: { fontFamily: police.sansDemi, fontSize: 40, lineHeight: 46 },
+  message: { fontFamily: police.sansMoyen, fontSize: 18, lineHeight: 24 },
+  titleLg: { fontFamily: police.sansDemi, fontSize: 18, lineHeight: 24 },
+  titleMd: { fontFamily: police.sansDemi, fontSize: 16, lineHeight: 22 },
+  bodyLg: { fontFamily: police.sans, fontSize: 16, lineHeight: 22 },
+  bodyMd: { fontFamily: police.sans, fontSize: 14, lineHeight: 19 },
+  labelLg: { fontFamily: police.sansDemi, fontSize: 17, lineHeight: 22 },
+  labelMd: { fontFamily: police.sansMoyen, fontSize: 14, lineHeight: 18 },
+  labelSm: { fontFamily: police.sansDemi, fontSize: 14, lineHeight: 18 },
+  monoMd: { fontFamily: police.mono, fontSize: 15, lineHeight: 20, fontVariant: CHIFFRES },
+  monoInput: { fontFamily: police.mono, fontSize: 17, lineHeight: 24, fontVariant: CHIFFRES },
 } as const;
 
 export const mouvement = { etat: 150, entree: 280, sortie: 180 } as const;

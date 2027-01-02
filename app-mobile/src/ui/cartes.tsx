@@ -31,7 +31,7 @@ export function Surtitre({ symbole, children, couleur, couleurSymbole }: { symbo
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Text style={[texte.labelSm, { color: couleurSymbole ?? couleur }]} accessibilityElementsHidden importantForAccessibility="no">{symbole}</Text>
-      <Text style={[texte.labelSm, { color: couleur, textTransform: 'uppercase' }]}>{children}</Text>
+      <Text style={[texte.labelSm, { color: couleur }]}>{children}</Text>
     </View>
   );
 }
@@ -53,7 +53,7 @@ export function Vigilance({ titre, children }: { titre: string; children: ReactN
   return (
     <Card variante="vigilance">
       <Surtitre symbole="▲" couleur={c.onVigilanceContainer} couleurSymbole={c.vigilance}>{titre}</Surtitre>
-      <Text style={[texte.bodyMd, { fontSize: 15, color: c.onVigilanceContainer, marginTop: 6 }]}>{children}</Text>
+      <Text style={[texte.bodyLg, { color: c.onVigilanceContainer, marginTop: 6 }]}>{children}</Text>
     </Card>
   );
 }
@@ -70,14 +70,14 @@ export function Info({ children }: { children: ReactNode }) {
 export function StatusChip({ etat, children }: { etat: 'stable' | 'vigilance' | 'urgence'; children: ReactNode }) {
   const c = useCouleurs();
   const v = {
-    stable: { fond: c.stableContainer, texte: c.onStableContainer, sym: '•', symC: c.stable },
-    vigilance: { fond: c.vigilanceContainer, texte: c.onVigilanceContainer, sym: '▲', symC: c.onVigilanceContainer },
-    urgence: { fond: c.urgence, texte: c.onUrgence, sym: '■', symC: c.onUrgence },
+    stable: { fond: c.stableContainer, texte: c.onStableContainer, point: c.stable },
+    vigilance: { fond: c.vigilanceContainer, texte: c.onVigilanceContainer, point: c.vigilance },
+    urgence: { fond: c.urgence, texte: c.onUrgence, point: c.onUrgence },
   }[etat];
   return (
     <View style={[s.chip, { backgroundColor: v.fond }]}>
-      <Text style={[texte.labelMd, { color: v.symC }]}>{v.sym}</Text>
-      <Text style={[texte.labelMd, { color: v.texte }]}>{children}</Text>
+      <View style={[s.point, { backgroundColor: v.point }]} />
+      <Text style={[texte.labelSm, { color: v.texte }]}>{children}</Text>
     </View>
   );
 }
@@ -88,8 +88,8 @@ export function ValueGrid({ lignes }: { lignes: [ReactNode, string][] }) {
     <View style={{ gap: 8 }}>
       {lignes.map(([l, v], i) => (
         <View key={i} style={s.ligne}>
-          <Text style={[texte.bodyLg, { fontSize: 15, lineHeight: 21, color: c.onSurface, flex: 1 }]}>{l}</Text>
-          <Text style={[texte.monoMd, { fontSize: 15, fontFamily: police.monoMoyen, color: c.onSurface }]}>{v}</Text>
+          <Text style={[texte.bodyLg, { color: c.onSurface, flex: 1 }]}>{l}</Text>
+          <Text style={[texte.titleMd, { color: c.onSurface }]}>{v}</Text>
         </View>
       ))}
     </View>
@@ -151,7 +151,7 @@ export function Badge({ ton = 'neutre', children }: { ton?: 'stable' | 'vigilanc
   }[ton];
   return (
     <View style={[s.badge, { backgroundColor: v.fond }]}>
-      <Text style={[texte.labelSm, { color: v.texte, textTransform: 'uppercase' }]}>{children}</Text>
+      <Text style={[texte.labelSm, { color: v.texte }]}>{children}</Text>
     </View>
   );
 }

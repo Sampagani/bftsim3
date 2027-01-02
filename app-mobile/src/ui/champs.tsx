@@ -18,7 +18,7 @@ export function Field({ libelle, aide, unite, nombreSaisi, erreur, ...props }: T
     <View style={{ gap: 6 }}>
       <Text style={[texte.labelLg, { color: c.onSurface }]}>
         {libelle}
-        {aide ? <Text style={[texte.bodyMd, { fontSize: 15, color: c.onSurfaceVariant }]}>{' · ' + aide}</Text> : null}
+        {aide ? <Text style={[texte.bodyMd, { color: c.onSurfaceVariant }]}>{' · ' + aide}</Text> : null}
       </Text>
       <View style={[s.champ, { borderColor: erreur ? c.texteErreur : focus ? c.secondary : c.outline, borderWidth: focus || erreur ? 2 : 1, backgroundColor: c.surfaceField }]}>
         <TextInput

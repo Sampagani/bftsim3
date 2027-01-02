@@ -177,8 +177,8 @@ modifie pour une autre raison.
 - Gras : choisir une police de `police`, jamais `fontWeight` (le téléphone fabriquerait un faux gras).
 - Zone à toucher : 48 au minimum (`tapMin`).
 - Titres en Bitter, tout le reste en Fira Sans, chiffres compris. Chiffres importants : `texte.bigNumber`.
-- La planche `docs/maquettes/00-design-maree.png` fait foi. `src/theme.ts` garde l'ancien style tant que
-  `prompts/fermier/02-design-maree.md` n'est pas lancé.
+- La planche `docs/maquettes/00-design-maree.png` fait foi. Le mode clair la suit ; les couleurs des modes
+  sombre et plein soleil restent à refaire, avec l'accord de l'utilisateur.
 - `marginStart` et `paddingEnd` plutôt que `marginLeft` et `paddingRight`.
 - Trois modes à respecter : clair, sombre, plein soleil.
 

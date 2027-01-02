@@ -14,7 +14,7 @@
     "android": {
       "package": "fr.bftsim.eleveur",
       "adaptiveIcon": {
-        "backgroundColor": "#F4EFE3",
+        "backgroundColor": "#F9F6EE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png"
       },
@@ -38,7 +38,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F4EFE3",
+          "backgroundColor": "#F9F6EE",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 160,
           "dark": {

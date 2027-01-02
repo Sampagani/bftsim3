@@ -35,7 +35,7 @@ export function Tabs<K extends string>({ onglets, actif, onChange }: { onglets: 
         const on = k === actif;
         return (
           <Pressable key={k} onPress={() => onChange(k)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[s.onglet, on && { backgroundColor: c.primary }]}>
-            <Text style={[texte.labelLg, { color: on ? c.onPrimary : c.onSurface }]}>{l}</Text>
+            <Text style={[texte.titleMd, { color: on ? c.onPrimary : c.onSurface }]}>{l}</Text>
           </Pressable>
         );
       })}
@@ -63,9 +63,9 @@ export function DayNav({ j, duree, date, aujourdhui, precedent, suivant }: {
       {bouton('p', precedent)}
       <View style={{ alignItems: 'center', flex: 1 }} accessibilityLiveRegion="polite">
         <Text style={[texte.headlineMd, { color: c.onSurface }]}>
-          Jour {j} <Text style={[texte.bodyMd, { fontSize: 15, color: c.onSurfaceVariant }]}>sur {duree}</Text>
+          Jour {j} <Text style={[texte.bodyLg, { color: c.onSurfaceVariant }]}>sur {duree}</Text>
         </Text>
-        <Text style={[texte.labelMd, { color: c.onSurfaceVariant }]}>
+        <Text style={[texte.labelMd, { color: c.onSurfaceVariant, textAlign: 'center' }]}>
           {date}
           {aujourdhui ? ' · aujourd’hui' : ''}
         </Text>

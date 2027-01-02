@@ -1,4 +1,4 @@
-/* Marque BFTSim : logo sur pastille, mot « BFTSim » (« Sim » en italique lagon),
+/* Marque BFTSim : logo sur pastille, mot « BFTSim »,
  * et quelques pièces partagées par l'accueil et la connexion. */
 import { Image } from 'expo-image';
 import { ReactNode } from 'react';
@@ -8,7 +8,7 @@ import { galet, police, rayon, texte } from '../theme';
 import * as I from './icones';
 import { useCouleurs } from './theme';
 
-/** Logo sur une pastille crème : en thème sombre, le poisson vert foncé reste lisible. */
+/** Logo sur une pastille claire : en thème sombre, le poisson vert foncé reste lisible. */
 export function Logo({ taille = 104 }: { taille?: number }) {
   const c = useCouleurs();
   return (
@@ -31,12 +31,12 @@ export function Logo({ taille = 104 }: { taille?: number }) {
   );
 }
 
-/** Le mot « BFTSim » : « BFT » droit, « Sim » en italique couleur lagon. */
+/** Le mot « BFTSim », en Bitter. */
 export function MotMarque({ taille = 28 }: { taille?: number }) {
   const c = useCouleurs();
   return (
     <Text accessibilityRole="header" style={{ fontFamily: police.serif, fontSize: taille, lineHeight: taille * 1.2, color: c.onSurface, letterSpacing: -0.4 }}>
-      BFT<Text style={{ fontFamily: police.serifItalique, color: c.secondary }}>Sim</Text>
+      BFTSim
     </Text>
   );
 }

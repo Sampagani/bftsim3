@@ -17,7 +17,7 @@ export function Button({ titre, onPress, genre = 'principal', desactive, chargem
   const v = {
     principal: { fond: c.accent, texte: c.onAccent, bord: 'transparent' },
     fonce: { fond: c.primary, texte: c.onPrimary, bord: 'transparent' },
-    secondaire: { fond: 'transparent', texte: c.onSurface, bord: c.onSurface },
+    secondaire: { fond: c.secondaryContainer, texte: c.onSecondaryContainer, bord: 'transparent' },
     tertiaire: { fond: 'transparent', texte: c.secondary, bord: 'transparent' },
     surAccentClair: { fond: c.onPrimary, texte: c.primary, bord: 'transparent' },
     surAccentContour: { fond: 'transparent', texte: c.onPrimary, bord: c.onPrimary },
@@ -25,7 +25,7 @@ export function Button({ titre, onPress, genre = 'principal', desactive, chargem
   const off = desactive || chargement;
   // Désactivé : fond neutre et texte lisible (pas de couleur pâlie, illisible au soleil).
   if (desactive && !chargement && genre !== 'tertiaire') {
-    v.fond = genre === 'secondaire' || genre === 'surAccentContour' ? 'transparent' : c.surfaceContainerHigh;
+    v.fond = genre === 'surAccentContour' ? 'transparent' : c.surfaceContainerHigh;
     v.texte = c.onSurfaceVariant;
     v.bord = v.bord === 'transparent' ? 'transparent' : c.outline;
   }

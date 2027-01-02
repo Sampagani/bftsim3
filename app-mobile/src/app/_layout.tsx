@@ -1,6 +1,5 @@
-import { DMMono_400Regular, DMMono_500Medium } from '@expo-google-fonts/dm-mono';
-import { DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
-import { Fraunces_600SemiBold, Fraunces_600SemiBold_Italic } from '@expo-google-fonts/fraunces';
+import { Bitter_700Bold } from '@expo-google-fonts/bitter';
+import { FiraSans_400Regular, FiraSans_500Medium, FiraSans_600SemiBold } from '@expo-google-fonts/fira-sans';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -82,14 +81,10 @@ function Pile() {
 
 export default function Racine() {
   const [chargees, erreur] = useFonts({
-    Fraunces_600SemiBold,
-    Fraunces_600SemiBold_Italic,
-    DMSans_400Regular,
-    DMSans_500Medium,
-    DMSans_600SemiBold,
-    DMSans_700Bold,
-    DMMono_400Regular,
-    DMMono_500Medium,
+    Bitter_700Bold,
+    FiraSans_400Regular,
+    FiraSans_500Medium,
+    FiraSans_600SemiBold,
   });
 
   useEffect(() => {
