@@ -194,7 +194,8 @@ floc, boues, coûts et marge. Il sert à **tester une conduite avant de la faire
   un seul poste), rien n'est cloisonné.
 - **Journal d'activité** : qui a fait quoi et quand (connexions, simulations, calculs,
   suppressions).
-- **Fermes et app mobile** : créer les fermes et les codes d'accès de l'app des éleveurs.
+- **Fermes et app mobile** : créer les fermes et enregistrer le Gmail des éleveurs,
+  qui se connectent ensuite à l'app avec Google.
 - **Maintenance** : sauvegardes et état de la base.
 - **Stratégie nationale** (menu Administration, administrateur seul) : passe du bassin
   au pays. Pour atteindre les objectifs nationaux, la page calcule l'aliment, les usines d'aliment,

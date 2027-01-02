@@ -108,6 +108,11 @@ def acces(request: Request) -> dict[str, Any]:
     if jeton and comptes.ressemble_a_un_jeton(jeton):
         u = _compte(jeton)
         a = comptes.acces_par_compte(u["id"])
+        if a is None:          # première connexion : Gmail enregistré par l'administrateur ?
+            a = comptes.reconnaitre(u)
+            if a is not None:
+                store.journaliser(f"ferme{a['ferme_id']}:{u['email'] or u['id']}",
+                                  "compte Google reconnu (mobile)", str(a["ferme_id"]))
         if a is None:
             raise HTTPException(403, COMPTE_NON_RELIE)
         return a
@@ -149,6 +154,8 @@ def sante() -> dict[str, Any]:
 
 @app.get("/api/moi", response_model=M.Moi, **_TEL_QUEL)
 def moi(a: dict[str, Any] = Depends(acces)) -> dict[str, Any]:
+    if a.get("compte"):
+        comptes.completer_copie(a["compte"])
     return {"ferme": a["ferme"], "ferme_id": a["ferme_id"], "nom": a["nom"]}
 
 

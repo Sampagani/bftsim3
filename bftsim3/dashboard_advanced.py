@@ -6819,8 +6819,8 @@ def _fermes_page() -> None:
     st.title("Fermes et app mobile", icon=":material/agriculture:", anchor=False)
     url = os.environ.get("BFTSIM_URL_MOBILE", "http://localhost:8000").rstrip("/")
     st.caption(f"L'app mobile des éleveurs est servie par l'API (`uvicorn bftsim3.api:app`), à "
-               f"l'adresse `{url}` (variable `BFTSIM_URL_MOBILE`). Chaque code d'accès donne "
-               "accès à une seule ferme ; les mesures saisies sur le téléphone arrivent dans "
+               f"l'adresse `{url}` (variable `BFTSIM_URL_MOBILE`). L'éleveur se connecte avec "
+               "Google : enregistrez son Gmail pour sa ferme. Les mesures saisies sur le téléphone arrivent dans "
                "Mesures et dans Calage.")
     gauche, droite = st.columns(2)
     with gauche.form("ferme", clear_on_submit=True, border=True):
@@ -6834,8 +6834,25 @@ def _fermes_page() -> None:
             except ValueError as exc:
                 st.error(str(exc), icon=":material/error:")
     liste = ferme.fermes()
-    with droite.form("acces", clear_on_submit=True, border=True):
-        st.markdown("**Code d'accès pour un éleveur**")
+    with droite.form("gmail", clear_on_submit=True, border=True):
+        st.markdown("**Gmail d'un éleveur**")
+        fg = st.selectbox("Ferme", liste, format_func=lambda f: f["nom"], index=None,
+                          placeholder="Choisir une ferme", key="gmail_ferme")
+        adresse = st.text_input("Adresse Gmail", placeholder="prenom.nom@gmail.com")
+        qui_g = st.text_input("Nom de la personne", key="gmail_nom")
+        if st.form_submit_button("Enregistrer", icon=":material/person_add:", disabled=not liste):
+            if fg is None:
+                st.error("Choisissez une ferme.", icon=":material/error:")
+            else:
+                try:
+                    comptes.enregistrer_gmail(int(fg["id"]), adresse, qui_g, par=email)
+                    _journaliser(email, "Gmail enregistré", f"{fg['nom']} : {adresse.strip()}")
+                    st.success(f"{adresse.strip()} peut maintenant se connecter à la ferme "
+                               f"« {fg['nom']} » avec Google.", icon=":material/check:")
+                except ValueError as exc:
+                    st.error(str(exc), icon=":material/error:")
+    ancien = st.expander("Ancienne méthode : code d'accès", icon=":material/key:")
+    with ancien.form("acces", clear_on_submit=True, border=False):
         fch = st.selectbox("Ferme", liste, format_func=lambda f: f["nom"], index=None,
                            placeholder="Choisir une ferme")
         qui = st.text_input("Nom de la personne")
@@ -6916,8 +6933,22 @@ def _fermes_page() -> None:
                 st.rerun()
 
     st.subheader("Comptes Google", anchor=False)
-    st.caption("Un éleveur relie son compte Google à sa ferme en saisissant une fois un code "
-               "d'accès. Désactiver le code ne coupe pas le compte : le couper ici.")
+    enregistres = comptes.gmails()
+    if enregistres:
+        st.markdown("**Gmail enregistrés**")
+        st.dataframe(pd.DataFrame(enregistres), hide_index=True, width="stretch", column_config={
+            "email": "Gmail", "ferme": "Ferme", "nom": "Personne", "ajoute_le": "Enregistré le",
+            "etat": "État"})
+        with st.container(horizontal=True, vertical_alignment="bottom"):
+            r = st.selectbox("Retirer un Gmail (coupe aussi son compte)", enregistres, index=None,
+                             format_func=lambda g: f"{g['ferme']} · {g['email']}",
+                             placeholder="Choisir une adresse")
+            if st.button("Retirer", icon=":material/block:", disabled=r is None):
+                comptes.retirer_gmail(r["email"])
+                _journaliser(email, "Gmail retiré", f"{r['ferme']} : {r['email']}")
+                st.rerun()
+    st.caption("Comptes déjà reliés, par leur Gmail ou par un code. Désactiver un code ne coupe "
+               "pas le compte : le couper ici. Pour rendre l'accès, enregistrez de nouveau le Gmail.")
     lies = comptes.comptes()
     if not lies:
         st.caption("Aucun compte Google relié." if comptes.actif() else

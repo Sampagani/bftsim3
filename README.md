@@ -70,7 +70,7 @@ Le tableau de bord ne s'ouvre que sur ce poste : sans connexion réglée, il don
 
 L'app mobile est à `http://<adresse du poste>:8000/`. Il faut **un seul travailleur de calculs par base** : sans `bftsim3.lancer`, c'est celui de Streamlit (démarré à l'ouverture d'une page du tableau de bord), ou `python -m bftsim3.jobs travailleur`, ou `BFTSIM_TRAVAILLEUR_API=1` sur l'API ; avec Docker, c'est le service `api`. Documentation de l'API : `/api/docs`.
 
-1. **Administration → Fermes et app mobile** : créer la ferme, puis un code d'accès par personne. Le code s'affiche une seule fois, avec un lien `…/#code=…` qui ouvre l'app et l'enregistre sur le téléphone. Un code donne accès à une seule ferme ; on peut le désactiver (téléphone perdu).
+1. **Administration → Fermes et app mobile** : créer la ferme, puis enregistrer le Gmail de chaque éleveur : il se connecte avec Google et sa ferme s'ouvre. Ancienne méthode : un code d'accès par personne, qui s'affiche une seule fois, avec un lien `…/#code=…` qui ouvre l'app et l'enregistre sur le téléphone. Un code donne accès à une seule ferme ; on peut le désactiver (téléphone perdu).
 2. **Sur le téléphone** : « Nouveau bassin » → fiche (date du jour 0, durée, volume, profondeur, nombre et poids des poissons, température, ration, carbone, C:N, MES et O₂ visés, aération, prix, options). Le plan se calcule en arrière-plan (environ 30 s pour 180 jours).
 3. **Le plan est figé** : la base refuse de le modifier ou de le supprimer une fois prêt. C'est la prévision du jour 0 à laquelle on compare les mesures. S'il échoue, on peut le relancer.
 4. **Chaque jour**, onglet Aujourd'hui :

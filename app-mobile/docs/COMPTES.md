@@ -2,10 +2,12 @@
 
 ## Deux façons d'entrer
 
-1. **Code d'accès** donné par le conseiller : gardé dans le trousseau du téléphone (SecureStore).
-2. **Compte Google** (Supabase, PKCE) : la session est **chiffrée** (AES-256-GCM) dans AsyncStorage,
+1. **Compte Google** (Supabase, PKCE), la façon normale. L'administrateur enregistre le Gmail du
+   fermier pour sa ferme (tableau de bord, page Fermes et app mobile) ; à la première connexion, le
+   serveur reconnaît l'adresse vérifiée par Google et relie le compte, sans code. La session est **chiffrée** (AES-256-GCM) dans AsyncStorage,
    la clé dans SecureStore (D07, `src/stockageChiffre.ts`). Sur le web, la session reste dans le
    stockage du navigateur.
+2. **Code d'accès** (ancienne façon) : gardé dans le trousseau du téléphone (SecureStore).
 
 Avant d'enregistrer une adresse de serveur, l'app appelle `GET /api/sante` (D03) : une adresse
 fausse donne un message, rien n'est enregistré. Un lien `bftsim://connexion?serveur=…` vers un

@@ -1,4 +1,4 @@
-"""Connexion Google (Supabase) : vérification du jeton simulée, liaison par code d'accès."""
+"""Connexion Google (Supabase) : vérification du jeton simulée, liaison par Gmail ou par code."""
 
 from __future__ import annotations
 
@@ -75,3 +75,75 @@ def test_sans_supabase_le_jeton_est_refuse(tmp_path, monkeypatch):
     monkeypatch.delenv("SUPABASE_URL", raising=False)
     assert comptes.actif() is False
     assert comptes.utilisateur(JETON) is None
+
+
+# ------------------------------------------------------------ Gmail enregistré par l'administrateur
+@pytest.fixture()
+def gmail(client, monkeypatch):
+    u = {"id": "u-9", "email": "nomferme@gmail.com", "nom": "Compte Google",
+         "email_google": "nomferme@gmail.com"}
+    monkeypatch.setattr(comptes, "utilisateur", lambda j: dict(u) if j == JETON else None)
+    f = {x["nom"]: x["id"] for x in ferme.fermes()}
+    return client[0], u, f["Ferme A"], f["Ferme B"]
+
+
+def test_gmail_enregistre_est_reconnu_sans_code(gmail):
+    c, _, fa, _ = gmail
+    assert c.get("/api/moi", headers=_h(JETON)).status_code == 403
+    comptes.enregistrer_gmail(fa, " Nom.Ferme@Gmail.com ", "Amina")       # points et majuscules
+    assert comptes.gmails()[0]["etat"] == "pas encore connecté"
+    r = c.get("/api/moi", headers=_h(JETON))
+    assert r.status_code == 200 and r.json() == {"ferme": "Ferme A", "ferme_id": fa, "nom": "Amina"}
+    assert comptes.gmails()[0]["etat"] == "relié"
+
+
+def test_gmail_non_verifie_par_google_est_refuse(gmail):
+    c, u, fa, _ = gmail
+    comptes.enregistrer_gmail(fa, u["email"])
+    u["email_google"] = ""               # compte créé par mot de passe avec la même adresse
+    assert c.get("/api/moi", headers=_h(JETON)).status_code == 403
+
+
+def test_gmail_retire_puis_rendu(gmail):
+    c, u, fa, fb = gmail
+    comptes.enregistrer_gmail(fa, u["email"])
+    assert c.get("/api/moi", headers=_h(JETON)).status_code == 200
+    with pytest.raises(ValueError, match="Ferme A"):
+        comptes.enregistrer_gmail(fb, u["email"])
+    assert comptes.retirer_gmail(u["email"]) and not comptes.retirer_gmail(u["email"])
+    assert c.get("/api/moi", headers=_h(JETON)).status_code == 403
+    comptes.enregistrer_gmail(fb, u["email"])
+    assert c.get("/api/moi", headers=_h(JETON)).json()["ferme"] == "Ferme B"
+
+
+def test_compte_coupe_n_est_pas_relie_tout_seul(gmail):
+    c, u, fa, _ = gmail
+    comptes.enregistrer_gmail(fa, u["email"])
+    c.get("/api/moi", headers=_h(JETON))
+    comptes.delier("u-9")
+    assert c.get("/api/moi", headers=_h(JETON)).status_code == 403
+    assert comptes.gmails()[0]["etat"] == "coupé"
+    comptes.enregistrer_gmail(fa, u["email"])                     # l'administrateur rend l'accès
+    assert c.get("/api/moi", headers=_h(JETON)).status_code == 200
+
+
+@pytest.mark.parametrize("adresse", ["", "amina", "amina@", "@gmail.com", "+x@gmail.com", "a b@gmail.com"])
+def test_gmail_mal_ecrit(gmail, adresse):
+    with pytest.raises(ValueError, match="mal écrite"):
+        comptes.enregistrer_gmail(gmail[2], adresse)
+
+
+def test_copie_supabase_reessayee(gmail, monkeypatch):
+    c, u, fa, _ = gmail
+    appels = []
+
+    def copie(*a):
+        appels.append(a)
+        if len(appels) == 1:
+            raise OSError("réseau")
+        return True
+    monkeypatch.setattr(comptes, "recopier_dans_supabase", copie)
+    comptes.enregistrer_gmail(fa, u["email"])
+    for _ in range(3):
+        assert c.get("/api/moi", headers=_h(JETON)).status_code == 200
+    assert appels == [("u-9", fa, "Ferme A")] * 2                 # échec, réussite, puis plus rien

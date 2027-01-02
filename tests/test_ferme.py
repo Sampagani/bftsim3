@@ -168,6 +168,8 @@ def test_api_mobile(db, monkeypatch):
 def test_page_fermes(db):
     from streamlit.testing.v1 import AppTest
 
+    from bftsim3 import comptes
+
     def page():
         import streamlit as st
 
@@ -183,8 +185,14 @@ def test_page_fermes(db):
     at.run()
     assert not at.exception, at.exception
     assert ferme.fermes()[0]["nom"] == "Ferme du lac"
-    at.selectbox[0].set_value(ferme.fermes()[0])
-    at.text_input[1].set_value("Ali")
+    at.selectbox(key="gmail_ferme").set_value(ferme.fermes()[0])
+    next(t for t in at.text_input if t.label == "Adresse Gmail").set_value("ali@gmail.com")
+    next(b for b in at.button if b.label == "Enregistrer").click()
+    at.run()
+    assert not at.exception, at.exception
+    assert [(g["email"], g["ferme"]) for g in comptes.gmails()] == [("ali@gmail.com", "Ferme du lac")]
+    next(s for s in at.selectbox if s.label == "Ferme" and s.key is None).set_value(ferme.fermes()[0])
+    next(t for t in at.text_input if t.label == "Nom de la personne" and t.key is None).set_value("Ali")
     next(b for b in at.button if b.label == "Générer le code").click()
     at.run()
     assert not at.exception, at.exception
