@@ -77,7 +77,7 @@ export function Choix({ libelle, options, valeur, onChange, testID }: { libelle:
               accessibilityState={{ checked: on }}
               aria-checked={on}
               hitSlop={6}
-              style={[s.filtre, { borderColor: on ? c.primary : c.outline, backgroundColor: on ? c.primary : 'transparent' }]}>
+              style={[s.filtre, { maxWidth: '100%', borderColor: on ? c.primary : c.outline, backgroundColor: on ? c.primary : 'transparent' }]}>
               <Text style={[texte.labelMd, { fontFamily: police.sansDemi, color: on ? c.onPrimary : c.onSurface }]}>{l}</Text>
             </Pressable>
           );

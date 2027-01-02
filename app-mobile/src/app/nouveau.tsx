@@ -1,4 +1,5 @@
-/* Nouveau bassin (I03–I04) : une étape par groupe de `/api/fiche`, brouillon gardé sur le
+/* Nouveau bassin (I03–I04) : les questions simples de `/api/fiche`, une étape par groupe ; les
+ * réglages techniques partent avec la valeur proposée, sans être montrés. Brouillon gardé sur le
  * téléphone, fautes (locales ou refus 422 du serveur) sous le bon champ. */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
@@ -8,7 +9,7 @@ import { Text, View } from 'react-native';
 import { appel, ChampFiche, ErreurApi, ResumeBassin } from '@/api';
 import { useLecture } from '@/lecture';
 import { CLES } from '@/lib/cles';
-import { ecrireBrouillon, etapesDuSchema, fautesDuGroupe, fautesServeur, lireBrouillon, ValeursFiche } from '@/lib/ficheBassin';
+import { ecrireBrouillon, etapesDuSchema, fautesDuGroupe, fautesServeur, lireBrouillon, questionsSimples, TECHNIQUES, ValeursFiche } from '@/lib/ficheBassin';
 import { retourOu } from '@/lib/navigation';
 import { lireFiche } from '@/lib/validation';
 import { relireBassin } from '@/requetes';
@@ -30,7 +31,8 @@ export default function Nouveau() {
   const toast = useToast();
   const fiche = useLecture<ChampFiche[]>('/fiche');
   const schema = fiche.donnees ?? null;
-  const groupes = useMemo(() => (schema ? etapesDuSchema(schema) : []), [schema]);
+  const questions = useMemo(() => questionsSimples(schema ?? []), [schema]);
+  const groupes = useMemo(() => etapesDuSchema(questions), [questions]);
   // Valeurs proposées par le serveur, puis ce que l'éleveur a changé (seul ceci va au brouillon).
   const [modifs, setModifs] = useState<ValeursFiche>({});
   const [etape, setEtape] = useState(0);
@@ -50,7 +52,7 @@ export default function Nouveau() {
     if (!schema) return;
     let vivant = true;
     AsyncStorage.getItem(CLES.brouillonBassin)
-      .then((t) => lireBrouillon(t, schema))
+      .then((t) => lireBrouillon(t, questions))
       .catch(() => null)
       .then((b) => {
         if (!vivant) return;
@@ -63,7 +65,7 @@ export default function Nouveau() {
     return () => {
       vivant = false;
     };
-  }, [schema]);
+  }, [schema, questions]);
 
   // Enregistre le brouillon à chaque changement (quitter l'écran ou couper l'app ne perd rien).
   useEffect(() => {
@@ -85,10 +87,10 @@ export default function Nouveau() {
   };
   const allerA = (i: number) => setEtape(Math.max(0, Math.min(groupes.length - 1, i)));
   /** Première étape qui contient une faute. */
-  const etapeDe = (f: Record<string, string>) => groupes.findIndex((g) => schema!.some((ch) => ch.groupe === g && f[ch.cle]));
+  const etapeDe = (f: Record<string, string>) => groupes.findIndex((g) => questions.some((ch) => ch.groupe === g && f[ch.cle]));
 
   const suivant = () => {
-    const f = fautesDuGroupe(schema!, groupes[etape], v);
+    const f = fautesDuGroupe(questions, groupes[etape], v);
     setFautes(f);
     if (!Object.keys(f).length) allerA(etape + 1);
   };
@@ -113,8 +115,12 @@ export default function Nouveau() {
       if (e instanceof ErreurApi && e.statut === 422) {
         const r = fautesServeur(schema, e.message);
         setFautes(r.parChamp);
-        setRefus(r.autres.length ? r.autres.join('\n') : null);
-        if (Object.keys(r.parChamp).length) allerA(etapeDe(r.parChamp));
+        // Un refus sur un réglage technique n'a pas de champ à l'écran : il s'affiche en entier.
+        const caches = schema.filter((ch) => TECHNIQUES.has(ch.cle) && r.parChamp[ch.cle]).map((ch) => `${ch.libelle} : ${r.parChamp[ch.cle]}`);
+        const autres = [...r.autres, ...caches];
+        setRefus(autres.length ? autres.join('\n') : null);
+        const i = etapeDe(r.parChamp);
+        if (i >= 0) allerA(i);
       } else setRefus(e instanceof ErreurApi ? e.message : 'Pas de réseau : le bassin n’est pas créé. Votre saisie est gardée ; réessayez quand le réseau revient.');
     } finally {
       setEnvoi(false);
@@ -136,7 +142,7 @@ export default function Nouveau() {
               <Text onPress={toutEffacer} accessibilityRole="button" style={{ color: c.secondary, textDecorationLine: 'underline' }}> Tout effacer</Text>
             </Info>
           ) : etape === 0 ? (
-            <Info>Les valeurs proposées sont celles du modèle : changez au moins le bassin et les poissons. Une fois calculé, le plan est figé.</Info>
+            <Info>Répondez avec les chiffres de votre ferme. Les réglages techniques sont remplis pour vous. Une fois calculé, le plan ne change plus.</Info>
           ) : null}
           <View style={{ gap: 8 }}>
             <View testID="nouveau-etape"><Discret>Étape {etape + 1} sur {groupes.length}</Discret></View>
@@ -144,7 +150,7 @@ export default function Nouveau() {
           </View>
           <Section>{g}</Section>
           <Card style={{ gap: 16 }}>
-            {schema.filter((ch) => ch.groupe === g).map((ch) => {
+            {questions.filter((ch) => ch.groupe === g).map((ch) => {
               const faute = fautes[ch.cle];
               if (ch.type === 'booleen') return <Interrupteur key={ch.cle} libelle={ch.libelle} valeur={!!v[ch.cle]} onChange={(x) => changer(ch.cle, x)} />;
               if (ch.type === 'choix' && ch.choix)

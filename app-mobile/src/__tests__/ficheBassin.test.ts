@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { ChampGroupe, ecrireBrouillon, etapesDuSchema, fautesDuGroupe, fautesServeur, lireBrouillon } from '@/lib/ficheBassin';
+import { ChampGroupe, ecrireBrouillon, etapesDuSchema, fautesDuGroupe, fautesServeur, lireBrouillon, questionsSimples } from '@/lib/ficheBassin';
 
 // Extrait du vrai schéma (`ferme.schema_fiche()`), même ordre de groupes.
 const schema: ChampGroupe[] = [
@@ -15,6 +15,11 @@ const schema: ChampGroupe[] = [
 describe('fiche du nouveau bassin (I03–I04)', () => {
   it('une étape par groupe, dans l’ordre du serveur', () => {
     expect(etapesDuSchema(schema)).toEqual(['Bassin', 'Poissons', 'Économie', 'Options']);
+  });
+
+  it('les réglages techniques ne sont pas demandés, les prix si', () => {
+    const fiche = [{ cle: 'volume_m3' }, { cle: 'kla' }, { cle: 'ratio_cn' }, { cle: 'prix_aliment' }];
+    expect(questionsSimples(fiche).map((c) => c.cle)).toEqual(['volume_m3', 'prix_aliment']);
   });
 
   it('brouillon : écrit puis relu à l’identique', () => {

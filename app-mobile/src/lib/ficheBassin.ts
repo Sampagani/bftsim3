@@ -1,5 +1,5 @@
 /* Fiche d'un nouveau bassin (I03–I04) : étapes par groupe, brouillon local, fautes par champ.
- * Le formulaire reste piloté par `/api/fiche` : rien ici ne connaît un champ particulier. */
+ * Le formulaire reste piloté par `/api/fiche` : seule la liste `TECHNIQUES` nomme des champs. */
 import { ChampAControler, lireFiche } from './validation';
 
 export type ValeursFiche = Record<string, string | boolean>;
@@ -7,6 +7,19 @@ export type ChampGroupe = ChampAControler & { groupe: string };
 
 /** Brouillon gardé sur le téléphone : valeurs changées par l'éleveur et étape atteinte. */
 export type Brouillon = { v: 1; modifs: ValeursFiche; etape: number };
+
+/** Réglages techniques : jamais demandés au fermier, envoyés avec la valeur proposée par le serveur.
+ * Les prix n'y sont pas : proposés dans une autre monnaie, ils fausseraient la marge sans se voir. */
+export const TECHNIQUES: ReadonlySet<string> = new Set([
+  'eau_analyse', 'alcalinite_eau', 'nitrate_eau', 'evaporation_mm', 'altitude_m',
+  'ration_pct', 'ratio_cn', 'carbone_regle', 'mes_cible',
+  'o2_cible', 'kla', 'rendement_aerateur',
+]);
+
+/** Questions posées au fermier : la fiche sans les réglages techniques. */
+export function questionsSimples<T extends { cle: string }>(schema: readonly T[]): T[] {
+  return schema.filter((c) => !TECHNIQUES.has(c.cle));
+}
 
 /** Groupes du schéma dans l'ordre où le serveur les donne : une étape par groupe. */
 export function etapesDuSchema<T extends { groupe: string }>(schema: readonly T[]): string[] {
