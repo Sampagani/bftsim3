@@ -2,7 +2,7 @@
 import { avecUnite } from './format';
 
 export type Bande = { bas?: number | null; haut?: number | null };
-export type Periode = '7' | '30' | 'tout';
+export type Periode = '7' | '15' | '30' | 'tout';
 
 /** Garde les jours de la période qui finit à `fin` (inclus) ; « tout » garde tout. */
 export function fenetre(prevu: readonly (number | null)[] | null, reel: readonly [number, number][], periode: Periode, fin: number) {

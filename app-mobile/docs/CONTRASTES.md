@@ -27,6 +27,11 @@ chaque paire en clair et en sombre : une couleur du thème qui casse un seuil fa
 | icône stable (trait) | `stable` sur `surface` | 3 | 4,47 | 9,67 |
 | courbe prévue | `chartPlanned` sur `surfaceContainer` | 3 | 4,83 | 7,68 |
 | courbe mesurée | `chartMeasured` sur `surfaceContainer` | 3 | 14,14 | 11,96 |
+| courbeBleu | `courbeBleu` sur `surfaceContainer` | 3 | 4,86 | 6,46 |
+| courbeAmbre | `courbeAmbre` sur `surfaceContainer` | 3 | 4,44 | 7,24 |
+| courbeRose | `courbeRose` sur `surfaceContainer` | 3 | 5,01 | 6,15 |
+| courbeViolet | `courbeViolet` sur `surfaceContainer` | 3 | 5,96 | 6,53 |
+| courbeOlive | `courbeOlive` sur `surfaceContainer` | 3 | 4,92 | 7,98 |
 
 ## Corrections faites (23/12/2026)
 

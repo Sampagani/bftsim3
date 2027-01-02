@@ -1,8 +1,11 @@
-/* Courbe du fermier : le prévu (trait Lagon) et ses mesures (trait et points d'encre), en SVG.
+/* Courbe du fermier : le prévu (trait de couleur, aire en dégradé) et ses mesures (trait et points d'encre).
+ * Les courbes se tracent de gauche à droite à chaque ouverture de la page, sauf si le téléphone réduit les animations.
  * Toucher ou glisser sur la courbe choisit un jour ; l'écran affiche ses deux valeurs au-dessus. */
-import { useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { GestureResponderEvent, LayoutChangeEvent, View } from 'react-native';
-import Svg, { Circle, G, Line, Polyline, Rect, Text as SvgText } from 'react-native-svg';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Svg, { Circle, Defs, G, Line, LinearGradient, Polygon, Polyline, Rect, Stop, Text as SvgText } from 'react-native-svg';
 
 import { Bande, echelle, graduations, resumeCourbe, sousEchantillon } from '@/lib/courbe';
 import { nombre } from '@/lib/format';
@@ -13,13 +16,24 @@ const GAUCHE = 38, DROITE = 10, BAS = 24, HAUT = 18;
 /** Au-delà, les points se touchent : seul le trait reste, avec la dernière mesure. */
 const MAX_POINTS = 45;
 
-export function CourbeSuivi({ prevu, reel, aujourdhui, choisi, onChoisir, bande, unite, description, hauteur }: {
+export function CourbeSuivi({ prevu, reel, aujourdhui, choisi, onChoisir, bande, unite, description, hauteur, couleur, nom }: {
   prevu: (number | null)[] | null; reel: [number, number][]; aujourdhui: number; choisi: number; onChoisir: (j: number) => void;
   bande: Bande | null; unite: string; description: string; hauteur: number;
+  /** Couleur de la grandeur, et son nom (identifiant du dégradé). */
+  couleur: string; nom: string;
 }) {
   const c = useCouleurs();
   const [W, setW] = useState(300);
   const H = hauteur;
+  const reduit = useReducedMotion();
+  const trace = useSharedValue(0);
+  useFocusEffect(
+    useCallback(() => {
+      trace.set(reduit ? 1 : 0);
+      if (!reduit) trace.set(withTiming(1, { duration: 1100, easing: Easing.out(Easing.cubic) }));
+    }, [reduit, trace]),
+  );
+  const rideau = useAnimatedStyle(() => ({ width: W * trace.get() }));
   const e = echelle(prevu, reel, bande, { W, H, gauche: GAUCHE, droite: DROITE, bas: BAS, haut: HAUT });
   if (!e) return null;
   const { X, Y, x0, x1, y0, y1 } = e;
@@ -33,6 +47,9 @@ export function CourbeSuivi({ prevu, reel, aujourdhui, choisi, onChoisir, bande,
   const visibles = ordonnes.length > MAX_POINTS ? ordonnes.slice(-1) : ordonnes;
   const mesure = ordonnes.find(([j]) => j === choisi)?.[1];
   const pv = prevu?.[choisi] ?? null;
+  // Aire sous le prévu ; sous les mesures quand le plan ne prévoit rien.
+  const ligne: readonly (readonly [number, number])[] = prevu ? sousEchantillon(prevu) : ordonnes;
+  const aire = ligne.length > 1 ? `${X(ligne[0][0]).toFixed(1)},${Y(y0)} ${trait(ligne)} ${X(ligne[ligne.length - 1][0]).toFixed(1)},${Y(y0)}` : null;
   const borner = (j: number) => Math.max(Math.ceil(x0), Math.min(Math.floor(x1), j));
   const viser = (ev: GestureResponderEvent) => onChoisir(borner(Math.round(x0 + ((ev.nativeEvent.locationX - GAUCHE) / (droite - GAUCHE)) * (x1 - x0))));
   const xAuj = aujourdhui > x0 && aujourdhui < x1 ? X(aujourdhui) : null;
@@ -80,19 +97,30 @@ export function CourbeSuivi({ prevu, reel, aujourdhui, choisi, onChoisir, bande,
               <SvgText x={xAuj} y={12} fontSize={12} textAnchor={ancre} fill={c.onSurfaceVariant} fontFamily={police.sansMoyen}>aujourd’hui</SvgText>
             </G>
           ) : null}
-          <Polyline points={trait(sousEchantillon(prevu ?? []))} fill="none" stroke={c.chartPlanned} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
-          <Polyline points={trait(ordonnes)} fill="none" stroke={c.chartMeasured} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-          {visibles.map(([j, v]) => (
-            <Circle key={j} cx={X(j)} cy={Y(v)} r={4.5} fill={c.chartMeasured} stroke={c.surfaceContainer} strokeWidth={1.5} />
-          ))}
-          {choisi >= x0 && choisi <= x1 ? (
-            <G>
-              <Line x1={X(choisi)} x2={X(choisi)} y1={HAUT} y2={H - BAS} stroke={c.onSurface} strokeWidth={1} />
-              {pv !== null ? <Circle cx={X(choisi)} cy={Y(pv)} r={6} fill={c.chartPlanned} stroke={c.surfaceContainer} strokeWidth={2} /> : null}
-              {mesure !== undefined ? <Circle cx={X(choisi)} cy={Y(mesure)} r={7} fill={c.chartMeasured} stroke={c.surfaceContainer} strokeWidth={2} /> : null}
-            </G>
-          ) : null}
         </Svg>
+        <Animated.View style={[{ position: 'absolute', top: 0, left: 0, height: H, overflow: 'hidden' }, rideau]}>
+          <Svg width={W} height={H}>
+            <Defs>
+              <LinearGradient id={`aire-${nom}`} x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={couleur} stopOpacity={0.5} />
+                <Stop offset="1" stopColor={couleur} stopOpacity={0} />
+              </LinearGradient>
+            </Defs>
+            {aire ? <Polygon points={aire} fill={`url(#aire-${nom})`} /> : null}
+            {prevu ? <Polyline points={trait(ligne)} fill="none" stroke={couleur} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" /> : null}
+            <Polyline points={trait(ordonnes)} fill="none" stroke={c.chartMeasured} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+            {visibles.map(([j, v]) => (
+              <Circle key={j} cx={X(j)} cy={Y(v)} r={4.5} fill={c.chartMeasured} stroke={c.surfaceContainer} strokeWidth={1.5} />
+            ))}
+            {choisi >= x0 && choisi <= x1 ? (
+              <G>
+                <Line x1={X(choisi)} x2={X(choisi)} y1={HAUT} y2={H - BAS} stroke={c.onSurface} strokeWidth={1} />
+                {pv !== null ? <Circle cx={X(choisi)} cy={Y(pv)} r={6} fill={couleur} stroke={c.surfaceContainer} strokeWidth={2} /> : null}
+                {mesure !== undefined ? <Circle cx={X(choisi)} cy={Y(mesure)} r={7} fill={c.chartMeasured} stroke={c.surfaceContainer} strokeWidth={2} /> : null}
+              </G>
+            ) : null}
+          </Svg>
+        </Animated.View>
       </View>
     </View>
   );

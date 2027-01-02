@@ -1,44 +1,66 @@
-/* Courbes d'un bassin : une grandeur à la fois, ce que le plan prévoit et ce que le fermier a mesuré. */
+/* Courbes d'un bassin : une page par grandeur, la période en haut, ce que le plan prévoit et ce que le fermier a mesuré. */
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import { Comparaison, ErreurApi, RepereSeuil, ResumeBassin } from '@/api';
 import { useLecture, useReperes } from '@/lecture';
 import { fenetre, Periode } from '@/lib/courbe';
 import { avecUnite, dateDuJour, dateLongue, nombre } from '@/lib/format';
 import { depassements } from '@/lib/seuils';
-import { texte } from '@/theme';
-import { Button, Card, Chargement, Choix, Discret, Urgence } from '@/ui/composants';
+import { retourOu } from '@/lib/navigation';
+import { Couleurs, rayon, tapMin, texte } from '@/theme';
+import { Button, Card, Chargement, Discret, Urgence } from '@/ui/composants';
 import { CourbeSuivi } from '@/ui/bassin/CourbeSuivi';
+import { Ecran } from '@/ui/ecran';
+import { EnteteFixe } from '@/ui/enteteFixe';
 import * as I from '@/ui/icones';
 import { useCouleurs } from '@/ui/theme';
 
-/** [clé, nom, unité, décimales]. */
-const GRANDEURS: [string, string, string, number][] = [
-  ['poids_moyen', 'Poids des poissons', 'g', 1], ['aliment_kg', 'Aliment par jour', 'kg', 2],
-  ['o2', 'Oxygène', 'mg/L', 1], ['temp', 'Température', '°C', 1], ['ph', 'pH', '', 2],
-  ['tan', 'Azote ammoniacal (TAN)', 'mg N/L', 2], ['no2', 'Nitrite', 'mg N/L', 2], ['no3', 'Nitrate', 'mg N/L', 0],
-  ['imhoff', 'Cône Imhoff', 'mL/L', 0], ['tss', 'Matières en suspension (MES)', 'mg/L', 0],
-  ['alk', 'Alcalinité', 'mg CaCO₃/L', 0], ['po4', 'Phosphate', 'mg P/L', 1],
+type Grandeur = { cle: string; nom: string; unite: string; dec: number; couleur: keyof Couleurs };
+/** Une page par grandeur, dans cet ordre. */
+const GRANDEURS: Grandeur[] = [
+  { cle: 'poids_moyen', nom: 'Poids des poissons', unite: 'g', dec: 1, couleur: 'chartPlanned' },
+  { cle: 'aliment_kg', nom: 'Aliment par jour', unite: 'kg', dec: 2, couleur: 'courbeAmbre' },
+  { cle: 'o2', nom: 'Oxygène', unite: 'mg/L', dec: 1, couleur: 'courbeBleu' },
+  { cle: 'temp', nom: 'Température', unite: '°C', dec: 1, couleur: 'courbeRose' },
+  { cle: 'ph', nom: 'pH', unite: '', dec: 2, couleur: 'courbeViolet' },
+  { cle: 'tan', nom: 'Azote ammoniacal (TAN)', unite: 'mg N/L', dec: 2, couleur: 'courbeAmbre' },
+  { cle: 'no2', nom: 'Nitrite', unite: 'mg N/L', dec: 2, couleur: 'courbeRose' },
+  { cle: 'no3', nom: 'Nitrate', unite: 'mg N/L', dec: 0, couleur: 'courbeViolet' },
+  { cle: 'imhoff', nom: 'Cône Imhoff', unite: 'mL/L', dec: 0, couleur: 'courbeOlive' },
+  { cle: 'tss', nom: 'Matières en suspension (MES)', unite: 'mg/L', dec: 0, couleur: 'courbeAmbre' },
+  { cle: 'alk', nom: 'Alcalinité', unite: 'mg CaCO₃/L', dec: 0, couleur: 'courbeBleu' },
+  { cle: 'po4', nom: 'Phosphate', unite: 'mg P/L', dec: 1, couleur: 'chartPlanned' },
 ];
-const PERIODES: [Periode, string][] = [['7', '7 jours'], ['30', '30 jours'], ['tout', 'Tout']];
+const PERIODES: [Periode, string][] = [['7', '7 jours'], ['15', '15 jours'], ['30', '30 jours'], ['tout', 'Tout']];
 
 export function Courbes({ info }: { info: ResumeBassin }) {
   const c = useCouleurs();
   const petit = useWindowDimensions().height < 700;
   const lecture = useLecture<Comparaison>(`/bassins/${encodeURIComponent(info.bassin)}/comparaison`);
   const { reperes } = useReperes(); // seuils d'alerte du serveur : zone ombrée sur la courbe
-  const [cle, setCle] = useState('poids_moyen');
+  const [page, setPage] = useState(0);
   const [periode, setPeriode] = useState<Periode>('tout');
   const [touche, setTouche] = useState<number | null>(null);
   const r = lecture.donnees ?? null;
+  const entete = (
+    <EnteteFixe titre="Courbes" repere={info.nom} retour={() => retourOu(router)}>
+      <Periodes valeur={periode} onChange={(p) => { setPeriode(p); setTouche(null); }} />
+    </EnteteFixe>
+  );
   if (!r)
-    return lecture.erreur ? (
-      <Urgence titre="Chargement impossible">{lecture.erreur instanceof ErreurApi ? lecture.erreur.message : 'Pas de réseau, et ces courbes n’ont pas encore été ouvertes sur ce téléphone.'}</Urgence>
-    ) : <Chargement />;
+    return (
+      <Ecran titre="Courbes" entete={entete}>
+        {lecture.erreur ? (
+          <Urgence titre="Chargement impossible">{lecture.erreur instanceof ErreurApi ? lecture.erreur.message : 'Pas de réseau, et ces courbes n’ont pas encore été ouvertes sur ce téléphone.'}</Urgence>
+        ) : <Chargement />}
+      </Ecran>
+    );
 
-  const [, nom, unite, dec] = GRANDEURS.find(([k]) => k === cle) ?? GRANDEURS[0];
+  const { cle, nom, unite, dec, couleur } = GRANDEURS[page];
+  const teinte = c[couleur];
+  const allerA = (i: number) => { setPage(i); setTouche(null); };
   const aujourdhui = Math.max(0, Math.min(info.jour, info.fiche.duree_j - 1));
   const toutes = ([...(r.reel[cle] ?? [])] as [number, number][]).sort((a, b) => a[0] - b[0]);
   const derniere = toutes.at(-1) ?? null;
@@ -58,7 +80,7 @@ export function Courbes({ info }: { info: ResumeBassin }) {
   const valeur = (titre: string, x: number | null, marque: 'trait' | 'point') => (
     <View style={{ flex: 1, gap: 2 }} accessible accessibilityLabel={`${titre} : ${x === null ? 'pas de valeur' : avecUnite(x, unite, dec)}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        {marque === 'trait' ? <View style={{ width: 18, height: 3, borderRadius: 2, backgroundColor: c.chartPlanned }} /> : <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.chartMeasured }} />}
+        {marque === 'trait' ? <View style={{ width: 18, height: 3, borderRadius: 2, backgroundColor: teinte }} /> : <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.chartMeasured }} />}
         <Text style={[texte.labelLg, { color: c.onSurfaceVariant }]}>{titre}</Text>
       </View>
       <Text numberOfLines={1} adjustsFontSizeToFit style={[texte.headlineLgMobile, { color: c.onSurface }]}>
@@ -69,13 +91,24 @@ export function Courbes({ info }: { info: ResumeBassin }) {
   );
 
   return (
-    <>
-      <Choix testID="courbes-grandeur" libelle="Que voulez-vous voir ?" options={GRANDEURS.map(([k, l]) => [k, l] as [string, string])} valeur={cle} onChange={(k) => { setCle(k); setTouche(null); }} />
+    <Ecran
+      titre="Courbes"
+      page={cle}
+      entete={entete}
+      pied={
+        <>
+          {page > 0 ? <Button testID="courbes-precedent" genre="secondaire" titre="Précédent" onPress={() => allerA(page - 1)} style={{ flex: 1 }} /> : null}
+          {page < GRANDEURS.length - 1 ? <Button testID="courbes-suivant" titre="Suivant" onPress={() => allerA(page + 1)} style={{ flex: 1.3 }} /> : null}
+        </>
+      }>
       {alerte ? <Urgence titre={`Seuil dépassé, jour ${derniere?.[0]}`}>{alerte.texte}</Urgence> : null}
       <Card style={{ gap: 12 }}>
         <View>
-          <Text accessibilityRole="header" style={[texte.titleLg, { color: c.onSurface }]}>{touche === null && derniere ? `Dernière mesure : jour ${j}` : j === aujourdhui ? `Aujourd’hui : jour ${j}` : `Jour ${j}`}</Text>
-          <Text style={[texte.bodyMd, { color: c.onSurfaceVariant }]}>{dateLongue(dateDuJour(info.fiche.mise_en_eau, j))}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
+            <Text testID="courbes-titre" accessibilityRole="header" style={[texte.headlineMd, { color: c.onSurface, flex: 1 }]}>{nom}</Text>
+            <Text accessibilityLabel={`Courbe ${page + 1} sur ${GRANDEURS.length}`} style={[texte.labelMd, { color: c.onSurfaceVariant }]}>{`${page + 1} sur ${GRANDEURS.length}`}</Text>
+          </View>
+          <Text style={[texte.bodyMd, { color: c.onSurfaceVariant }]}>{`${touche === null && derniere ? 'Dernière mesure : jour' : j === aujourdhui ? 'Aujourd’hui : jour' : 'Jour'} ${j}, ${dateLongue(dateDuJour(info.fiche.mise_en_eau, j)).replace(/^\S+ /, '')}`}</Text>
         </View>
         <View testID="courbe-valeur" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 16 }}>
           {valeur('Mesuré', mesure, 'point')}
@@ -93,6 +126,8 @@ export function Courbes({ info }: { info: ResumeBassin }) {
             choisi={j}
             onChoisir={setTouche}
             unite={unite}
+            couleur={teinte}
+            nom={cle}
             bande={rep}
             hauteur={petit ? 170 : 220}
             description={`${nom} : prévu et mesuré`}
@@ -104,17 +139,40 @@ export function Courbes({ info }: { info: ResumeBassin }) {
             <Discret>{texteBande(rep, unite)}</Discret>
           </View>
         ) : null}
-        <Choix libelle="Période" options={PERIODES} valeur={periode} onChange={(k) => { setPeriode(k as Periode); setTouche(null); }} testID="courbes-periode" />
       </Card>
       {derniere ? (
         <Discret>Touchez la courbe pour lire un autre jour.</Discret>
       ) : (
         <Card variante="info" style={{ gap: 10 }}>
           <Text style={[texte.bodyLg, { color: c.onSecondaryContainer }]}>Pas encore de mesure ici. Notez-en une pour la comparer au plan.</Text>
-          <Button testID="courbes-mesurer" titre="Mesurer" icone={<I.Goutte couleur={c.onAccent} taille={20} />} onPress={() => router.push({ pathname: '/bassin/[id]/mesurer', params: { id: info.bassin } })} />
+          <Button testID="courbes-mesurer" genre="fonce" titre="Mesurer" icone={<I.Goutte couleur={c.onAccent} taille={20} />} onPress={() => router.push({ pathname: '/bassin/[id]/mesurer', params: { id: info.bassin } })} />
         </Card>
       )}
-    </>
+    </Ecran>
+  );
+}
+
+/** Périodes dans l'en-tête vert : toujours visibles, communes à toutes les pages. */
+function Periodes({ valeur, onChange }: { valeur: Periode; onChange: (p: Periode) => void }) {
+  const c = useCouleurs();
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel="Période" style={{ flexDirection: 'row', gap: 6 }}>
+      {PERIODES.map(([k, l]) => {
+        const on = k === valeur;
+        return (
+          <Pressable
+            key={k}
+            testID={`courbes-periode-${k}`}
+            onPress={() => onChange(k)}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            aria-checked={on}
+            style={({ pressed }) => ({ flex: 1, minHeight: tapMin, alignItems: 'center', justifyContent: 'center', borderRadius: rayon.radiusFull, borderWidth: 1, borderColor: c.onVoile, backgroundColor: on ? c.onVoile : 'transparent', opacity: pressed ? 0.7 : 1 })}>
+            <Text style={[texte.labelMd, { color: on ? c.abysse : c.onVoile }]}>{l}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 

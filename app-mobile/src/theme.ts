@@ -37,6 +37,12 @@ const light = {
   onUrgence: '#ffffff',
   chartPlanned: '#14837f',
   chartMeasured: '#123f49',
+  /** Une couleur par grandeur sur l'écran Courbes ; jamais le rouge (alerte) ni l'orange (action). */
+  courbeBleu: '#2372c9',
+  courbeAmbre: '#a86a00',
+  courbeRose: '#c23a7c',
+  courbeViolet: '#6b4fc2',
+  courbeOlive: '#5d7a1e',
   // Ajouts de l'app
   /** Texte d'une faute sous un champ : lisible sur le fond (l'urgence sombre ne l'est pas). */
   texteErreur: '#a81c17',
@@ -85,6 +91,11 @@ const dark = {
   onUrgence: '#ffffff',
   chartPlanned: '#7fd0c7',
   chartMeasured: '#f4efe3',
+  courbeBleu: '#7db6f5',
+  courbeAmbre: '#e8b450',
+  courbeRose: '#f090ba',
+  courbeViolet: '#b9a8f5',
+  courbeOlive: '#b5d06c',
   // Ajouts de l'app
   texteErreur: '#ffb4a1',
   pastilleLogo: '#f2ecdb',
@@ -122,6 +133,11 @@ const soleil = {
   urgence: '#7a1f0c',
   chartPlanned: '#0b4a46',
   chartMeasured: '#000000',
+  courbeBleu: '#0b3f86',
+  courbeAmbre: '#6b4300',
+  courbeRose: '#7d1550',
+  courbeViolet: '#3d2596',
+  courbeOlive: '#354a08',
   texteErreur: '#7a1f0c',
 } as const;
 
