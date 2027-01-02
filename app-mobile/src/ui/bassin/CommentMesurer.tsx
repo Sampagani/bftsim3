@@ -1,14 +1,14 @@
 /* Bouton « Comment mesurer ? » et sa feuille : une fiche à la fois (src/contenu/mesures.ts), avec les
  * flèches rondes sur les côtés quand la page demande plusieurs mesures. */
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { FICHES_MESURES } from '@/contenu/mesures';
-import { police, rayon, tapMin, texte } from '@/theme';
+import { police, rayon, texte } from '@/theme';
+import { BoutonAide } from '@/ui/boutonAide';
 import { Button } from '@/ui/composants';
 import { FeuilleBas } from '@/ui/dialogues';
 import { Fleches } from '@/ui/fleches';
-import * as I from '@/ui/icones';
 import { useCouleurs } from '@/ui/theme';
 
 /** `cles` : mesures affichées sur la page, dans l'ordre. Rien à montrer : pas de bouton. */
@@ -26,12 +26,7 @@ export function CommentMesurer({ cles }: { cles: readonly string[] }) {
   const avant = fiches[i - 1], apres = fiches[i + 1];
   return (
     <>
-      <Pressable testID="mesurer-comment" onPress={() => { setChoisie(0); setOuverte(true); }} accessibilityRole="button" style={({ pressed }) => [styles.zone, { opacity: pressed ? 0.7 : 1 }]}>
-        <View style={[styles.pilule, { backgroundColor: c.surfaceContainer, borderColor: c.outlineVariant }]}>
-          <I.Livre couleur={c.secondary} taille={18} />
-          <Text style={[texte.labelMd, { color: c.secondary }]}>Comment mesurer ?</Text>
-        </View>
-      </Pressable>
+      <BoutonAide testID="mesurer-comment" titre="Comment mesurer ?" onPress={() => { setChoisie(0); setOuverte(true); }} />
 
       <FeuilleBas visible={ouverte} titre={fiche.nom} onFermer={() => setOuverte(false)}>
         {/* Hauteur fixe : les flèches ne bougent pas d'une fiche à l'autre. */}
@@ -72,8 +67,6 @@ export function CommentMesurer({ cles }: { cles: readonly string[] }) {
 }
 
 const styles = StyleSheet.create({
-  zone: { minHeight: tapMin, justifyContent: 'center', alignSelf: 'flex-start' },
-  pilule: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: rayon.radiusFull, borderWidth: 1 },
   cadre: { marginHorizontal: -20, marginBottom: 12 },
   contenu: { paddingHorizontal: 20, paddingBottom: 12, gap: 14 },
   entreFleches: { paddingHorizontal: 46 },

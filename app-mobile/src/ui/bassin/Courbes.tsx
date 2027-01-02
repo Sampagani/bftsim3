@@ -11,6 +11,7 @@ import { depassements } from '@/lib/seuils';
 import { retourOu } from '@/lib/navigation';
 import { Couleurs, rayon, tapMin, texte } from '@/theme';
 import { Button, Card, Chargement, Discret, Urgence } from '@/ui/composants';
+import { Comprendre } from '@/ui/bassin/Comprendre';
 import { CourbeSuivi } from '@/ui/bassin/CourbeSuivi';
 import { Ecran } from '@/ui/ecran';
 import { EnteteFixe } from '@/ui/enteteFixe';
@@ -25,11 +26,11 @@ const GRANDEURS: Grandeur[] = [
   { cle: 'o2', nom: 'Oxygène', unite: 'mg/L', dec: 1, couleur: 'courbeBleu' },
   { cle: 'temp', nom: 'Température', unite: '°C', dec: 1, couleur: 'courbeRose' },
   { cle: 'ph', nom: 'pH', unite: '', dec: 2, couleur: 'courbeViolet' },
-  { cle: 'tan', nom: 'Azote ammoniacal (TAN)', unite: 'mg N/L', dec: 2, couleur: 'courbeAmbre' },
+  { cle: 'tan', nom: 'Ammoniac total', unite: 'mg N/L', dec: 2, couleur: 'courbeAmbre' },
   { cle: 'no2', nom: 'Nitrite', unite: 'mg N/L', dec: 2, couleur: 'courbeRose' },
   { cle: 'no3', nom: 'Nitrate', unite: 'mg N/L', dec: 0, couleur: 'courbeViolet' },
-  { cle: 'imhoff', nom: 'Cône Imhoff', unite: 'mL/L', dec: 0, couleur: 'courbeOlive' },
-  { cle: 'tss', nom: 'Matières en suspension (MES)', unite: 'mg/L', dec: 0, couleur: 'courbeAmbre' },
+  { cle: 'imhoff', nom: 'Volume de floc', unite: 'mL/L', dec: 0, couleur: 'courbeOlive' },
+  { cle: 'tss', nom: 'Poids du floc', unite: 'mg/L', dec: 0, couleur: 'courbeAmbre' },
   { cle: 'alk', nom: 'Alcalinité', unite: 'mg CaCO₃/L', dec: 0, couleur: 'courbeBleu' },
   { cle: 'po4', nom: 'Phosphate', unite: 'mg P/L', dec: 1, couleur: 'chartPlanned' },
 ];
@@ -101,7 +102,10 @@ export function Courbes({ info }: { info: ResumeBassin }) {
       {alerte ? <Urgence titre={`Seuil dépassé, jour ${derniere?.[0]}`}>{alerte.texte}</Urgence> : null}
       <Card style={{ gap: 12 }}>
         <View>
-          <Text testID="courbes-titre" accessibilityRole="header" style={[texte.headlineMd, { color: c.onSurface }]}>{nom}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Text testID="courbes-titre" accessibilityRole="header" style={[texte.headlineMd, { flex: 1, color: c.onSurface }]}>{nom}</Text>
+            <Comprendre cle={cle} />
+          </View>
           <Text style={[texte.bodyMd, { color: c.onSurfaceVariant }]}>{`${touche === null && derniere ? 'Dernière mesure : jour' : j === aujourdhui ? 'Aujourd’hui : jour' : 'Jour'} ${j}, ${dateLongue(dateDuJour(info.fiche.mise_en_eau, j)).replace(/^\S+ /, '')}`}</Text>
         </View>
         <View testID="courbe-valeur" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 16 }}>
