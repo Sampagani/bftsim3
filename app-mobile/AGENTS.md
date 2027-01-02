@@ -137,6 +137,7 @@ Maquettes :
 
 | Fichier | Écran |
 |---|---|
+| `docs/maquettes/00-design-maree.png` | planche du style : couleurs, textes, arrondis, boutons |
 | `docs/maquettes/01-accueil-fermier.png` | accueil du fermier (chiffres d'exemple) |
 
 Ce que chaque écran doit contenir : `docs/ECRANS_POUR_DESSINATEUR.md`.
