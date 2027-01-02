@@ -27,7 +27,7 @@
 - **Livre, thèses et article lus :** 15,0 à 15,8 kJ/g de matière sèche, soit environ 13,7 à 14,5 par g d'aliment (calcul fait ici) ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Référentiel consolidé :** 14,2 kJ/g ; plage [13,5 ; 15], preuve B. Source : Van Trung 2011
 - **Au minimum / au maximum :** même rôle que `fish.DE_pellet_sp` ; voir sa fiche
-- **Place dans le code :** défini `fish.py:79` ; utilisé `fish.py:111`, `375`, `490`
+- **Place dans le code :** défini `fish.py:80` ; utilisé `fish.py:111`, `375`, `490`
 - **À savoir :** 14,2 est la valeur du plus riche des deux aliments. Remplacez-la par celle de votre fabricant.
 
 #### `feeds.P` 🟡
@@ -39,7 +39,7 @@
 - **Livre, thèses et article lus :** 0,4 à 2,1 % de phosphore dans les aliments (article 18)
 - **Référentiel consolidé :** 0,011 g/g ; plage [0,008 ; 0,015], preuve B. Source : Lupatsch 2010
 - **Au minimum / au maximum :** même rôle que `fish.P_feed` ; voir sa fiche
-- **Place dans le code :** défini `fish.py:80` ; utilisé `fish.py:491`
+- **Place dans le code :** défini `fish.py:81` ; utilisé `fish.py:491`
 - **À savoir :** C'est un besoin, pas la composition d'un aliment du commerce. Lisez l'étiquette de votre aliment.
 
 #### `feeds.f_C` ⚙️
@@ -47,7 +47,7 @@
 - **À quoi il sert :** Carbone (g C/g).
 - **Valeur dans l'app :** 0,506 ; plage de l'app : 0,253 à 0,759 (exploratoire ×0,5–×1,5 (non validée))
 - **Au minimum / au maximum :** même rôle que `fish.f_C_feed` ; voir sa fiche
-- **Place dans le code :** défini `fish.py:81` ; utilisé `fish.py:491`
+- **Place dans le code :** défini `fish.py:82` ; utilisé `fish.py:491`
 - **À savoir :** À lire sur l'étiquette du sac.
 
 #### `feeds.f_ash` ⚙️
@@ -55,7 +55,7 @@
 - **À quoi il sert :** Cendres (g/g).
 - **Valeur dans l'app :** 0,09 ; plage de l'app : 0,045 à 0,135 (exploratoire ×0,5–×1,5 (non validée))
 - **Au minimum / au maximum :** même rôle que `fish.f_ash_feed` ; voir sa fiche
-- **Place dans le code :** défini `fish.py:82` ; utilisé `fish.py:100`, `491`
+- **Place dans le code :** défini `fish.py:83` ; utilisé `fish.py:100`, `491`
 - **À savoir :** À lire sur l'étiquette du sac.
 
 #### `feeds.ADC_DM` ✅
@@ -67,7 +67,7 @@
 - **Articles lus :** matière sèche digérée à 78,5–82,3 % ([article 10](https://doi.org/10.3390/ani10101724))
 - **Livre, thèses et article lus :** matière sèche digérée à 67,5–72,3 % (aliment riche en fibres) ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum / au maximum :** même rôle que `fish.ADC_DM_feed` ; voir sa fiche
-- **Place dans le code :** défini `fish.py:83` ; utilisé `fish.py:490`
+- **Place dans le code :** défini `fish.py:84` ; utilisé `fish.py:490`
 
 #### `feeds.ADC_P` ✅
 
@@ -78,27 +78,27 @@
 - **Articles lus :** protéine digérée à 88,0–91,6 % (mesures de 85,5 à 92,8) ([article 10](https://doi.org/10.3390/ani10101724))
 - **Livre, thèses et article lus :** protéine digérée à 89,0–89,7 % ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum / au maximum :** même rôle que `fish.ADC_P_pellet` ; voir sa fiche
-- **Place dans le code :** défini `fish.py:84` ; utilisé `fish.py:117`, `121`, `490`
+- **Place dans le code :** défini `fish.py:85` ; utilisé `fish.py:117`, `121`, `490`
 
 #### `feeds.price_per_kg` ⚙️
 
 - **À quoi il sert :** Prix (monnaie du compte/kg).
 - **Valeur dans l'app :** 1,15 ; plage de l'app : 0,575 à 1,725 (exploratoire ×0,5–×1,5 (non validée))
 - **Au minimum / au maximum :** même rôle que `eco.feed_per_kg` ; voir sa fiche
-- **Place dans le code :** défini `fish.py:85` ; utilisé `economics.py:98`
+- **Place dans le code :** défini `fish.py:86` ; utilisé `economics.py:98`
 
 #### `feeds.w_max_g` ⚙️
 
 - **À quoi il sert :** Poids de poisson jusqu'auquel cet aliment est servi (g).
 - **Valeur dans l'app :** ∞
-- **Place dans le code :** défini `fish.py:86` ; utilisé `fish.py:377`, `379`, `380`, `453`
+- **Place dans le code :** défini `fish.py:87` ; utilisé `fish.py:377`, `379`, `380`, `453`
 
 #### `feeds.fat` ⚙️
 
 - **À quoi il sert :** Lipides (g/g).
 - **Valeur dans l'app :** 0,06 ; plage de l'app : 0,03 à 0,09 (exploratoire ×0,5–×1,5 (non validée))
 - **Au minimum / au maximum :** même rôle que `fish.fat_pellet` ; voir sa fiche
-- **Place dans le code :** défini `fish.py:87` ; utilisé `fish.py:100`, `114`, `117`, `124` et 1 autre ligne
+- **Place dans le code :** défini `fish.py:88` ; utilisé `fish.py:100`, `114`, `117`, `124` et 1 autre ligne
 - **À savoir :** À lire sur l'étiquette du sac.
 
 #### `feeds.carb` ⚙️
@@ -106,7 +106,7 @@
 - **À quoi il sert :** Glucides (g/g) ; négatif = calculés par différence.
 - **Valeur dans l'app :** −1 ; plage de l'app : −0,5 à −1,5 (exploratoire ×0,5–×1,5 (non validée))
 - **Au minimum / au maximum :** même rôle que `fish.carb_pellet` ; voir sa fiche
-- **Place dans le code :** défini `fish.py:88` ; utilisé `fish.py:98`, `99`
+- **Place dans le code :** défini `fish.py:89` ; utilisé `fish.py:98`, `99`
 - **À savoir :** À lire sur l'étiquette du sac.
 
 #### `feeds.fiber` ⚙️
@@ -114,7 +114,7 @@
 - **À quoi il sert :** Fibres (g/g).
 - **Valeur dans l'app :** 0,05 ; plage de l'app : 0,025 à 0,075 (exploratoire ×0,5–×1,5 (non validée))
 - **Au minimum / au maximum :** même rôle que `fish.fiber_pellet` ; voir sa fiche
-- **Place dans le code :** défini `fish.py:89` ; utilisé `fish.py:100`
+- **Place dans le code :** défini `fish.py:90` ; utilisé `fish.py:100`
 - **À savoir :** À lire sur l'étiquette du sac.
 
 #### `feeds.moisture` ⚙️
@@ -122,7 +122,7 @@
 - **À quoi il sert :** Humidité (g/g).
 - **Valeur dans l'app :** 0,1 ; plage de l'app : 0,05 à 0,15 (exploratoire ×0,5–×1,5 (non validée))
 - **Au minimum / au maximum :** même rôle que `fish.moisture_pellet` ; voir sa fiche
-- **Place dans le code :** défini `fish.py:90` ; utilisé `fish.py:100`
+- **Place dans le code :** défini `fish.py:91` ; utilisé `fish.py:100`
 - **À savoir :** À lire sur l'étiquette du sac.
 
 #### `feeds.ADC_Fat` ✅
@@ -134,7 +134,7 @@
 - **Articles lus :** lipides digérés à 92,4–93,7 % ([article 10](https://doi.org/10.3390/ani10101724))
 - **Livre, thèses et article lus :** lipides digérés à 87,1–91,6 % ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum / au maximum :** même rôle que `fish.ADC_Fat_pellet` ; voir sa fiche
-- **Place dans le code :** défini `fish.py:91` ; utilisé `fish.py:117`, `124`, `493`
+- **Place dans le code :** défini `fish.py:92` ; utilisé `fish.py:117`, `124`, `493`
 - **À savoir :** Comparaison indirecte : pas de coefficient publié trouvé pour un aliment complet.
 
 #### `feeds.ADC_Carb` ✅
@@ -146,11 +146,11 @@
 - **Articles lus :** glucides digérés à 72,5 % ([article 10](https://doi.org/10.3390/ani10101724))
 - **Livre, thèses et article lus :** glucides digérés à 55,9–61,7 % (aliment riche en fibres) ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum / au maximum :** même rôle que `fish.ADC_Carb_pellet` ; voir sa fiche
-- **Place dans le code :** défini `fish.py:92` ; utilisé `fish.py:118`, `127`, `493`
+- **Place dans le code :** défini `fish.py:93` ; utilisé `fish.py:118`, `127`, `493`
 - **À savoir :** Comparaison indirecte : pas de coefficient publié trouvé pour un aliment complet.
 
 #### `feeds.defaut` ⚙️
 
 - **À quoi il sert :** Tranche qui utilise la table de protéines du modèle.
 - **Valeur dans l'app :** off
-- **Place dans le code :** défini `fish.py:95` ; utilisé `fish.py:106`, `459`
+- **Place dans le code :** défini `fish.py:96` ; utilisé `fish.py:106`, `459`

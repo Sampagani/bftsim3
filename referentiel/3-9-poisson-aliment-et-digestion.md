@@ -9,7 +9,7 @@
 - **Référentiel du projet :** 1,35 g COD/g MS ; plage [1,2 ; 1,5] g COD/g MS ; littérature, preuve B. Source : R2 M3 — Timmons & Ebeling (2010)
 - **Au minimum (0,675) :** poids final 484 g (−2,9 %) ; O₂ minimum 6 mg/L ; marge 1942
 - **Au maximum (2,025) :** poids final 512 g (+2,7 %) ; O₂ minimum 3,6 mg/L ; MES moyennes 269
-- **Place dans le code :** défini `fish.py:155` ; utilisé `fish.py:685`, `686`, `687`
+- **Place dans le code :** défini `fish.py:156` ; utilisé `fish.py:685`, `686`, `687`
 - **À savoir :** 1,35 est un peu haut. Le calcul dépend de l'étiquette de l'aliment : plus de graisse donne plus de DCO.
 
 #### `fish.beta_COD_feces` 🟡
@@ -21,7 +21,7 @@
 - **Référentiel du projet :** 1,15 g COD/g MS ; plage [1 ; 1,3] g COD/g MS ; littérature, preuve B. Source : R2 M3 — Ebeling (2006)
 - **Au minimum (0,575) :** poids final 441 g (−12 %) ; FCR 1,26 ; MES moyennes 183 ; électricité 6,27 kWh/kg ; marge 1407
 - **Au maximum (1,725) :** poids final 547 g (+9,8 %) ; FCR 1,12 ; MES moyennes 315 ; électricité 5,04 kWh/kg ; marge 2694
-- **Place dans le code :** défini `fish.py:156` ; utilisé `fish.py:684`
+- **Place dans le code :** défini `fish.py:157` ; utilisé `fish.py:684`
 - **À savoir :** L'app est plus basse, mais ces boues contiennent aussi de l'aliment perdu et des bactéries, pas seulement des fèces. **Paramètre important** (−12 % à +9,8 % sur le poids) : à mesurer sur des fèces.
 
 #### `fish.ADC_DM_feed` ✅
@@ -35,7 +35,7 @@
 - **Référentiel du projet :** 0,78 fraction ; plage [0,7 ; 0,85] fraction ; littérature, preuve B. Source : R2 M2 — Van Trung (2011)
 - **Au minimum (0,39) :** poids final 624 g (+25 %) ; FCR 1,05 ; O₂ minimum 5 mg/L ; nitrite max 0,218 ; nitrate final 324 ; MES moyennes 447 ; bicarbonate 321 kg ; électricité 4,39 kWh/kg ; eau 91,5 m³ ; marge 3643
 - **Au maximum (1) :** poids final 374 g (−25 %) ; FCR 1,38 ; MES moyennes 146 ; électricité 7,4 kWh/kg ; marge 629
-- **Place dans le code :** défini `fish.py:157` ; utilisé `fish.py:480`
+- **Place dans le code :** défini `fish.py:158` ; utilisé `fish.py:480`
 - **À savoir :** 0,78 est plutôt haut pour un aliment riche en sons.
 
 #### `fish.ADC_P_pellet` ✅
@@ -49,7 +49,7 @@
 - **Référentiel du projet :** 0,88 fraction ; plage [0,85 ; 0,92] fraction ; littérature, preuve B. Source : R2 M2 — Van Trung (2011) ; digestibilité protéique
 - **Au minimum (0,82) :** poids final 448 g (−10 %) ; FCR 1,23 ; électricité 6,16 kWh/kg ; marge 1534
 - **Au maximum (0,94) :** poids final 546 g (+9,5 %) ; FCR 1,12 ; électricité 5,07 kWh/kg ; marge 2643
-- **Place dans le code :** défini `fish.py:158` ; utilisé `fish.py:479`, `engine.py:1015`, `1019`, `1025`
+- **Place dans le code :** défini `fish.py:159` ; utilisé `fish.py:479`, `engine.py:1015`, `1019`, `1025`
 
 #### `fish.ADC_phos` ✅
 
@@ -60,7 +60,7 @@
 - **Livre, thèses et article lus :** le poisson garde 13 à 64 % du phosphore de l'aliment selon l'espèce (31 % chez le tilapia du Nil). C'est la part gardée, pas la part digérée. phosphore digéré à 41–44 % sans phytase, 64–65 % avec phytase : l'app est au-dessus des deux (21) (article 18 ; [article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0,375) :** (mesuré avec l'ancien modèle) aucun effet visible
 - **Au maximum (1) :** (mesuré avec l'ancien modèle) aucun effet visible
-- **Place dans le code :** défini `fish.py:159` ; utilisé `fish.py:693`
+- **Place dans le code :** défini `fish.py:160` ; utilisé `fish.py:693`
 - **À savoir :** Avant : 0,75. Avec un aliment à phytase, mettre 0,65.
 
 #### `fish.P_excr_alk_eq_mol` ⚙️
@@ -70,7 +70,7 @@
 - **Origine :** chimie : 1 mole de H₂PO₄⁻ compte pour 1 équivalent dans le calcul du pH ; ce n'est pas une valeur à caler
 - **Au minimum (0,5) :** aucun effet visible
 - **Au maximum (1,5) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:160` ; utilisé `fish.py:797`
+- **Place dans le code :** défini `fish.py:161` ; utilisé `fish.py:797`
 
 #### `fish.DE_pellet_sp` ✅
 
@@ -82,7 +82,7 @@
 - **Référentiel du projet :** 14,2 kJ/g MS ; plage [13,5 ; 15] kJ/g MS ; littérature, preuve B. Source : R2 M2 — Van Trung (2011) ; énergie digestible du granulé
 - **Au minimum (7,1) :** poids final 140 g (−72 %) ; survie 94,5 % ; FCR 2,13 ; O₂ minimum 5,4 mg/L ; nitrate final 594 ; MES moyennes 182 ; bicarbonate 354 kg ; électricité 19,8 kWh/kg ; marge −1356
 - **Au maximum (21,3) :** poids final 535 g (+7,3 %) ; FCR 1,14 ; électricité 5,17 kWh/kg ; marge 2503
-- **Place dans le code :** défini `fish.py:162` ; utilisé `fish.py:478`, `engine.py:1023`
+- **Place dans le code :** défini `fish.py:163` ; utilisé `fish.py:478`, `engine.py:1023`
 - **À savoir :** 14,2 est la valeur du plus riche des deux aliments. Remplacez-la par celle de votre fabricant.
 
 #### `fish.P_feed` 🟡
@@ -94,7 +94,7 @@
 - **Référentiel du projet :** 0,01 g P/g MS ; plage [0,005 ; 0,02] g P/g MS ; littérature, preuve B. Source : NRC (2011) — teneur en phosphore total d'un aliment tilapia standard (~1,0 % MS) — phosphore total ingéré avec le granulé ; le refus suit la composition de water.s_s (I_P_SS)
 - **Au minimum (0,005) :** aucun effet visible
 - **Au maximum (0,015) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:176` ; utilisé `fish.py:481`
+- **Place dans le code :** défini `fish.py:177` ; utilisé `fish.py:481`
 - **À savoir :** C'est un besoin, pas la composition d'un aliment du commerce. Lisez l'étiquette de votre aliment.
 
 #### `fish.f_ash_feed` ⚙️
@@ -104,7 +104,7 @@
 - **Référentiel du projet :** 0,09 g MS min/g MS aliment ; plage [0,05 ; 0,15] g MS min/g MS aliment ; littérature, preuve B. Source : fraction minérale (cendres) du granulé, NRC (2011) — F_ash = (ingéré + refusé)·f_ash_feed vers water.x_min ; non mesurée sur ce bassin
 - **Au minimum (0,045) :** poids final 511 g (+2,5 %) ; MES moyennes 205 ; marge 2239
 - **Au maximum (0,135) :** poids final 489 g (−1,9 %) ; MES moyennes 270
-- **Place dans le code :** défini `fish.py:178` ; utilisé `fish.py:482`, `engine.py:1012`
+- **Place dans le code :** défini `fish.py:179` ; utilisé `fish.py:482`, `engine.py:1012`
 - **À savoir :** À lire sur l'étiquette du sac.
 
 #### `fish.f_C_feed` ⚙️
@@ -114,7 +114,7 @@
 - **Référentiel du projet :** 0,506 g C/g ; hypothèse, preuve C. Source : calage ADR-0008 : C = 0,375 x beta_COD_feed
 - **Au minimum (0,253) :** aucun effet visible
 - **Au maximum (0,759) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:179` ; utilisé `fish.py:483`
+- **Place dans le code :** défini `fish.py:180` ; utilisé `fish.py:483`
 - **À savoir :** À lire sur l'étiquette du sac.
 
 #### `fish.ne_on` ⚙️
@@ -122,7 +122,7 @@
 - **À quoi il sert :** Calcul en énergie nette au lieu de l'énergie digestible.
 - **Valeur dans l'app :** off
 - **Si on le met sur on :** poids final 444 g (−11 %) ; FCR 1,24 ; électricité 6,21 kWh/kg ; marge 1502
-- **Place dans le code :** défini `fish.py:201` ; utilisé `fish.py:505`, `598`, `621`, `engine.py:1024` et 1 autre ligne
+- **Place dans le code :** défini `fish.py:202` ; utilisé `fish.py:505`, `598`, `621`, `engine.py:1024` et 1 autre ligne
 
 #### `fish.ne_cp` ✅
 
@@ -133,7 +133,7 @@
 - **Livre, thèses et article lus :** 11,5 kJ par g de protéine digestible ([article 23](https://doi.org/10.1017/S0007114518000259)) : l'app met 13,2, un peu au-dessus
 - **Au minimum (6,6) :** aucun effet visible
 - **Au maximum (19,8) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:202` ; utilisé `fish.py:132`, `601`, `engine.py:1019`
+- **Place dans le code :** défini `fish.py:203` ; utilisé `fish.py:132`, `601`, `engine.py:1019`
 - **À savoir :** Valeurs exactes de l'étude de Wageningen (13,2 et 33,5).
 
 #### `fish.ne_fat` ✅
@@ -145,7 +145,7 @@
 - **Livre, thèses et article lus :** 35,8 kJ par g de lipides digestibles ([article 23](https://doi.org/10.1017/S0007114518000259)) : l'app est un peu au-dessous
 - **Au minimum (16,75) :** aucun effet visible
 - **Au maximum (50,25) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:203` ; utilisé `fish.py:132`, `602`, `engine.py:1020`
+- **Place dans le code :** défini `fish.py:204` ; utilisé `fish.py:132`, `602`, `engine.py:1020`
 - **À savoir :** Valeurs exactes de l'étude de Wageningen (13,2 et 33,5).
 
 #### `fish.ne_starch` ✅
@@ -157,7 +157,7 @@
 - **Livre, thèses et article lus :** 11,3 kJ par g de glucides digestibles, amidon et fibres ensemble ([article 23](https://doi.org/10.1017/S0007114518000259))
 - **Au minimum (6,25) :** aucun effet visible
 - **Au maximum (18,75) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:204` ; utilisé `fish.py:133`, `603`, `engine.py:1021`
+- **Place dans le code :** défini `fish.py:205` ; utilisé `fish.py:133`, `603`, `engine.py:1021`
 
 #### `fish.ne_nsp` ✅
 
@@ -167,7 +167,7 @@
 - **Référence :** [Énergie nette : amidon et fibres, Wageningen](https://research.wur.nl/en/publications/energy-utilisation-efficiencies-of-digestible-starch-and-non-star/)
 - **Au minimum (0,45) :** aucun effet visible
 - **Au maximum (1,35) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:205` ; utilisé `fish.py:134`, `604`, `engine.py:1022`
+- **Place dans le code :** défini `fish.py:206` ; utilisé `fish.py:134`, `604`, `engine.py:1022`
 
 #### `fish.starch_frac_nfe` 🟡
 
@@ -177,7 +177,7 @@
 - **Livre, thèses et article lus :** amidon et sucres = 39 à 41 % des glucides, dans un aliment choisi très riche en fibres. Un aliment courant en contient plus ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0,34) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:206` ; utilisé `fish.py:131`, `599`, `engine.py:1018`
+- **Place dans le code :** défini `fish.py:207` ; utilisé `fish.py:131`, `599`, `engine.py:1018`
 - **À savoir :** À calculer avec la composition de votre aliment. Sert seulement en mode énergie nette.
 
 #### `fish.ADC_Starch` ✅
@@ -188,7 +188,7 @@
 - **Livre, thèses et article lus :** amidon digéré à 98,1–98,5 % ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0,481) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:207` ; utilisé `fish.py:133`, `603`, `engine.py:1021`
+- **Place dans le code :** défini `fish.py:208` ; utilisé `fish.py:133`, `603`, `engine.py:1021`
 - **À savoir :** Sert seulement en mode énergie nette.
 
 #### `fish.ADC_NSP` ✅
@@ -200,7 +200,7 @@
 - **Livre, thèses et article lus :** fibres digérées à 27,3–28,6 % ; 33,6–38,4 % avec enzymes ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0,1215) :** aucun effet visible
 - **Au maximum (0,3645) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:208` ; utilisé `fish.py:134`, `604`, `engine.py:1022`
+- **Place dans le code :** défini `fish.py:209` ; utilisé `fish.py:134`, `604`, `engine.py:1022`
 - **À savoir :** Sert seulement en mode énergie nette.
 
 #### `fish.fat_pellet` ⚙️
@@ -209,7 +209,7 @@
 - **Valeur dans l'app :** 0,06 ; plage de l'app : 0,03 à 0,09 (exploratoire ×0,5–×1,5 (non validée))
 - **Au minimum (0,03) :** aucun effet visible
 - **Au maximum (0,09) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:212` ; utilisé `fish.py:484`, `engine.py:1009`
+- **Place dans le code :** défini `fish.py:213` ; utilisé `fish.py:484`, `engine.py:1009`
 - **À savoir :** À lire sur l'étiquette du sac.
 
 #### `fish.carb_pellet` ⚙️
@@ -217,7 +217,7 @@
 - **À quoi il sert :** Glucides de l'aliment ; négatif = calculés par différence.
 - **Valeur dans l'app :** −1 ; plage de l'app : −0,5 à −1,5 (exploratoire ×0,5–×1,5 (non validée))
 - **Effet :** négatif = calculés par différence. Plus de glucides : plus d'énergie digestible, mais bien moins efficace que les lipides
-- **Place dans le code :** défini `fish.py:213` ; utilisé `fish.py:485`, `engine.py:1009`
+- **Place dans le code :** défini `fish.py:214` ; utilisé `fish.py:485`, `engine.py:1009`
 - **À savoir :** À lire sur l'étiquette du sac.
 
 #### `fish.fiber_pellet` ⚙️
@@ -226,7 +226,7 @@
 - **Valeur dans l'app :** 0,05 ; plage de l'app : 0,025 à 0,075 (exploratoire ×0,5–×1,5 (non validée))
 - **Au minimum (0,025) :** aucun effet visible
 - **Au maximum (0,075) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:214` ; utilisé `fish.py:495`, `engine.py:1013`
+- **Place dans le code :** défini `fish.py:215` ; utilisé `fish.py:495`, `engine.py:1013`
 - **À savoir :** À lire sur l'étiquette du sac.
 
 #### `fish.moisture_pellet` ⚙️
@@ -235,7 +235,7 @@
 - **Valeur dans l'app :** 0,1 ; plage de l'app : 0,05 à 0,15 (exploratoire ×0,5–×1,5 (non validée))
 - **Au minimum (0,05) :** aucun effet visible
 - **Au maximum (0,15) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:215` ; utilisé `fish.py:496`, `engine.py:1013`
+- **Place dans le code :** défini `fish.py:216` ; utilisé `fish.py:496`, `engine.py:1013`
 - **À savoir :** À lire sur l'étiquette du sac.
 
 #### `fish.ADC_Fat_pellet` ✅
@@ -248,7 +248,7 @@
 - **Livre, thèses et article lus :** lipides digérés à 87,1–91,6 % ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0,45) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:216` ; utilisé `fish.py:486`, `engine.py:1016`, `1020`
+- **Place dans le code :** défini `fish.py:217` ; utilisé `fish.py:486`, `engine.py:1016`, `1020`
 - **À savoir :** Comparaison indirecte : pas de coefficient publié trouvé pour un aliment complet.
 
 #### `fish.ADC_Carb_pellet` ✅
@@ -261,7 +261,7 @@
 - **Livre, thèses et article lus :** glucides digérés à 55,9–61,7 % (aliment riche en fibres) ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0,365) :** aucun effet visible
 - **Au maximum (1) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:217` ; utilisé `fish.py:487`, `engine.py:1017`
+- **Place dans le code :** défini `fish.py:218` ; utilisé `fish.py:487`, `engine.py:1017`
 - **À savoir :** Comparaison indirecte : pas de coefficient publié trouvé pour un aliment complet.
 
 #### `fish.probiotic_adc_gain` 🟡
@@ -273,5 +273,5 @@
 - **Livre, thèses et article lus :** *Bacillus* : lipides mieux digérés (87,1 → 89,8 %), protéine non (89,1 → 89,0 %) ([article 21](https://doi.org/10.1016/j.aquaculture.2020.736226))
 - **Au minimum (0) :** aucun effet visible
 - **Au maximum (0,3) :** aucun effet visible
-- **Place dans le code :** défini `fish.py:250` ; utilisé `fish.py:497`
+- **Place dans le code :** défini `fish.py:251` ; utilisé `fish.py:497`
 - **À savoir :** Vingt-six essais sur tilapia reçus le 30 décembre 2026 ; voir `CATALOGUE_ETUDES_PROBIOTIQUES.md`. Sur les 26, **quinze montrent un gain de croissance ou de conversion, et huit n'en montrent aucun** : S010 (trois souches, aucun écart de poids final), S012 (*Cetobacterium* 10⁸ UFC/g, aucun écart), S016 (aucun écart après quatre semaines), S021 (croissance légèrement plus faible que le témoin), S020 (biofloc) et S011 (RAS). Les essais les plus favorables (S013 : conversion 0,7 contre 1,4 ; S003 : poids +9,9 %) sont en bacs d'aquarium ; **les trois essais menés en biofloc ou en RAS ne montrent aucun gain**. Un gain de 4 % reste donc le haut de ce que l'élevage réel soutient, et zéro serait défendable en biofloc. Maas 2021 (lu en entier) : indice de conversion 1,33 → 1,25 en eau claire, croissance +5,5 % ; Asha 2024 : écarts d'indice non significatifs entre trois produits.  Voir REFERENCES.md, sources 11 à 20.

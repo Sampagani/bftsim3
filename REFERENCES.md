@@ -537,8 +537,9 @@ attaque, aucun essai ne montre de meilleure survie (S004, S010, S021, S024).
     - Plafond : 24 à 34 % d'après l'azote 15 (n° 52, calcul fait ici sur un résumé). Bas de la plage retenu comme
       valeur par défaut. Choix possible de 15 à 60 %, chercheur et administrateur : 15 vient du référentiel du projet,
       56 du plus haut calcul sur ce résumé ; **de 57 à 60 %, aucune source**.
-    - Essai fait avant d'écrire la formule, avec environ 28 % de protéines : écart moyen avec les essais des articles
-      15 → 14 %. **Les valeurs finales ne sont pas encore mesurées, et les tests pas encore relancés.**
+    - Mesuré (`outils/controle_croissance.py`, essais des articles) : écart moyen 15 % avant, 16 % avec 34 et 24 %,
+      15 % avec 30 et 24 %. En grossissement, l'app donne un poisson 11 à 21 % trop gros (10 à 17 % avant).
+    - Scénario « Chercheur 7 » : indice 1,173 → 1,150, poids 485 → 508 g. Avec 30 % de protéines : 1,159 et 497 g.
 
 ## Ce que ces sources ne disent pas
 
